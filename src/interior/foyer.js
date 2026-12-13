@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {wallCourses} from './wainscot.js'
 
 const P=Math.PI
 
@@ -29,6 +30,7 @@ const stoneFloor=(()=>{
 {
 // Ground-local heights. Stuen opens straight through to the two stair wells.
 const field=panelFinish(0x804d30,.43),stave=field
+const raisedOak=timber.raisedField(stave,.008/.011)
 const umber=0x472818,bevel=0xaa693b,fillet=0xe0b879,limestone=0xceba9d
 const border=surface('marble_01',2,.18,0x514b44)
 const stone=(a,b,c,d)=>{
@@ -79,7 +81,7 @@ for(const z of [-22.8,-18.5,-14.2]){
 // The local +depth axis points into the room. Quarter-sawn fields,
 // double sunk mouldings and a continuous cap rail return into each reveal.
 function run(x,z,r,w){
- const B=(m,u,y,v,b,h,d)=>box(m,x+u*Math.cos(r)+v*Math.sin(r),y,z-u*Math.sin(r)+v*Math.cos(r),b,h,d,r)
+ const {board:B,panel}=wallCourses(box,raisedOak,x,z,r)
  B(cream,0,2.92,0,w,5.84,.22)
  B(umber,0,.9,.122,w,1.78,.057)
  const n=Math.max(1,Math.round(w/1.14)),b=w/n
@@ -88,8 +90,9 @@ function run(x,z,r,w){
   B(stave,u,.91,.157,b-.019,1.44,.029)
   if(b<.41)continue
   for(const [y,h] of [[.658,.806],[1.344,.451]]){
-   for(const [m,inset,v] of [[umber,.127,.175],[bevel,.154,.181],[walnut,.208,.188],[stave,.242,.195]])
+   for(const [m,inset,v] of [[umber,.127,.175],[bevel,.154,.181],[walnut,.208,.188]])
     B(m,u,y,v,b-inset,h-inset+.126,.011)
+   panel(u,y,.195,b-.242,h-.116,.011)
   }
  }
  for(const [m,y,h,v,d] of [[umber,.117,.18,.179,.091],[bevel,.224,.042,.183,.076],

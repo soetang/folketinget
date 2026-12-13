@@ -3,6 +3,29 @@ import {redX,redDoorZ} from '../navigation/red-route.js'
 
 const P=Math.PI
 
+function buildRedHallEntrance(box,{cream,oak,walnut,brass,edge},plaque){
+ // Keep the full wall behind the lower flight. Above the landing, turn
+ // the plaster into a 2 m opening with oak returns and a moulded header.
+ box(cream,45.4,6.565,redDoorZ,2.5,13.13,.28)
+ box(cream,44.3,15.965,redDoorZ,.3,5.67,.28)
+ box(cream,46.55,15.965,redDoorZ,.2,5.67,.28)
+ box(cream,redX,17.39,redDoorZ,2,2.82,.28)
+ for(const s of [-1,1]){
+  box(oak,redX+s,14.555,redDoorZ,.04,2.85,.29)
+  box(walnut,redX+s*1.08,14.635,-26.18,.16,3.01,.115)
+  box(edge,redX+s*1.036,14.555,-26.245,.047,2.85,.036)
+ }
+ box(oak,redX,15.99,redDoorZ,2,.04,.29)
+ box(walnut,redX,16.06,-26.18,2,.16,.115)
+ box(edge,redX,16.17,-26.201,2.42,.06,.154)
+ plaque('DEN RØDE GANG',redX,16.48,-26.154,2.14,P)
+ box(oak,redX,13.111,-25.69,2,.048,.62)
+ for(const z of [-25.98,-25.4])box(brass,redX,13.138,z,2,.006,.02)
+ // Turn the landing dado into the west casing. Without the return, a
+ // sliver of pale plaster shows between them on the way out of the hall.
+ box(walnut,44.24,13.791,-26.173,.13,1.326,.078)
+}
+
 export function buildGalleryStair(geometry,timber,rooms,{glass,visitorStone,visitorBay,visitorPaving}){
 const {batch,obj,flush,box,orb,face,cyl,paint,shadow,tintedVaultGeometry}=geometry
 const {glow,edge,walnut,cream,white,brass,oak}=timber
@@ -184,23 +207,7 @@ shell(49.55,-36.725,13.45,12.5,true)
 shell(46.85,-43.45,5.4,12.5)
 shell(52.35,-28,4,18.8,true)
 shell(51,-30,2.9,12.87)
-// Keep the full wall behind the lower flight. Above the landing, turn
-// the plaster into a 2 m opening with oak returns and a moulded header.
-box(cream,45.4,6.565,redDoorZ,2.5,13.13,.28)
-box(cream,44.3,15.965,redDoorZ,.3,5.67,.28)
-box(cream,46.55,15.965,redDoorZ,.2,5.67,.28)
-box(cream,redX,17.39,redDoorZ,2,2.82,.28)
-for(const s of [-1,1]){
- box(oak,redX+s,14.555,redDoorZ,.04,2.85,.29)
- box(walnut,redX+s*1.08,14.635,-26.18,.16,3.01,.115)
- box(edge,redX+s*1.036,14.555,-26.245,.047,2.85,.036)
-}
-box(oak,redX,15.99,redDoorZ,2,.04,.29)
-box(walnut,redX,16.06,-26.18,2,.16,.115)
-box(edge,redX,16.17,-26.201,2.42,.06,.154)
-plaque('DEN RØDE GANG',redX,16.48,-26.154,2.14,P)
-box(oak,redX,13.111,-25.69,2,.048,.62)
-for(const z of [-25.98,-25.4])box(brass,redX,13.138,z,2,.006,.02)
+buildRedHallEntrance(box,timber,plaque)
 shell(50.85,-26,3,18.8)
 box(cream,48,11.2,-26,2.7,15.2,.28)
 // Line the return from the vestibule gate to the stair-side architrave.

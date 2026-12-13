@@ -429,7 +429,7 @@ function buildColonnade(geometry,timber,{guardPier,hearthPier},{vault,halfVault}
     [.336,.33],[.36,.342],[.369,.371],[.361,.401],[.335,.414],[.326,.467]])
   const capital=moulding([[.278,4.154],[.316,4.168],[.318,4.198],[.296,4.215],
     [.306,4.254],[.355,4.328],[.382,4.453],[.419,4.503],[.417,4.57]])
-  const panelOak=buildWainscot(geometry,timber)
+  const {panelOak,raisedOak}=buildWainscot(geometry,timber)
 
   // End the barrel at the shoulder on both axes. Across each pier a
   // short transverse arch joins the shaft to the matching wall corbel.
@@ -443,7 +443,7 @@ function buildColonnade(geometry,timber,{guardPier,hearthPier},{vault,halfVault}
   buildHearthSpan()
   buildLandingArches()
   buildWallCorbels()
-  return {head,vault,groins,bayPlaster,carved,panelOak,lime,ashlar,fillet,honey}
+  return {head,vault,groins,bayPlaster,carved,panelOak,raisedOak,lime,ashlar,fillet,honey}
 
   function vaultBay(left,right){
     const r=(right-left)/2,x=left+r
@@ -581,10 +581,11 @@ function buildColonnade(geometry,timber,{guardPier,hearthPier},{vault,halfVault}
   }
 }
 
-function buildWainscot({box},{panelFinish,cream,walnut,edge,white}){
+function buildWainscot({box},{panelFinish,raisedField,cream,walnut,edge,white}){
   // Continuous oak fields under the painted frieze, including its projecting
   // sill. Keep a clean return beside the paternoster at the missing bay.
   const panelOak=panelFinish(0x8e5736,.4)
+  const raisedOak=raisedField(panelOak,.006/.044)
   for(const [a,b,side] of [[-26.49,-13.02,1],[-9.8,26.49,1],[-10.8,-3,-1],[3,10.8,-1]]){
     const front=side>0?6.48:6.744, w=b-a, count=Math.round(w/1.26)
     if(side>0)box(cream,(a+b)/2,1.97,6.67,w,.35,.39)
@@ -598,11 +599,11 @@ function buildWainscot({box},{panelFinish,cream,walnut,edge,white}){
       // Recessed line, raised field and the glint on the lower bevel.
       box(walnut,x,.922,side*(front+.006),d-.146,1.11,.039)
       box(edge,x,.922,side*front,d-.174,1.079,.034)
-      box(panelOak,x,.922,side*front,d-.222,1.028,.044)
+      raisedOak(x,.922,side*front,d-.222,1.028,.044,side>0?P:0)
       box(edge,x,.386,side*(front-.02),d-.188,.022,.014)
     }
   }
-  return panelOak
+  return {panelOak,raisedOak}
 }
 
 function buildClockChimney(geometry,{panelFinish,oak,edge,brass},{blackMarble}){
@@ -1066,7 +1067,7 @@ function buildBench({box,orb,obj,shapes,shadow},edge,panelOak,x){
 }
 
 function buildWindowPiers({box,shadow},{walnut,edge,cream,white},arcade,windows){
-  const {panelOak,bayPlaster,carved}=arcade
+  const {panelOak,raisedOak,bayPlaster,carved}=arcade
   const {windowResponds,revealFront,arcadeFront}=windows
   // Q-pict-stair-oblique / Q-pict-stair-head. The stone courses and
   // panelled dado turn back into each window seat under the springing.
@@ -1083,15 +1084,21 @@ function buildWindowPiers({box,shadow},{walnut,edge,cream,white},arcade,windows)
       [white,2.153,.035,.027],[fillet,4.321,.052,.027],[ashlar,4.386,.08,.063],
       [carved,4.54,.236,.045],[fillet,4.679,.055,.062],[ashlar,4.746,.085,.091]
     ])box(m,x,y,z,w+2*t,h,d+2*t)
-    // Recessed fields on the face and both deep cheeks.
-    for(const [m,h,t,b] of [[walnut,1.042,.016,0],[edge,1,.024,.044],[panelOak,.931,.031,.104]]){
-      box(m,x,.938,front,w-.19-b,h,2*t)
-      for(const a of [-1,1])box(m,x+a*w/2,.938,z,2*t,h,d-.26-b)
-    }
+    panelPier(x,z,front,w,d)
     box(fillet,x,4.54,front-.05,w-.09,.206,.025)
     box(ashlar,x,4.54,front-.068,w-.161,.158,.024)
     if(front===arcadeFront)shadow(x,z,w+1.04,2.4,.048)
     else shadow(x,5.41,w+1.04,3.27,.048)
+  }
+
+  function panelPier(x,z,front,w,d){
+    // Raised fields on the face and both deep cheeks.
+    for(const [m,h,t,b] of [[walnut,1.042,.016,0],[edge,1,.024,.044]]){
+      box(m,x,.938,front,w-.19-b,h,2*t)
+      for(const a of [-1,1])box(m,x+a*w/2,.938,z,2*t,h,d-.26-b)
+    }
+    raisedOak(x,.938,front,w-.294,.931,.062,P)
+    for(const a of [-1,1])raisedOak(x+a*w/2,.938,z,d-.364,.931,.062,a*P/2)
   }
 }
 

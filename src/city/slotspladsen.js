@@ -815,15 +815,16 @@ face('dorm',b+dx*j*4.4+.12*dz,h+1.48,d+dz*j*4.4-.12*dx,2,2.62,r)
     part(m,x,y+h/3,z,w,2*h/3,d/Math.sqrt(3),ridge,r)
   }
   function front(x,w,h,n,m,metal,rise){
-    part(m,x,h/2,-7,w,h,14)
+    // Seat the wall on the stone storey; stop the bands short of the exposed ends.
+    part(m,x,(h+4.1)/2,-7,w,h-4.1,14)
     part(cream,x,2.05,-7,w,4.1,14.18)
     for(const [y,t,k] of [[.45,.9,ash],[4.15,.22,cream],[h-.4,.18,dark],[h,.4,cream]])
-      part(k,x,y,-7,w,t,14.56)
+      part(k,x,y,-7,w-.12,t,14.56)
     pitch(metal,x,h,-7,w,rise,14.48)
     // R-plazac: shadow line under the modillions, raised ridge and
     // occasional dressed window heads on the long brick frontage.
-    part(metal,x,h+rise,-7,w,.17,.28)
-    part(ash,x,h-.55,.09,w,.17,.24)
+    part(metal,x,h+rise,-7,w-.12,.17,.28)
+    part(ash,x,h-.55,.09,w-.18,.17,.24)
     for(let i=0;i<n*4;i++)part(cream,x+w*((i+.5)/(4*n)-.5),h-.33,.24,.28,.26,.26)
     for(let i=0;i<n;i++){
       const b=x+w*((i+.5)/n-.5)

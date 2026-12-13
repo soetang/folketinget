@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {wallCourses} from './wainscot.js'
 
 const P=Math.PI
 
@@ -57,8 +58,9 @@ const {brass,panelFinish}=timber
  // panels between deep white reveals. No projecting bars over the lights.
  const shadedSilk=taupe.clone()
  shadedSilk.color.setScalar(.37);shadedSilk.emissive.set(0x211e21)
- function bay(x,z,r,w,panel=taupe,field=sawn){
-  const put=(m,u,y,d,b,h,t)=>box(m,x+u*Math.cos(r)+d*Math.sin(r),y,z-u*Math.sin(r)+d*Math.cos(r),b,h,t,r)
+ const raisedOak=timber.raisedField(sawn,.0185/.026)
+ function bay(x,z,r,w,panel=taupe,field=raisedOak){
+  const {board:put,panel:infill}=wallCourses(box,field,x,z,r)
   put(cream,0,2.94,-.08,w,5.84,.16)
   put(shadeOak,0,.84,.019,w,1.62,.038)
   const n=Math.max(1,Math.round(w/1.16)),b=w/n
@@ -68,7 +70,7 @@ const {brass,panelFinish}=timber
    for(const [y,h] of [[.64,.86],[1.32,.37]]){
     put(shadeOak,u,y,.07,b-.14,h,.025)
     put(honey,u,y,.082,b-.18,h-.04,.019)
-    put(field,u,y,.096,b-.24,h-.107,.026)
+    infill(u,y,.096,b-.24,h-.107,.026)
    }
   }
   for(const [m,y,h,d] of [[shadeOak,.113,.165,.14],[honey,.21025,.0295,.127],[shadeOak,1.56,.064,.13],
@@ -110,8 +112,9 @@ const {brass,panelFinish}=timber
  const litOak=sawn.clone()
  litOak.onBeforeCompile=sawn.onBeforeCompile
  litOak.emissive.set(0x86552c)
+ const litField=(...args)=>box(litOak,...args)
  for(const x of lights){
-  bay(x,glassZ-.05,0,2.96,false,litOak)
+  bay(x,glassZ-.05,0,2.96,false,litField)
   face(linen,x,3.512,glassZ,2.91,3.495)
   obj(reveal,wellPlaster,x,1.77,-7.83,3.04,.088,1.14)
   // Turn the same profile over so the lintel keeps its graded soffit.

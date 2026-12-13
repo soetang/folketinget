@@ -2,6 +2,36 @@ import * as T from 'three'
 
 const P=Math.PI
 
+// Only the front is exposed. Each mitre has its own normals, but all five
+// faces share the same cut of oak. The outer lip sinks into the backing.
+function raisedFieldProfile(fall){
+  const pos=[],uv=[],rgb=[],indices=[]
+  function face(a,b,c,d){
+    const i=pos.length/3
+    for(const [x,y,z,tone] of [a,b,c,d]){
+      pos.push(x,y,z)
+      uv.push(x+.5,y+.5)
+      rgb.push(tone,tone,tone)
+    }
+    indices.push(i,i+1,i+2,i,i+2,i+3)
+  }
+  const corners=[[-1,-1],[1,-1],[1,1],[-1,1]]
+  const centre=corners.map(([x,y])=>[.462*x,.444*y,.5,1])
+  const lip=corners.map(([x,y])=>[.5*x,.5*y,.5-fall,.63])
+  face(...centre)
+  for(let i=0;i<4;i++){
+    const j=(i+1)%4
+    face(lip[i],lip[j],centre[j],centre[i])
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  g.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+  g.setIndex(indices)
+  g.computeVertexNormals()
+  return g
+}
+
 export function createTimberFinishes(geometry,{hall}){
 const {batch,paint}=geometry
 
@@ -10,13 +40,16 @@ batch.scene=hall
 const edge=0x875334,walnut=0x54321f,cream=0xede3d2,white=0xfffaf0,leather=0x245349,brass=0xb89053
 // Cut each board in metres. Shift across the grain on both X and Z runs,
 // including wall returns where varying just the length repeats the banding.
-const boardUV=`
- vec3 extent=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
- vec2 span=mix(extent.xy,extent.zz,abs(normal.xy));
+const boardCut=`
  vec2 board=uv*span;
  vec3 origin=instanceMatrix[3].xyz;
  vec2 offset=fract(origin.xz*.371+origin.zx*vec2(.619,-.287)+origin.y*.217);
  vMapUv=(span.x>span.y ? board.yx : board)*vec2(1.05,.48)+offset;
+`
+const boardUV=`
+ vec3 extent=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+ vec2 span=mix(extent.xy,extent.zz,abs(normal.xy));
+ ${boardCut}
 `
 const chamberFinish=(()=>{
  const finish=(color,roughness,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness})
@@ -103,6 +136,23 @@ function panelFinish(color,roughness){
  }
  return m
 }
+// The slope is a fraction of the board thickness so the instance origin
+// (and thus the grain phase) stays at the original board centre.
+function raisedField(source,fall){
+ const profile=raisedFieldProfile(fall)
+ const finish=source.clone()
+ finish.vertexColors=true
+ finish.onBeforeCompile=shader=>{
+  shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`
+   #include <uv_vertex>
+   #ifdef USE_INSTANCING
+    vec2 span=vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz));
+    ${boardCut}
+   #endif
+  `)
+ }
+ return (...args)=>geometry.obj(profile,finish,...args)
+}
 const oak=panelFinish(0x71442d,.54)
-return {glow,edge,walnut,cream,white,leather,brass,chamberFinish,panelFinish,oak}
+return {glow,edge,walnut,cream,white,leather,brass,chamberFinish,panelFinish,raisedField,oak}
 }

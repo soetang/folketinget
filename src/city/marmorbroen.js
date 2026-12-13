@@ -696,72 +696,106 @@ const house=(()=>{
   profile.moveTo(-.5,0);profile.quadraticCurveTo(0,.18,.5,0)
   profile.lineTo(.5,.12);profile.quadraticCurveTo(0,.47,-.5,.12);profile.closePath()
   const hood=new T.ExtrudeGeometry(profile,{depth:1,curveSegments:5,bevelEnabled:false})
-  return function house(x,z,w,h,m,n){
+  return function house(x,z,w,h,m,n,corner=false){
     const type=walls.indexOf(m),wall=plaster[type],tile=random()<.36
     const near=z===238&&Math.abs(x)<80
-    const slate=near?type!==3:!tile
     const floors=Math.round(h/3.65),step=h/floors,pitch=w/n
     const entry=[0,2,n-1,Math.floor(n/2),1,Math.floor(n/2),0][type]
     const opening=[1.43,1.56,1.54,1.61,1.45,1.63,1.51][type]
-    const casing=type===1||type===3?chalk:pale
-    const style=type===1||type===5?0:type%2?2:4
+    const casing=[pale,chalk,pale,chalk,pale,pale,pale][type]
+    const style=[4,0,4,2,4,0,4][type]
     const dormers=type===3?5:Math.floor(n/2)
     // Recess the close bays inside the original building line. At distance
     // a single backed plane suffices; the sill still catches the light.
     const inset=near?.18:0
-    box(wall,x,h/2,z+6+inset/2,w,h,12-inset)
-    obj(gable,roofs[slate?0:1],x,h+1.5,z+6,w,3,7.27)
-    for(const [y,t,d,k] of [[step+.12,.16,.17,casing],[h-.33,.11,.14,casing],
-      [h-.12,.17,.22,casing],[h+.025,.12,.25,soot]])
-      box(k,x,y,z+6,w,t,12+2*d)
-    const doorX=x+(entry+.5)*pitch-w/2
-    for(const s of [-1,1]){
-      const edge=doorX+s*opening/2,span=w/2+s*(x-edge)
-      box(trim,edge+s*span/2,.32,z-.025,span,.64,.14)
-      box(casing,edge+s*.11,step*.46,z-.076,.22,step*.92,.17)
+    buildFrontage()
+    buildDoorway()
+    for(let i=0;i<n;i++)buildBay(i,x+(i+.5)*pitch-w/2)
+
+    function buildBay(i,b){
+      if(near)buildPiers(i,b)
+      buildWindows(b,i===entry)
+      if(i<dormers)buildDormer(i)
+      if(i===0||n===7&&i===n-1)buildChimney(b)
     }
-    box(casing,doorX,step*.92,z-.093,opening+.68,.17,.26)
-    face(doors[type%3],doorX,step*.46,z+inset-.04,opening,step*.92,P)
-    if(near){
-      // Narrow drainpipe at the party wall; dressed stone at the base.
-      box(soot,x-w/2+.24,h/2,z-.085,.094,h,.10)
-      box(trim,x-w/2+.24,.49,z-.1,.14,.98,.15)
+
+    function buildFrontage(){
+      const slate=near?type!==3:!tile
+      box(wall,x,h/2,z+6+inset/2,w,h,12-inset)
+      obj(gable,roofs[slate?0:1],x,h+1.5,z+6,w,3,7.27)
+      for(const [y,t,d,k] of [[step+.12,.16,.17,casing],[h-.33,.11,.14,casing],
+        [h-.12,.17,.22,casing],[h+.025,.12,.25,soot]])
+        box(k,corner?x-.08:x,y,z+6,near&&!corner?w-.16:w,t,12+2*d)
     }
-    for(let i=0;i<n;i++){
-      const b=x+(i+.5)*pitch-w/2
-      if(near){
-        const pier=pitch-opening
-        box(wall,b-pitch/2+(i?0:pier/4),h/2,z+inset/2,i?pier:pier/2,h,inset)
-        if(i===n-1)box(wall,x+w/2-pier/4,h/2,z+inset/2,pier/2,h,inset)
+
+    function buildDoorway(){
+      const doorX=x+(entry+.5)*pitch-w/2
+      for(const s of [-1,1]){
+        const edge=doorX+s*opening/2,span=w/2+s*(x-edge)
+        // Fit the skirting against the recessed bays, stopping at the jamb.
+        if(near){
+          box(trim,edge+s*(span+.22)/2,.32,z-.0475,span-.22,.64,.095)
+          box(casing,edge+s*.11,step*.46,z-.08,.22,step*.92,.16)
+        }else{
+          box(trim,edge+s*span/2,.32,z-.025,span,.64,.14)
+          box(casing,edge+s*.11,step*.46,z-.076,.22,step*.92,.17)
+        }
       }
-      let last=i===entry?step*.92:0
-      for(let j=i===entry?1:0;j<floors;j++){
+      box(casing,doorX,step*.92,z-.093,opening+.68,.17,.26)
+      face(doors[type%3],doorX,step*.46,z+inset-.04,opening,step*.92,P)
+      if(near){
+        // Narrow drainpipe at the party wall; dressed stone at the base.
+        box(soot,x-w/2+.24,h/2,z-.085,.094,h,.10)
+        box(trim,x-w/2+.24,.49,z-.1,.14,.98,.15)
+      }
+    }
+
+    function buildPiers(i,b){
+      const pier=pitch-opening
+      box(wall,b-pitch/2+(i?0:pier/4),h/2,z+inset/2,i?pier:pier/2,h,inset)
+      if(i===n-1)box(wall,x+w/2-pier/4,h/2,z+inset/2,pier/2,h,inset)
+    }
+
+    function windowHeight(j){
+      if(j===floors-1)return step*.48
+      return step*(j===1?.67:.61)
+    }
+
+    function buildWindows(b,aboveDoor){
+      let last=aboveDoor?step*.92:0
+      for(let j=aboveDoor?1:0;j<floors;j++){
         const attic=j===floors-1
-        const height=step*(attic?.48:j===1?.67:.61)
+        const height=windowHeight(j)
         const y=(j+(attic?.49:.56))*step,bottom=y-height/2
-        if(near)box(wall,b,(bottom+last)/2,z+inset/2,opening,bottom-last,inset)
+        if(near)box(wall,b,(bottom-.11+last)/2,z+inset/2,opening,bottom-.11-last,inset)
         last=y+height/2
-        face(glass[style+(jitter()<.42?1:0)],b,y,z+inset-.04,opening,height,P)
-        box(casing,b,bottom-.055,z-.026,opening+.22,.11,.37)
+        buildSash(b,y,height,bottom)
         if(near&&j===1){
           box(casing,b,last+.115,z-.09,opening+.36,.14,.25)
           box(trim,b,last+.036,z-.06,opening+.2,.055,.16)
         }
       }
       if(near)box(wall,b,(h+last)/2,z+inset/2,opening,h-last,inset)
-      if(i<dormers){
-        const u=x+(i-(dormers-1)/2)*pitch*(type===3?1:2)
-        const width=type===3&&i%2?1.39:1.75
-        box(soot,u,h+1.28,z+1.83,width,1.8,2.52)
-        face(glass[width>1.5?4:2],u,h+1.43,z+.53,width-.31,1.36,P)
-        if(near||type===5)obj(hood,soot,u,h+2.07,z+.39,width+.22,1,3.04)
-        else box(iron,u,h+2.21,z+1.88,width+.23,.15,2.97)
-      }
-      if(i===0||n===7&&i===n-1){
-        box(wall,b,h+4.62,z+5.4,.91,2.54,.87)
-        box(pale,b,h+5.75,z+5.4,1.09,.15,1.03)
-        box(soot,b,h+5.92,z+5.4,1.16,.11,1.08)
-      }
+    }
+
+    function buildSash(b,y,height,bottom){
+      face(glass[style+(jitter()<.42?1:0)],b,y,z+inset-.04,opening,height,P)
+      box(casing,b,bottom-.055,near?z-.015:z-.026,opening+.22,.11,near?.39:.37)
+    }
+
+    function buildDormer(i){
+      const u=x+(i-(dormers-1)/2)*pitch*(type===3?1:2)
+      const width=type===3&&i%2?1.39:1.75
+      box(soot,u,h+1.28,z+1.83,width,1.8,2.52)
+      face(glass[width>1.5?4:2],u,h+1.43,z+.53,width-.31,1.36,P)
+      if(near||type===5)obj(hood,soot,u,h+2.07,z+.39,width+.22,1,3.04)
+      else box(iron,u,h+2.21,z+1.88,width+.23,.15,2.97)
+    }
+
+    function buildChimney(b){
+      box(wall,b,h+4.62,z+5.4,.91,2.54,.87)
+      box(pale,b,h+5.75,z+5.4,1.09,.15,1.03)
+      box(soot,b,h+5.92,z+5.4,1.16,.11,1.08)
     }
   }
 })()
@@ -1181,8 +1215,8 @@ const house=(()=>{
   cyl(green,-33,7.4,front,.23,.39,.45,10)
   orb(gold,-33,7.69,front,.1,.13,.1)
 
-  // Opposite corner: wrap the canal house's windows onto the street gable.
-  house(16,front,16,14.6,walls[1],5)
+  // Opposite corner: wrap the canal house's bands and windows onto the street gable.
+  house(16,front,16,14.6,walls[1],5,true)
   for(let i=0;i<4;i++)for(let j=0;j<4;j++){
     const z=front+1.5+3*i,y=(j+.58)*3.65
     face(sash,7.96,y,z,1.48,j===3?1.76:2.27,-P/2)
@@ -1199,7 +1233,7 @@ const house=(()=>{
       box(side<0?brick:walls[(j+3)%7],x,h/2,z,12,h,width)
       obj(gable,side<0?slates:j%2?0x794739:0x45454a,x,h+1.5,z,width,3,7.27,P/2)
       for(const [y,t,m] of [[.35,.7,trim],[3.91,.22,light],[h,.37,pale]])
-        box(m,x,y,z,12.42,t,width)
+        box(m,x,y,z,12.42,t,width-.12)
       for(let i=-2;i<=2;i++){
         const u=z+i*width/5
         for(let k=0;k<4;k++){
