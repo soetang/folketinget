@@ -179,5 +179,5 @@ export function createLimes(geometry,{block}){
       if(!formal)free(x+dx,y,z+dz,1.54+.7*width,(1.89+.83*length)*height,depth,a,tilt)
     }
   }
-  return {lime,dense,shoots}
+  return {lime,dense}
 }
