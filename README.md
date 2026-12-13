@@ -4,6 +4,8 @@
 
 Træk med fingeren eller musen for at se dig omkring. Hold pilene nede på telefonen, eller brug W/A/S/D på computeren. Vælg **Kort** for at hoppe til et andet sted. Følg skiltene ved elevatoren, grundloven og tilhørerpladserne.
 
+På telefonen kan du holde en pil nede med den ene finger og dreje med den anden. Glid fra en pil til den næste for at skifte retning. Højttalerknappen slår trin og rummets lyd til. Prøv at gå fra [Marmorbroen](https://soetang.github.io/folketinget/#marmorbroen) over Ridebanen og ind gennem Kongeporten.
+
 Vælg et sted på kortet og del adressen fra browseren. Linket åbner ved det valgte sted, fx [Tilhørerlogen](https://soetang.github.io/folketinget/#tilhoererlogen), [Vandrehallen](https://soetang.github.io/folketinget/#vandrehallen) eller [Kongeporten](https://soetang.github.io/folketinget/#kongeporten). Pilen på kortet viser, hvilken vej du kigger.
 
 Dette er en uofficiel 3D-fortolkning. Historiske planer fra Rigsarkivet (Christiansborg Slots Byggeudvalg, *Rentegnede planer af søndre del*) og bygningsmål fra Trap Danmark har hjulpet med proportionerne. Rumforbindelser, indretning, udsmykning og adgangsveje er delvist skønnet. Modellen er ikke en vejviser til den virkelige bygning.
@@ -14,4 +16,4 @@ Brug Node.js, `npm ci` og `npm start`. Åbn http://127.0.0.1:8220/ i en browser 
 
 Kør `npm test` for at afprøve ruter, niveauskift, genveje, læsevisning, tilhørerpladser og elevator. Testene bruger modellens egne bevægelsesregler uden at tegne 3D-billeder. Kontrollér også den færdige side i en WebGL-browser ved visuelle ændringer.
 
-Himlen, overfladerne, landskaberne og kortet tegnes i browseren. Se [kreditering og licenser](docs/CREDITS.txt) for Three.js og hestemodellen.
+Modellen bruger Three.js og WebGL 2. Når browseren kan tegne i et HDR-format, bruger modellen dybden i det færdige billede til at beregne skygger dér, hvor overflader mødes. Himlen, overfladerne, landskaberne og kortet tegnes i browseren. Se [kreditering og licenser](docs/CREDITS.txt) for Three.js og hestemodellen.
