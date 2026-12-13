@@ -44,6 +44,15 @@ source += `
 host.app = {
   furniture: host.furniture,
   visit, valid, stops, movingObstacles,
+  stairViewX(z,down,along) {
+    const origin = new T.Vector3(43.408,10.10,z)
+    const ray = new T.Raycaster(origin,new T.Vector3(-1,-down,along).normalize(),0,18)
+    const solids = []
+    for (const scene of [ground,interior]) scene.traverseVisible(o=>{
+      if (o.isMesh && !o.material.transparent && o.material.visible) solids.push(o)
+    })
+    return ray.intersectObjects(solids,false)[0]?.point.x
+  },
   entranceStoneX(slope) {
     const origin = new T.Vector3(54.6,4.07,-18.5)
     const ray = new T.Raycaster(origin,new T.Vector3(-1,0,slope).normalize())

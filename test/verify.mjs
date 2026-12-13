@@ -410,10 +410,30 @@ trip('ground corridor / Fællessalen', [...foyer,
   [41,-23.5,'ground',2.43],[32.2,-23.5,'ground',2.43],[32.2,-43,'ground',2.43],
   [41,-43,'ground',2.43],[41,-61,'ground',2.43],[41,-69,'ground',2.43,12]])
 trip('party corridor', [...entrance,[48,-18.5,'ground',2.43],[48,-9.5,'ground',2.43,15],[49,25,'ground',2.43,15]])
-trip('upper hall between landings', [...foyer,...north,[45.2,-43,'upper',8.43],[45.2,6,'upper',8.43],[41,6,'upper',8.43]])
+// Pass between the chairs and the centreline plinth, then rejoin the aisle.
+const pastHearth = [[45.2,-22],[42.2,-22],[42.2,-15],[45.2,-15]].map(([x,z])=>[x,z,'upper',8.43])
+trip('upper hall between landings', [...foyer,...north,[45.2,-43,'upper',8.43],
+  ...pastHearth,[45.2,6,'upper',8.43],[41,6,'upper',8.43]])
 trip('gallery / Grundloven reader', [...aisle,[45.2,-24.5,'upper',8.43,14]],()=>reader('law'))
-trip('Vandrehallen / reading room', [...aisle,[45.2,-18.5,'upper',8.43],[41,-18.5,'upper',8.43,2],
-  [45.2,-18.5,'upper',8.43],[45.2,-1,'upper',8.43,4]])
+test('Vandrehallen / views below both opposite stair balustrades',()=>{
+  app.visit(2)
+  at(step(),'upper',8.43,2)
+  // From each upper aisle, look under the opposite lip at x=39.
+  // Rails and piers may mask individual rays. A missing wall is not depth.
+  for (const z of [-32.25,-5.35]) {
+    assert(app.valid(43.408,z),`blocked viewpoint at z=${z}`)
+    let deep = 0
+    for (const down of [.49,.55,.61,.67]) for (const along of [-.6,-.3,0,.3,.6]) {
+      const x = app.stairViewX(z,down,along)
+      assert(Number.isFinite(x),`missing stair return at ${z}, ${down}, ${along}`)
+      if (x<36) deep++
+    }
+    assert(deep>0,`no view into the court-side passage at z=${z}`)
+  }
+})
+trip('Vandrehallen / reading room', [...aisle,...pastHearth.slice(0,2),
+  [41,-18.5,'upper',8.43,2],[42.2,-18.5,'upper',8.43],
+  ...pastHearth.slice(2),[45.2,-1,'upper',8.43,4]])
 
 function ride(ascending) {
   if (ascending) walk([35.5,-29.5],{boarding:true})
@@ -597,6 +617,11 @@ for (const [name,dir] of [['north',-1],['south',1]]) {
     app.visit(2)
     at(step(),'upper',8.43,2)
     const to = (x,run) => walk([x,-18.5+dir*run,'upper',8.43])
+    if(dir>0){
+      push(Math.PI,'z',-16.31)
+      to(39.8,2)
+      to(39.8,6)
+    }
     // The central pier stops a direct approach just before the cross-guard.
     to(41,6)
     push(dir<0?0:Math.PI,'z',-18.5+dir*6.8)
@@ -613,26 +638,30 @@ for (const [name,dir] of [['north',-1],['south',1]]) {
     push(Math.PI/2,'x',43.4)
     to(43.72,15)
     to(43.72,6)
-    to(41,6)
+    if(dir>0){
+      to(42.2,6)
+      to(42.2,0)
+    }else to(41,6)
     to(41,0)
   })
 }
 test('glancing contact slides past a Vandrehallen column and allows reversal',()=>{
   app.visit(2)
-  app.face(-.61)
+  // Glance off the rounded clearance of the axial hearth pier.
+  app.face(Math.PI-.17)
   down('KeyW')
   let s
   for(let i=0;i<22;i++){
     s=step(90)
-    assert(Math.hypot(s.x-43.72,s.z+21.5)>=.78,'cut through the column')
+    assert(Math.hypot(s.x-41,s.z+15.5)>=.81,'cut through the column')
     assert(app.valid(s.x,s.z))
   }
   up('KeyW')
-  assert(s.z< -22.25, 'stuck on the diagonal face of the column')
+  assert(s.z> -14.65, 'stuck on the diagonal face of the column')
   down('KeyS')
   const reverse=step(90)
   up('KeyS')
-  assert(reverse.z>s.z+.1,'could not step away')
+  assert(reverse.z<s.z-.1,'could not step away')
 })
 
 test('same thumb can leave the queue; stale holds cannot reboard the lift',()=>{
