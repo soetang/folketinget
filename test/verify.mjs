@@ -455,6 +455,25 @@ test('portrait bay / continuous row, square pier and closed side door', () => {
   assert(!step().portrait, 'selected Schlüter through the plaster return')
 })
 
+test('clock passage / around the table and back into Landstingssalen',()=>{
+  app.visit(11)
+  step()
+  const room='Landstingets Læsesal (1926, skitse)'
+  const route=[[41,19.75,23],[34.5,19.75,'Passagen under uret'],[30,19.75,room],
+    [27,16.7,room],[22,16.7,room],[22,22.8,room],[27,22.8,room],[30,19.75,room]]
+  for(const [x,z,id] of route)walk([x,z,'upper',8.43,id])
+  walk([27,19.75,'upper',8.43,room])
+  push(Math.PI/2,'x',25.59)
+  assert(!app.valid(32.4,20.44)&&!app.valid(34.5,18.64),'jamb or side panelling')
+  assert(!app.valid(24.2,19.75)&&!app.valid(25.25,18.2),'table or chair')
+  assert(!app.valid(30.8,24)&&!app.valid(20.6,17.57),'side door or window')
+  tap('KeyM')
+  assert.match($('chart').querySelector('svg').innerHTML,/Læsesal \(1926\)/)
+  tap('Escape')
+  for(const [x,z,id] of route.slice(0,3).reverse())walk([x,z,'upper',8.43,id])
+  walk([41,25.5,'upper',8.43,11])
+})
+
 test('virtual gallery / direct link, all five studies and exit to another stop',()=>{
   app.follow('#galleriet')
   assert(step().art)

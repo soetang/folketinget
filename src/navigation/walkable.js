@@ -144,12 +144,22 @@ export function walkableAreas({
   if(z< -63)return chamberOpen(x-41,z+73)
   // Two deep door reveals and their projecting leaves bound the lobby.
   if(z<portalZ+.62)return d<(z>portalZ-2.25||z< -58.75?1.10:6.10)
-  if(z>23.25)return landstingOpen(d,z)
+  if(z>23.25&&x>33.5)return landstingOpen(d,z)
   if(z>13.37)return portraitWalk(x,z)
   return vandrehallenOpen(x,z,d)
  }
+ // Through the clock passage, narrowing between the splayed leaves.
+ // The room extends alongside the chamber, beyond its entrance plane.
+ function clockWalk(x,z){
+  const offset=Math.abs(z-19.75)
+  if(x>=31.7)return offset<(x>33.65?.73:.4)
+  if(x<=21||offset>=3.64)return false
+  // The long table and both rows of chairs leave a circuit by the windows.
+  return !insideBox(x,z,24.2,19.75,1.39,2.52)
+ }
  function portraitLanding(x,z){
-  if(x<(z>21.13?37.98:37.13))return false // curved counter
+  if(x<37.13)return clockWalk(x,z)
+  if(z>21.13&&x<37.98)return false // curved counter
   return x<42.53||z<22.88 // writing shelves left of the door
  }
  // Body clearances in world metres. The near respond belongs to a

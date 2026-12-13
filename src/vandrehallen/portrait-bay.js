@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {buildLandstingReadingRoom,clockAxis} from './landsting-reading-room.js'
 
 const P=Math.PI
 const mid=38.4,post=-4.3
@@ -65,6 +66,15 @@ function buildLandstingEntrance({box,obj,paint,face},{cream,walnut,oak,brass},{w
   })
   face(new T.MeshStandardMaterial({map:inscription}),42.12,4.61,0,3.45,.665,-P/2)
   box(brass,42.5,.035,0,.088,.012,3.4)
+  // Fold the pale leaves back into the deep reveal. Keep their edges
+  // within the throat of the doorway, off the free floor on both sides.
+  for(const s of [-1,1]){
+    box(cream,42.565,2,s*1.666,1.09,3.88,.08)
+    for(const [y,h] of [[.64,.73],[2.442,2.416]]){
+      box(ashlar,42.565,y,s*1.629,.826,h,.028)
+      box(cream,42.565,y,s*1.617,.741,h-.085,.027)
+    }
+  }
 }
 
 function buildTwinVaults({obj,face},{head,vault,groins,bayPlaster},{mosaic},basket){
@@ -122,18 +132,19 @@ function makeLimewash(paint){
       c.fillStyle='#86766410';c.fillRect(x,y,41,1.3);c.fillRect(x,y,1,16)
       c.fillStyle='#ffffff38';c.fillRect(x,y+1.3,40,1)
     }
-    paintTendril(c)
+    c.translate(0,834)
+    paintTendril(c,8)
   })
   wash.anisotropy=4
   wash.wrapS=T.RepeatWrapping
   return new T.MeshStandardMaterial({map:wash,color:0xe9ecff})
 }
 
-function paintTendril(c){
-  c.fillStyle='#e4d7bf';c.fillRect(0,834,512,62)
+function paintTendril(c,count){
+  c.fillStyle='#e4d7bf';c.fillRect(0,0,count*64,62)
   c.strokeStyle='#756454';c.lineWidth=1.3
-  for(let j=0;j<8;j++){
-    c.save();c.translate(j*64+32,864)
+  for(let j=0;j<count;j++){
+    c.save();c.translate(j*64+32,30)
     for(let k=0;k<2;k++){
       c.beginPath();c.moveTo(0,-7);c.bezierCurveTo(32,-46,47,18,19,12)
       c.bezierCurveTo(11,10,14,-4,22,1);c.stroke()
@@ -162,10 +173,12 @@ function buildBayWalls(geometry,timber,rooms,arcade,floor,lunettes){
   field(34.32,-8.69,P/2,8.22)
   field(42.49,-5.885,-P/2,8.29)
   field(42.49,3.27,-P/2,3.06)
-  field(34.875,4.8,P,4.75)
-  field(40.875,4.8,P,3.25)
+  field(34.775,4.8,P,4.55)
+  field(40.975,4.8,P,3.05)
+  for(const s of [-1,1])field(clockAxis+s*1.46,4.748,-s*P/2,.432)
   buildPosts()
   buildClockPassage(geometry,timber,arcade,floor,lunettes)
+  buildLandstingReadingRoom(geometry,timber,rooms,lunettes)
   buildRidebanenDoor(geometry,timber,rooms,arcade,field)
   buildFoldingDesks(geometry,timber,arcade)
   buildLightWells(geometry,timber,arcade,floor,field)
@@ -210,7 +223,7 @@ function buildBayWalls(geometry,timber,rooms,arcade,floor,lunettes){
     }
     for(const v of [-12,4.53])for(const u of [34.6,42.2])cap(u,v)
     cap(mid,-12)
-    for(const u of [37.17,39.33])cap(u,4.72)
+    for(const s of [-1,1])cap(clockAxis+s*1.28,4.72)
     // The barrel and outer lunette meet behind the plane of the wash.
     const lunette=head(1.51,1.54,.39,.385,3.03)
     for(const a of [-1,1])obj(lunette,lime,mid+a*1.9,3.55,-12.39,1,1,1)
@@ -223,26 +236,73 @@ function buildBayWalls(geometry,timber,rooms,arcade,floor,lunettes){
   }
 }
 
-function buildClockPassage({obj,box,face,iron},{oak,walnut,white},{head,lime,ashlar,panelOak},{slab},{fan,windowLight}){
-  // Narrow transverse passage on the desk side. The model ends at the
-  // clock recess; no onward route into the former reading room.
-  obj(head(1,1,.05,1.92,4.23),lime,38.25,2.34,4.53,1,1,1)
-  for(const a of [-1,1]){
-    box(ashlar,38.25+a*1.07,1.17,5.49,.14,2.34,1.92)
-    box(oak,38.25+a*1.07,.6,5.49,.23,1.2,1.92)
-    box(oak,38.25+a*.85,1.26,6.31,.33,2.52,.24)
-    box(walnut,38.25+a*.85,1.26,6.17,.23,2.28,.05)
+function buildClockPassage(geometry,timber,{head,lime,ashlar},{slab,mosaic},{fan}){
+  // The clock hangs over open doors, one barrel vault behind the wall
+  // of the landing. The two dark side recesses face one another.
+  const {obj,box,face,orb,iron}=geometry
+  const {brass,white,glow}=timber
+  const u=clockAxis,painted=0x494941
+  obj(head(1.2,1.03,.02,4,4.24),lime,u,2.32,4.535,1,1,1)
+  slab(u-1.46,u+1.46,4.8,8.85)
+  face(0x747565,u,.035,4.75,2.12,.64,0,-P/2)
+  for(const s of [-1,1]){
+    face(mosaic,u,.036,4.75+s*.385,2.2,.13,0,-P/2)
+    face(mosaic,u+s*1.035,.037,4.75,.65,.13,P/2,-P/2)
+    box(lime,u+s*1.51,1.16,6.75,.15,2.32,3.62)
+    box(painted,u+s*1.43,1.09,6.67,.106,2.18,1.1)
+    for(const a of [-1,1]){
+      const v=6.67+1.126*a
+      box(painted,u+s*1.3,1.105,v,.24,2.21,1.168)
+      box(iron,u+s*1.18,1.12,v,.026,1.89,.88)
+      box(painted,u+s*1.167,1.12,v,.035,1.81,.8)
+      box(brass,u+s*1.123,1.07,v-a*.51,.123,.068,.063)
+    }
+    box(iron,u+s*1.293,2.21,6.735,.286,.14,3.566)
+    box(painted,u+s*1.267,2.293,6.735,.306,.054,3.56)
   }
-  slab(37.25,39.25,4.8,6.45)
-  box(ashlar,38.25,1.67,6.5,2.1,3.34,.16)
-  face(windowLight,38.25,1.54,6.4,1.42,1.91,P)
-  box(panelOak,38.25,.285,6.33,1.45,.57,.17)
-  for(const y of [1.32,1.97,2.53])box(white,38.25,y,6.35,1.42,.041,.08)
-  for(const u of [37.9,38.25,38.6])box(white,u,1.54,6.35,.04,1.91,.08)
-  box(walnut,38.25,2.84,6.26,.456,.484,.2)
-  obj(fan,white,38.25,2.84,6.15,.18,.18,1,P)
-  obj(fan,white,38.25,2.84,6.15,.18,.18,1,P,0,P)
-  for(const t of [.53,-1.47])box(iron,38.25-.063*Math.sin(t),2.84+.063*Math.cos(t),6.144,.017,.145,.009,0,0,t)
+
+  // The pendant is forward of the painted lunette.
+  box(brass,u,3.278,6.29,.033,.15,.033)
+  orb(brass,u,3.208,6.29,.088,.035,.088)
+  orb(glow,u,3.113,6.29,.079,.102,.079)
+  buildClockDoor(geometry,painted,ashlar,brass)
+  box(painted,u,3.04,8.423,.411,.403,.13)
+  box(brass,u,3.04,8.358,.333,.33,.023)
+  for(const r of [0,P])obj(fan,white,u,3.04,8.342,.144,.144,1,P,0,r)
+  for(const a of [-1,1])box(painted,u+a*.094,2.756,8.433,.174,.132,.122)
+  for(const [r,l,d] of [[.53,.087,8.337],[-1.47,.125,8.331]])
+    box(iron,u-l/2*Math.sin(r),3.04+l/2*Math.cos(r),d,.014,l,.005,0,0,r)
+}
+
+function buildClockDoor({box,face,paint,iron},painted,ashlar,brass){
+  const u=clockAxis
+  box(ashlar,u,2.944,8.68,2.44,1,.32)
+  const scroll=paint(512,224,c=>{
+    c.fillStyle='#e4d7bf';c.fillRect(0,0,512,224)
+    for(let i=-4;i<=4;i++){
+      c.save();c.translate(256,224);c.rotate(i*.34)
+      c.translate(-32,-215)
+      paintTendril(c,1)
+      c.restore()
+    }
+  })
+  face(new T.MeshStandardMaterial({map:scroll}),u,2.926,8.513,2.4,.91,P)
+  box(iron,u,2.554,8.516,1.87,.179,.26)
+  box(painted,u,2.542,8.531,1.778,.106,.347)
+  for(const s of [-1,1]){
+    box(ashlar,u+s*1.006,1.222,8.61,.46,2.444,.48)
+    box(iron,u+s*.818,1.231,8.578,.147,2.462,.524)
+    const r=s*1.11
+    function leaf(m,x,y,d,w,h,t){
+      box(m,u+s*.758+x*Math.cos(r)-d*Math.sin(r),y,8.344-x*Math.sin(r)-d*Math.cos(r),w,h,t,r)
+    }
+    leaf(painted,s*.37,1.242,0,.74,2.39,.071)
+    for(const [y,h] of [[.915,1.364],[1.98,.552]]){
+      leaf(iron,s*.37,y,.036,.56,h,.02)
+      leaf(painted,s*.37,y,.046,.508,h-.054,.021)
+    }
+    leaf(brass,s*.69,1.05,.076,.057,.065,.114)
+  }
 }
 
 function buildRidebanenDoor({obj,orb,box},{oak,walnut,brass},{plaque},{head,lime,honey,panelOak},field){
