@@ -1,3 +1,4 @@
+import {texturedTriangles} from '../render/textured-triangles.js'
 import * as T from 'three'
 import {galleryBorder} from './gallery.js'
 
@@ -132,10 +133,7 @@ function fresco(w,h,draw){
    const end=run(l,f,l,back,run(r,f,l,f,p))
    if(front===arcadeFront)run(l,back,r,back,end)
  }
- const strip=new T.BufferGeometry()
- strip.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
- strip.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
- strip.setIndex(tri);strip.computeVertexNormals()
+ const strip=texturedTriangles(xyz,uv,tri)
  obj(strip,scroll,0,0,0,1,1,1)
 }
 const overdoor=fresco(1536,320,(c,oval,leaf,flower)=>{

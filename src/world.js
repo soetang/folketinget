@@ -1,7 +1,8 @@
+import {stairRun,stairHeight,outdoorHeight} from './navigation/elevation.js'
 import {roomClearances} from './navigation/furniture.js'
 import {visitorValid,visitorDestination,visitorFloor} from './navigation/visitors.js'
 import {walkableAreas} from './navigation/walkable.js'
-import {bindStick} from './stick.js'
+import {bindControls} from './navigation/controls.js'
 import {landscape} from './art.js'
 import {profiles as pmItems} from './profiles.js'
 import {portrait as pmPortrait} from './portrait.js'
@@ -129,31 +130,35 @@ function pmFacing(){
 // Full-size studies are only retained in the three-entry inspection cache.
 const pmPrints=new T.MeshBasicMaterial({color:0x544235})
 let pmQueue,pmAtlas
+function preparePortraitAtlas(x,z){
+ const ray=C.getWorldDirection(pmDirection)
+ const score=f=>((f.x-x)*ray.x+(f.z-z)*ray.z)/Math.hypot(f.x-x,f.z-z)
+ pmQueue=pmFrames.slice().sort((a,b)=>score(b)-score(a))
+ pmAtlas=paint(1024,1536,c=>{
+  c.fillStyle='#594435';c.fillRect(0,0,1024,1536)
+  c.textAlign='center'
+  for(const [i,p] of pmItems.entries()){
+   c.save();c.translate(i%4*256+128,(i>>2)*384+314)
+   const metal=c.createLinearGradient(-115,0,115,42)
+   for(const [t,col] of [[0,'#ba9057'],[.37,'#ffe7ac'],[1,'#d7ad71']])metal.addColorStop(t,col)
+   c.fillStyle=metal;c.fillRect(-127,0,254,68)
+   c.fillStyle='#241915'
+   c.font='bold 23px Georgia, serif';c.fillText(p.name,0,28,228)
+   c.font='bold 19px Arial, sans-serif';c.fillText(p.years,0,52,224)
+   c.restore()
+  }
+ })
+ pmAtlas.anisotropy=4
+ pmPrints.map=pmAtlas;pmPrints.color.set(0xffffff);pmPrints.needsUpdate=true
+}
 function pmPreview(){
  if(pmQueue?.length===0||mode!=='inside'||!upper)return
  const {x,z}=C.position
  if(z<4||z>32)return
- if(!pmQueue){
-  const ray=C.getWorldDirection(pmDirection)
-  const score=f=>((f.x-x)*ray.x+(f.z-z)*ray.z)/Math.hypot(f.x-x,f.z-z)
-  pmQueue=pmFrames.slice().sort((a,b)=>score(b)-score(a))
-  pmAtlas=paint(1024,1536,c=>{
-   c.fillStyle='#594435';c.fillRect(0,0,1024,1536)
-   c.textAlign='center'
-   for(const [i,p] of pmItems.entries()){
-    c.save();c.translate(i%4*256+128,(i>>2)*384+314)
-    const metal=c.createLinearGradient(-115,0,115,42)
-    for(const [t,col] of [[0,'#ba9057'],[.37,'#ffe7ac'],[1,'#d7ad71']])metal.addColorStop(t,col)
-    c.fillStyle=metal;c.fillRect(-127,0,254,68)
-    c.fillStyle='#241915'
-    c.font='bold 23px Georgia, serif';c.fillText(p.name,0,28,228)
-    c.font='bold 19px Arial, sans-serif';c.fillText(p.years,0,52,224)
-    c.restore()
-   }
-  })
-  pmAtlas.anisotropy=4
-  pmPrints.map=pmAtlas;pmPrints.color.set(0xffffff);pmPrints.needsUpdate=true
- }
+ if(!pmQueue)preparePortraitAtlas(x,z)
+ paintNextPortrait()
+}
+function paintNextPortrait(){
  const {i}=pmQueue.shift()
  const person=pmItems[i],study=pmCache.get(i)??pmPortrait(person)
  pmAtlas.image.getContext('2d').drawImage(study,i%4*256+8,(i>>2)*384+6,240,300)
@@ -311,7 +316,7 @@ const visitor=buildGalleryStair(geometry,timber,rooms,{glass,visitorStone,visito
 const redHall=buildRedHall(geometry,rooms)
 const actors=populateScenes(geometry,rooms,{out,hall,pmPreview,ground,lifts,visitor,redHall})
 const {walkers}=actors
-let keys={},yaw=0,pitch=0,drag=null,tm=0,last=0,walk=0
+let yaw=0,pitch=0,tm=0,last=0,walk=0
 function resize(){
  C.aspect=innerWidth/innerHeight
  // Fit both chamber displays on portrait screens without zooming as we walk.
@@ -329,110 +334,18 @@ if(!document.fullscreenEnabled)$('full').hidden=true
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>focusView())
 canvas.tabIndex=0;canvas.setAttribute('aria-label','Gå på opdagelse på Christiansborg')
 canvas.style.outline='none'
-let pulses={},auto=0
 function focusView(){canvas.focus({preventScroll:true})}
-function press(code){if(!keys[code])pulses[code]=.075;keys[code]=1;auto=0}
-function codeOf(e){return /^([wasd])$/i.test(e.key)?'Key'+e.key.toUpperCase():e.code||e.key}
 function inputBlocked(){return !$('atlas').hidden||document.querySelector('dialog[open]')}
-const stick=bindStick($('stick'),inputBlocked,()=>{auto=0})
-function clearControls(){keys={};pulses={};drag=null;auto=0;stick.reset()}
-onresize=()=>{stick.reset();resize()};onblur=clearControls
-addEventListener('pagehide',clearControls)
-document.addEventListener('visibilitychange',()=>{if(document.hidden)clearControls()})
-addEventListener('keydown',e=>{
-if(e.altKey||e.ctrlKey||e.metaKey||inputBlocked())return
-let code=codeOf(e)
-if(/^(Key[WASD]|Arrow|Shift|Page)/.test(code)){
- e.preventDefault()
- // A repeat must not revive a hold cleared on dismount or blur.
- if(!e.repeat)press(code)
-}
-if(!e.repeat){
- if(code==='KeyH'){document.body.classList.toggle('hide');keys.pad?.clear();stick.reset()}
- if(code==='KeyR')go(false)
-}
-},true)
-addEventListener('keyup',e=>keys[codeOf(e)]=0,true)
-
-// One finger owns the view, even when another finger touched the pad first.
-canvas.onpointerdown=e=>{
- if(drag||inputBlocked())return
- focusView()
- canvas.setPointerCapture(e.pointerId)
- drag=e
-}
-canvas.onpointermove=e=>{
- if(drag?.pointerId!==e.pointerId)return
- if((e.pointerType==='mouse'&&e.buttons===0)||inputBlocked()){drag=null;return}
- const dx=e.clientX-drag.clientX,dy=e.clientY-drag.clientY
- let gain=.004
- if(e.pointerType==='touch'){
-  // CSS pixels/ms: fine aiming at low speed, full turns with brisk swipes.
-  const speed=Math.hypot(dx,dy)/Math.max(4,e.timeStamp-drag.timeStamp||16)
-  gain=.002+.0035*T.MathUtils.smoothstep(speed,.1,.9)
- }
- yaw-=dx*gain
- pitch=T.MathUtils.clamp(pitch-dy*gain*(e.pointerType==='touch'?.8:1),-1.45,1.48)
- drag=e
-}
-canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{
- if(drag?.pointerId===e.pointerId)drag=null
-}
-canvas.onwheel=e=>{if(e.metaKey||e.ctrlKey||inputBlocked())return;e.preventDefault();auto=T.MathUtils.clamp(auto-e.deltaY*.011,-2,2)}
-
-// Pad holds live with keys so every existing reset (reading, travel, etc.)
-// discards them too. A release must never clear another finger or a key.
-function padHeld(code){
- if(keys.pad?.size)for(const hold of keys.pad.values())if(hold.codes.includes(code))return true
- return false
-}
-const padButtons=document.querySelectorAll('#pad button')
-function slideCodes(e,hold){
- // Grid coordinates relative to ↑; ↓ is (0,1), ←/→ are (±1,1).
- const x=(e.clientX-hold.cx)/hold.w,y=(e.clientY-hold.cy)/hold.h
- const ax=Math.abs(x)
- if(ax>1.75||y<-.75||y>1.75)return []
- if(ax<.38)return [y<.5?'KeyW':'KeyS']
- const side=x<0?'KeyA':'KeyD'
- // Empty top corners and the seams between bottom buttons are diagonals.
- if(y<.62)return [side,'KeyW']
- if(ax<.68||y>1.42)return [side,'KeyS']
- return [side]
-}
-padButtons.forEach((el,i)=>{
- const code=['KeyW','KeyA','KeyS','KeyD'][i]
- el.onpointerdown=e=>{
-  if(inputBlocked())return
-  el.setPointerCapture(e.pointerId)
-  const up=padButtons[0].getBoundingClientRect(),right=padButtons[3].getBoundingClientRect()
-  keys.pad??=new Map()
-  keys.pad.set(e.pointerId,{
-   codes:[code],tapUntil:tm+.075,startX:e.clientX,startY:e.clientY,
-   cx:up.left+up.width/2,cy:up.top+up.height/2,w:right.left-up.left,h:right.top-up.top
-  })
-  auto=0
- }
- el.onpointermove=e=>{
-  const hold=keys.pad?.get(e.pointerId)
-  if(!hold)return
-  if((e.pointerType==='mouse'&&e.buttons===0)||inputBlocked()){
-   keys.pad.delete(e.pointerId);return
-  }
-  if(hold.tapUntil&&Math.hypot(e.clientX-hold.startX,e.clientY-hold.startY)<6)return
-  hold.codes=slideCodes(e,hold)
-  if(hold.codes.length!==1||hold.codes[0]!==code)hold.tapUntil=0
- }
- el.onlostpointercapture=el.onpointerup=el.onpointercancel=e=>{
-  const hold=keys.pad?.get(e.pointerId)
-  if(!hold)return
-  keys.pad.delete(e.pointerId)
-  if(e.type!=='pointerup'||inputBlocked())return
-  // Only a completed short tap needs extra frames, never a slide or cancel.
-  if(hold.tapUntil>tm)pulses[code]=Math.max(pulses[code]||0,hold.tapUntil-tm)
-  focusView()
- }
- el.onclick=e=>{if(!e.detail&&!inputBlocked())pulses[code]=.16}
+const controls=bindControls({canvas,document,listen:addEventListener,$,go,focusView,inputBlocked},{
+ get tm(){return tm},
+ get mode(){return mode},
+ get yaw(){return yaw},
+ set yaw(value){yaw=value},
+ get pitch(){return pitch},
+ set pitch(value){pitch=value}
 })
+function clearControls(){controls.reset()}
+onresize=()=>{controls.resetStick();resize()};onblur=clearControls
 focusView()
 
 let mode='outside'
@@ -509,7 +422,9 @@ const slideDirections=[15,30,45,60,75].map(deg=>{
 function slideAlongEdge(p,dx,dz){
  const length=Math.hypot(dx,dz)
  if(length<1e-8||waiting||riding||seatView)return false
- const probe=.12/length
+ return followTangent(p,dx,dz,.12/length)
+}
+function followTangent(p,dx,dz,probe){
  for(const [c,s] of slideDirections){
   const ax=c*dx-s*dz,az=c*dz+s*dx,bx=c*dx+s*dz,bz=c*dz-s*dx
   const a=valid(p.x+ax*probe,p.z+az*probe)
@@ -522,51 +437,50 @@ function slideAlongEdge(p,dx,dz){
  }
  return false
 }
+function atFoyerThreshold(x,z){
+ return x<=54.5&&x>=53.9&&Math.abs(z+18.5)<1.14
+}
 function moveLayer(p){
-if(mode==='red'){
- if(p.z<redDoorZ){mode='visitor';visitorLayer='return'}
- return
-}
-if(visitorLayer){updateVisitorRoute(p);return}
-const {x,z}=p
-if(mode==='outside'){
- if(x<=54.5&&x>=53.9&&Math.abs(z+18.5)<1.14)mode='inside'
- return
-}
-if(!upper&&x>54.5){mode='outside';return}
-if(!upper&&Math.abs(x-48)<.93&&z<=-25.5&&z> -26){mode='visitor';visitorLayer='lower';return}
-const run=Math.abs(z+18.5)-8.5
-if(stair){
- if(run<=0||run>=14){upper=run>=14;stair=false}
-}else if(Math.abs(x-41)<1.42&&run>0&&run<14)stair=true
-}
-function height(p){
-if(mode==='red')return redFloor
-if(visitorLayer)return visitorFloor(visitorLayer,p)
-const {x,z}=p,clamp=T.MathUtils.clamp
-if(mode==='outside'){
- // The kerbs lift the side aisles above the carriageway. On the bridge
- // follow the quarter-circle returns of the raised pedestrian flags.
- const ax=Math.abs(x)
- if(z>=-75.5&&z<=-44.5&&ax>=2.23&&ax<5.35)return .145
- const bend=Math.max(0,Math.abs(z-211)-11)
- if(ax>=7.74&&ax<=14&&bend>=2&&bend<=4)return .077
- if(ax>=9.11&&ax<=12.89&&z>=182&&z<=196)return .077
- if(bend<4.02&&ax<=7.74){
-  const radius=Math.hypot(ax-7.74,bend)
-  if(radius>=2.1&&radius<=4.02)return .077
+ if(mode==='red'){
+  if(p.z<redDoorZ){mode='visitor';visitorLayer='return'}
+  return
  }
- const offset=Math.abs(z+18.5)
- if(x<53.9||x>=63.5||x<60.875&&offset>3.36)return 0
- // Beyond the handrails the last six treads wrap around quarter circles.
- const toe=x<60.875?x:60.875+Math.hypot(x-60.875,Math.max(0,offset-3.36))
- return clamp((63.5-toe)*2.4/7,0,2.4)
+ if(visitorLayer){updateVisitorRoute(p);return}
+ const {x,z}=p
+ if(mode==='outside'){
+  if(atFoyerThreshold(x,z))mode='inside'
+  return
+ }
+ if(!upper&&leaveFoyer(x,z))return
+ updateGrandStair(x,z)
 }
-if(riding)return 2.43+rideHeight
-if(!stair)return upper?8.43:2.43
-const run=Math.abs(z+18.5)-8.5
-return 2.43+.5*(clamp(run,0,3)+clamp(run-5,0,9))
+
+function leaveFoyer(x,z){
+ if(x>54.5){mode='outside';return true}
+ if(Math.abs(x-48)<.93&&z<=-25.5&&z> -26){
+  mode='visitor'
+  visitorLayer='lower'
+  return true
+ }
+ return false
 }
+
+function updateGrandStair(x,z){
+ const run=stairRun(z)
+ if(stair){
+  if(run<=0||run>=14){upper=run>=14;stair=false}
+ }else if(Math.abs(x-41)<1.42&&run>0&&run<14)stair=true
+}
+
+function height(p){
+ if(mode==='red')return redFloor
+ if(visitorLayer)return visitorFloor(visitorLayer,p)
+ if(mode==='outside')return outdoorHeight(p)
+ if(riding)return 2.43+rideHeight
+ if(stair)return stairHeight(p.z)
+ return upper?8.43:2.43
+}
+
 const stops=[
 ['Ridebanen',0,119,0,.32],['Tårnporten',0,9,0,.21],['Vandrehallen',41,-18.5,0,.16],
 ['Galleriet',43.81,-36,-.86,.13],['Læsesalen',44.65,-1,-P/2,.17],
@@ -592,21 +506,32 @@ function followLink(){
  const i=stopIds.indexOf(hash==='partigangen'?'den-roede-gang':hash)
  visit(i<0?0:i)
 }
+function stopLayer(i){
+ stair=false
+ upper=[2,3,4,5,11,14,23].includes(i)
+ visitorLayer=''
+ if(i===20||i===22)visitorLayer='gallery'
+ if(i===21)visitorLayer='lower'
+ if(visitorLayer)return 'visitor'
+ if(i===15)return 'red'
+ return upper||[9,10,12,13].includes(i)?'inside':'outside'
+}
+
 function visit(i){
-portraitViewer.close()
-landscapes.close()
-portraitPrompt.hidden=true
-riding=waiting=liftAction=seatView=null;visitorLayer=''
-$('enter').hidden=true;$('enter').textContent=''
-walk=0
-let [,x,z,t,p]=stops[i];stair=false;upper=[2,3,4,5,11,14,23].includes(i);mode=upper||[9,10,12,13].includes(i)?'inside':'outside'
-if(i===15)mode='red'
-if(i===20||i===22){visitorLayer="gallery";mode="visitor"}
-if(i===21){visitorLayer='lower';mode='visitor'}
-// Leave room below the inscription for the thumb controls on narrow screens.
-if(i===23 && innerWidth<=530 && innerHeight>innerWidth)p=.13
-C.position.set(x,1.67,z);C.position.y+=height(C.position);yaw=t;pitch=p
-setMapOpen(false);focusView();resize()
+ portraitViewer.close()
+ landscapes.close()
+ portraitPrompt.hidden=true
+ riding=waiting=liftAction=seatView=null
+ $('enter').hidden=true;$('enter').textContent=''
+ walk=0
+ mode=stopLayer(i)
+ const [,x,z,t,p]=stops[i]
+ C.position.set(x,1.67,z)
+ C.position.y+=height(C.position)
+ yaw=t
+ // Leave room below the inscription for the thumb controls on narrow screens.
+ pitch=i===23&&innerWidth<=530&&innerHeight>innerWidth ? .13 : p
+ setMapOpen(false);focusView();resize()
 }
 stops.forEach(([name],i)=>{let b=document.createElement('button');b.textContent=name;b.onclick=()=>chooseStop(i);$('destinations').append(b)})
 function setMapOpen(show){
@@ -701,30 +626,14 @@ function walkBy(p,dx,dz){
   const moved=tryStep(p,dx,dz)
   moveLayer(p)
   if(!moved){
-   auto=0
+   controls.stopWheel()
    break
   }
  }
 }
 
 function moveFromInput(dt){
- const down=(...k)=>+k.some(v=>keys[v]||pulses[v]>0||padHeld(v))
- yaw+=(down('ArrowLeft')-down('ArrowRight'))*dt*1.55
- pitch=T.MathUtils.clamp(pitch+(down('PageUp')-down('PageDown'))*dt,-1.45,1.48)
- let f=down('KeyW','ArrowUp')-down('KeyS','ArrowDown')+stick.forward
- const s=down('KeyD')-down('KeyA')+stick.side
- const l=Math.hypot(f,s)
- const k=dt*(mode==='outside'?5.8:2.95)*(down('ShiftLeft','ShiftRight')?2.45:1)/Math.max(1,l)
- for(const c in pulses)pulses[c]-=dt
- if(l)auto=0
- if(auto&&dt>0){
-  const delta=T.MathUtils.clamp(auto,-dt*9,dt*9)
-  auto-=delta
-  f=delta/k
-  if(Math.abs(auto)<.005)auto=0
- }
- const dx=(s*Math.cos(yaw)-f*Math.sin(yaw))*k
- const dz=(-s*Math.sin(yaw)-f*Math.cos(yaw))*k
+ const {dx,dz}=controls.sample(dt)
  const p=C.position,bx=p.x,bz=p.z
  walkBy(p,dx,dz)
  updateLifts(dt,dz<0)

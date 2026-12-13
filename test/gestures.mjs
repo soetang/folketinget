@@ -1,14 +1,6 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { MathUtils } from 'three'
-import { bindStick } from '../src/stick.js'
+import {bindControls} from '../src/navigation/controls.js'
 
-const world = readFileSync(new URL('../src/world.js',import.meta.url),'utf8')
-function section(start,end){
-  const i=world.indexOf(start),j=world.indexOf(end,i)
-  assert(i>=0 && j>i,`${start} -> ${end}`)
-  return world.slice(i,j)
-}
 const atlas={hidden:true}, canvas={focus(){focuses++},setPointerCapture(){}}
 let focuses=0,dialog=false
 const events={}
@@ -26,18 +18,21 @@ const document={
   addEventListener:listen,querySelector:()=>dialog,querySelectorAll:()=>buttons,
   body:{classList:{toggle(){}}}
 }
-const app=new Function('canvas','document','addEventListener','$','T','bindStick',`
-  let onblur,onresize,resize,keys={},yaw=0,pitch=0,drag=null,tm=0,mode='inside'
-  const C={position:{}}
-  ${section('let pulses={},auto=0',"\nlet mode='outside'")}
-  ${section('function moveFromInput(dt)','walkBy(p,dx,dz)')}
+const viewState={mode:'inside',tm:0,yaw:0,pitch:0}
+const controls=bindControls({
+  canvas,document,listen,$:id=>id==='stick'?ring:atlas,
+  inputBlocked:()=>!atlas.hidden||document.querySelector('dialog[open]'),
+  focusView:()=>canvas.focus(),go(){},
+},viewState)
+const app={
+  step(){
+    viewState.tm+=.025
+    const {f,s,dx,dz}=controls.sample(.025)
     return {f,s,distance:Math.hypot(dx,dz)}
-  }
-  return {
-    step:()=>{tm+=.025;return moveFromInput(.025)},view:()=>[yaw,pitch],blur:onblur,
-    modalReset:clearControls
-  }
-`)(canvas,document,listen,id=>id==='stick'?ring:atlas,{MathUtils},bindStick)
+  },
+  view:()=>[viewState.yaw,viewState.pitch],
+  blur:controls.reset,modalReset:controls.reset,
+}
 function send(el,type,id,x=0,y=0,t=0,pointerType='touch',buttons=1){
   el['on'+type]({type,pointerId:id,clientX:x,clientY:y,timeStamp:t,pointerType,buttons,button:0})
 }

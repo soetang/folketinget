@@ -1,3 +1,4 @@
+import {texturedTriangles} from '../render/textured-triangles.js'
 import {paintHarbour} from './harbour.js'
 import * as T from 'three'
 
@@ -99,10 +100,7 @@ function boundVolumes(){
     }
    }
   })
-  const spines=new T.BufferGeometry()
-  spines.setAttribute('position',new T.Float32BufferAttribute(pos,3))
-  spines.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-  spines.setIndex(idx);spines.computeVertexNormals()
+  const spines=texturedTriangles(pos,uv,idx)
   obj(spines,bindings,0,0,0,1,1,1)
 }
 

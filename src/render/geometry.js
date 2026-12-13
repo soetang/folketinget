@@ -1,3 +1,4 @@
+import {texturedTriangles} from './textured-triangles.js'
 import {skyCanvas} from '../sky.js'
 import {textureCanvas} from '../surfaces.js'
 import * as T from 'three'
@@ -86,13 +87,6 @@ function flush(){
 const box=(...a)=>obj(cube,...a),orb=(...a)=>obj(sphere,...a),face=(m,x,y,z,w,h,r=0,rx=0)=>obj(plane,m,x,y,z,w,h,1,r,rx)
 function cyl(m,x,y,z,r,h,t=r,n=16,rot=0){let k=[r,t,n].join();obj(shapes[k]??=new T.CylinderGeometry(t,r,1,n),m,x,y,z,1,h,1,rot)}
 function square(m,x,y,z,w,h,t){cyl(m,x,y,z,w*.7071,h,t*.7071,4,P/4)}
-function texturedTriangles(positions,uv){
- const g=new T.BufferGeometry()
- g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
- g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
- g.computeVertexNormals()
- return g
-}
 function tintedVaultGeometry(positions,normals,colors,indices){
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute(positions,3))

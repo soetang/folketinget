@@ -1,3 +1,4 @@
+import {texturedTriangles} from '../render/textured-triangles.js'
 import * as T from 'three'
 
 const P=Math.PI
@@ -20,13 +21,7 @@ function relief(){
    quad(outer[i],outer[j],inner[j],inner[i])
   }
  }
- function finish(){
-  const g=new T.BufferGeometry()
-  for(const [name,data,size] of [['position',pos,3],['uv',uv,2],['color',rgb,3]])
-   g.setAttribute(name,new T.Float32BufferAttribute(data,size))
-  g.setIndex(index);g.computeVertexNormals()
-  return g
- }
+ function finish(){return texturedTriangles(pos,uv,index,rgb)}
  return {quad,connectRims,finish}
 }
 

@@ -1,3 +1,4 @@
+import {texturedTriangles} from '../render/textured-triangles.js'
 import * as T from 'three'
 
 const P=Math.PI
@@ -666,10 +667,7 @@ for(const s of [-1,1])for(let row=0;row<4;row++){
   obj(bud,flower,bx+.017*dx,h+.018,bz+.017*dz,.023,.022,.024,t)
  }
 }
-const cards=new T.BufferGeometry()
-cards.setAttribute('position',new T.Float32BufferAttribute(corners,3))
-cards.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-cards.setIndex(faces);cards.computeVertexNormals()
+const cards=texturedTriangles(corners,uv,faces)
 obj(cards,new T.MeshStandardMaterial({map:numbers}),0,0,0,1,1,1)
 }
 flush()

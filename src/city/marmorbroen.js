@@ -1,3 +1,4 @@
+import {texturedTriangles} from '../render/textured-triangles.js'
 import {tintedSurface} from '../render/tinted-surface.js'
 import * as T from 'three'
 
@@ -364,13 +365,7 @@ function railMesh(curved){
       else idx.push(l,r,p,r,q,p)
     }
   }
-  function finish(){
-    const g=new T.BufferGeometry()
-    for(const [name,data,n] of [['position',pos,3],['uv',uv,2],['color',rgb,3]])
-      g.setAttribute(name,new T.Float32BufferAttribute(data,n))
-    g.setIndex(idx);g.computeVertexNormals()
-    return g
-  }
+  function finish(){return texturedTriangles(pos,uv,idx,rgb)}
   return {point,strip,idx,finish}
 }
 

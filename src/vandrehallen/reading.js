@@ -1,3 +1,4 @@
+import {texturedTriangles} from '../render/textured-triangles.js'
 import * as T from 'three'
 
 // A virtual reading display within one blind arch. Two narrow banks flank
@@ -83,10 +84,7 @@ export function buildReadingCase(geometry,timber,panelOak){
     }
   }
   for(let i=0;i<remaining;i++)rand()
-  const books=new T.BufferGeometry()
-  books.setAttribute('position',new T.Float32BufferAttribute(points,3))
-  books.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-  books.setIndex(faces);books.computeVertexNormals()
+  const books=texturedTriangles(points,uv,faces)
   obj(books,new T.MeshStandardMaterial({map}),0,0,0,1,1,1)
 
   function quad(a,b,c,d,s,t,w=0,h=0){
