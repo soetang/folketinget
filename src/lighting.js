@@ -16,26 +16,28 @@ const vertexShader=`
 const occlusion=`
   varying vec2 coord;
   uniform sampler2D depth;
-  uniform vec2 inverseSize,projection,clipPlanes;
+  uniform vec2 inverseSize,scenePerMask,projection,clipPlanes;
   vec3 positionAt(vec2 uv){
-    // Sample and unproject the *same* pixel centre on sloping surfaces.
-    uv=(floor(uv/inverseSize)+.5)*inverseSize;
     float z=texture2D(depth,uv).r;
     float d=clipPlanes.x/(1.-z*(1.-clipPlanes.x/clipPlanes.y));
     return vec3((2.*uv-1.)*projection,-1.)*d;
   }
   // At silhouettes take the derivative on the same side of the discontinuity.
-  vec3 tangentAt(vec3 p,vec2 offset){
-    vec3 a=p-positionAt(coord-offset), b=positionAt(coord+offset)-p;
+  vec3 tangentAt(vec3 p,vec2 centre,vec2 offset){
+    vec3 a=p-positionAt(centre-offset), b=positionAt(centre+offset)-p;
     return abs(a.z)<abs(b.z)?a:b;
   }
   void main(){
-    vec3 p=positionAt(coord);
+    // A half-resolution fragment can land exactly between depth pixels.
+    // Choose its texel once: rounding the two neighbours separately can
+    // select the centre twice and erase the normal along entire columns.
+    vec2 centre=(floor(gl_FragCoord.xy*scenePerMask)+.5)*inverseSize;
+    vec3 p=positionAt(centre);
     float d=-p.z;
     gl_FragColor=vec4(0.,d,0.,1.);
     if(d>130.) return;
-    vec3 dx=tangentAt(p,vec2(inverseSize.x,0.));
-    vec3 dy=tangentAt(p,vec2(0.,inverseSize.y));
+    vec3 dx=tangentAt(p,centre,vec2(inverseSize.x,0.));
+    vec3 dy=tangentAt(p,centre,vec2(0.,inverseSize.y));
     vec3 normal=cross(dx,dy);
     vec3 n=normal*inversesqrt(max(1.e-24,dot(normal,normal)));
     // A compact hemisphere at desk scale; widen it for masonry across a court.
@@ -46,10 +48,11 @@ const occlusion=`
     float total=0.;
     for(int i=0;i<16;i++){
       float r=(float(i)+.9)/16.;
-      vec2 uv=coord+axis*span*(.04+.96*r*r);
+      vec2 uv=centre+axis*span*(.04+.96*r*r);
       axis=mat2(-.73737,.67549,-.67549,-.73737)*axis;
       if(any(lessThan(uv,vec2(0.)))||any(greaterThan(uv,vec2(1.))))continue;
-      vec3 v=positionAt(uv)-p;
+      // Sample and unproject the same pixel centre on sloping surfaces.
+      vec3 v=positionAt((floor(uv/inverseSize)+.5)*inverseSize)-p;
       float dist2=dot(v,v);
       float cosine=(dot(n,v)-.003)*inversesqrt(max(dist2,1e-6));
       total+=max(0.,cosine-.075)*max(0.,1.-dist2/(radius*radius));
@@ -99,7 +102,8 @@ export function contactLighting(renderer,camera){
   })
   const uniforms={
     depth:{value:scene.depthTexture},frame:{value:scene.texture},contacts:{value:mask.texture},
-    inverseSize:{value:new Vector2()},projection:{value:new Vector2()},
+    inverseSize:{value:new Vector2()},scenePerMask:{value:new Vector2()},
+    projection:{value:new Vector2()},
     stepSize:{value:new Vector2()},clipPlanes:{value:new Vector2()}
   }
   const quad=fragmentShader=>new FullScreenQuad(new ShaderMaterial({
@@ -128,6 +132,7 @@ export function contactLighting(renderer,camera){
       uniforms.projection.value.set(1/e[0],1/e[5])
       uniforms.clipPlanes.value.set(camera.near,camera.far)
       uniforms.inverseSize.value.set(1/scene.width,1/scene.height)
+      uniforms.scenePerMask.value.set(scene.width/mask.width,scene.height/mask.height)
       uniforms.stepSize.value.set(1/mask.width,1/mask.height)
       renderer.setRenderTarget(mask)
       shade.render(renderer)
