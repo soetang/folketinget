@@ -1,0 +1,388 @@
+// Exercise the actual simulation and controls in a minimal DOM without WebGL.
+import assert from 'node:assert/strict'
+import { boot } from './host.mjs'
+
+let app, target, total = 0, passed = 0, frames = 0
+const state = () => app.state()
+const $ = id => app.$(id)
+const down = (code, repeat=false) => app.key('keydown', code, repeat)
+const up = code => app.key('keyup', code)
+const tap = code => { down(code); up(code) }
+const step = ms => { frames++; return app.step(ms) }
+const near = (a,b,tol,msg) => assert(Math.abs(a-b) <= tol, `${msg}: ${a} vs ${b} ±${tol}`)
+const layer = s => s.mode === 'visitor' ? s.visitorLayer :
+  s.mode !== 'inside' ? s.mode : s.stair ? 'stairs' : s.upper ? 'upper' : 'ground'
+function test(name, fn) {
+  total++
+  target = 'start'
+  try {
+    fn()
+    passed++
+    console.log('PASS', name)
+  } catch (e) {
+    process.exitCode = 1
+    console.error('FAIL', name, 'toward', target, e.stack, state())
+  }
+}
+
+function at(s, expected, floor, id) {
+  if (expected) assert.equal(layer(s), expected, 'wrong layer')
+  if (floor != null) near(s.y, floor+1.67, .045, 'eye height')
+  if (id === 'lobby') assert.equal(typeof s.place, 'string', 'expected a lobby')
+  else if (id != null) assert.equal(s.place, id, 'wrong location')
+  assert(app.valid(s.x,s.z), 'invalid position')
+  if (s.mode === 'visitor') assert(s.visitor && s.gallery, 'visitor dispatch')
+  if (expected === 'gallery' || expected === 'link') assert(s.hall, 'missing hall')
+  if (expected === 'outside') assert(s.outside, 'missing exterior')
+  if (expected === 'upper') assert((s.interior || s.place===5) && s.hall, 'upper scene dispatch')
+  if (expected === 'ground') assert(s.ground, 'ground scene dispatch')
+}
+
+function selection(id) {
+  const buttons = $('destinations').children
+  assert.deepEqual(buttons.flatMap((b,i) => b.getAttribute('aria-current') === 'location' ? [i] : []), [id])
+  assert.equal($('inside').classList.contains('active'), id === 5)
+  assert.equal($('outside').classList.contains('active'), id === 0 || id === 7)
+  const label = buttons[id].textContent
+  assert(label && $('area').textContent.endsWith(label), 'area and selected destination disagree')
+}
+
+function chamber(s) {
+  at(s,'upper',8.43,5)
+  near(s.x,41,.08,'chamber x')
+  near(s.z,-64.1,.08,'chamber z')
+  assert(s.gallery && !s.visitor && !s.action, 'chamber visibility or stale action')
+  selection(5)
+}
+
+// Only seed the first point. Follow the real endpoint after every reversal,
+// dismount, stair transition and stand-up. No teleportation between legs.
+function walk([x,z,expected,floor,id], {boarding=false, precise=false, sprint=false}={}) {
+  target = `(${x}, ${z}) ${expected ?? ''}`
+  let s = state()
+  const exterior = expected === 'outside' && s.mode === 'outside'
+  const distance = () => Math.hypot(s.x-x,s.z-z)
+  const tolerance = precise ? .015 : .08
+  app.face(Math.atan2(s.x-x,s.z-z))
+  down('KeyW')
+  if (sprint) down('ShiftLeft')
+  try {
+    for (let i=0; distance()>tolerance && i<2400; i++) {
+      const prev = s
+      const fast = sprint && distance()>.85
+      if (sprint && !fast) up('ShiftLeft')
+      s = step(fast ? 90 : precise ? 10 : 25)
+      if (boarding && (s.waiting || s.riding)) return
+      assert(Math.hypot(s.x-prev.x,s.z-prev.z)>.001, 'blocked')
+      assert(Math.abs(s.y-prev.y)<(fast ? .46 : .4), 'abrupt height change')
+      assert(app.valid(s.x,s.z), 'invalid walking position')
+      if (exterior) assert.equal(layer(s),'outside','left exterior')
+    }
+  } finally {
+    up('KeyW')
+    if (sprint) up('ShiftLeft')
+  }
+  assert(!boarding, 'walk did not trigger boarding')
+  assert(distance()<=tolerance, 'missed waypoint')
+  at(s,expected,floor,id)
+  return s
+}
+
+function trip(name, path, turn=()=>{}) {
+  test(name, () => {
+    const [x,z,...rest] = path[0]
+    app.seed(x,z)
+    at(step(),...rest)
+    for (const point of path.slice(1)) walk(point)
+    turn()
+    for (const point of path.slice(0,-1).reverse()) walk(point)
+  })
+}
+
+function push(angle, axis, limit) {
+  target = `guard ${axis}=${limit}`
+  app.face(angle)
+  down('KeyW'); down('ShiftLeft')
+  try {
+    for (let i=0;i<4;i++) step(90)
+  } finally { up('KeyW'); up('ShiftLeft') }
+  const s = state()
+  assert(app.valid(s.x,s.z), 'guard left invalid position')
+  near(s[axis],limit,.1,'did not stop at guard')
+}
+
+// Exercise both real page initializers, not just visit(5) after startup.
+app = boot('#folketingssalen')
+test('direct hash before first frame and after late assets', () => {
+  assert(state().loading)
+  assert.equal(layer(state()), 'upper')
+  chamber(step())
+  assert(!state().loading, 'first frame did not dismiss loading')
+  app.finish()
+  chamber(step())
+})
+app = boot()
+test('default start / chamber button before first frame / late assets', () => {
+  const s = state()
+  assert(s.loading && s.mode==='outside' && s.z===119, 'default spawn')
+  $('inside').click()
+  assert(state().loading && layer(state())==='upper')
+  chamber(step())
+  app.finish()
+  chamber(step())
+})
+test('chamber spawn faces the aisle / key and touch pad',()=>{
+  for (const touch of [false,true]) {
+    $('inside').click()
+    chamber(step())
+    if (touch) $('pad').querySelectorAll('button')[0].click()
+    else tap('KeyW')
+    const s = step()
+    at(s,'upper',8.43,5)
+    assert(s.z < -64.14 && Math.abs(s.x-41)<.02,'forward did not enter the aisle')
+  }
+})
+test('chamber aisle / dais and desks / lobby / re-entry', () => {
+  app.visit(5)
+  chamber(step())
+  walk([41,-68,'upper',8.43,5])
+  for (const side of [-1,1]) assert(!app.valid(41+side*1.5,-68),'unblocked desk bank')
+  walk([41,-73,'upper',8.43,5])
+  push(0,'z',-74.06)
+  const lobby = walk([41,-54,'upper',8.43,'lobby'])
+  assert(!lobby.gallery && !$('inside').classList.contains('active'), 'stale chamber in lobby')
+  chamber(walk([41,-64.1,'upper',8.43,5]))
+})
+
+test('destination links and fallback',()=>{
+  const hashes = new Set()
+  for (const [i,button] of $('destinations').children.entries()) {
+    target = 'link '+i
+    $('maptoggle').click()
+    button.click()
+    const {x,z} = step(), hash = app.hash()
+    assert.equal(!hash,i===0,'default link')
+    hashes.add(hash)
+    $(i===5?'outside':'inside').click(); step()
+    app.follow(hash)
+    const s = step()
+    assert(s.x===x && s.z===z && s.place===i,'wrong link destination')
+  }
+  assert.equal(hashes.size,app.stops.length)
+  app.follow('#__unknown__')
+  at(step(),'outside',0,0)
+})
+test('all map buttons / selected stop / plan / dispatch / prompts', () => {
+  const levels = {
+    outside:[0,1,6,7,8,16,17,18,19], ground:[9,10,12,13,15],
+    upper:[2,3,4,5,11,14], gallery:[20,22], lower:[21],
+  }
+  assert.equal($('destinations').children.length,app.stops.length)
+  assert.equal(app.stops.length,Object.values(levels).flat().length)
+  for (const [level,ids] of Object.entries(levels)) for (const id of ids) {
+    target = `stop ${id}`
+    tap('KeyM'); step()
+    assert(!$('atlas').hidden)
+    $('destinations').children[id].click()
+    const s = step()
+    assert($('atlas').hidden, 'map stayed open')
+    at(s,level,({outside:0,ground:2.43,upper:8.43,lower:2.43,gallery:id===20?15.5:16.21})[level],id)
+    selection(id)
+    assert.equal(s.law,id===14)
+    assert.equal(s.art,id===3)
+    assert.equal(s.action,id===13 || id===20)
+    tap('KeyM'); step()
+    assert.equal($('chart').dataset.plan,({outside:'grounds',gallery:'visitor',lower:'visitor'})[level] ?? level)
+    assert($('chart').querySelector('svg').innerHTML.length>0, 'empty plan')
+    const {left,top,rotate} = $('dot').style
+    assert(left && top && !/NaN|Infinity/.test(left+top),'invalid map marker')
+    assert(Number.isFinite(parseFloat(rotate)), 'invalid marker heading')
+    tap('Escape')
+  }
+})
+
+function reader(kind) {
+  const law = kind==='law'
+  if (law) app.face(-Math.PI/2,-.65)
+  const dialog = $(law ? 'lawBook' : 'artViewer')
+  assert(step()[kind], 'missing F prompt')
+  tap('KeyF')
+  const s = step()
+  assert(dialog.open && !s[kind], 'reader not open')
+  if (law) {
+    const numbers = dialog.querySelector('article').querySelectorAll('strong').map(n=>Number(n.textContent.match(/\d+/)?.[0]))
+    assert.deepEqual(numbers,Array.from({length:17},(_,i)=>23+i),'section numbers')
+  }
+  down('KeyW')
+  const after = step()
+  up('KeyW')
+  assert(after.x===s.x && after.z===s.z,'movement during reading')
+  dialog.querySelector('button').click()
+  assert(!dialog.open && step()[kind],'reader close')
+  app.face(0)
+  assert(!step()[kind],'stale prompt')
+}
+for (const [id,kind] of [[14,'law'],[3,'art']]) test(`direct ${kind} / F / movement lock / close`,()=>{
+  app.visit(id)
+  reader(kind)
+})
+
+const entrance = [[66,-18.5,'outside',0,8],[54.5,-18.5],[52,-18.5,'ground',2.43,9]]
+const foyer = [...entrance,[41,-18.5,'ground',2.43,9]]
+const north = [[41,-26.5,'ground',2.43,10],[41,-35,'stairs',5.43,10],[41,-43,'upper',8.43]]
+const south = [[41,-10.5,'ground',2.43,10],[41,-2,'stairs',5.43,10],[41,6,'upper',8.43]]
+const aisle = [...foyer,...north,[45.2,-43,'upper',8.43],[45.2,-36,'upper',8.43,3]]
+trip('entrance',foyer)
+trip('north stairs / lobby / chamber', [...foyer,...north,
+  [41,-54,'upper',8.43,'lobby'],[41,-63,'upper',8.43,5],[41,-73,'upper',8.43,5]])
+trip('south stairs / lobby / Landstingssalen', [...foyer,...south,
+  [41,16,'upper',8.43,'lobby'],[41,24,'upper',8.43],[41,28,'upper',8.43,11]])
+trip('ground corridor / Fællessalen', [...foyer,
+  [41,-23.5,'ground',2.43],[32.2,-23.5,'ground',2.43],[32.2,-43,'ground',2.43],
+  [41,-43,'ground',2.43],[41,-61,'ground',2.43],[41,-69,'ground',2.43,12]])
+trip('party corridor', [...entrance,[48,-18.5,'ground',2.43],[48,-9.5,'ground',2.43,15],[49,25,'ground',2.43,15]])
+trip('upper hall between landings', [...foyer,...north,[45.2,-43,'upper',8.43],[45.2,6,'upper',8.43],[41,6,'upper',8.43]])
+trip('gallery / Grundloven reader', [...aisle,[45.2,-24.5,'upper',8.43,14]],()=>reader('law'))
+trip('Vandrehallen / reading room', [...aisle,[45.2,-18.5,'upper',8.43],[41,-18.5,'upper',8.43,2],
+  [45.2,-18.5,'upper',8.43],[45.2,-1,'upper',8.43,4]])
+
+function ride(ascending) {
+  if (ascending) walk([35.5,-29.5],{boarding:true})
+  else {
+    assert(state().action,'missing lift action')
+    app.face(0)
+    tap('KeyE')
+  }
+  target = ascending ? 'lift up' : 'lift down'
+  let s = state(), boarded = false
+  for (let i=0;i<1200 && (s.waiting || s.riding);i++) {
+    boarded ||= s.riding
+    const prev = s
+    s = step()
+    assert(Math.abs(s.y-prev.y)<.2,'lift height discontinuity')
+  }
+  assert(boarded && !s.waiting && !s.riding,'incomplete lift trip')
+  at(s,ascending?'upper':'ground',ascending?8.43:2.43,13)
+  assert(Math.abs(s.x-35.5)<1 && s.z>-29.5 && s.z< -25,'wrong lift exit')
+  step()
+}
+trip('paternoster (walk up / E down)', [...foyer,[35.5,-18.5,'ground',2.43],[35.5,-25,'ground',2.43]],()=>{
+  ride(true)
+  ride(false)
+})
+test('map jump cancels lift and clears pending interaction',()=>{
+  app.visit(13); step(); tap('KeyE')
+  assert(state().waiting)
+  for(let i=0;i<250 && !state().riding;i++) step()
+  assert(state().riding)
+  $('inside').click(); tap('KeyE')
+  chamber(step())
+})
+
+function sit(row,side) {
+  target = `seat row ${row+1}, side ${side}`
+  const z = -61.98+row*1.25
+  const prompt = $('enter').textContent
+  assert(state().action && prompt,'missing seat action')
+  tap('KeyE')
+  const s = step()
+  assert(s.row===row,'wrong seat') // Math.round can produce -0 in front of row 0
+  assert(s.action && $('enter').textContent && $('enter').textContent!==prompt,'missing stand action')
+  near(s.seatZ,z,.01,'seat center')
+  near(s.x,41+side*1.19,.01,'seat bank')
+  near(s.z,z-.13-.14*row,.01,'seat z')
+  near(s.y,15.5+.44*row+1.24,.021,'seated height')
+  down('KeyW'); down('KeyE',true)
+  const hold = step(90)
+  up('KeyE'); up('KeyW')
+  assert(hold.row===row && hold.x===s.x && hold.z===s.z,'movement or repeat dislodged seat')
+  if (side<0) $('enter').click()
+  else tap('KeyE')
+  const aisle = step()
+  at(aisle,'gallery',15.5+.34*row,20)
+  assert(aisle.row==null && Math.abs(aisle.x-41)<.61,'did not stand in open aisle')
+}
+const galleryFoyer = [...entrance,[48,-18.5,'ground',2.43],[48,-28,'lower',2.43,21],
+  [48,-42,'lower',8.43],[45.45,-42,'return',8.43],[45.45,-28,'return',15.53],
+  [51,-28,'return',15.53],[51,-35,'link',16.21],[51,-38.5,'gallery',16.21,22],[41,-38.5,'gallery',16.21,22]]
+for (const [row,z] of [-62.58,-60.73,-59.48].entries()) {
+  trip(`visitor switchback / gallery / row ${row+1}`, [...galleryFoyer,[41,z,'gallery',15.5+row*.34,20]],
+    ()=>sit(row,state().x<41?-1:1))
+}
+test('reset between frames clears seated action',()=>{
+  app.visit(20); step(); tap('KeyE')
+  assert.equal(step().row,0)
+  tap('KeyR'); tap('KeyE')
+  const s = step()
+  at(s,'outside',0,0)
+  assert(!s.action && s.row==null)
+})
+
+// At either jamb, push against the wall before sprinting through the gap.
+for (const side of [-1,1]) for (let row=0;row<3;row++) {
+  test(`bank ${side} row ${row+1} / rail and stair edges`,()=>{
+    app.visit(22); step()
+    function to(x,z,level,sprint=false) {
+      return walk([x,z,level],{precise:true,sprint})
+    }
+    const a=41+side*.58, z=-61.98+1.25*row-.53
+    to(a,-38.5,'gallery')
+    to(a,z,'gallery')
+    to(41+side*.84,z,'gallery')
+    sit(row,side)
+    assert(!to(state().x,-38.5,'gallery').action,'stale seat prompt')
+    to(51+side*1.08,-38.5,'gallery')
+    push(Math.PI,'z',-37.39)
+    const b=51+side*.74, c=45.45+side*.65, d=48+side*.65
+    to(b,state().z,'gallery')
+    to(b,row ? -29.46 : -26.6,'return',true)
+    if (!row) push(Math.PI,'z',-26.55)
+    to(c,state().z,'return')
+    to(c,-40.8,'return',true)
+    push(-Math.PI/2,'x',46.13)
+    to(state().x,row ? -41.51 : -42.72,'return')
+    if (!row) push(0,'z',-42.77)
+    to(d,state().z,'lower')
+    const s = to(d,-25.25,'ground',true)
+    near(s.y,4.1,.021,'lower exit')
+  })
+}
+trip('lower stair exit and re-entry', [...entrance,[48,-18.5,'ground',2.43],[48,-27,'lower',2.43]])
+
+const outside = ([x,z,id,y=0]) => [x,z,'outside',y,id]
+const ridebanen = [[0,119,0],[0,104,18],[0,67],[-7,67],[-7,55,17],[-7,44],[0,44]]
+const court = [[0,20,1],[0,-42.25],[0,-52,16],[0,-94,6],[0,-85]]
+const east = [[73,-85],[73,-66,19],[73,-38],[73,-18.5,8],[73,44]]
+const west = [[-73.5,-85],[-73.5,-68,19],[-73.5,-30],[-83,-30],[-83,44]]
+for (const [name,route] of [['east',east],['west',west]]) {
+  trip(`Ridebanen / tower / Kongeporten / Slotspladsen / ${name} loop`,
+    [...ridebanen,...court,...route,...ridebanen.slice().reverse()].map(outside))
+}
+test('courtyard blind bays and bridge parapets block passage',()=>{
+  app.visit(0)
+  for(const x of [65.8,80.2]) assert(!app.valid(x,40),'open blind bay')
+  for(const x of [-5.3,5.3]) assert(!app.valid(x,211),'open parapet')
+})
+trip('all three south arches',[[73,44],[58.6,44],[58.6,36],[87.4,36],[87.4,44],[73,44],[73,36]].map(outside))
+trip('Slotspladsen to parliament entrance',[[73,-90],[73,-38],[73,-18.5]].map(outside).concat(foyer))
+test('Kongeporten opens on approach and closes after exit',()=>{
+  app.visit(1)
+  assert(step().gate<.2, 'gate stayed open')
+  walk(outside([0,-42]))
+  near(state().gate,Math.PI/2,.02,'closed gate')
+  walk(outside([0,-63]))
+  assert(state().gate<.2, 'gate stayed open')
+})
+trip('Marble bridge center',[[0,119],[0,181],[0,219,7],[0,233,7]].map(outside))
+for (const side of [-1,1]) {
+  const arc = end => Array.from({length:25},(_,i)=>{
+    const a=i*Math.PI/48, r=3.05-(end<0?.2:0)*Math.sin(a)**2
+    return [side*(7.74-r*Math.cos(a)),211+end*(11+r*Math.sin(a)),null,.077]
+  })
+  trip(`raised bridge footway ${side}`,[[side*11,230],[side*11,225.05,null,.077],
+    ...arc(1).reverse(),...arc(-1),[side*11,197.15,null,.077],[side*11,190,null,.077],
+    [side*11,177],[0,171],[0,119]].map(outside))
+  trip(`Kongeporten raised aisle ${side}`,[[side*4,-74,null,.145],[side*4,-46,null,.145]].map(outside))
+  trip(`Kongeporten edge ${side}`,[[side*1.6,-85],[side*1.6,-35]].map(outside))
+}
+console.log(`${passed}/${total} passed; ${frames} simulated frames`)

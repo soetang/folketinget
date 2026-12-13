@@ -12,4 +12,6 @@ Dette er en uofficiel 3D-fortolkning. Historiske planer fra Rigsarkivet (Christi
 
 Brug Node.js, `npm ci` og `npm start`. Åbn http://127.0.0.1:8220/ i en browser med WebGL 2. `npm run build` gendanner `docs/bundle.js`. GitHub Pages serverer `docs/` fra `main`.
 
+Kør `npm test` for at afprøve ruter, niveauskift, genveje, læsevisning, tilhørerpladser og elevator. Testene bruger modellens egne bevægelsesregler uden at tegne 3D-billeder. Kontrollér også den færdige side i en WebGL-browser ved visuelle ændringer.
+
 Himlen, overfladerne, landskaberne og kortet tegnes i browseren. Se [kreditering og licenser](docs/CREDITS.txt) for Three.js og hestemodellen.
