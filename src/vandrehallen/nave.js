@@ -210,19 +210,17 @@ const lime=0xf2eee6, ashlar=0xaba395, fillet=0x827a6e
 // Return the high plaster ceiling behind the transverse colonnade.
 box(fillet,4.3,10.1,0,44.4,.2,14)
 box(ashlar,-17.84,8.31,0,.12,3.38,14)
-for(const a of [-1,1]){
-  const x=a<0?chamberPortal:32.5
-  portalWall(x,7,a<0?6.53:10)
+{
+  const x=chamberPortal
+  portalWall(x,7,6.53)
   for(const b of [-1,1]){
     box(walnut,x,2,b*1.82,.57,4,.24)
-    box(oak,x-a*.29,2,b*1.83,.08,4,.18)
-    box(brass,x-a*.34,2,b*1.76,.03,4,.028)
+    box(oak,x+.29,2,b*1.83,.08,4,.18)
+    box(brass,x+.34,2,b*1.76,.03,4,.028)
   }
-  // At the chamber end the lobby lintel meets this one on the wall axis.
-  const depth=a<0?.31:.62
-  box(walnut,x+.31-depth/2,4.08,0,depth,.16,4.04)
+  box(walnut,x+.155,4.08,0,.31,.16,4.04)
   for(const [y,w,d] of [[4.19,4.18,.69],[4.99,4.38,.66],[5.12,4.54,.8]])
-    box(marble,x+(a<0?d/4:0),y,0,a<0?d/2:d,.12,w)
+    box(marble,x+d/4,y,0,d/2,.12,w)
 }
 // F-aa1d: a projecting plaster band at the spring of the terminal
 // vault, interrupted here by the taller marble overdoor in the model.
@@ -235,7 +233,6 @@ for(const side of [-1,1]){
 // Back the inscription and name board on the hall side of the lintel.
 box(cream,chamberPortal+.24,4.59,0,.22,.69,3.34)
 box(walnut,chamberPortal+.24,5.62,0,.22,.51,3.48)
-plaque('LANDSTINGSSALEN',32.14,4.59,0,3.45,-P/2)
 plaque('FOLKETINGSSALEN',chamberPortal+.36,5.62,0,3.45,P/2)
 
 // Groined plaster vaults over both side aisles. The longitudinal and
@@ -482,6 +479,7 @@ for(const [a,b,side] of [[-26.49,-13.02,1],[-9.8,26.49,1],[-10.8,-3,-1],[3,10.8,
   // R-landing2, Q-pict-stair-oblique: a raised die and twin arches on
   // the transverse floor band, separate from the far guard support.
   pier(-26.5,0,true)
+  pier(34,0,true)
   for(const a of [-1,1]){
     const reach=a<0?4.21:6.86
     obj(head(reach/2-.31,1.64,.31,.62,2),bayPlaster,-26.81,4.73,a*reach/2,1,1,1,P/2)
@@ -1336,90 +1334,96 @@ for(const a of [-1,1]){
 }
 face(mosaic,31.7,.036,0,10.39,.172,P/2,-P/2)
 
-// The anteroom is an interpretation, borrowing the hall's carved
-// lunettes and upholstered benches and the chamber's pale joinery.
+// Plan af 1ste Sal (1926), registered to the existing chamber threshold.
+// The transverse bay opens to the left when approaching Landstingssalen.
+// In the hall frame u=Z+18.5, v=41-X. The stair-end column at u=34
+// is distinct from the square support between the two openings.
 {
- const mid=37.5,plaster=0xe6e1d7
- slab(32.5,42.5,-4.8,4.8)
- portalWall(42.49,4.8,6.48)
- box(plaster,mid,6.6,0,10,.24,9.6)
+ const mid=38.4,post=-4.3
+ slab(32.5,42.5,post,4.8)
+ slab(32.5,34.32,-4.8,post)
+ // Continue the hall terrazzo UVs across the joint. Carry cool, soft
+ // pools from both casements across the floor to the warm arch line.
+ const stone=paving.clone()
+ stone.vertexColors=true
+ const floor=new T.PlaneGeometry(8.18,9.06,36,32)
+ const {position,uv}=floor.attributes,spill=[]
+ for(let i=0;i<position.count;i++){
+  const u=38.41+position.getX(i),v=-8.83-position.getY(i)
+  uv.setXY(i,u/4,-v/4)
+  const d=Math.max(0,post-v),du=Math.abs(u-mid)-1.99
+  const sky=Math.exp(-((du/1.1)**2))*(d/9)**1.5
+  const k=1-.39*Math.min(1,d/3)
+  spill.push(k+.28*sky,k+.036*d+.62*sky,k+.087*d+1.39*sky)
+ }
+ floor.setAttribute('color',new T.Float32BufferAttribute(spill,3))
+ box(marble,38.41,-.095,-8.83,8.18,.24,9.06)
+ obj(floor,stone,38.41,.03,-8.83,1,1,1,0,-P/2)
+ box(lime,37.5,6.68,0,10,.24,9.6)
+ box(lime,38.41,6.68,-9.08,8.18,.24,8.56)
+ box(cream,32.5,8.25,0,.28,3.5,14)
+ const fork=head(1.81,1.65,.34,.94,1.86)
  for(const a of [-1,1]){
-  wall(mid,a*4.8,10,6.48)
+  wall(32.5,a*5.77,2.46,6.56,true)
+  box(ashlar,34,4.59,a*4.354,.77,.32,.382)
+  // Twin openings onto the stair landing, with no second doorway.
+  obj(fork,bayPlaster,33.69,4.73,a*2.15,1,1,1,P/2)
   box(walnut,42.49,2,a*1.825,.54,4,.25)
   box(oak,42.18,2,a*1.83,.1,4,.22)
   box(brass,42.115,2,a*1.76,.033,4,.026)
-  // Recessed plaster ceiling with a stepped cornice and gilt bead.
-  for(const [y,h,r,m] of [[5.84,.09,.31,ashlar],[5.97,.14,.4,lime],
-   [6.07,.05,.46,brass],[6.19,.2,.53,plaster],[6.35,.15,.7,lime]]){
-   box(m,mid,y,a*(4.8-r/2),10,h,r)
-   box(m,mid+a*(5-r/2),y,0,r,h,9.6)
-  }
-  box(lime,mid+a*1.55,6.41,0,.19,.18,8.52)
-  box(lime,mid,6.41,a*1.44,8.95,.18,.19)
-  for(const j of [-1,1])box(ashlar,mid+a*1.55,6.306,j*1.44,.36,.06,.36,P/4)
-  face(mosaic,mid,.036,a*3.23,7.19,.172,0,-P/2)
-  face(mosaic,mid+a*3.51,.037,0,6.3,.172,P/2,-P/2)
-  // Fanlight over paired oak leaves, three raised panels on each.
-  const r=a>0?P:0
-  obj(shell,lime,mid,3.45,a*4.32,.66,.84,.76,r+P)
-  obj(fan,relief,mid,3.45,a*4.602,1.43,1.56,1,r)
-  box(walnut,mid,1.74,a*4.49,2.89,3.42,.22)
-  for(const b of [-1,1]){
-   const u=mid+b*.665
-   box(oak,u,1.72,a*4.353,1.305,3.32,.07)
-   for(const [y,h] of [[.62,.86],[1.49,.62],[2.55,1.24]]){
-    box(edge,u,y,a*4.31,1.087,h,.048)
-    box(honey,u,y,a*4.28,.986,h-.11,.04)
-    box(oak,u,y,a*4.254,.911,h-.19,.031)
-   }
-   box(brass,mid+b*.125,1.17,a*4.224,.073,.27,.055)
-   orb(brass,mid+b*.125,1.205,a*4.15,.064,.067,.067)
-   box(plaster,mid+b*1.51,1.76,a*4.465,.235,3.52,.38)
-   if(a===b)continue
-   // Settle, turned legs and brass studs.
-   const x=mid+3*b
-   box(walnut,x,.405,a*4.03,2.38,.22,.835)
-   box(teal,x,.586,a*4.01,2.29,.185,.816)
-   box(piping,x,.61,a*3.597,2.28,.018,.024)
-   box(teal,x,1.037,a*4.32,2.23,.84,.205,0,a*.12)
-   for(let j=-4;j<=4;j++)orb(brass,x+j*.229,.41,a*3.605,.021,.021,.013)
-   for(const k of [-1,1]){
-    box(honey,x+k*1.127,.701,a*4,.118,.63,.74)
-    box(oak,x+k*1.127,1.018,a*4,.164,.085,.82)
-    for(const z of [3.725,4.312]){
-     cyl(walnut,x+k*1.063,.177,a*z,.049,.299,.082)
-     cyl(brass,x+k*1.063,.09,a*z,.065,.067)
-    }
-   }
-   shadow(x,a*4,3.36,1.91)
-  }
-  box(lime,mid,3.46,a*4.383,3.32,.133,.485)
  }
+ box(cream,42.49,5.3,0,.28,2.52,3.48)
  box(walnut,42.44,4.09,0,.56,.18,4.12)
  for(const y of [4.23,4.99,5.12])box(marble,42.35,y,0,.62,.125,4.4)
- plaque('LANDSTINGSSALEN',42.12,4.61,0,3.45,-P/2)
- plaque('VANDREHALLEN',32.86,4.61,0,3.45,P/2)
- for(const x of [32.5,42.5])box(brass,x,.035,0,.088,.012,3.4)
- // Inlaid compass rose under the bronze basket, drawn as one floor tile.
- const rose=paint(512,512,c=>{
-  c.translate(256,256)
-  for(const [r,m] of [[256,'#c3b9ab'],[246,'#713931'],[229,'#eadfc3'],[220,'#375451'],[208,'#d7cdb5']]){
-   c.fillStyle=m;c.beginPath();c.arc(0,0,r,0,2*P);c.fill()
-  }
-  for(let i=0;i<16;i++){
-   for(const k of [-1,1]){
-    c.fillStyle=k<0?'#713931':'#b68352';c.beginPath()
-    c.moveTo(0,0);c.lineTo(17*k,-85);c.lineTo(0,i%2?-139:-204);c.fill()
-   }
-   c.rotate(P/8)
-  }
+ const inscription=paint(768,148,c=>{
+  c.fillStyle='#80937e';c.fillRect(0,0,768,148)
+  c.fillStyle='#eee2c9';c.fillRect(14,12,740,124)
+  c.fillStyle='#695242';c.font='42px Georgia, serif';c.textAlign='center'
+  c.fillText('LOGH SCAL GØRES ÆFTÆR ALLÆ',384,65,694)
+  c.fillText('MENS GAFFN',384,115)
  })
- obj(new T.CircleGeometry(1,64),new T.MeshStandardMaterial({map:rose}),mid,.038,0,1.22,1.22,1,0,-P/2)
- basket(mid,0,4.65,6.48)
+ face(new T.MeshStandardMaterial({map:inscription}),42.12,4.61,0,3.45,.665,-P/2)
+ box(brass,42.5,.035,0,.088,.012,3.4)
+
+ // The two barrel soffits spring from a shared square abacus. One
+ // groined vault on each side, with the ribs meeting at the corners.
+ const span=head(1.5,1.54,.4,.72,3.02,16)
+ for(const a of [-1,1]){
+  const u=mid+a*1.9
+  obj(span,bayPlaster,u,3.55,post-.36,1,1,1)
+  face(0x747565,u,.035,post,2.94,.88,0,-P/2)
+  for(const b of [-1,1]){
+   face(mosaic,u,.036,post+b*.505,3.12,.15,0,-P/2)
+   face(mosaic,u+b*1.485,.037,post,.86,.15,P/2,-P/2)
+  }
+  face(mosaic,mid+a*3.55,.036,-8.23,7.02,.148,P/2,-P/2)
+ }
+ // Along the mouth and window wall the vault divides into paired
+ // lunettes. Sink the middle spring to the capital, letting the two
+ // barrels merge back into the nave groin at the crown.
+ function bayVault(windows){
+  const g=vault.clone(),p=g.attributes.position
+  for(let i=0;i<p.count;i++){
+   const x=Math.abs(p.getX(i)),z=p.getZ(i)
+   // Meet the taller marble-column arcade on the stair side.
+   if(!windows&&p.getX(i)<-.73){
+    const t=(Math.abs(.295+4.241*z)-2.15)/1.81
+    const spring=1.18+1.65*Math.sqrt(Math.max(0,1-t*t))
+    p.setY(i,T.MathUtils.lerp(p.getY(i),spring/2.35,(x-.73)/.27))
+   }
+   if(!windows&&z>=0)continue
+   const rise=Math.sqrt(Math.max(0,4*x*(1-x)))
+   const blend=Math.max(0,Math.abs(z)-x)/Math.max(.001,1-x)
+   p.setY(i,T.MathUtils.lerp(p.getY(i),.68*rise,blend**3))
+  }
+  g.computeVertexNormals()
+  return g
+ }
+ obj(bayVault(true),groins,mid,3.55,-8.33,3.815,2.35,3.677)
+ obj(bayVault(false),groins,mid,3.55,.295,3.815,2.35,4.241)
+ basket(mid,.295,4.03,5.9)
+ basket(mid,-8.33,4.03,5.9)
  {
-  // Folketinget, Statsministerportrætter: these sixteen were shown outside
-  // Landstingssalen. This fit to the inferred foyer is interpretive. The
-  // side leaves and both open thresholds remain on the original axes.
   const wash=paint(512,896,c=>{
    const g=c.createLinearGradient(0,0,0,896)
    g.addColorStop(0,'#c7beb0');g.addColorStop(.21,'#eeeae1')
@@ -1451,36 +1455,111 @@ face(mosaic,31.7,.036,0,10.39,.172,P/2,-P/2)
    }
   })
   wash.anisotropy=4
-  const plasterwork=new T.MeshStandardMaterial({map:wash})
-  // Coat only the room face of each wing. All depths below are offsets
-  // from its centre line towards the viewer.
+  wash.wrapS=T.RepeatWrapping
+  const plasterwork=new T.MeshStandardMaterial({map:wash,color:0xe9ecff})
+  const fields=[],courses=[]
+  const oakField=panelFinish(0xa97141,.46)
+  // Each room-facing finish starts on its wall axis. Run the brick and
+  // floral frieze at a fixed scale through the raised oak returns.
   function field(u,v,r,w){
    const s=Math.sin(r),c=Math.cos(r)
-   box(lime,u+s*.2,3.496,v+c*.2,w,4.608,.14,r)
-   face(plasterwork,u+s*.272,3.496,v+c*.272,w,4.608,r)
-   for(const [m,y,h,d] of [[panelOak,1.166,.074,.309],[edge,1.218,.026,.325],
-    [lime,1.512,.035,.311],[ashlar,1.538,.016,.29]]){
-    // Stop the applied courses 10 mm inside each plaster return.
-    box(m,u+s*(d-.065),y,v+c*(d-.065),w-.02,h,.13,r)
+   function course(m,x,y,d,b,h,t){
+    box(m,u+s*d+c*x,y,v+c*d-s*x,b,h,t,r)
+   }
+   course(lime,0,3.28,.13,w,6.56,.28)
+   for(const i of [0,1,2,2,1,3]){
+    const x=(i%2-.5)*w
+    fields.push(u+s*.272+c*x,i<2?1.192:5.8,v+c*.272-s*x)
+    courses.push((x+w/2)/2.54,i<2?0:1)
+   }
+   course(oakField,0,.61,.255,w,1.16,.077)
+   for(const [m,y,h,d] of [[walnut,.107,.154,.344],[edge,.226,.084,.331],
+    [panelOak,1.145,.096,.337],[edge,1.208,.035,.36],
+    [lime,1.512,.035,.311],[ashlar,1.538,.016,.29]])
+    course(m,0,y,d-.065,w,h,.13)
+   const n=Math.max(1,Math.round(w/1.26)),step=w/n
+   for(let j=0;j<n;j++){
+    const x=(j+.5)*step-w/2
+    course(oak,x,.675,.297,step-.13,.7,.021)
+    course(honey,x,.675,.308,step-.17,.66,.019)
+    course(oakField,x,.675,.317,step-.231,.599,.015)
    }
   }
+  field(33.55,-4.8,0,2.1)
+  field(34.32,-8.69,P/2,8.22)
+  field(42.49,-5.885,-P/2,8.29)
+  field(42.49,3.27,-P/2,3.06)
+  field(34.875,4.8,P,4.75)
+  field(40.875,4.8,P,3.25)
+  function cap(u,v){
+   for(const [m,y,h,w] of [[lime,3.235,.06,.795],[fillet,3.28,.035,.805],
+    [ashlar,3.398,.202,.836],[carved,3.521,.062,.929]])
+    box(m,u,y,v,w,h,w)
+  }
+  // Wrap the post on all four faces. The smaller projecting responds
+  // return into the long walls with the same cap and dado.
+  for(const [u,ends] of [[34.6,[P/2]],[mid,[P/2,-P/2]],[42.2,[-P/2]]]){
+   for(const r of [0,P,...ends]){
+    field(u+.085*Math.sin(r),post+.085*Math.cos(r),r,.72)
+   }
+   cap(u,post)
+   shadow(u,post,1.8,1.8)
+  }
+  for(const v of [-12,4.53])for(const u of [34.6,42.2])cap(u,v)
+  cap(mid,-12)
+  for(const u of [37.17,39.33])cap(u,4.72)
+  // The barrel and outer lunette meet behind the plane of the wash.
+  const lunette=head(1.51,1.54,.39,.385,3.03)
+  for(const a of [-1,1])obj(lunette,lime,mid+a*1.9,3.55,-12.39,1,1,1)
+  // Narrow transverse passage on the desk side. The model ends at the
+  // clock recess; no onward route into the former reading room.
+  obj(head(1,1,.05,1.92,4.23),lime,38.25,2.34,4.53,1,1,1)
   for(const a of [-1,1]){
-   field(32.5,a*3.24,P/2,2.57)
-   field(42.49,a*3.24,-P/2,2.57)
-   for(const b of [-1,1]){
-    const x=mid+b*3.18
-    field(x,a*4.8,a>0?P:0,3.1)
-    if(a<0&&b<0)continue
-    box(brass,x,3.85,a*4.48,.142,.42,.12)
-    box(brass,x,3.75,a*4.31,.052,.054,.35)
-    cyl(brass,x,3.86,a*4.15,.058,.24,.036)
-    cyl(brass,x,4,a*4.15,.07,.094,.132)
-    orb(glow,x,4.165,a*4.15,.135,.178,.135)
+   box(ashlar,38.25+a*1.07,1.17,5.49,.14,2.34,1.92)
+   box(oak,38.25+a*1.07,.6,5.49,.23,1.2,1.92)
+   box(oak,38.25+a*.85,1.26,6.31,.33,2.52,.24)
+   box(walnut,38.25+a*.85,1.26,6.17,.23,2.28,.05)
+  }
+  slab(37.25,39.25,4.8,6.45)
+  box(ashlar,38.25,1.67,6.5,2.1,3.34,.16)
+  face(windowLight,38.25,1.54,6.4,1.42,1.91,P)
+  box(panelOak,38.25,.285,6.33,1.45,.57,.17)
+  for(const y of [1.32,1.97,2.53])box(white,38.25,y,6.35,1.42,.041,.08)
+  for(const u of [37.9,38.25,38.6])box(white,u,1.54,6.35,.04,1.91,.08)
+  box(walnut,38.25,2.84,6.26,.456,.484,.2)
+  obj(fan,white,38.25,2.84,6.15,.18,.18,1,P)
+  obj(fan,white,38.25,2.84,6.15,.18,.18,1,P,0,P)
+  for(const t of [.53,-1.47])box(iron,38.25-.063*Math.sin(t),2.84+.063*Math.cos(t),6.144,.017,.145,.009,0,0,t)
+
+  // A single closed leaf toward Ridebanen, set back from the oak line.
+  field(42.49,-12.05,-P/2,1.3)
+  obj(head(.685,.78,.04,.45,4.08),lime,42.216,2.49,-10.715,1,1,1,P/2)
+  box(lime,42.63,2.928,-10.715,.095,.945,1.394)
+  box(oak,42.62,1.25,-10.715,.09,2.5,1.37)
+  box(panelOak,42.41,2.47,-10.715,.41,.075,1.396)
+  for(const a of [-1,1])box(panelOak,42.4,1.265,-10.715+a*.637,.38,2.53,.1)
+  for(const [y,h] of [[.42,.54],[1.44,1.25]]){
+   box(walnut,42.563,y,-10.715,.039,h,1)
+   box(honey,42.54,y,-10.715,.03,h-.05,.95)
+   box(panelOak,42.518,y,-10.715,.024,h-.123,.88)
+  }
+  plaque('TIL RIDEBANEN',42.53,2.257,-10.715,.926,-P/2)
+  box(brass,42.51,1.11,-10.218,.08,.23,.065)
+  orb(brass,42.432,1.14,-10.218,.061,.061,.052)
+  // Four folding desks and the shorter pair across the pilaster.
+  function shelves(v,n,w){
+   for(let j=0;j<n;j++){
+    const z=v+(j+.5)*w/n
+    box(panelOak,41.943,.95,z,.42,.048,w/n-.013)
+    box(honey,41.739,.943,z,.029,.054,w/n-.022)
+    for(const a of [-1,1]){
+     box(brass,41.975,.736,z+a*.28,.025,.493,.023,0,0,.68)
+     box(brass,42.148,.69,z+a*.28,.023,.47,.036)
+    }
    }
   }
-
-  // Two shallow small-pane light panels suggest the photographed window
-  // recesses around Thorning-Schmidt, without cutting the existing wall.
+  shelves(-9.96,4,5.13)
+  shelves(-3.79,2,1.81)
   const proverb=paint(512,96,c=>{
    c.fillStyle='#e6d9bf';c.fillRect(0,0,512,96)
    c.strokeStyle='#967860';c.lineWidth=3;c.strokeRect(4,4,504,88)
@@ -1488,20 +1567,44 @@ face(mosaic,31.7,.036,0,10.39,.172,P/2,-P/2)
    c.fillText('GERNING VIL HAVE TID, MEN',256,40)
    c.fillText('TID VIL OGSAA HAVE GERNING',256,73)
   })
-  face(new T.MeshStandardMaterial({map:proverb}),34.5,1.36,-4.515,1.18,.228)
-  box(panelOak,34.5,.63,-4.562,1.52,1.02,.16)
-  box(walnut,34.5,.635,-4.477,1.33,.8,.034)
-  box(panelOak,34.5,.635,-4.445,1.26,.738,.058)
+  // Arched light wells, backed independently of the exterior window grid.
+  // Four lights across, eight up, heavy transom above the lower sash.
+  field(mid,-12.272,0,1.8)
+  face(new T.MeshStandardMaterial({map:proverb}),mid,1.36,-11.99,1.18,.228)
+  const reveal=head(1.09,1,.015,1.265,2.96,16)
+  const stoneGrey=surface('marble_01',1,1.7,0xa9a4a4)
+  const sky=new T.MeshBasicMaterial({toneMapped:false,map:paint(256,448,c=>{
+   const g=c.createLinearGradient(0,0,0,448)
+   g.addColorStop(0,'#e1eeff');g.addColorStop(.52,'#ffffff')
+   g.addColorStop(1,'#b5cadc')
+   c.fillStyle=g;c.fillRect(0,0,256,448)
+   c.fillStyle='#d5dfeb';c.fillRect(0,298,256,150)
+   c.fillStyle='#bccfdf'
+   for(let j=0;j<6;j++)c.fillRect(5+44*j,328,21,59)
+  })})
   for(const a of [-1,1]){
-   const u=34.5+1.038*a,v=-4.225
-   box(panelOak,u,2.805,-4.48,.621,3.29,.109)
-   face(windowLight,u,2.86,-4.416,.556,3.075)
-   for(const j of [-1,0,1])box(white,u+j*.274,2.86,-4.385,.029,3.12,.06)
-   for(let j=0;j<=9;j++)box(white,u,1.32+j*.342,-4.382,.57,j===6?.056:.023,.052)
-   box(panelOak,u,1.276,-4.392,.654,.07,.205)
-   // White busts on tall veined plinths, within the old settle footprint.
+   const u=mid+1.99*a,v=-12.386
+   field(mid+3.525*a,-12.272,0,.89)
+   obj(reveal,lime,u,3.61,-13.265,1,1,1)
+   box(lime,u,2.325,-13.317,2.21,4.65,.105)
+   box(panelOak,u,.55,-13.198,2.15,1.04,.158)
+   for(const b of [-1,1]){
+    const x=u+1.09*b
+    box(lime,x,1.82,-12.63,.042,3.64,1.26)
+    box(panelOak,x,.56,-12.63,.099,1.07,1.26)
+    box(edge,x,1.093,-12.63,.123,.071,1.26)
+    box(oak,u+.906*b,2.55,-13.15,.09,3.14,.161)
+    box(panelOak,u+.52*b,.534,-13.095,.94,.717,.061)
+    face(mosaic,x-.137*b,.036,-12.54,.999,.122,P/2,-P/2)
+   }
+   face(sky,u,2.57,-13.24,1.795,3.025)
+   for(let j=-2;j<=2;j++)box(fillet,u+j*.435,2.57,-13.189,j?.028:.07,3.04,.078)
+   for(let j=0;j<=8;j++)box(fillet,u,1.07+j*.375,-13.176,1.76,j===4?.082:.029,.072)
+   box(oak,u,4.107,-13.169,1.91,.096,.198)
+   box(panelOak,u,1.058,-13.116,2.106,.084,.267)
+   // White busts stand inside the reveals, ahead of the low sills.
    for(const [y,h,w] of [[.132,.204,.407],[.26,.052,.37],[.883,1.194,.335],[1.505,.05,.36]])
-    box(marble,u,y,v,w,h,w)
+    box(stoneGrey,u,y,v,w,h,w)
    cyl(white,u,1.552,v,.105,.05,.093)
    cyl(white,u,1.628,v,.072,.126,.118)
    orb(white,u,1.755,v,.222,.125,.129,-a*.21,0,a*.134)
@@ -1514,18 +1617,19 @@ face(mosaic,31.7,.036,0,10.39,.172,P/2,-P/2)
    shadow(u,v,.85,.66)
   }
 
+  batch(fields,'uv',courses,2,plasterwork)
+
   // The grey curved counter turns towards the Buhl / Stauning corner.
-  // Its two bands stay inside the opposite former bench exclusion.
   for(let j=0;j<10;j++){
    const r=.07+.085*j
    for(const [y,h,d,m] of [[.127,.18,0,fillet],[.679,.93,0,ashlar],
     [.505,.059,.009,fillet],[.875,.059,.009,fillet],[1.155,.044,.023,fillet]]){
     const radius=2.28+d
-    box(m,39.96+radius*Math.sin(r),y,6.08-radius*Math.cos(r),.221,h,.388,-r)
+    box(m,40.07+radius*Math.sin(r),y,5.91-radius*Math.cos(r),.221,h,.388,-r)
    }
   }
 
-  // Two static meshes: mitred rails with a dark rebate, sloping gilded
+  // Two portrait meshes: mitred rails with a dark rebate, sloping gilded
   // face and raised sight edge; and one set of UVs for art and labels.
   const rails=[],colours=[],prints=[],coords=[]
   const gold=0xe6b767,silver=0xe1dacf,champagne=0xe3caa3
@@ -1565,28 +1669,26 @@ face(mosaic,31.7,.036,0,10.39,.172,P/2,-P/2)
    print(rect(label-.014,.156,1.643,.306),5,319,246,57)
   }
 
-  // Catalogue numbers are Folketinget's caption order, not a floor plan.
-  // The 2018 installation has a single unframed canvas on the pier,
-  // Fogh to the left of the side passage and Nyrup by the long nave.
-  hang(1,34.5,-4.8,0,1.06,1.26,0,0x89796a)
-  hang(2,40.5,4.8,P,1.056,1.306,.068)
+  // FT caption IDs. By 2018 Fogh had moved from the window
+  // pier to the curved desk, leaving the newest slot for Thorning-Schmidt.
+  hang(1,mid,-12.272,0,1.06,1.26,0,0x89796a)
+  hang(2,40.81,4.8,P,1.056,1.306,.068)
   hang(3,34.5,4.8,P,1.059,1.334,.082,champagne)
-  // Schlüter through Baunsgaard share a photographed baseline and order.
-  // Here the existing Vandrehallen portal splits their row. Kampmann
-  // returns into the corner beside the first bust.
-  hang(4,32.5,4.04,P/2,.711,1.008,.048)
-  hang(5,32.5,3.235,P/2,.643,.786,.024,0x9b6242)
-  hang(6,32.5,2.445,P/2,.686,.829,.047)
-  hang(7,32.5,-2.445,P/2,.671,.745,.037,champagne)
-  hang(8,32.5,-3.24,P/2,.731,.897,.039,silver)
-  hang(9,32.5,-4.045,P/2,.69,.848,.043,champagne)
-  // The positions of these five older works are conjectural.
-  hang(10,39.75,-4.8,0,.779,.971,.052)
-  hang(11,40.68,-4.8,0,.782,.958,.041,champagne)
-  hang(13,41.61,-4.8,0,.766,.969)
-  hang(12,42.49,-3.82,-P/2,.97,1.181,.065)
-  hang(15,42.49,-2.66,-P/2,.947,1.178,.058)
-  // Right of the Landstingssalen door, turning the corner to Fogh.
+  // Unbroken run on the stair side of the bay.
+  hang(4,34.32,-5.43,P/2,.84,1.132,.048)
+  hang(5,34.32,-6.49,P/2,.76,.93,.024,0x9b6242)
+  hang(6,34.32,-7.53,P/2,.812,.982,.047)
+  hang(7,34.32,-8.6,P/2,.81,.9,.037,champagne)
+  hang(8,34.32,-9.69,P/2,.863,1.057,.039,silver)
+  hang(9,34.32,-10.87,P/2,.812,1.004,.043,champagne)
+  // Older photographic order above the folding desks; those five
+  // positions are inferred for the later hang. The 2019 view shows
+  // Buhl and Stauning on the desk side of the chamber door.
+  hang(10,42.49,-8.1,-P/2,.89,1.11,.052)
+  hang(11,42.49,-6.81,-P/2,.91,1.12,.041,champagne)
+  hang(12,42.49,-5.48,-P/2,.97,1.181,.065)
+  hang(13,42.49,-3.381,-P/2,.766,.969)
+  hang(15,42.49,-2.424,-P/2,.781,.971,.058)
   hang(14,42.49,2.66,-P/2,.936,1.207)
   hang(16,42.49,3.82,-P/2,.975,1.176,.075,0xbe8d47)
   function batch(positions,attribute,values,size,material){

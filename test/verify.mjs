@@ -404,9 +404,11 @@ test('portrait link / upper plan / reader and controls', () => {
   assert(!step().portrait)
   tap('KeyF')
   assert(!dialog.open,'looking down should not open a portrait')
-  walk([41,16,'upper',8.43,23])
+  walk([48,17.9,'upper',8.43,23])
+  walk([42.4,17.9,'upper',8.43,23])
   app.face(-Math.PI/2,.24)
   assert(!step().portrait,'too far from the painting')
+  walk([39,17.9,'upper',8.43,23])
   walk([39,16,'upper',8.43,23])
   app.face(Math.PI/2,.24)
   assert(step().portrait)
@@ -417,6 +419,27 @@ test('portrait link / upper plan / reader and controls', () => {
   const next = step()
   at(next,'upper',8.43,11)
   assert(!dialog.open && !next.portrait)
+})
+
+test('portrait bay / continuous row, square pier and closed side door', () => {
+  app.visit(23)
+  step()
+  assert(!app.valid(45.3,19.9) && !app.valid(41,15.5), 'walked through a support')
+  assert(!app.valid(51.5,23.5) && !app.valid(53.3,19.9), 'walked through door or glazing')
+  function look(x,z,angle,name) {
+    walk([x,z,'upper',8.43,23])
+    app.face(angle,.24)
+    assert(step().portrait)
+    assert.match($('portraitPrompt').getAttribute('aria-label'),name)
+  }
+  look(51.87,18.65,0,/Kampmann/)
+  look(46.43,18.65,0,/Schlüter/)
+  look(46.48,21.1,Math.PI,/Eriksen/)
+  walk([46.48,17.9,'upper',8.43,23])
+  walk([44.3,17.9,'upper',8.43,23])
+  walk([44.3,16.84,'upper',8.43,23], {precise:true})
+  app.face(-1.23,.24)
+  assert(!step().portrait, 'selected Schlüter through the plaster return')
 })
 
 function reader(kind) {
@@ -479,7 +502,9 @@ test('Vandrehallen / north landing pier and gallery equipment',()=>{
     assert(app.valid(x,z),`gallery pinched at ${x}, ${z}`)
 })
 trip('south stairs / portraits / Landstingssalen', [...foyer,...south,
-  [41,13,'upper',8.43,2],[41,16,'upper',8.43,23],[41,23,'upper',8.43,23],[41,28,'upper',8.43,11]])
+  [41,13,'upper',8.43,2],[42.5,13,'upper',8.43,2],[42.5,17.9,'upper',8.43,23],
+  [48,17.9,'upper',8.43,23],[50.25,19.9,'upper',8.43,23],[48,21.9,'upper',8.43,23],
+  [41,21.9,'upper',8.43,23],[41,23,'upper',8.43,23],[41,28,'upper',8.43,11]])
 trip('ground corridor / Fællessalen', [...foyer,
   [41,-23.5,'ground',2.43],[32.2,-23.5,'ground',2.43],[32.2,-43,'ground',2.43],
   [41,-43,'ground',2.43],[41,-61,'ground',2.43],[41,-69,'ground',2.43,12]])

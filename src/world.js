@@ -68,8 +68,8 @@ document.body.append(canvas)
 R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.04;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap
 C.rotation.order='YXZ'
 
-// A standing view across the short side of the foyer, facing the window pier.
-const pmStop=[42.85,16,-P/2,.24]
+// Between the two windows, facing the newest portrait from the bay.
+const pmStop=[50.25,19.9,-P/2,.24]
 const pmFrames=[],pmDirection=new T.Vector3(),pmCache=new Map()
 function pmCanvas(i){
  const image=pmCache.get(i)??pmPortrait(pmItems[i])
@@ -79,22 +79,44 @@ function pmCanvas(i){
  return image
 }
 
-// Intersect the actual frame planes (including the labels). A centre
+// Clip the picking segment against the solid supports at eye level.
+// Only called after a candidate frame is hit, including grazing shots
+// around the return to the stair. Coordinates here are in world metres.
+const pmSupports=[
+ [45.3,19.9,.36,.36],[45.3,23.6,.36,.26],[45.3,16.1,.36,.36],
+ [45.59,14.89,.06,.89],[41,15.5,.31,.31]
+]
+function pmObstructed(x,z,ray,t){
+ for(const [u,v,w,d] of pmSupports){
+  const a=(u-w-x)/ray.x,b=(u+w-x)/ray.x
+  const c=(v-d-z)/ray.z,e=(v+d-z)/ray.z
+  const near=Math.max(0,Math.min(a,b),Math.min(c,e))
+  if(near<Math.min(t,Math.max(a,b),Math.max(c,e)))return true
+ }
+ return false
+}
+// Intersect the actual frame plane, including its label. A centre
 // distance alone can prefer the wrong neighbour at a shallow angle.
-function pmFacing(){
+function pmHit(f,ray,limit){
  const {x,y,z}=C.position
+ const approach=-ray.x*f.nx-ray.z*f.nz
+ if(approach<.28)return 0
+ const dx=x-f.x,dz=z-f.z
+ const t=(dx*f.nx+dz*f.nz)/approach
+ if(t<=0||t>limit)return 0
+ const h=y+t*ray.y-8.4
+ const offset=(dx+t*ray.x)*f.nz-(dz+t*ray.z)*f.nx
+ if(h<1.48||h>f.top+.045||Math.abs(offset)>f.width/2+.055)return 0
+ return pmObstructed(x,z,ray,t)?0:t
+}
+function pmFacing(){
+ const {y,z}=C.position
  if(z<=14||z>=24||y<9.5||y>11)return -1
  const ray=C.getWorldDirection(pmDirection)
  let best=3.8,selected=-1
  for(const f of pmFrames){
-  const approach=-ray.x*f.nx-ray.z*f.nz
-  if(approach<.28)continue
-  const dx=x-f.x,dz=z-f.z
-  const t=(dx*f.nx+dz*f.nz)/approach
-  if(t<=0||t>best)continue
-  const h=y+t*ray.y-8.4
-  const offset=(dx+t*ray.x)*f.nz-(dz+t*ray.z)*f.nx
-  if(h<1.48||h>f.top+.045||Math.abs(offset)>f.width/2+.055)continue
+  const t=pmHit(f,ray,best)
+  if(!t)continue
   best=t;selected=f.i
  }
  return selected

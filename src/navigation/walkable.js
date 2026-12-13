@@ -143,10 +143,21 @@ export function walkableAreas({
   if(z< -63)return chamberOpen(x-41,z+73)
   // Two deep door reveals and their projecting leaves bound the lobby.
   if(z<portalZ+.62)return d<(z>portalZ-2.25||z< -58.75?1.10:6.10)
-  if(z>23.33)return landstingOpen(d,z)
-  if(z>14.63)return d<(Math.abs(Math.abs(z-19)-3)<1.53?3.34:3.78)
-  if(z>13.37)return d<1.36
+  if(z>23.25)return landstingOpen(d,z)
+  if(z>13.37)return portraitWalk(x,z)
   return vandrehallenOpen(x,z,d)
+ }
+ function portraitLanding(x,z){
+  if(x<(z>21.13?37.98:37.13))return false // curved counter
+  return x<42.53||z<22.88 // writing shelves left of the door
+ }
+ // Body clearances in world metres. The near respond belongs to a
+ // solid return; the two clear passages flank the central square post.
+ function portraitWalk(x,z){
+  if((x-41)**2+(z-15.5)**2<.92**2)return false
+  if(x<44.48)return portraitLanding(x,z)
+  if(x<46.12)return Math.abs(Math.abs(z-19.9)-1.9)<.99
+  return x<52.57&&z>16.53&&z<22.87
  }
  function landstingOpen(d,z){
   // Through the portal, then around the tables or along the centre aisle.
