@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/world.js --bundle --minify --outfile=docs/bundle.js",
+    "build": "node build.js",
     "start": "npm run build && esbuild --servedir=docs --serve=127.0.0.1:8220"
   },
   "dependencies": {

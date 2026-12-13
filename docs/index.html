@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Christiansborg • En virtuel gåtur</title>
+<style>
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #9ec3dc;
+  color: #fffaf0;
+  font: 14px Arial, sans-serif;
+  user-select: none;
+  --glass: #142230df;
+  --edge: 1px solid #fff4;
+  --inset: 26px;
+  --map-top: 90px;
+}
+canvas { display: block; max-width: 100vw; max-height: 100dvh; touch-action: none; cursor: grab }
+canvas:active { cursor: grabbing }
+header, footer, nav, button, aside { display: flex; align-items: center }
+header, footer, aside, #pad, #enter, #atlas { position: fixed; z-index: 2 }
+header { top: var(--inset); left: var(--inset); gap: 14px; text-shadow: 0 1px 5px #14283ab0 }
+b { font: 30px Georgia, serif; letter-spacing: -.7px }
+small { display: block; font-size: 10px; letter-spacing: 2.6px; margin-top: 4px }
+header svg, button svg, footer svg {
+  width: 18px; height: 18px; fill: none; stroke: currentColor;
+  stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round;
+}
+header svg { background: #942032; width: 47px; height: 52px; padding: 8px; border-radius: 5px; box-shadow: 0 2px 6px #0002 }
+aside { right: var(--inset); top: var(--inset); gap: 10px }
+nav, aside > button, footer, #enter {
+  border: var(--edge); border-radius: 30px; background: var(--glass);
+  box-shadow: 0 3px 14px #0002; backdrop-filter: blur(14px); padding: 4px;
+}
+button {
+  justify-content: center;
+  border: none; background: none; color: inherit;
+  font: 500 14px Arial, sans-serif; padding: 0 15px;
+  border-radius: 25px; min-height: 42px; gap: 8px; cursor: pointer;
+}
+button:hover { background: #ffffff24 }
+button:focus-visible, a:focus-visible { outline: 3px solid #ffda84; outline-offset: 1px; box-shadow: 0 0 0 2px #17232d }
+nav .active { background: #fffaf0; color: #221f1c }
+#full { width: 46px; height: 46px }
+#full:hover { background: #263d50 }
+footer, #enter {
+  left: 50%; transform: translateX(-50%); bottom: 24px;
+  gap: 9px; white-space: nowrap; padding: 13px 22px; font-size: 13px;
+}
+kbd { font: 12px Arial, sans-serif; border: 1px solid #fff7; border-bottom-width: 2px; border-radius: 5px; padding: 3px 6px; background: #fff1 }
+i { height: 16px; border-left: var(--edge); margin: 0 6px }
+#enter { bottom: 95px; min-height: 46px; max-width: calc(100vw - 24px); background: #942032; white-space: normal }
+#pad { display: grid; bottom: 24px; left: var(--inset); grid-template-columns: repeat(3, 42px); gap: 4px; touch-action: none }
+#pad button { background: var(--glass); border: var(--edge); padding: 0; border-radius: 12px; font-size: 20px }
+#pad button:hover { background: #14202b }
+#pad button:active { background: #942032 }
+#atlas {
+  right: var(--inset); top: var(--map-top); z-index: 5;
+  width: min(404px, 100vw - 2 * var(--inset));
+  max-height: calc(100dvh - var(--map-top) - 12px);
+  overflow: auto; overscroll-behavior: contain;
+  border: var(--edge); border-radius: 20px; background: #17232dfa;
+  padding: 17px; box-shadow: 0 12px 48px #0005;
+}
+#atlas strong { font: 23px Georgia, serif }
+#dismiss { float: right; font-size: 24px; width: 44px; height: 44px; padding: 0 }
+#area { display: block; color: #ffebc1; font-size: 13px; margin: 6px 0 }
+#chart {
+  position: relative; clear: both; overflow: hidden; border-radius: 10px;
+  margin: 14px auto 8px; aspect-ratio: 108 / 56; width: min(100%, 30vh * 108 / 56);
+  background-color: #f2eee5;
+}
+#chart[data-plan="grounds"] { aspect-ratio: 1; width: min(100%, 30vh) }
+#chart svg {
+  background-image: linear-gradient(#74634e12 1px, transparent 1px), linear-gradient(90deg, #74634e12 1px, transparent 1px) !important;
+  background-size: 18px 18px !important;
+}
+#dot {
+  position: absolute; height: 15px; width: 15px; background: #aa112c;
+  border: 3px solid white; box-shadow: 0 0 0 7px #aa112c42;
+  border-radius: 50%; transform: translate(-50%, -50%);
+}
+#atlas p { text-align: center; margin: 0; color: #d3dae0; font-size: 12px }
+#atlas a { color: #ffebc1; text-underline-offset: 3px }
+#destinations { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; gap: 6px }
+#destinations button { border: 1px solid #fff3; font-size: 13px; padding: 4px 6px; overflow-wrap: anywhere }
+#destinations button:hover, #destinations button[aria-current="location"] { background: #942032 }
+#loading { position: fixed; inset: 0; z-index: 10; background: #1a2531; display: grid; place-items: center; letter-spacing: 3px; text-align: center }
+body.hide :is(header, aside, footer, #pad), [hidden], #atlas:not([hidden]) ~ :is(#enter, #pad, footer, #walk-sound) { display: none !important }
+
+@media (pointer: coarse), (max-width: 940px) {
+  footer { display: none }
+  #pad { grid-template-columns: repeat(3, 46px) }
+  #pad button { height: 46px }
+  nav button, #destinations button { min-height: 44px }
+}
+@media (max-width: 740px) {
+  body { --inset: 12px; --map-top: 76px }
+  header { gap: 8px; height: 54px }
+  header svg { width: 34px; height: 42px; padding: 5px }
+  b { font-size: 21px }
+  small { font-size: 8px; letter-spacing: 1px }
+  aside { gap: 6px }
+  nav button { min-width: 44px; font-size: 13px; padding: 0 10px }
+  nav svg { display: none }
+  #enter { bottom: 136px }
+  #atlas { padding: 14px }
+  #atlas strong { font-size: 21px }
+}
+@media (max-width: 530px) {
+  header div { display: none }
+  aside { left: 54px }
+  nav { flex: 1; padding: 3px }
+  nav button { flex: 1 0 auto; padding: 0 5px }
+  #full { width: 44px; height: 44px }
+}
+@media (max-width: 350px) {
+  header { display: none }
+  aside { left: var(--inset) }
+}
+@media (max-height: 480px) and (min-width: 600px) {
+  #enter { bottom: 24px; max-width: calc(100vw - 360px) }
+}
+</style>
+</head>
+<body>
+<header><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M6 22 2 12Q2 6 10 10Q11 6 16 6Q21 6 22 10Q30 6 30 12L26 22ZM6 25H26M8 28H24M16 1V18M13.5 3H18.5M10 10 12 18 5 15M22 10 20 18 27 15M12 18 16 14 20 18"/></svg><div><b>Christiansborg</b><small>KØBENHAVN · DANMARK</small></div></header>
+<aside>
+  <nav aria-label="Gå til">
+    <button id="outside" class="active"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 9 12 3 22 9ZM3 21H21M5 18V12M10 18V12M14 18V12M19 18V12"/></svg>Ridebanen</button>
+    <button id="inside"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20V10a8 8 0 0 1 16 0V20ZM8 20V10a4 4 0 0 1 8 0V20M2 20H22"/></svg>Folketingssalen</button>
+    <button id="maptoggle" aria-keyshortcuts="M" aria-controls="atlas" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5 9 2 15 5 22 2V19L15 22 9 19 2 22ZM9 2V19M15 5V22"/></svg>Kort</button>
+  </nav>
+  <button id="full" aria-label="Fuld skærm"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/></svg></button>
+</aside>
+<section id="atlas" aria-labelledby="map-title" hidden>
+  <button id="dismiss" aria-label="Luk kortet" aria-keyshortcuts="Escape">×</button>
+  <strong id="map-title">Udforsk Christiansborg</strong>
+  <span id="area" role="status"></span>
+  <div id="chart"><div id="dot" aria-hidden="true"></div></div>
+  <p>Omtrentlig placering · <a target="_blank" rel="noopener" href="CREDITS.txt">Kilder</a></p>
+  <div id="destinations" role="group" aria-label="Vælg destination"></div>
+</section>
+<footer><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span> Gå / rul<i></i><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6V10"/></svg> Træk for at se dig omkring<i></i><kbd>Shift</kbd> Løb<i></i><span><kbd>H</kbd> &nbsp;Skjul knapper</span></footer>
+<button hidden id="enter"></button>
+<div id="pad" role="group" aria-label="Bevægelse"><div></div><button aria-label="Gå frem">↑</button><div></div><button aria-label="Gå til venstre">←</button><button aria-label="Gå tilbage">↓</button><button aria-label="Gå til højre">→</button></div>
+<div id="loading" role="status">INDLÆSER CHRISTIANSBORG</div>
+<script src="bundle.js"></script>
+</body>
+</html>

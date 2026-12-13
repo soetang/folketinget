@@ -1,0 +1,95 @@
+// The map fills the 768 × 768 exterior viewBox. Geometry uses the walk's
+// (x, z) metres; lettering stays upright in screen space above the projection.
+export function outsideMap() {
+  const row = (x, z, dx, dz, count) => Array.from({ length: count }, (_, i) =>
+    `<circle cx="${x + i * dx}" cy="${z + i * dz}" r="3.3"/>`
+  ).join('')
+
+  const wings = [-1, 1].map(side => `
+    <g transform="scale(${side} 1)">
+      <path fill="#d2b69a" stroke="#99765f" d="M55 41H71V154Q71 174 49 181V193H6V182H38.5V171A16.5 16.5 0 0 0 55 154Z"/>
+      <path fill="none" stroke="#f4e3cd" d="M62 43V154Q62 171 44 175V187H9"/>
+      <path fill="#bc9278" stroke="#99765f" d="M53 82H73V106H53Z M16 181H38V194H16Z"/>
+      <path fill="none" stroke="#9e825e" d="M5 100H37.7V149A37.7 15 0 0 1 4 163.9 M5 77L8 74H32L35 77V95L32 98H8L5 95Z"/>
+      <path stroke="#819369" stroke-width="2.6" d="M5.5 69H35"/>
+      ${row(42, 75, 0, 9, 10)}
+      ${row(20, 228, 10, 0, 15)}
+      ${row(35, -131, 10, 0, 10)}
+    </g>`).join('')
+
+  return `
+    <title>Christiansborg – udendørs oversigtskort</title>
+    <rect width="768" height="768" fill="#f5f0e5"/>
+    <g transform="matrix(.852 1.341 -1.272 .821 542 269)" stroke-linejoin="round">
+      <g fill="#e5dfd3" stroke="#d9d1c2">
+        <path d="M-400 243H-105V317H-400Z M-92 243H-15V317H-92Z M15 243H112V317H15Z M126 243H245V317H126Z M259 243H480V317H259Z"/>
+        <path d="M-400 333H-15V450H-400Z M15 333H112V450H15Z M126 333H245V450H126Z M259 333H480V450H259Z"/>
+        <path d="M-400 -180H-15V-360H-400Z M15 -180H320V-360H15Z M-400 -135H-216V67H-400Z M-400 82H-216V182H-400Z"/>
+        <path d="M-160 79H-92V167H-160Z M130 -85H218V21H130Z M123 132H239V181H123Z"/>
+      </g>
+      <path fill="#b3d5d7" stroke="#85b5bc" d="M-400 -168H400V-153H-180V198H400V224H-400V198H-204V-153H-400Z"/>
+      <path fill="none" stroke="#fffdf7" stroke-width="9" d="M-170 -142H220 M-169 -142V191H248 M-400 235H400 M0 224V450 M-400 74H-169"/>
+      <path fill="#fffdf7" stroke="#bcae93" d="M-8 197Q-5 197 -5 200V222Q-5 225 -8 225H8Q5 225 5 222V200Q5 197 8 197Z M-7 -168H7V-152H-7Z"/>
+      <path fill="#d6e0c3" d="M124 38H228V117H124Z M-156 62H-90V71H-156Z"/>
+      <path fill="none" stroke="#f9f7eb" stroke-width="5" d="M124 77H228 M176 38V117 M124 38L228 117 M124 117L228 38"/>
+      <path fill="#fffaf0" stroke="#d6cbb7" d="M-92 41V-79Q0 -155 92 -79V41H55V155Q55 176 38 181H-38Q-55 176 -55 155V41Z"/>
+      <path fill="#eed8ac" d="M-37.7 100L-35 97V77L-32 74H32L35 77V97L37.7 100V149A37.7 15 0 0 1 -37.7 149Z"/>
+      <g fill="#9eb38d" stroke="#77916c" stroke-width=".7">
+        ${wings}
+        ${row(-164, -130, 0, 11, 29)}
+        ${row(116, 45, 0, 10, 8)}
+      </g>
+
+      <g fill="#cca88d" stroke="#916d59" stroke-width="1.2">
+        <path d="M-128 -15.5H-92.5V49.5H-128Z M-119.5 -78.5H-92.5V-18.5H-119.5Z"/>
+        <circle cx="-106" cy="-48" r="10" fill="#a2b3a5"/>
+        <path d="M-81 16H-66V19H-54.5V41H-81Z M92 -78.5H106V41H92Z"/>
+        <path d="M-92.5 -78.5H92V-66.5H-92.5Z M54.5 38.5H92V41H54.5Z"/>
+      </g>
+      <path fill="#b77870" stroke="#7b4144" stroke-width="1.6"
+        d="M-54.5 -78.5H54.5V41H18V9H31V-50H8V-42H-8V-50H-31V9H-18V41H-54.5Z"/>
+      <path fill="none" stroke="#e2aaa0" stroke-width="1.4"
+        d="M-42 41V-64H42V41 M-54 -78L-42 -64L-31 -50 M54 -78L42 -64L31 -50 M-54 41L-42 26H-18 M54 41L42 26H18"/>
+      <path fill="none" stroke="#fffaf0" stroke-width="5"
+        d="M0 -80V-41 M-73.5 -80V-65 M73 -80V-65 M58.6 37V42 M73 37V42 M87.4 37V42"/>
+      <path stroke="#765c4c" stroke-width="2" d="M-18 25H-3 M3 25H18"/>
+      <g fill="#60796e" stroke="#fffaf0" stroke-width="1.5">
+        <circle cy="-110" r="4.5"/><circle cy="61" r="4.5"/>
+      </g>
+    </g>
+
+    <g fill="none" stroke="#665649" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M436 69H478L513 87 M690 53V155L677 177 M618 113V220
+               M438 166H477L503 156 M385 234H425L510 290
+               M258 365H390 M223 480L274 442 M663 409V380L628 352"/>
+      <path stroke="#922c45" stroke-width="4" d="M612 327L580 362V486"/>
+    </g>
+    <g fill="#665649">
+      <circle cx="513" cy="87" r="5"/><circle cx="677" cy="177" r="5"/>
+      <circle cx="618" cy="220" r="5"/><circle cx="503" cy="156" r="5"/>
+      <circle cx="510" cy="290" r="5"/><circle cx="390" cy="365" r="5"/>
+      <circle cx="274" cy="442" r="5"/><circle cx="628" cy="352" r="5"/>
+    </g>
+    <circle cx="612" cy="327" r="10" fill="#922c45" stroke="white" stroke-width="4"/>
+    <g font-family="Arial, sans-serif" font-weight="600" font-size="26" fill="#433932"
+       stroke="#f5f0e5" stroke-width="7" stroke-linejoin="round" paint-order="stroke">
+      <g text-anchor="end">
+        <text x="426" y="77">Slotskirken</text>
+        <text x="428" y="174">Prins Jørgens Gård</text>
+        <text x="375" y="242">Tårnporten</text>
+        <text x="248" y="373">Ridebanen</text>
+        <text x="213" y="496">Marmorbroen</text>
+        <text x="744" y="43">Slotspladsen</text>
+        <text x="744" y="442">Rigsdagsgården</text>
+      </g>
+      <text x="600" y="103" text-anchor="middle">Kongeporten</text>
+      <g stroke="none" text-anchor="middle">
+        <rect x="477" y="484" width="270" height="74" rx="12" fill="#922c45"/>
+        <text x="612" y="514" fill="white">Folketingets<tspan x="612" dy="30">indgang</tspan></text>
+        <text x="63" y="656">N</text>
+        <path d="M63 665L78 713L63 703L48 713Z"/>
+        <path stroke="#433932" stroke-width="4" fill="none" d="M110 702V712H188V702"/>
+        <text x="149" y="692" font-size="22">50 m</text>
+      </g>
+    </g>`
+}
