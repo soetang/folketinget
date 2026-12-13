@@ -4,210 +4,75 @@ import * as T from 'three'
 const P=Math.PI
 
 export function buildMarmorbroen(geometry,facades,{C,out,block}){
-const {batch,surface,outdoorRoundLevels,obj,box,orb,face,cyl,square,paint,sky,sun,trim,light,iron,
-    copper,green,gold,dark}=geometry
-const {dressedSheet,dressedBox,stones,chalk}=facades
+  const {batch,surface,outdoorRoundLevels,obj,box,orb,face,cyl,square,paint,sky,sun,trim,light,iron,
+      copper,green,gold,dark}=geometry
+  const {dressedSheet,dressedBox,stones,chalk}=facades
 
-{
+  // The west overview's top ray meets the ground at 598 m of view depth.
+  C.far=Math.max(C.far,900)
+  C.updateProjectionMatrix()
+  buildOuterCity(paint,out)
 
-// The west overview's top ray meets the ground at 598 m of view depth.
-C.far=Math.max(C.far,900)
-C.updateProjectionMatrix()
-{
-  // Schematic city beyond the map. One opaque, fogged draw, baked face tones,
-  // no shadow pass. Keep this sampler independent of the street and boat seeds.
-  let state=16341
-  const rnd=()=> (state=state*16807%2147483647)/2147483647
-  const pick=a=>a[Math.floor(rnd()*a.length)]
-  const plaster=[0xd4c4a6,0xc3b3a5,0xb58873,0xad8065,0xd1ae80,0xb7af9f]
-  const roofs=[0x8e5140,0x985e49,0x5c595a,0x484951,0x655b57,0x62847e,0x975141]
-  // Four sash bays, four floors; the lower half carries roof lights, seams
-  // and a blank strip for unpatterned surfaces. Mipmaps filter the fine lines.
-  const map=paint(128,256,c=>{
-    c.fillStyle='#fff';c.fillRect(0,0,128,256)
-    for(let i=0;i<4;i++){
-      for(let j=0;j<4;j++){
-        c.fillStyle=(i+j)%3?'#777b80':'#616974'
-        c.fillRect(32*i+9,32*j+6,14,21)
-        c.fillStyle='#c9c7c3';c.fillRect(32*i+8,32*j+27,16,2)
-      }
-      c.fillStyle='#d5d4d2';c.fillRect(i*32,132,2,68)
-      if(i%2===0){
-        c.fillStyle='#4b4d51';c.fillRect(i*32+7,166,17,20)
-        c.fillStyle='#fff';c.fillRect(i*32+7,166,17,4)
-      }
+  // Frederiksholms Kanal. Reflect the skyline in a rippled surface without a second scene pass.
+  let state=1744
+  const random=()=>((state=state*16807%2147483647)/2147483647)
+  buildCanal()
+  const {bankFace,bankCurve}=buildBanks()
+
+  const sand=stones[5], pale=stones[8], soot=0x484742
+  buildVaults()
+  paveBridge()
+  buildBalustrades()
+  placeBollards()
+
+  // Quayside houses. A repeated sash bay keeps the distant fenestration inexpensive.
+  const sash=new T.MeshStandardMaterial({map:paint(128,192,c=>{
+    const rect=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
+    rect('#69574b',0,0,128,192);rect('#dfd4bf',5,6,120,185)
+    for(let i=0;i<4;i++)for(let j=0;j<6;j++){
+      const x=12+i*26+(i>=2?4:0),y=13+j*28+(j>=2?5:0)
+      rect(j<2?'#475860':'#283339',x,y,24,26)
+      rect('#869599',x+2,y+2,21,3)
+      if(i===0||i===3)rect('#877f76',x+(i===0?0:15),y+5,9,21)
     }
-    c.fillStyle='#b9b6b4';c.fillRect(0,0,128,4);c.fillRect(0,121,128,7)
-  })
-  map.wrapS=T.RepeatWrapping
-  const pos=[],rgb=[],uv=[],indices=[],tint=new T.Color()
-  // Counterclockwise quad or triangle, from the sill/eave upwards.
-  function panel(a,b,c,d,color,light=1,repeat=0,roof=false){
-    const i=pos.length/3
-    tint.setHex(color).multiplyScalar(light)
-    const v0=repeat?(roof ? .23 : .5):.1,v1=repeat?(roof ? .48 : 1):.1
-    pos.push(...a,...b,...c)
-    uv.push(0,v0,repeat,v0,repeat,v1)
-    indices.push(i,i+1,i+2)
-    if(d){
-      pos.push(...d);uv.push(0,v1);indices.push(i,i+2,i+3)
-    }
-    for(let k=0;k<(d?4:3);k++){
-      const shade=repeat&&!roof&&k<2 ? .58 : 1
-      rgb.push(tint.r*shade,tint.g*shade,tint.b*shade)
-    }
-  }
-  function flat(x0,x1,z0,z1,color,y=0){
-    panel([x0,y,z0],[x0,y,z1],[x1,y,z1],[x1,y,z0],color)
-  }
-  // Existing paving runs from -298 to +359, with a 360 m wide canal
-  // recessed between z=198 and 224. Butt the skirt up to those exact edges.
-  const paving=0x908478,road=0x696566,water=0x658383,bank=0x625e58
-  flat(-1500,1500,-1500,-298,paving)
-  flat(-1500,1500,359,1500,paving)
-  for(const s of [-1,1]){
-    const inner=s<0?180:267,outer=s<0?204:335
-    const strip=(a,b,z0,z1,m,y)=>flat(s<0?-b:a,s<0?-a:b,z0,z1,m,y)
-    strip(175,1500,-298,-167.5,paving)
-    strip(175,1500,224,359,paving)
-    strip(outer,1500,-167.5,224,paving)
-    strip(175,inner,-152.5,198,paving)
-    strip(175,inner,-167.5,-152.5,water)
-    strip(inner,outer,-167.5,224,water,-1.9)
-    if(inner>180)strip(180,inner,198,224,water,-1.9)
-    // Vertical banks face into the channels. Bridge decks carry the two
-    // main approaches out to the next street, clear of the original road.
-    function quay(x,z,u,v){
-      panel([s*x,-1.9,z],[s*u,-1.9,v],[s*u,0,v],[s*x,0,z],bank)
-    }
-    for(const [x,a,b] of [[inner,-152.5,198],[outer,224,-167.5]]){
-      quay(x,s>0?b:a,x,s>0?a:b)
-    }
-    quay(inner,s>0?-152.5:-167.5,inner,s>0?-167.5:-152.5)
-    quay(s>0?inner:outer,-167.5,s>0?outer:inner,-167.5)
-    quay(s>0?outer:180,224,s>0?180:outer,224)
-    if(inner>180)quay(180,198,inner,198)
-    strip(175,outer+9,-148,-136,road,.07)
-    strip(inner-3,outer+9,96,106,road,.07)
-  }
-  // Perimeter blocks: two long rows and shorter courtyard returns. A little
-  // shear keeps the side streets oblique; frontages follow the quays.
-  function block(x0,x1,z0,z1,lantern=0){
-    const w=x1-x0,d=z1-z0,lean=(rnd()-.5)*8,depth=11+rnd()*3
-    const at=(x,y,z)=>[x0+x+lean*(z/d-.5),y,z0+z]
-    const long=d>w
-    function row(x,z,dx,dz,length){
-      const count=Math.max(1,Math.round(length/(17+rnd()*11)))
-      const p=(u,y,v)=>at(x+dx*u-dz*v,y,z+dz*u+dx*v)
-      let l=0
-      for(let i=0;i<count;i++){
-        const r=i===count-1?length:length*(i+1)/count+(rnd()-.5)*5
-        const h=12+6*rnd(),rise=3.7+2*rnd(),tile=pick(roofs),wall=pick(plaster)
-        const bays=Math.max(1,Math.round((r-l)/3.3))/4
-        const a=p(l,h,depth),b=p(r,h,depth),c=p(r,h,0),e=p(l,h,0)
-        const f=p(l+(i?0:4),h+rise,depth/2),g=p(r-(i<count-1?0:4),h+rise,depth/2)
-        panel(p(l,0,depth),p(r,0,depth),b,a,wall,.9,bays)
-        panel(p(r,0,0),p(l,0,0),e,c,wall,.54,bays)
-        panel(a,b,g,f,tile,1.31,bays,true)
-        panel(c,e,f,g,tile,.69,bays,true)
-        panel(p(l,0,0),p(l,0,depth),a,e,wall,.64,1)
-        panel(p(r,0,depth),p(r,0,0),c,b,wall,.64,1)
-        panel(e,a,f,null,i?wall:tile,.76)
-        panel(b,c,g,null,i<count-1?wall:tile,.84)
-        if(rnd()<.48 && Math.abs(x0)<420 && Math.abs(z0)<400){
-          const u=l+(r-l)*.4
-          const chimney=y=>[[1,-1],[-1,-1],[-1,1],[1,1]].map(([j,k])=>p(u+j*.8,y,depth/2+k*.65))
-          const base=chimney(h+rise-1.6),cap=chimney(h+rise+1.6)
-          for(let k=0;k<4;k++){
-            const j=(k+1)%4
-            panel(base[k],base[j],cap[j],cap[k],wall,k<2 ? .52 : .83)
-          }
-          panel(cap[0],cap[1],cap[2],cap[3],0x453e3b)
+  })})
+  const walls=[0xc9ae87,0xddd0bc,0x975e49,0xc28b5b,0xb5ab9c,0x864f3b,0xdac29c]
+  const gable=new T.CylinderGeometry(1,1,1,3,1,false,P/2)
+  gable.rotateZ(P/2)
+  const house=createCanalHouse()
+  buildCityBank()
+  buildNyVestergade()
+  buildDistantStreets()
+
+  function buildCanal(){
+    // Bake the slopes of a periodic height field once. Keep two random draws
+    // per texel: the buildings along the bank continue the same sequence.
+    const noise=paint(256,256,c=>{
+      const im=c.createImageData(256,256)
+      const h=new Float32Array(256*256),tmp=new Float32Array(h.length)
+      for(let i=0;i<h.length;i++)h[i]=random()-random()
+      // Transpose on each pass for a separable blur with wrapped neighbours.
+      function blur(src,dst){
+        for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+          const row=y*256
+          dst[x*256+y]=(src[row+((x-2)&255)]+4*src[row+((x-1)&255)]+6*src[row+x]
+            +4*src[row+((x+1)&255)]+src[row+((x+2)&255)])/16
         }
-        l=r
       }
-    }
-    const cutX=long?depth:0,cutZ=long?0:depth
-    row(cutX,0,1,0,w-2*cutX)
-    row(cutX,d-depth,1,0,w-2*cutX)
-    row(depth,cutZ,0,1,d-2*cutZ)
-    row(w,cutZ,0,1,d-2*cutZ)
-    // Recessed courts sit in the shade of their ranges.
-    const yard=depth-.1
-    panel(at(yard,.1,yard),at(yard,.1,d-yard),at(w-yard,.1,d-yard),
-          at(w-yard,.1,yard),rnd()<.3?0x626955:0x736962)
-    if(w>75 && d>75 && rnd()<.65)row(depth,(d-depth)*.5,1,0,w-2*depth)
-    if(lantern){
-      // Occasional stepped copper lanterns interrupt the low ridge line.
-      const ring=(y,r)=>[[1,-1],[-1,-1],[-1,1],[1,1]].map(([i,j])=>at(w*.56+i*r,y,depth*.5+j*r))
-      let base=ring(12,4)
-      for(const [y,r,m] of [[25,4,0x956551],[29,2.4,0x548076],[32,2.4,0x39464a],
-                          [33,2.8,0x6d9585],[lantern,.12,0x467268]]){
-        const top=ring(y,r)
-        for(let i=0;i<4;i++){
-          const j=(i+1)%4
-          panel(base[i],base[j],top[j],top[i],m,[.64,1,.95,.58][i])
-        }
-        base=top
+      blur(h,tmp);blur(tmp,h)
+      for(let i=0;i<h.length;i++){
+        const row=i&0xff00
+        im.data[i*4]=127.5+350*(h[row+((i-1)&255)]-h[row+((i+1)&255)])
+        im.data[i*4+1]=127.5+350*(h[(i-256)&65535]-h[(i+256)&65535])
+        im.data[i*4+3]=255
       }
-    }
-  }
-  // Break the quay line at the canal mouths and through streets.
-  for(const [a,b] of [[-487,-392],[-379,-301],[-288,-216],
-                       [186,255],[348,430],[444,531],[545,647]]){
-    const cross=-54+46*rnd()
-    block(a,b,-285,-180)
-    block(a,b,-128,cross,a===348?46:0)
-    block(a,b,cross+12,88,a===-288?41:0)
-    block(a,b,114,186)
-    block(a,b,237,341)
-  }
-  for(const [a,b] of [[-370,-255],[-241,-156],[-144,-54],[-43,28],[41,127],
-                       [139,238],[250,339],[351,443],[457,562]]){
-    block(a,b,-408,-309,a===139?49:0)
-    block(a,b,-520,-421)
-    block(a,b,371,453)
-  }
-  const geo=new T.BufferGeometry()
-  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
-  geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
-  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-  geo.setIndex(indices)
-  const outerCity=new T.Mesh(geo,new T.MeshBasicMaterial({map,vertexColors:true}))
-  out.add(outerCity)
-}
-
-// Frederiksholms Kanal. Reflect the skyline in a rippled surface without a second scene pass.
-let state=1744
-const random=()=>((state=state*16807%2147483647)/2147483647)
-// Bake the slopes of a periodic height field once. Keep two random draws
-// per texel: the buildings along the bank continue the same sequence.
-const noise=paint(256,256,c=>{
-  const im=c.createImageData(256,256)
-  const h=new Float32Array(256*256),tmp=new Float32Array(h.length)
-  for(let i=0;i<h.length;i++)h[i]=random()-random()
-  // Transpose on each pass for a separable blur with wrapped neighbours.
-  function blur(src,dst){
-    for(let y=0;y<256;y++)for(let x=0;x<256;x++){
-      const row=y*256
-      dst[x*256+y]=(src[row+((x-2)&255)]+4*src[row+((x-1)&255)]+6*src[row+x]
-        +4*src[row+((x+1)&255)]+src[row+((x+2)&255)])/16
-    }
-  }
-  blur(h,tmp);blur(tmp,h)
-  for(let i=0;i<h.length;i++){
-    const row=i&0xff00
-    im.data[i*4]=127.5+350*(h[row+((i-1)&255)]-h[row+((i+1)&255)])
-    im.data[i*4+1]=127.5+350*(h[(i-256)&65535]-h[(i+256)&65535])
-    im.data[i*4+3]=255
-  }
-  c.putImageData(im,0,0)
-})
-noise.flipY=false;noise.colorSpace=T.NoColorSpace;noise.wrapS=noise.wrapT=T.RepeatWrapping
-const water=new T.ShaderMaterial({
-  uniforms:{ripples:{value:noise},skyMap:{value:sky},time:{value:0},
-    sunDir:{value:sun.position.clone().sub(sun.target.position).normalize()}},
-  vertexShader:`varying vec3 world;
+      c.putImageData(im,0,0)
+    })
+    noise.flipY=false;noise.colorSpace=T.NoColorSpace;noise.wrapS=noise.wrapT=T.RepeatWrapping
+    const water=new T.ShaderMaterial({
+      uniforms:{ripples:{value:noise},skyMap:{value:sky},time:{value:0},
+        sunDir:{value:sun.position.clone().sub(sun.target.position).normalize()}},
+      vertexShader:`varying vec3 world;
     void main(){
       world=(modelMatrix*vec4(position,1.)).xyz;
       gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
@@ -277,73 +142,915 @@ const water=new T.ShaderMaterial({
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`
-})
-const canal=new T.Mesh(new T.PlaneGeometry(360,26),water)
-canal.rotation.x=-P/2;canal.position.set(0,-1.9,211)
-canal.onBeforeRender=()=>{water.uniforms.time.value=performance.now()*.001}
-batch.scene.add(canal)
-const paving=surface('cobblestone_floor_01',70,27,0xd2c4b8)
-face(paving,0,0,291.5,350,135,0,-P/2)
-const quay=surface('granite_wall',64,1,0x928982)
-// B-43: coursed stone continues around the swept end and down to the
-// damp band. Unroll the bend from the tangent on the straight section.
-const bankSheet=dressedSheet(8,8,.28,'bank')
-const bankFace=dressedBox(bankSheet,0x988b78)
-const bankCurve=new T.MeshStandardMaterial({map:bankSheet,color:bankFace.color,roughness:.92})
-for(const s of [-1,1]){
-  const z=211+s*13
-  box(quay,0,-1.22,z+s*.24,360,2.4,.48)
-  box(0x48433a,0,-1.82,z,360,.45,.12)
-  box(trim,0,-.12,z+s*.17,360,.23,.55)
-  for(let i=-43;i<=43;i++){
-    const x=i*4
-    if(Math.abs(x)<16)continue
-    if(s===1 && x>=-80 && x<80)continue
-    cyl(iron,x,.37,z+s*.35,.084,.74,.06,8)
-    cyl(iron,x,.74,z+s*.35,.092,.07,.092,8)
-    if(i!==-4&&i!==43)for(const d of [-1,1])
-      box(iron,x+2+d,.57,z+s*.35,2.04,.031,.031,0,0,d*.14)
+    })
+    const canal=new T.Mesh(new T.PlaneGeometry(360,26),water)
+    canal.rotation.x=-P/2;canal.position.set(0,-1.9,211)
+    canal.onBeforeRender=()=>{water.uniforms.time.value=performance.now()*.001}
+    batch.scene.add(canal)
   }
-}
-// Three shallow segmental vaults, with individual radial voussoirs.
-const sand=stones[5], pale=stones[8], soot=0x484742
-const arch=new T.Shape()
-arch.moveTo(-4.33,-.14);arch.lineTo(4.33,-.14);arch.lineTo(4.33,-2.36)
-arch.lineTo(3.91,-2.36)
-for(let i=0;i<=32;i++){
-  const u=1-i/16
-  arch.lineTo(3.91*u,-.47-1.57*u*u)
-}
-arch.lineTo(-3.91,-2.36);arch.lineTo(-4.33,-2.36);arch.closePath()
-const vault=new T.ExtrudeGeometry(arch,{depth:11.86,bevelEnabled:false})
-for(const z of [202.34,211,219.66]){
-  obj(vault,trim,-5.93,0,z,1,1,1,P/2)
-  for(let i=-10;i<=10;i++){
-    const u=i/10.5,theta=Math.atan(.803*u)
-    box(i===0?pale:i%2?sand:light,0,-.32-1.57*u*u,z+3.91*u,12.05,i===0?.48:.35,.359/Math.cos(theta),0,theta)
-  }
-}
-box(soot,0,-.113,211,12,.222,26.06)
-// Continue the setts under the flared curbs at both landings.
-const roadway=new T.PlaneGeometry(7.6,26,1,104)
-const road=roadway.attributes.position
-for(let i=0;i<road.count;i++){
-  const dz=Math.max(0,Math.abs(road.getY(i))-11)
-  const edge=7.8-Math.sqrt(16-dz*dz)
-  road.setX(i,Math.sign(road.getX(i))*edge)
-}
-obj(roadway,surface('cobblestone_floor_01',4,13,0xadc2d6),0,0,211,1,1,1,0,-P/2)
-// Narrow longitudinal setts along the crown of the road.
-box(soot,0,.001,211,.32,.004,26)
-for(let i=0;i<100;i++)for(const s of [-1,1])
-  box(i%3?0x524f4c:0x484747,s*.079,.003,198.13+i*.26,.147,.009,.247)
 
-// Marmorbroen. The light, veined stone is continuous across the open
-// lights and blind roundels. The rubbed coping is considerably darker.
-{
-const railMap=geometry.tex('bridge_marble')
-const railStone=new T.MeshStandardMaterial({map:railMap,roughness:.88,vertexColors:true})
-const panelStone=new T.MeshStandardMaterial({map:railMap,roughness:.87})
+  function buildBanks(){
+    const paving=surface('cobblestone_floor_01',70,27,0xd2c4b8)
+    face(paving,0,0,291.5,350,135,0,-P/2)
+    const quay=surface('granite_wall',64,1,0x928982)
+    // B-43: coursed stone continues around the swept end and down to the
+    // damp band. Unroll the bend from the tangent on the straight section.
+    const bankSheet=dressedSheet(8,8,.28,'bank')
+    const bankFace=dressedBox(bankSheet,0x988b78)
+    const bankCurve=new T.MeshStandardMaterial({map:bankSheet,color:bankFace.color,roughness:.92})
+    for(const s of [-1,1])buildBank(s,quay)
+    return {bankFace,bankCurve}
+  }
+
+  function buildBank(s,quay){
+    const z=211+s*13
+    box(quay,0,-1.22,z+s*.24,360,2.4,.48)
+    box(0x48433a,0,-1.82,z,360,.45,.12)
+    box(trim,0,-.12,z+s*.17,360,.23,.55)
+    for(let i=-43;i<=43;i++){
+      const x=i*4
+      if(Math.abs(x)<16)continue
+      if(s===1 && x>=-80 && x<80)continue
+      mooringPost(x,z+s*.35,i)
+    }
+  }
+
+  function mooringPost(x,z,i){
+    cyl(iron,x,.37,z,.084,.74,.06,8)
+    cyl(iron,x,.74,z,.092,.07,.092,8)
+    if(i!==-4&&i!==43)for(const d of [-1,1])
+      box(iron,x+2+d,.57,z,2.04,.031,.031,0,0,d*.14)
+  }
+
+  function buildVaults(){
+    // Three shallow segmental vaults, with individual radial voussoirs.
+    const arch=new T.Shape()
+    arch.moveTo(-4.33,-.14);arch.lineTo(4.33,-.14);arch.lineTo(4.33,-2.36)
+    arch.lineTo(3.91,-2.36)
+    for(let i=0;i<=32;i++){
+      const u=1-i/16
+      arch.lineTo(3.91*u,-.47-1.57*u*u)
+    }
+    arch.lineTo(-3.91,-2.36);arch.lineTo(-4.33,-2.36);arch.closePath()
+    const vault=new T.ExtrudeGeometry(arch,{depth:11.86,bevelEnabled:false})
+    for(const z of [202.34,211,219.66]){
+      obj(vault,trim,-5.93,0,z,1,1,1,P/2)
+      for(let i=-10;i<=10;i++){
+        const u=i/10.5,theta=Math.atan(.803*u)
+        box(i===0?pale:i%2?sand:light,0,-.32-1.57*u*u,z+3.91*u,12.05,i===0?.48:.35,.359/Math.cos(theta),0,theta)
+      }
+    }
+    box(soot,0,-.113,211,12,.222,26.06)
+  }
+
+  function paveBridge(){
+    // Continue the setts under the flared curbs at both landings.
+    const roadway=new T.PlaneGeometry(7.6,26,1,104)
+    const road=roadway.attributes.position
+    for(let i=0;i<road.count;i++){
+      const dz=Math.max(0,Math.abs(road.getY(i))-11)
+      const edge=7.8-Math.sqrt(16-dz*dz)
+      road.setX(i,Math.sign(road.getX(i))*edge)
+    }
+    obj(roadway,surface('cobblestone_floor_01',4,13,0xadc2d6),0,0,211,1,1,1,0,-P/2)
+    // Narrow longitudinal setts along the crown of the road.
+    box(soot,0,.001,211,.32,.004,26)
+    for(let i=0;i<100;i++)for(const s of [-1,1])
+      box(i%3?0x524f4c:0x484747,s*.079,.003,198.13+i*.26,.147,.009,.247)
+  }
+
+  // Marmorbroen. The light, veined stone is continuous across the open
+  // lights and blind roundels. The rubbed coping is considerably darker.
+  function buildBalustrades(){
+    const railMap=geometry.tex('bridge_marble')
+    const railStone=new T.MeshStandardMaterial({map:railMap,roughness:.88,vertexColors:true})
+    const panelStone=new T.MeshStandardMaterial({map:railMap,roughness:.87})
+    const lights=[false,true].map(curved=>{
+      return [0,.37,.73].map(phase=>{
+        const g=railLight(curved,phase,false)
+        outdoorRoundLevels.set(g,{far:railLight(curved,phase,true),error:.015})
+        return g
+      })
+    })
+    let lightIndex=0
+    function nextLight(curved){
+      // Offset only the cutting plane of the veins, never the material colour.
+      return lights[+curved][Math.floor(++lightIndex*.754877666*3)%3]
+    }
+    const rim=new T.TorusGeometry(1,.078,6,24)
+    const disk=new T.CylinderGeometry(.56,.56,.11,32)
+    const slab=surface('granite_tile',.5,.5,0xfff5e8)
+    slab.color.multiplyScalar(1.7)
+    slab.normalScale.set(.38,.38)
+    const longRail=railCourses(22,14),endRail=railCourses(6.26,4,false,true),turnRail=railCourses(P,3,true)
+    for(const s of [-1,1])buildSide(s)
+
+    function buildSide(s){
+      const x=s*5.74
+      block(x,211,.57,22)
+      box(sand,s*4.9,.012,211,2.2,.044,22)
+      for(let i=0;i<17;i++)box(slab,s*4.69,.035,200+(i+.5)*22/17,1.74,.083,22/17-.008)
+      box(pale,s*3.79,.04,211,.15,.082,22)
+      box(soot,s*3.63,.002,211,.15,.013,22)
+      obj(longRail,railStone,x,0,211,1,1,1,P/2)
+      const halfBay=26/6
+      ovals(x,211,0,2*halfBay-1.6)
+      for(const end of [-1,1]){
+        buildPier(s,x,end,halfBay)
+        buildLanding(s,end,211+end*13)
+      }
+      for(let j=0;j<10;j++)box(slab,s*11,.035,182.7+j*1.4,3.78,.083,1.397)
+    }
+
+    function buildPier(s,x,end,halfBay){
+      const z=211+end*halfBay
+      // Masonry and portrait panels sit directly above the two river piers.
+      box(light,x,-.92,z,.98,2.07,1.18)
+      box(trim,s*6.12,-1.01,z,.34,2,1.3)
+      box(sand,s*6.12,-.05,z,.47,.21,1.41)
+      box(light,s*6.12,-1.65,z,.59,.16,1.57)
+      portrait(s,z)
+      panel(x,z,0,1.6)
+      const gap=11-halfBay-.8
+      ovals(x,211+end*(11-gap/2),0,gap)
+    }
+
+    function buildLanding(s,end,bank){
+      // Swept abutments join the arch spandrels to the quay at both ends.
+      bend(bankCurve,s,end,2.04,.75,-1.04,2.14)
+      bend(trim,s,end,2.57,.79,-.116,.21)
+      bend(bankCurve,s,end,2.04,.92,-1.65,.16)
+      bend(sand,s,end,2.97,2.14,.012,.044)
+      bend(slab,s,end,3.05,1.68,.035,.083)
+      bend(pale,s,end,3.95,.15,.04,.082)
+      bend(soot,s,end,4.11,.15,.002,.013)
+      box(bankFace,s*10.87,-1.04,bank,6.26,2.14,.75)
+      box(bankFace,s*10.87,-1.65,bank,6.26,.16,.92)
+      obj(endRail,railStone,s*10.87,0,bank,1,1,1,s<0?P:0)
+      const turn=(g,t,y)=>obj(g,railStone,s*(7.74-2*Math.cos(t)),y,211+end*(11+2*Math.sin(t)),1,1,1,s*(P/2+end*t))
+      turn(turnRail,P/4,0)
+      for(let i=0;i<7;i++)turn(nextLight(true),(i+.5)*P/14,.625)
+      ovals(s*10.37,bank,P/2,5.26)
+      panel(s*13.5,bank,P/2,1)
+      block(s*10.87,bank,6.26,.57)
+      box(sand,s*10.87,.012,bank+end*.97,6.26,.044,2.14)
+      for(let i=0;i<5;i++)box(slab,s*(7.74+(i+.5)*6.26/5),.035,bank+end*1.05,6.26/5-.008,.083,1.68)
+      box(end<0?slab:pale,s*10.87,.04,bank+end*1.945,6.26,.083,.11)
+      if(end>0)box(soot,s*10.87,.002,bank+2.11,6.26,.013,.15)
+    }
+
+    function portrait(s,z){
+      const x=s*6.32
+      obj(disk,soot,x,-.89,z,1,1,1,0,0,P/2)
+      obj(rim,light,x+s*.06,-.89,z,.56,.56,.56,P/2)
+      obj(rim,sand,x+s*.07,-.89,z,.46,.46,.46,P/2)
+      // Head, neck, drapery and a projecting profile facing the centre span.
+      const dir=Math.sign(211-z)
+      orb(sand,x+s*.075,-.88,z,.079,.43,.43)
+      orb(light,x+s*.15,-1.13,z,.096,.11,.29)
+      orb(light,x+s*.16,-.98,z,.085,.16,.11)
+      orb(pale,x+s*.17,-.79,z,.112,.205,.157)
+      orb(light,x+s*.17,-.73,z-dir*.073,.12,.171,.144)
+      orb(pale,x+s*.185,-.8,z+dir*.145,.072,.052,.059)
+    }
+
+    // A quarter-circle of constant section. The rail and curb are concentric,
+    // so the flagstones fan directly into the two pedestrian passages.
+    function bend(m,s,end,r,w,y,h){
+      const g=new T.BoxGeometry(1,h,1,1,1,24),p=g.attributes.position
+      for(let i=0;i<p.count;i++){
+        const t=(.5-s*end*p.getZ(i))*P/2,d=r+w*p.getX(i)
+        if(m===bankCurve)g.attributes.uv.setXY(i,s*(7.74-d*(P/2-t)),y+p.getY(i))
+        p.setX(i,-s*d*Math.cos(t))
+        p.setZ(i,end*d*Math.sin(t))
+      }
+      g.computeVertexNormals()
+      obj(g,m,s*7.74,y,211+end*11,1,1,1)
+    }
+
+    function panel(x,z,a,d){
+      for(const [y,w,h] of [[.14,.79,.28],[.33,.68,.1],[.745,.58,.73],[1.15,.66,.08],[1.24,.78,.12]])
+        box(panelStone,x,y,z,w,h,d+w-.58,a)
+      for(const f of [-1,1]){
+        const B=(m,u,y,v,w,h,l)=>box(m,x+f*u*Math.cos(a)+v*Math.sin(a),y,z-f*u*Math.sin(a)+v*Math.cos(a),w,h,l,a)
+        B(soot,.303,.745,0,.027,.55,d-.093)
+        B(panelStone,.315,.745,0,.024,.467,d-.181)
+        for(const q of [-1,1]){
+          B(panelStone,.326,.745+q*.272,0,.062,.047,d-.058)
+          B(panelStone,.326,.745,q*(d/2-.052),.062,.502,.046)
+        }
+      }
+    }
+
+    function ovals(x,z,a,length){
+      const n=Math.round(length/.46),pitch=length/n
+      for(let i=0;i<n;i++){
+        const v=(i+.5)*pitch-length/2
+        obj(nextLight(false),railStone,x+v*Math.sin(a),.625,z+v*Math.cos(a),pitch/.46,1,1,P/2+a)
+      }
+    }
+  }
+
+  function placeBollards(){
+    // Retractable bollards just inside the courtyard, leaving the axis walkable.
+    for(let i=0;i<8;i++){
+      const x=(i-3.5)*1.48,z=180
+      cyl(iron,x,.018,z,.235,.036)
+      cyl(0x696963,x,.49,z,.165,.93)
+      cyl(0x973b32,x,.908,z,.168,.055)
+      cyl(0xa6a198,x,.969,z,.167,.065,.143)
+      block(x,z,.33,.33)
+    }
+  }
+
+  // Canal houses. B-16: pale, hooded windows with high dark dormers.
+  // B-31/35/39: Dannebrog crosses, finer panes, zinc cheeks and tiled slopes.
+  function createCanalHouse(){
+    // The canal layout consumes one draw per roof; keep paint grain independent.
+    let grain=761
+    const jitter=()=>((grain=grain*16807%2147483647)/2147483647)
+    const wash=paint(256,256,c=>{
+      c.fillStyle='#f9f8f6';c.fillRect(0,0,256,256)
+      for(const size of [32,12,4]){
+        for(let y=0;y<256;y+=size)for(let x=0;x<256;x+=size){
+          c.fillStyle=jitter()<.5?'#74442109':'#ffffff41'
+          c.fillRect(x,y,size,size)
+        }
+      }
+    })
+    const plaster=[0xe9b958,0xeee7db,0xb86a50,0xe0c5a5,0xc0b7a5,0xa84d38,0xe3ceab]
+      .map(color=>new T.MeshStandardMaterial({map:wash,color,roughness:.96}))
+    // The triangular roof prism unwraps each pitch into one third of U.
+    const tiles=paint(256,512,c=>{
+      for(let i=0;i<32;i++)for(let j=0;j<64;j++){
+        const u=i*8,v=j*8,k=Math.floor(205+49*jitter())
+        c.fillStyle=`rgb(${k},${k},${k})`;c.fillRect(u,v,8,8)
+        c.fillStyle='#18141344';c.fillRect(u,v,8,1);c.fillRect(u,v,1,8)
+      }
+    })
+    tiles.wrapS=T.RepeatWrapping;tiles.repeat.x=3;tiles.anisotropy=4
+    const roofs=[0x57595f,0xae5940].map(color=>new T.MeshStandardMaterial({map:tiles,color}))
+    function panel(draw){
+      const map=paint(160,240,c=>{
+        const rect=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
+        rect('#423b35',0,0,160,240)
+        draw(c,rect)
+        rect('#20191144',0,0,160,7);rect('#20191133',0,0,5,240)
+      })
+      map.anisotropy=4
+      return new T.MeshStandardMaterial({map,roughness:.64})
+    }
+    // Diffuse sky at the transom, roofs reflected below and drawn curtains.
+    const glass=Array.from({length:6},(_,k)=>panel((c,rect)=>{
+      const ivory=k<4?'#faf4e5':'#e0d9c9'
+      rect(ivory,4,4,152,232)
+      const sky=c.createLinearGradient(0,0,0,238)
+      sky.addColorStop(0,k%2?'#8f9ea9':'#687d8b')
+      sky.addColorStop(.49,k%2?'#4c575c':'#39444b')
+      sky.addColorStop(1,'#24262a')
+      rect(sky,12,12,136,216)
+      c.fillStyle='#24262780';c.beginPath()
+      c.moveTo(12,135);c.lineTo(48,109);c.lineTo(148,130);c.lineTo(148,228);c.lineTo(12,228);c.fill()
+      paintCurtains(rect,k)
+      function bar(x,y,w,h){
+        rect('#16171a88',x+2,y+3,w+2,h+2);rect(ivory,x,y,w,h)
+      }
+      if(k>=2)bar(12,154,136,3)
+      if(k>=4)for(const x of [42,115])bar(x,12,3,216)
+      bar(75,10,10,220);bar(10,75,140,10)
+      rect('#231e1a77',12,12,136,5);rect('#231e1a66',12,12,4,216)
+    }))
+
+    function paintCurtains(rect,k){
+      if(k%2){
+        for(const x of [12,148])for(let i=0;i<5;i++)
+          rect(i%2?'#e7d8bd90':'#c3b9ab99',x+(x===12?i:-i-1)*5,84,5,144)
+      }else if(k===2)rect('#eadfcc88',12,12,136,86)
+    }
+
+    const doors=['#345045','#714033','#374351'].map((color,k)=>panel((c,rect)=>{
+      rect(color,6,6,148,229)
+      rect('#131e22',12,11,136,49);rect('#64747a',15,15,130,41)
+      for(let i=1;i<6;i++)rect(color,12+i*136/6-2,12,4,48)
+      rect('#d3bc9066',7,64,146,3);rect('#191813',78,68,4,166)
+      for(const x of [15,90]){
+        for(const [y,h] of [[74,84],[170,51]]){
+          rect('#211c19',x,y,55,h);rect('#ab987e',x+2,y+2,53,h-2)
+          rect(color,x+3,y+3,49,h-7);rect('#ffffff24',x+6,y+6,43,3)
+          if(k===2&&y===74)rect('#222d34',x+6,y+7,43,h-14)
+        }
+      }
+      rect('#211912',84,136,7,23);rect('#d5b370',85,137,6,20);rect('#ffdb83',86,142,14,4)
+      rect('#bd9c66',24,162,36,4);rect('#171815',4,230,152,7)
+    }))
+    // Shallow segmental zinc hoods project past the dormer cheeks.
+    const profile=new T.Shape()
+    profile.moveTo(-.5,0);profile.quadraticCurveTo(0,.18,.5,0)
+    profile.lineTo(.5,.12);profile.quadraticCurveTo(0,.47,-.5,.12);profile.closePath()
+    const hood=new T.ExtrudeGeometry(profile,{depth:1,curveSegments:5,bevelEnabled:false})
+    return function house(x,z,w,h,m,n,corner=false){
+      const type=walls.indexOf(m),wall=plaster[type],tile=random()<.36
+      const near=z===238&&Math.abs(x)<80
+      const floors=Math.round(h/3.65),step=h/floors,pitch=w/n
+      const entry=[0,2,n-1,Math.floor(n/2),1,Math.floor(n/2),0][type]
+      const opening=[1.43,1.56,1.54,1.61,1.45,1.63,1.51][type]
+      const casing=[pale,chalk,pale,chalk,pale,pale,pale][type]
+      const style=[4,0,4,2,4,0,4][type]
+      const dormers=type===3?5:Math.floor(n/2)
+      // Recess the close bays inside the original building line. At distance
+      // a single backed plane suffices; the sill still catches the light.
+      const inset=near?.18:0
+      buildFrontage()
+      buildDoorway()
+      for(let i=0;i<n;i++)buildBay(i,x+(i+.5)*pitch-w/2)
+
+      function buildBay(i,b){
+        if(near)buildPiers(i,b)
+        buildWindows(b,i===entry)
+        if(i<dormers)buildDormer(i)
+        if(i===0||n===7&&i===n-1)buildChimney(b)
+      }
+
+      function buildFrontage(){
+        const slate=near?type!==3:!tile
+        box(wall,x,h/2,z+6+inset/2,w,h,12-inset)
+        obj(gable,roofs[slate?0:1],x,h+1.5,z+6,w,3,7.27)
+        for(const [y,t,d,k] of [[step+.12,.16,.17,casing],[h-.33,.11,.14,casing],
+          [h-.12,.17,.22,casing],[h+.025,.12,.25,soot]])
+          box(k,corner?x-.08:x,y,z+6,near&&!corner?w-.16:w,t,12+2*d)
+      }
+
+      function buildDoorway(){
+        const doorX=x+(entry+.5)*pitch-w/2
+        for(const s of [-1,1]){
+          const edge=doorX+s*opening/2,span=w/2+s*(x-edge)
+          // Fit the skirting against the recessed bays, stopping at the jamb.
+          if(near){
+            box(trim,edge+s*(span+.22)/2,.32,z-.0475,span-.22,.64,.095)
+            box(casing,edge+s*.11,step*.46,z-.08,.22,step*.92,.16)
+          }else{
+            box(trim,edge+s*span/2,.32,z-.025,span,.64,.14)
+            box(casing,edge+s*.11,step*.46,z-.076,.22,step*.92,.17)
+          }
+        }
+        box(casing,doorX,step*.92,z-.093,opening+.68,.17,.26)
+        face(doors[type%3],doorX,step*.46,z+inset-.04,opening,step*.92,P)
+        if(near){
+          // Narrow drainpipe at the party wall; dressed stone at the base.
+          box(soot,x-w/2+.24,h/2,z-.085,.094,h,.10)
+          box(trim,x-w/2+.24,.49,z-.1,.14,.98,.15)
+        }
+      }
+
+      function buildPiers(i,b){
+        const pier=pitch-opening
+        box(wall,b-pitch/2+(i?0:pier/4),h/2,z+inset/2,i?pier:pier/2,h,inset)
+        if(i===n-1)box(wall,x+w/2-pier/4,h/2,z+inset/2,pier/2,h,inset)
+      }
+
+      function windowHeight(j){
+        if(j===floors-1)return step*.48
+        return step*(j===1?.67:.61)
+      }
+
+      function buildWindows(b,aboveDoor){
+        let last=aboveDoor?step*.92:0
+        for(let j=aboveDoor?1:0;j<floors;j++){
+          const attic=j===floors-1
+          const height=windowHeight(j)
+          const y=(j+(attic?.49:.56))*step,bottom=y-height/2
+          if(near)box(wall,b,(bottom-.11+last)/2,z+inset/2,opening,bottom-.11-last,inset)
+          last=y+height/2
+          buildSash(b,y,height,bottom)
+          if(near&&j===1){
+            box(casing,b,last+.115,z-.09,opening+.36,.14,.25)
+            box(trim,b,last+.036,z-.06,opening+.2,.055,.16)
+          }
+        }
+        if(near)box(wall,b,(h+last)/2,z+inset/2,opening,h-last,inset)
+      }
+
+      function buildSash(b,y,height,bottom){
+        face(glass[style+(jitter()<.42?1:0)],b,y,z+inset-.04,opening,height,P)
+        box(casing,b,bottom-.055,near?z-.015:z-.026,opening+.22,.11,near?.39:.37)
+      }
+
+      function buildDormer(i){
+        const u=x+(i-(dormers-1)/2)*pitch*(type===3?1:2)
+        const width=type===3&&i%2?1.39:1.75
+        box(soot,u,h+1.28,z+1.83,width,1.8,2.52)
+        face(glass[width>1.5?4:2],u,h+1.43,z+.53,width-.31,1.36,P)
+        if(near||type===5)obj(hood,soot,u,h+2.07,z+.39,width+.22,1,3.04)
+        else box(iron,u,h+2.21,z+1.88,width+.23,.15,2.97)
+      }
+
+      function buildChimney(b){
+        box(wall,b,h+4.62,z+5.4,.91,2.54,.87)
+        box(pale,b,h+5.75,z+5.4,1.09,.15,1.03)
+        box(soot,b,h+5.92,z+5.4,1.16,.11,1.08)
+      }
+    }
+  }
+
+  // Frederiksholms Kanal, city bank. The flared flagstones end at z=226.04.
+  // Keep the original cobbles visible through the apron, down to the asphalt.
+  function buildCityBank(){
+    paveStreets()
+    const flag=surface('granite_tile',.55,.55,0xd1c9bf)
+    const curb=0xb3a99d,grit=0x817871
+    const bracket=new T.TubeGeometry(new T.QuadraticBezierCurve3(
+      new T.Vector3(0,.12,0),new T.Vector3(0,.88,0),new T.Vector3(0,.91,.42)),7,.044,6)
+    const rail=new T.CylinderGeometry(1,1,1,10)
+    const disk=new T.CircleGeometry(.318,36)
+    const limits=[false,true].map(bus=>new T.MeshStandardMaterial({map:paint(128,128,c=>{
+      c.fillStyle='#a22120';c.fillRect(0,0,128,128)
+      c.fillStyle='#eeeae1';c.beginPath();c.arc(64,64,49,0,2*P);c.fill()
+      c.fillStyle='#292826'
+      if(bus){
+        c.fillRect(28,50,73,25)
+        for(let i=0;i<5;i++){c.fillStyle='#eeeae1';c.fillRect(32+14*i,53,10,9)}
+        for(const x of [40,89]){c.fillStyle='#292826';c.beginPath();c.arc(x,78,6,0,2*P);c.fill()}
+        c.translate(64,64);c.rotate(P/4);c.fillStyle='#a22120';c.fillRect(-53,-6,106,12)
+      }else{
+        c.font='bold 40px sans-serif';c.textAlign='center';c.fillText('25 t',64,79,85)
+      }
+    })}))
+    const notice=new T.MeshStandardMaterial({map:paint(256,128,c=>{
+      c.fillStyle='#322e2b';c.fillRect(0,0,256,128)
+      c.strokeStyle=c.fillStyle='#ede1c5';c.lineWidth=3;c.strokeRect(5,5,246,118)
+      c.textAlign='center';c.font='bold 23px serif';c.fillText('PRIVAT OMRÅDE',128,44)
+      c.font='18px serif';c.fillText('Christiansborg Slot',128,88)
+    })})
+    moorBoats(obj,green,copper)
+    const start=14,len=80-start,mid=start+len/2
+    for(let j=0;j<16;j++)for(const dx of [-.079,.079])
+      box(j%3?0xa49d94:0x938e87,dx,.005,224.15+j*.30,.147,.011,.29)
+    for(const s of [-1,1]){
+      buildApproach(s)
+      buildTimberQuay(s)
+      layPavements(s)
+    }
+
+    // Copenhagen double rows of concrete flags, separated by a narrow sett.
+    function walk(x,z,length,a){
+      const n=Math.ceil(length/1.26),step=length/n,dx=Math.cos(a),dz=-Math.sin(a)
+      for(let i=0;i<n;i++)for(const r of [-.42,.42]){
+        const u=(i+.5)*step-length/2
+        box(flag,x+dx*u-dz*r,.045,z+dz*u+dx*r,step-.012,.084,.727,a)
+      }
+    }
+
+    function buildApproach(s){
+      // B-4 and B-30: shallow nosings and round guard stones flanking the setts.
+      if(start===14)for(let i=0;i<2;i++)box(flag,s*10.88,.033-.012*i,226.34+i*.31,6.22,.056-.022*i,.30)
+      cyl(trim,s*7.72,.079,226.09,.32,.158,.32,16)
+      cyl(light,s*7.72,.462,226.09,.248,.646,.206,16)
+      orb(light,s*7.72,.782,226.09,.206,.109,.206)
+      block(s*7.72,226.09,.49,.49)
+      for(const d of [-.39,.39])cyl(iron,s*6.51+d,.52,226.48,.022,1.04)
+      box(iron,s*6.51,.79,226.5,.87,.45,.039)
+      face(notice,s*6.51,.79,226.522,.86,.44)
+      block(s*6.51,226.5,.84,.06)
+      const x=s*5.45,z=226.82,a=-s*.19
+      cyl(soot,x,1.67,z,.043,3.34)
+      for(const i of [0,1]){
+        const y=3.24-.67*i
+        obj(disk,limits[i],x,y,z+.065,1,1,1,a)
+        obj(disk,trim,x,y,z+.064,1,1,1,P+a)
+      }
+      block(x,z,.1,.1)
+    }
+
+    function buildTimberQuay(s){
+      // B-17: a continuous iron tube on curved brackets above a timber quay.
+      box(trim,s*mid,-.021,224.26,len,.31,.52)
+      obj(rail,iron,s*mid,.91,224.55,.048,len,.048,0,0,P/2)
+      for(let u=start;u<=80;u+=2)obj(bracket,iron,s*u,0,224.13,1,1,1)
+      box(soot,s*48,-1.47,223.31,64,.28,1.39)
+      box(dark,s*48,-1.40,222.6,64,.28,.14)
+      for(let i=0;i<=16;i++){
+        const u=s*(16+i*4)
+        cyl(soot,u,-1.43,222.72,.118,1.37)
+        cyl(trim,u,-.74,222.72,.14,.08)
+      }
+    }
+
+    function layPavements(s){
+      walk(s*mid,225.71,len,0)
+      box(curb,s*43.86,.047,228.905,72.28,.094,.19)
+      box(grit,s*43.86,.012,229.095,72.28,.016,.19)
+      // Ny Vestergade is slightly offset from the axial cobble band.
+      const edge=1.8+s*3.3,span=80-s*edge
+      walk(edge+s*span/2,236.62,span,0)
+      box(curb,edge+s*span/2,.055,235.5,span,.11,.2)
+      walk(edge+s*1.12,276.2,77.6,P/2)
+      box(curb,edge+s*.10,.055,275.3,.20,.11,79.4)
+    }
+  }
+
+  function paveStreets(){
+    const saved=state
+    const asphalt=new T.MeshStandardMaterial({roughness:.96,map:paint(256,256,c=>{
+      const scan=c.createImageData(256,256)
+      for(let i=0;i<scan.data.length;i+=4){
+        const v=114+(random()+random()-1)*39
+        scan.data.set([v+3,v+1,v,255],i)
+      }
+      c.putImageData(scan,0,0)
+    })})
+    state=saved
+    asphalt.map.wrapS=asphalt.map.wrapT=T.RepeatWrapping
+    asphalt.map.repeat.set(34,1.4)
+    face(asphalt,0,.008,232.2,160,6.4,0,-P/2)
+    face(asphalt,1.8,.008,275.2,79.6,6.6,P/2,-P/2)
+  }
+
+  // Register the map locally at the quay. Ny Vestergade fits between x=-5 and +8;
+  // the canal facade is about fourteen metres inland. Heights estimated from B-29.
+  function buildNyVestergade(){
+    const brick=0xb29672,stonework=0x897562,slates=0x484548,cream=0xe0d4c1
+    const front=238
+    // A shared hipped roof, ridge along local X. Split vertices for crisp hips.
+    const hip=new T.BufferGeometry()
+    const a=[-.5,0,-.5],b=[.5,0,-.5],c=[.5,0,.5],d=[-.5,0,.5]
+    const l=[-.36,1,0],r=[.36,1,0]
+    hip.setAttribute('position',new T.Float32BufferAttribute(
+      [a,l,b,b,l,r,b,r,c,c,r,d,d,r,l,d,l,a].flat(),3))
+    hip.computeVertexNormals()
+    buildPrinsensPalae()
+    buildGallery()
+    buildMuseumCartouche()
+    buildCorner()
+    for(const side of [-1,1])buildSideStreet(side)
+
+    function wing(x,z,w,d){
+      const long=d>w
+      box(brick,x,6.6,z,w,13.2,d)
+      for(const [y,h,over,m] of [[.42,.84,.18,trim],[2.65,3.7,.04,stonework],
+        [4.57,.22,.33,light],[12.88,.18,.32,soot],[13.17,.42,.58,pale]])
+        box(m,x,y,z,w+over,h,d+over)
+      obj(hip,slates,x,13.36,z,Math.max(w,d)+.64,4.62,Math.min(w,d)+.64,long?P/2:0)
+    }
+    // Returns facing Ny Vestergade and the inner court share the three-storey rhythm.
+    function bays(x,z,n,pitch,yaw=0){
+      const dx=Math.cos(yaw),dz=Math.sin(yaw)
+      for(let i=0;i<n;i++){
+        const u=(i-(n-1)/2)*pitch,X=x+dx*u,Z=z-dz*u
+        for(const [y,h] of [[2.55,2.54],[7.28,3.07],[11.28,1.71]]){
+          box(y<4?light:0xa38866,X-dz*.064,y,Z-dx*.064,1.93,h+.32,.17,yaw)
+          face(sash,X-dz*.16,y,Z-dx*.16,1.53,h,P+yaw)
+          box(pale,X-dz*.18,y-h/2-.063,Z-dx*.18,1.84,.13,.29,yaw)
+        }
+        if(i%3===1 && !(yaw===0 && n>3 && Math.abs(u)<5)){
+          box(slates,X+dz*1.52,14.08,Z+dx*1.52,1.63,1.68,2.1,yaw)
+          face(sash,X+dz*.46,14.13,Z+dx*.46,1.1,1.34,P+yaw)
+          box(iron,X+dz*1.45,14.96,Z+dx*1.45,1.9,.15,2.32,yaw)
+        }
+      }
+    }
+
+    function buildPrinsensPalae(){
+      // Prinsens Palæ: three-bay corner, low gallery and a recessed corps de logis.
+      wing(-10,256.5,10,37)
+      wing(-65.5,243.5,29,11)
+      wing(-56,262,10,26)
+      wing(-33,270.5,36,11)
+      bays(-10,front,3,2.83)
+      bays(-5,256.5,13,2.78,-P/2)
+      bays(-15,255,7,2.78,P/2)
+      bays(-51,257,5,2.8,-P/2)
+      bays(-65.5,front,9,3.06)
+      bays(-33,265,13,2.67)
+      for(const x of [-10,-56])for(const z of [248,263]){
+        box(brick,x,17.65,z,.96,2.99,.9)
+        box(soot,x,19.1,z,1.2,.22,1.16)
+      }
+      const pediment=new T.Shape()
+      pediment.moveTo(-5,0);pediment.lineTo(0,2.45);pediment.lineTo(5,0);pediment.closePath()
+      const tympanum=new T.ExtrudeGeometry(pediment,{depth:3.1,bevelEnabled:false})
+      for(const [x,z] of [[-33,265],[-65.5,front]]){
+        obj(tympanum,brick,x,13.28,z-.48,1,1,1)
+        box(cream,x,13.28,z-.34,10.36,.34,.57)
+        for(const s of [-1,1])box(pale,x+s*2.52,14.51,z-.47,5.74,.22,.32,0,0,-s*.456)
+        orb(trim,x,14.22,z-.49,.74,.74,.12)
+      }
+    }
+
+    function buildGallery(){
+      box(stonework,-33,2.26,241.5,36,4.52,7)
+      box(green,-33,4.61,241.5,36,.19,7.3)
+      for(const [y,h,w,m] of [[.42,.84,.24,trim],[4.4,.28,.46,light],[5.01,.94,.33,soot],[5.52,.16,.53,light]])
+        box(m,-33,y,front-.05,36,h,w)
+      const archTop=new T.TorusGeometry(1,.079,6,16,P)
+      for(let i=-6;i<=6;i++){
+        const x=-33+i*2.71
+        if(i){
+          face(sash,x,2.35,front-.03,1.56,2.41,P)
+          box(light,x,1.11,front-.08,1.85,.17,.28)
+          obj(archTop,pale,x,3.54,front-.095,.87,.32,1)
+        }
+        for(const u of [-.9,0,.9])box(dark,x+u,5,front-.232,.26,.68,.054)
+        if(i%2===0&&i!==0){
+          box(trim,x,5.73,front,.55,.31,.58)
+          orb(soot,x,6.15,front,.26,.43,.26)
+          orb(soot,x,6.67,front,.155,.19,.155)
+        }
+      }
+      box(iron,-33,1.75,front-.15,2.98,3.5,.33)
+      orb(iron,-33,3.46,front-.16,1.49,.62,.17)
+      obj(archTop,pale,-33,3.43,front-.32,1.58,.78,1)
+      for(const s of [-1,1]){
+        box(light,-33+s*1.59,1.71,front-.24,.26,3.42,.4)
+        for(const y of [.96,2.55])box(dark,-33+s*.73,y,front-.33,1.22,1.32,.08)
+      }
+    }
+
+    function buildMuseumCartouche(){
+      // B-25: gold lettering and dark crowning cartouche over the canal entrance.
+      const name=new T.MeshStandardMaterial({map:paint(512,96,c=>{
+        c.fillStyle='#665c55';c.fillRect(0,0,512,96)
+        c.fillStyle='#e6c084';c.font='42px serif';c.textAlign='center'
+        c.fillText('NATIONALMUSEET',256,65,461)
+      })})
+      face(name,-33,5.01,front-.28,4.6,.84,P)
+      orb(dark,-33,6.34,front,.74,.93,.29)
+      orb(soot,-33,6.35,front-.17,.55,.7,.27)
+      for(const s of [-1,1]){
+        orb(soot,-33+s*1.05,6.02,front,.59,.56,.21)
+        orb(soot,-33+s*.98,6.7,front,.19,.24,.17)
+      }
+      cyl(green,-33,7.4,front,.23,.39,.45,10)
+      orb(gold,-33,7.69,front,.1,.13,.1)
+    }
+
+    function buildCorner(){
+      // Opposite corner: wrap the canal house's bands and windows onto the street gable.
+      house(16,front,16,14.6,walls[1],5,true)
+      for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+        const z=front+1.5+3*i,y=(j+.58)*3.65
+        face(sash,7.96,y,z,1.48,j===3?1.76:2.27,-P/2)
+        box(light,7.9,y-(j===3?.92:1.18),z,.25,.11,1.73)
+      }
+    }
+
+    // Recessed doors, belt courses and pitched roofs carry the side streets to
+    // the existing cross row at z=315, with no sealed-off end at the first return.
+    function buildSideStreet(side){
+      const edge=side<0?-5:8,count=side<0?3:5,start=side<0?275:250
+      const width=(315-start)/count
+      for(let j=0;j<count;j++){
+        const z=start+width*(j+.5),x=edge+side*6
+        const h=side<0?14.4:[15.1,12.9,16.3,14,13.2][j]
+        buildStreetHouse(j,z,x,h)
+      }
+
+      function buildStreetHouse(j,z,x,h){
+        box(side<0?brick:walls[(j+3)%7],x,h/2,z,12,h,width)
+        obj(gable,side<0?slates:j%2?0x794739:0x45454a,x,h+1.5,z,width,3,7.27,P/2)
+        for(const [y,t,m] of [[.35,.7,trim],[3.91,.22,light],[h,.37,pale]])
+          box(m,x,y,z,12.42,t,width-.12)
+        for(let i=-2;i<=2;i++)buildStreetBay(side,edge,h,z+i*width/5,i)
+      }
+    }
+
+    function buildStreetBay(side,edge,h,u,i){
+      for(let k=0;k<4;k++){
+        const y=(k+.58)*h/4
+        if(i===0&&k===0){
+          box(dark,edge-side*.07,1.63,u,.23,3.26,2.07)
+          face(sash,edge-side*.19,2.84,u,1.86,.56,-side*P/2)
+        }else{
+          face(sash,edge-side*.05,y,u,1.42,k===3?1.64:2.09,-side*P/2)
+          box(light,edge-side*.12,y-(k===3?.88:1.11),u,.27,.12,1.68)
+        }
+      }
+    }
+  }
+
+  function buildDistantStreets(){
+    // End the foreground at the mapped cross streets; keep the distant bridge spans.
+    house(33,238,18,14.4,walls[2],6)
+    house(52.5,238,21,15.2,walls[3],7)
+    house(71.5,238,17,13.7,walls[4],6)
+    for(const s of [-1,1]){
+      let edge=90
+      for(let i=0;edge<163;i++){
+        const n=5+Math.floor(random()*3),w=n*3
+        house(s*(edge+w/2),238,w,12+random()*5,walls[(i+2)%7],n)
+        edge+=w
+      }
+      // Stormbroen and Prinsens Bro in the distance
+      box(trim,s*108,-.45,211,14,.91,26)
+      for(const a of [-1,1]){
+        box(iron,s*108+a*7,.86,211,.13,.16,26)
+        for(let i=0;i<=26;i++)box(iron,s*108+a*7,.43,198+i,.09,.86,.09)
+        box(soot,s*108,-1.17,211+a*5,14,1.85,1.7)
+      }
+    }
+    for(let i=-8;i<=8;i++)house(i*19,315,19,12+random()*9,walls[(i+8)%7],6)
+    buildSpire()
+  }
+
+  function buildSpire(){
+    // Copper-tipped church spire above the roofs
+    box(0x8c5841,85,16,292,10,32,10)
+    for(const [y,b,h,t,m] of [[32,10.7,.9,10.7,light],[35,10,5,10,0x955c44],[38,11,1,11,trim],[40,11,3,6,green]])
+      square(m,85,y,292,b,h,t)
+    for(const a of [-1,1])box(iron,85+a*1.67,35,286.94,1.75,3.4,.15)
+    cyl(green,85,51,292,4,19,.14,8)
+    cyl(gold,85,61,292,.088,3)
+    orb(gold,85,60.6,292,.42,.42,.42)
+  }
+}
+
+function buildOuterCity(paint,out){
+  // Schematic city beyond the map. One opaque, fogged draw, baked face tones,
+  // no shadow pass. Keep this sampler independent of the street and boat seeds.
+  let state=16341
+  const rnd=()=> (state=state*16807%2147483647)/2147483647
+  const pick=a=>a[Math.floor(rnd()*a.length)]
+  const plaster=[0xd4c4a6,0xc3b3a5,0xb58873,0xad8065,0xd1ae80,0xb7af9f]
+  const roofs=[0x8e5140,0x985e49,0x5c595a,0x484951,0x655b57,0x62847e,0x975141]
+  // Four sash bays, four floors; the lower half carries roof lights, seams
+  // and a blank strip for unpatterned surfaces. Mipmaps filter the fine lines.
+  const map=paint(128,256,c=>{
+    c.fillStyle='#fff';c.fillRect(0,0,128,256)
+    for(let i=0;i<4;i++){
+      for(let j=0;j<4;j++){
+        c.fillStyle=(i+j)%3?'#777b80':'#616974'
+        c.fillRect(32*i+9,32*j+6,14,21)
+        c.fillStyle='#c9c7c3';c.fillRect(32*i+8,32*j+27,16,2)
+      }
+      c.fillStyle='#d5d4d2';c.fillRect(i*32,132,2,68)
+      if(i%2===0){
+        c.fillStyle='#4b4d51';c.fillRect(i*32+7,166,17,20)
+        c.fillStyle='#fff';c.fillRect(i*32+7,166,17,4)
+      }
+    }
+    c.fillStyle='#b9b6b4';c.fillRect(0,0,128,4);c.fillRect(0,121,128,7)
+  })
+  map.wrapS=T.RepeatWrapping
+  const pos=[],rgb=[],uv=[],indices=[],tint=new T.Color()
+  const blankUV=[.1,.1],roofUV=[.23,.48],wallUV=[.5,1]
+  buildSkirt()
+  buildDistricts()
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  geo.setIndex(indices)
+  const outerCity=new T.Mesh(geo,new T.MeshBasicMaterial({map,vertexColors:true}))
+  out.add(outerCity)
+
+  // Counterclockwise quad or triangle, from the sill/eave upwards.
+  function panel(a,b,c,d,color,light=1,repeat=0,roof=false){
+    const i=pos.length/3
+    tint.setHex(color).multiplyScalar(light)
+    const [v0,v1]=repeat?(roof?roofUV:wallUV):blankUV
+    pos.push(...a,...b,...c)
+    uv.push(0,v0,repeat,v0,repeat,v1)
+    indices.push(i,i+1,i+2)
+    if(d){
+      pos.push(...d);uv.push(0,v1);indices.push(i,i+2,i+3)
+    }
+    shadePanel(d?4:3,repeat,roof)
+  }
+
+  function shadePanel(count,repeat,roof){
+    for(let k=0;k<count;k++){
+      const shade=repeat&&!roof&&k<2 ? .58 : 1
+      rgb.push(tint.r*shade,tint.g*shade,tint.b*shade)
+    }
+  }
+
+  function flat(x0,x1,z0,z1,color,y=0){
+    panel([x0,y,z0],[x0,y,z1],[x1,y,z1],[x1,y,z0],color)
+  }
+
+  function buildSkirt(){
+    // Existing paving runs from -298 to +359, with a 360 m wide canal
+    // recessed between z=198 and 224. Butt the skirt up to those exact edges.
+    const paving=0x908478,road=0x696566,water=0x658383,bank=0x625e58
+    flat(-1500,1500,-1500,-298,paving)
+    flat(-1500,1500,359,1500,paving)
+    for(const s of [-1,1]){
+      const inner=s<0?180:267,outer=s<0?204:335
+      const strip=(a,b,z0,z1,m,y)=>flat(s<0?-b:a,s<0?-a:b,z0,z1,m,y)
+      strip(175,1500,-298,-167.5,paving)
+      strip(175,1500,224,359,paving)
+      strip(outer,1500,-167.5,224,paving)
+      strip(175,inner,-152.5,198,paving)
+      strip(175,inner,-167.5,-152.5,water)
+      strip(inner,outer,-167.5,224,water,-1.9)
+      if(inner>180)strip(180,inner,198,224,water,-1.9)
+      buildQuay(s,inner,outer,bank)
+      strip(175,outer+9,-148,-136,road,.07)
+      strip(inner-3,outer+9,96,106,road,.07)
+    }
+  }
+
+  function buildQuay(s,inner,outer,bank){
+    // Vertical banks face into the channels. Bridge decks carry the two
+    // main approaches out to the next street, clear of the original road.
+    function quay(x,z,u,v){
+      if(s>0)panel([s*x,-1.9,z],[s*u,-1.9,v],[s*u,0,v],[s*x,0,z],bank)
+      else panel([s*u,-1.9,v],[s*x,-1.9,z],[s*x,0,z],[s*u,0,v],bank)
+    }
+    quay(inner,198,inner,-152.5)
+    quay(outer,-167.5,outer,224)
+    quay(inner,-152.5,inner,-167.5)
+    quay(inner,-167.5,outer,-167.5)
+    quay(outer,224,180,224)
+    if(inner>180)quay(180,198,inner,198)
+  }
+
+  // Perimeter blocks: two long rows and shorter courtyard returns. A little
+  // shear keeps the side streets oblique; frontages follow the quays.
+  function block(x0,x1,z0,z1,lantern=0){
+    const w=x1-x0,d=z1-z0,lean=(rnd()-.5)*8,depth=11+rnd()*3
+    const at=(x,y,z)=>[x0+x+lean*(z/d-.5),y,z0+z]
+    const long=d>w
+    const cutX=long?depth:0,cutZ=long?0:depth
+    row(cutX,0,1,0,w-2*cutX)
+    row(cutX,d-depth,1,0,w-2*cutX)
+    row(depth,cutZ,0,1,d-2*cutZ)
+    row(w,cutZ,0,1,d-2*cutZ)
+    // Recessed courts sit in the shade of their ranges.
+    const yard=depth-.1
+    panel(at(yard,.1,yard),at(yard,.1,d-yard),at(w-yard,.1,d-yard),
+          at(w-yard,.1,yard),rnd()<.3?0x626955:0x736962)
+    if(w>75 && d>75 && rnd()<.65)row(depth,(d-depth)*.5,1,0,w-2*depth)
+    if(lantern)buildLantern()
+
+    function row(x,z,dx,dz,length){
+      const count=Math.max(1,Math.round(length/(17+rnd()*11)))
+      const p=(u,y,v)=>at(x+dx*u-dz*v,y,z+dz*u+dx*v)
+      let l=0
+      for(let i=0;i<count;i++){
+        const r=i===count-1?length:length*(i+1)/count+(rnd()-.5)*5
+        const h=12+6*rnd(),rise=3.7+2*rnd(),tile=pick(roofs),wall=pick(plaster)
+        const bays=Math.max(1,Math.round((r-l)/3.3))/4
+        const a=p(l,h,depth),b=p(r,h,depth),c=p(r,h,0),e=p(l,h,0)
+        const f=p(l+(i?0:4),h+rise,depth/2),g=p(r-(i<count-1?0:4),h+rise,depth/2)
+        panel(p(l,0,depth),p(r,0,depth),b,a,wall,.9,bays)
+        panel(p(r,0,0),p(l,0,0),e,c,wall,.54,bays)
+        panel(a,b,g,f,tile,1.31,bays,true)
+        panel(c,e,f,g,tile,.69,bays,true)
+        panel(p(l,0,0),p(l,0,depth),a,e,wall,.64,1)
+        panel(p(r,0,depth),p(r,0,0),c,b,wall,.64,1)
+        panel(e,a,f,null,i?wall:tile,.76)
+        panel(b,c,g,null,i<count-1?wall:tile,.84)
+        buildChimney(p,l+(r-l)*.4,h+rise,wall)
+        l=r
+      }
+    }
+
+    function buildChimney(p,u,ridge,wall){
+      if(rnd()>=.48 || Math.abs(x0)>=420 || Math.abs(z0)>=400)return
+      const chimney=y=>[[1,-1],[-1,-1],[-1,1],[1,1]].map(([j,k])=>p(u+j*.8,y,depth/2+k*.65))
+      const base=chimney(ridge-1.6),cap=chimney(ridge+1.6)
+      for(let k=0;k<4;k++){
+        const j=(k+1)%4
+        panel(base[k],base[j],cap[j],cap[k],wall,k<2 ? .52 : .83)
+      }
+      panel(cap[0],cap[1],cap[2],cap[3],0x453e3b)
+    }
+
+    function buildLantern(){
+      // Occasional stepped copper lanterns interrupt the low ridge line.
+      const ring=(y,r)=>[[1,-1],[-1,-1],[-1,1],[1,1]].map(([i,j])=>at(w*.56+i*r,y,depth*.5+j*r))
+      let base=ring(12,4)
+      for(const [y,r,m] of [[25,4,0x956551],[29,2.4,0x548076],[32,2.4,0x39464a],
+                          [33,2.8,0x6d9585],[lantern,.12,0x467268]]){
+        const top=ring(y,r)
+        for(let i=0;i<4;i++){
+          const j=(i+1)%4
+          panel(base[i],base[j],top[j],top[i],m,[.64,1,.95,.58][i])
+        }
+        base=top
+      }
+    }
+  }
+
+  function buildDistricts(){
+    // Break the quay line at the canal mouths and through streets.
+    for(const [a,b] of [[-487,-392],[-379,-301],[-288,-216],
+                         [186,255],[348,430],[444,531],[545,647]]){
+      const cross=-54+46*rnd()
+      block(a,b,-285,-180)
+      block(a,b,-128,cross,a===348?46:0)
+      block(a,b,cross+12,88,a===-288?41:0)
+      block(a,b,114,186)
+      block(a,b,237,341)
+    }
+    for(const [a,b] of [[-370,-255],[-241,-156],[-144,-54],[-43,28],[41,127],
+                         [139,238],[250,339],[351,443],[457,562]]){
+      block(a,b,-408,-309,a===139?49:0)
+      block(a,b,-520,-421)
+      block(a,b,371,453)
+    }
+  }
+}
 
 // Sweep in local metres. Even the reveals follow the two-metre radius
 // on the returns, so the two faces meet at radial joints without gaps.
@@ -374,7 +1081,11 @@ function railLight(curved,phase,far){
   const {point,strip,idx,finish}=railMesh(curved),vertices=new Map()
   const n=far?3:5,m=far?1:2
   const samples=(count,f)=>Array.from({length:count+1},(_,i)=>f(i/count))
-  for(const sx of [-1,1])for(const sy of [-1,1])for(const face of [-1,1]){
+  for(const sx of [-1,1])for(const sy of [-1,1])for(const face of [-1,1])
+    carveQuadrant(sx,sy,face)
+  return finish()
+
+  function carveQuadrant(sx,sy,face){
     const flip=sx*sy*face<0
     function cut(x,y,z,k){
       x*=sx*(curved?P/(7*.46):1);y*=sy;z*=face
@@ -421,39 +1132,8 @@ function railLight(curved,phase,far){
     }
     fan(last.reverse(),cut(.23,0,.096,.68))
   }
-  return finish()
 }
-const lights=[false,true].map(curved=>{
-  return [0,.37,.73].map(phase=>{
-    const g=railLight(curved,phase,false)
-    outdoorRoundLevels.set(g,{far:railLight(curved,phase,true),error:.015})
-    return g
-  })
-})
-let lightIndex=0
-function nextLight(curved){
-  // Offset only the cutting plane of the veins, never the material colour.
-  return lights[+curved][Math.floor(++lightIndex*.754877666*3)%3]
-}
-const rim=new T.TorusGeometry(1,.078,6,24)
-const disk=new T.CylinderGeometry(.56,.56,.11,32)
-function portrait(s,z){
-  const x=s*6.32
-  obj(disk,soot,x,-.89,z,1,1,1,0,0,P/2)
-  obj(rim,light,x+s*.06,-.89,z,.56,.56,.56,P/2)
-  obj(rim,sand,x+s*.07,-.89,z,.46,.46,.46,P/2)
-  // Head, neck, drapery and a projecting profile facing the centre span.
-  const dir=Math.sign(211-z)
-  orb(sand,x+s*.075,-.88,z,.079,.43,.43)
-  orb(light,x+s*.15,-1.13,z,.096,.11,.29)
-  orb(light,x+s*.16,-.98,z,.085,.16,.11)
-  orb(pale,x+s*.17,-.79,z,.112,.205,.157)
-  orb(light,x+s*.17,-.73,z-dir*.073,.12,.171,.144)
-  orb(pale,x+s*.185,-.8,z+dir*.145,.072,.052,.059)
-}
-const slab=surface('granite_tile',.5,.5,0xfff5e8)
-slab.color.multiplyScalar(1.7)
-slab.normalScale.set(.38,.38)
+
 // Widths and elevations match the old courses. UVs follow the moulding
 // in metres, including its rounded nosing and dark drip under the lip.
 function railCourses(length,blocks,curved=false,terminal=false){
@@ -464,7 +1144,11 @@ function railCourses(length,blocks,curved=false,terminal=false){
   const cap=[[0,.955,.29],[.19,.955,.45],[.195,.964,.73],[.195,.993,.65],
     [.184,1.002,.33],[.187,1.022,.24],[.222,1.035,.36],[.246,1.059,.44],
     [.255,1.091,.52],[.252,1.121,.58],[.239,1.151,.66],[.211,1.17,.72],[0,1.18,.75]]
-  for(const profile of [foot,cap])for(const side of [-1,1]){
+  for(const profile of [foot,cap])for(const side of [-1,1])sweep(profile,side)
+  if(terminal)closePlinth()
+  return finish()
+
+  function sweep(profile,side){
     const width=profile.reduce((d,[w,y],i)=>i?d+Math.hypot(w-profile[i-1][0],y-profile[i-1][1]):d,0)
     let last
     for(let i=0;i<blocks;i++){
@@ -483,7 +1167,8 @@ function railCourses(length,blocks,curved=false,terminal=false){
       }
     }
   }
-  if(terminal){
+
+  function closePlinth(){
     // Close the projecting plinth below the last panel on the bank.
     const tip=(w,y,k)=>point(length/2,y,w,w,y,k)
     const centre=tip(0,.05,.79)
@@ -493,353 +1178,46 @@ function railCourses(length,blocks,curved=false,terminal=false){
       for(let j=1;j<row.length;j++)idx.push(centre,row[j-1],row[j])
     }
   }
-  return finish()
 }
-const longRail=railCourses(22,14),endRail=railCourses(6.26,4,false,true),turnRail=railCourses(P,3,true)
-// A quarter-circle of constant section. The rail and curb are concentric,
-// so the flagstones fan directly into the two pedestrian passages.
-function bend(m,s,end,r,w,y,h){
-  const g=new T.BoxGeometry(1,h,1,1,1,24),p=g.attributes.position
-  for(let i=0;i<p.count;i++){
-    const t=(.5-s*end*p.getZ(i))*P/2,d=r+w*p.getX(i)
-    if(m===bankCurve)g.attributes.uv.setXY(i,s*(7.74-d*(P/2-t)),y+p.getY(i))
-    p.setX(i,-s*d*Math.cos(t))
-    p.setZ(i,end*d*Math.sin(t))
-  }
-  g.computeVertexNormals()
-  obj(g,m,s*7.74,y,211+end*11,1,1,1)
-}
-function panel(x,z,a,d){
-  for(const [y,w,h] of [[.14,.79,.28],[.33,.68,.1],[.745,.58,.73],[1.15,.66,.08],[1.24,.78,.12]])
-    box(panelStone,x,y,z,w,h,d+w-.58,a)
-  for(const f of [-1,1]){
-    const B=(m,u,y,v,w,h,l)=>box(m,x+f*u*Math.cos(a)+v*Math.sin(a),y,z-f*u*Math.sin(a)+v*Math.cos(a),w,h,l,a)
-    B(soot,.303,.745,0,.027,.55,d-.093)
-    B(panelStone,.315,.745,0,.024,.467,d-.181)
-    for(const q of [-1,1]){
-      B(panelStone,.326,.745+q*.272,0,.062,.047,d-.058)
-      B(panelStone,.326,.745,q*(d/2-.052),.062,.502,.046)
-    }
-  }
-}
-function ovals(x,z,a,length){
-  const n=Math.round(length/.46),pitch=length/n
-  for(let i=0;i<n;i++){
-    const v=(i+.5)*pitch-length/2
-    obj(nextLight(false),railStone,x+v*Math.sin(a),.625,z+v*Math.cos(a),pitch/.46,1,1,P/2+a)
-  }
-}
-for(const s of [-1,1]){
-  const x=s*5.74
-  block(x,211,.57,22)
-  box(sand,s*4.9,.012,211,2.2,.044,22)
-  for(let i=0;i<17;i++)box(slab,s*4.69,.035,200+(i+.5)*22/17,1.74,.083,22/17-.008)
-  box(pale,s*3.79,.04,211,.15,.082,22)
-  box(soot,s*3.63,.002,211,.15,.013,22)
-  obj(longRail,railStone,x,0,211,1,1,1,P/2)
-  const halfBay=26/6
-  ovals(x,211,0,2*halfBay-1.6)
-  for(const end of [-1,1]){
-    const z=211+end*halfBay,bank=211+end*13
-    // Masonry and portrait panels sit directly above the two river piers.
-    box(light,x,-.92,z,.98,2.07,1.18)
-    box(trim,s*6.12,-1.01,z,.34,2,1.3)
-    box(sand,s*6.12,-.05,z,.47,.21,1.41)
-    box(light,s*6.12,-1.65,z,.59,.16,1.57)
-    portrait(s,z)
-    panel(x,z,0,1.6)
-    const gap=11-halfBay-.8
-    ovals(x,211+end*(11-gap/2),0,gap)
-    // Swept abutments join the arch spandrels to the quay at both ends.
-    bend(bankCurve,s,end,2.04,.75,-1.04,2.14)
-    bend(trim,s,end,2.57,.79,-.116,.21)
-    bend(bankCurve,s,end,2.04,.92,-1.65,.16)
-    bend(sand,s,end,2.97,2.14,.012,.044)
-    bend(slab,s,end,3.05,1.68,.035,.083)
-    bend(pale,s,end,3.95,.15,.04,.082)
-    bend(soot,s,end,4.11,.15,.002,.013)
-    box(bankFace,s*10.87,-1.04,bank,6.26,2.14,.75)
-    box(bankFace,s*10.87,-1.65,bank,6.26,.16,.92)
-    obj(endRail,railStone,s*10.87,0,bank,1,1,1,s<0?P:0)
-    const turn=(g,t,y)=>obj(g,railStone,s*(7.74-2*Math.cos(t)),y,211+end*(11+2*Math.sin(t)),1,1,1,s*(P/2+end*t))
-    turn(turnRail,P/4,0)
-    for(let i=0;i<7;i++)turn(nextLight(true),(i+.5)*P/14,.625)
-    ovals(s*10.37,bank,P/2,5.26)
-    panel(s*13.5,bank,P/2,1)
-    block(s*10.87,bank,6.26,.57)
-    box(sand,s*10.87,.012,bank+end*.97,6.26,.044,2.14)
-    for(let i=0;i<5;i++)box(slab,s*(7.74+(i+.5)*6.26/5),.035,bank+end*1.05,6.26/5-.008,.083,1.68)
-    box(end<0?slab:pale,s*10.87,.04,bank+end*1.945,6.26,.083,.11)
-    if(end>0)box(soot,s*10.87,.002,bank+2.11,6.26,.013,.15)
-  }
-  for(let j=0;j<10;j++)box(slab,s*11,.035,182.7+j*1.4,3.78,.083,1.397)
-}
-}
-// Retractable bollards just inside the courtyard, leaving the axis walkable.
-for(let i=0;i<8;i++){
-  const x=(i-3.5)*1.48,z=180
-  cyl(iron,x,.018,z,.235,.036)
-  cyl(0x696963,x,.49,z,.165,.93)
-  cyl(0x973b32,x,.908,z,.168,.055)
-  cyl(0xa6a198,x,.969,z,.167,.065,.143)
-  block(x,z,.33,.33)
-}
-// Quayside houses. A repeated sash bay keeps the distant fenestration inexpensive.
-const sash=new T.MeshStandardMaterial({map:paint(128,192,c=>{
-  const rect=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
-  rect('#69574b',0,0,128,192);rect('#dfd4bf',5,6,120,185)
-  for(let i=0;i<4;i++)for(let j=0;j<6;j++){
-    const x=12+i*26+(i>=2?4:0),y=13+j*28+(j>=2?5:0)
-    rect(j<2?'#475860':'#283339',x,y,24,26)
-    rect('#869599',x+2,y+2,21,3)
-    if(i===0||i===3)rect('#877f76',x+(i===0?0:15),y+5,9,21)
-  }
-})})
-const walls=[0xc9ae87,0xddd0bc,0x975e49,0xc28b5b,0xb5ab9c,0x864f3b,0xdac29c]
-const gable=new T.CylinderGeometry(1,1,1,3,1,false,P/2)
-gable.rotateZ(P/2)
-// Canal houses. B-16: pale, hooded windows with high dark dormers.
-// B-31/35/39: Dannebrog crosses, finer panes, zinc cheeks and tiled slopes.
-const house=(()=>{
-  // The canal layout consumes one draw per roof; keep paint grain independent.
-  let grain=761
-  const jitter=()=>((grain=grain*16807%2147483647)/2147483647)
-  const wash=paint(256,256,c=>{
-    c.fillStyle='#f9f8f6';c.fillRect(0,0,256,256)
-    for(const size of [32,12,4]){
-      for(let y=0;y<256;y+=size)for(let x=0;x<256;x+=size){
-        c.fillStyle=jitter()<.5?'#74442109':'#ffffff41'
-        c.fillRect(x,y,size,size)
-      }
-    }
-  })
-  const plaster=[0xe9b958,0xeee7db,0xb86a50,0xe0c5a5,0xc0b7a5,0xa84d38,0xe3ceab]
-    .map(color=>new T.MeshStandardMaterial({map:wash,color,roughness:.96}))
-  // The triangular roof prism unwraps each pitch into one third of U.
-  const tiles=paint(256,512,c=>{
-    for(let i=0;i<32;i++)for(let j=0;j<64;j++){
-      const u=i*8,v=j*8,k=Math.floor(205+49*jitter())
-      c.fillStyle=`rgb(${k},${k},${k})`;c.fillRect(u,v,8,8)
-      c.fillStyle='#18141344';c.fillRect(u,v,8,1);c.fillRect(u,v,1,8)
-    }
-  })
-  tiles.wrapS=T.RepeatWrapping;tiles.repeat.x=3;tiles.anisotropy=4
-  const roofs=[0x57595f,0xae5940].map(color=>new T.MeshStandardMaterial({map:tiles,color}))
-  function panel(draw){
-    const map=paint(160,240,c=>{
-      const rect=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
-      rect('#423b35',0,0,160,240)
-      draw(c,rect)
-      rect('#20191144',0,0,160,7);rect('#20191133',0,0,5,240)
-    })
-    map.anisotropy=4
-    return new T.MeshStandardMaterial({map,roughness:.64})
-  }
-  // Diffuse sky at the transom, roofs reflected below and drawn curtains.
-  const glass=Array.from({length:6},(_,k)=>panel((c,rect)=>{
-    const ivory=k<4?'#faf4e5':'#e0d9c9'
-    rect(ivory,4,4,152,232)
-    const sky=c.createLinearGradient(0,0,0,238)
-    sky.addColorStop(0,k%2?'#8f9ea9':'#687d8b')
-    sky.addColorStop(.49,k%2?'#4c575c':'#39444b')
-    sky.addColorStop(1,'#24262a')
-    rect(sky,12,12,136,216)
-    c.fillStyle='#24262780';c.beginPath()
-    c.moveTo(12,135);c.lineTo(48,109);c.lineTo(148,130);c.lineTo(148,228);c.lineTo(12,228);c.fill()
-    if(k%2){
-      for(const x of [12,148])for(let i=0;i<5;i++)
-        rect(i%2?'#e7d8bd90':'#c3b9ab99',x+(x===12?i:-i-1)*5,84,5,144)
-    }else if(k===2)rect('#eadfcc88',12,12,136,86)
-    function bar(x,y,w,h){
-      rect('#16171a88',x+2,y+3,w+2,h+2);rect(ivory,x,y,w,h)
-    }
-    if(k>=2)bar(12,154,136,3)
-    if(k>=4)for(const x of [42,115])bar(x,12,3,216)
-    bar(75,10,10,220);bar(10,75,140,10)
-    rect('#231e1a77',12,12,136,5);rect('#231e1a66',12,12,4,216)
-  }))
-  const doors=['#345045','#714033','#374351'].map((color,k)=>panel((c,rect)=>{
-    rect(color,6,6,148,229)
-    rect('#131e22',12,11,136,49);rect('#64747a',15,15,130,41)
-    for(let i=1;i<6;i++)rect(color,12+i*136/6-2,12,4,48)
-    rect('#d3bc9066',7,64,146,3);rect('#191813',78,68,4,166)
-    for(const x of [15,90]){
-      for(const [y,h] of [[74,84],[170,51]]){
-        rect('#211c19',x,y,55,h);rect('#ab987e',x+2,y+2,53,h-2)
-        rect(color,x+3,y+3,49,h-7);rect('#ffffff24',x+6,y+6,43,3)
-        if(k===2&&y===74)rect('#222d34',x+6,y+7,43,h-14)
-      }
-    }
-    rect('#211912',84,136,7,23);rect('#d5b370',85,137,6,20);rect('#ffdb83',86,142,14,4)
-    rect('#bd9c66',24,162,36,4);rect('#171815',4,230,152,7)
-  }))
-  // Shallow segmental zinc hoods project past the dormer cheeks.
-  const profile=new T.Shape()
-  profile.moveTo(-.5,0);profile.quadraticCurveTo(0,.18,.5,0)
-  profile.lineTo(.5,.12);profile.quadraticCurveTo(0,.47,-.5,.12);profile.closePath()
-  const hood=new T.ExtrudeGeometry(profile,{depth:1,curveSegments:5,bevelEnabled:false})
-  return function house(x,z,w,h,m,n,corner=false){
-    const type=walls.indexOf(m),wall=plaster[type],tile=random()<.36
-    const near=z===238&&Math.abs(x)<80
-    const floors=Math.round(h/3.65),step=h/floors,pitch=w/n
-    const entry=[0,2,n-1,Math.floor(n/2),1,Math.floor(n/2),0][type]
-    const opening=[1.43,1.56,1.54,1.61,1.45,1.63,1.51][type]
-    const casing=[pale,chalk,pale,chalk,pale,pale,pale][type]
-    const style=[4,0,4,2,4,0,4][type]
-    const dormers=type===3?5:Math.floor(n/2)
-    // Recess the close bays inside the original building line. At distance
-    // a single backed plane suffices; the sill still catches the light.
-    const inset=near?.18:0
-    buildFrontage()
-    buildDoorway()
-    for(let i=0;i<n;i++)buildBay(i,x+(i+.5)*pitch-w/2)
 
-    function buildBay(i,b){
-      if(near)buildPiers(i,b)
-      buildWindows(b,i===entry)
-      if(i<dormers)buildDormer(i)
-      if(i===0||n===7&&i===n-1)buildChimney(b)
-    }
-
-    function buildFrontage(){
-      const slate=near?type!==3:!tile
-      box(wall,x,h/2,z+6+inset/2,w,h,12-inset)
-      obj(gable,roofs[slate?0:1],x,h+1.5,z+6,w,3,7.27)
-      for(const [y,t,d,k] of [[step+.12,.16,.17,casing],[h-.33,.11,.14,casing],
-        [h-.12,.17,.22,casing],[h+.025,.12,.25,soot]])
-        box(k,corner?x-.08:x,y,z+6,near&&!corner?w-.16:w,t,12+2*d)
-    }
-
-    function buildDoorway(){
-      const doorX=x+(entry+.5)*pitch-w/2
-      for(const s of [-1,1]){
-        const edge=doorX+s*opening/2,span=w/2+s*(x-edge)
-        // Fit the skirting against the recessed bays, stopping at the jamb.
-        if(near){
-          box(trim,edge+s*(span+.22)/2,.32,z-.0475,span-.22,.64,.095)
-          box(casing,edge+s*.11,step*.46,z-.08,.22,step*.92,.16)
-        }else{
-          box(trim,edge+s*span/2,.32,z-.025,span,.64,.14)
-          box(casing,edge+s*.11,step*.46,z-.076,.22,step*.92,.17)
-        }
-      }
-      box(casing,doorX,step*.92,z-.093,opening+.68,.17,.26)
-      face(doors[type%3],doorX,step*.46,z+inset-.04,opening,step*.92,P)
-      if(near){
-        // Narrow drainpipe at the party wall; dressed stone at the base.
-        box(soot,x-w/2+.24,h/2,z-.085,.094,h,.10)
-        box(trim,x-w/2+.24,.49,z-.1,.14,.98,.15)
-      }
-    }
-
-    function buildPiers(i,b){
-      const pier=pitch-opening
-      box(wall,b-pitch/2+(i?0:pier/4),h/2,z+inset/2,i?pier:pier/2,h,inset)
-      if(i===n-1)box(wall,x+w/2-pier/4,h/2,z+inset/2,pier/2,h,inset)
-    }
-
-    function windowHeight(j){
-      if(j===floors-1)return step*.48
-      return step*(j===1?.67:.61)
-    }
-
-    function buildWindows(b,aboveDoor){
-      let last=aboveDoor?step*.92:0
-      for(let j=aboveDoor?1:0;j<floors;j++){
-        const attic=j===floors-1
-        const height=windowHeight(j)
-        const y=(j+(attic?.49:.56))*step,bottom=y-height/2
-        if(near)box(wall,b,(bottom-.11+last)/2,z+inset/2,opening,bottom-.11-last,inset)
-        last=y+height/2
-        buildSash(b,y,height,bottom)
-        if(near&&j===1){
-          box(casing,b,last+.115,z-.09,opening+.36,.14,.25)
-          box(trim,b,last+.036,z-.06,opening+.2,.055,.16)
-        }
-      }
-      if(near)box(wall,b,(h+last)/2,z+inset/2,opening,h-last,inset)
-    }
-
-    function buildSash(b,y,height,bottom){
-      face(glass[style+(jitter()<.42?1:0)],b,y,z+inset-.04,opening,height,P)
-      box(casing,b,bottom-.055,near?z-.015:z-.026,opening+.22,.11,near?.39:.37)
-    }
-
-    function buildDormer(i){
-      const u=x+(i-(dormers-1)/2)*pitch*(type===3?1:2)
-      const width=type===3&&i%2?1.39:1.75
-      box(soot,u,h+1.28,z+1.83,width,1.8,2.52)
-      face(glass[width>1.5?4:2],u,h+1.43,z+.53,width-.31,1.36,P)
-      if(near||type===5)obj(hood,soot,u,h+2.07,z+.39,width+.22,1,3.04)
-      else box(iron,u,h+2.21,z+1.88,width+.23,.15,2.97)
-    }
-
-    function buildChimney(b){
-      box(wall,b,h+4.62,z+5.4,.91,2.54,.87)
-      box(pale,b,h+5.75,z+5.4,1.09,.15,1.03)
-      box(soot,b,h+5.92,z+5.4,1.16,.11,1.08)
-    }
-  }
-})()
-
-// Frederiksholms Kanal, city bank. The flared flagstones end at z=226.04.
-// Keep the original cobbles visible through the apron, down to the asphalt.
-{
-  const saved=state
-  const asphalt=new T.MeshStandardMaterial({roughness:.96,map:paint(256,256,c=>{
-    const scan=c.createImageData(256,256)
-    for(let i=0;i<scan.data.length;i+=4){
-      const v=114+(random()+random()-1)*39
-      scan.data.set([v+3,v+1,v,255],i)
-    }
-    c.putImageData(scan,0,0)
-  })})
-  state=saved
-  asphalt.map.wrapS=asphalt.map.wrapT=T.RepeatWrapping
-  asphalt.map.repeat.set(34,1.4)
-  face(asphalt,0,.008,232.2,160,6.4,0,-P/2)
-  face(asphalt,1.8,.008,275.2,79.6,6.6,P/2,-P/2)
-  const flag=surface('granite_tile',.55,.55,0xd1c9bf)
-  const curb=0xb3a99d,grit=0x817871
-  // Copenhagen double rows of concrete flags, separated by a narrow sett.
-  function walk(x,z,length,a){
-    const n=Math.ceil(length/1.26),step=length/n,dx=Math.cos(a),dz=-Math.sin(a)
-    for(let i=0;i<n;i++)for(const r of [-.42,.42]){
-      const u=(i+.5)*step-length/2
-      box(flag,x+dx*u-dz*r,.045,z+dz*u+dx*r,step-.012,.084,.727,a)
-    }
-  }
-  const bracket=new T.TubeGeometry(new T.QuadraticBezierCurve3(
-    new T.Vector3(0,.12,0),new T.Vector3(0,.88,0),new T.Vector3(0,.91,.42)),7,.044,6)
-  const rail=new T.CylinderGeometry(1,1,1,10)
-  const disk=new T.CircleGeometry(.318,36)
-  const limits=[false,true].map(bus=>new T.MeshStandardMaterial({map:paint(128,128,c=>{
-    c.fillStyle='#a22120';c.fillRect(0,0,128,128)
-    c.fillStyle='#eeeae1';c.beginPath();c.arc(64,64,49,0,2*P);c.fill()
-    c.fillStyle='#292826'
-    if(bus){
-      c.fillRect(28,50,73,25)
-      for(let i=0;i<5;i++){c.fillStyle='#eeeae1';c.fillRect(32+14*i,53,10,9)}
-      for(const x of [40,89]){c.fillStyle='#292826';c.beginPath();c.arc(x,78,6,0,2*P);c.fill()}
-      c.translate(64,64);c.rotate(P/4);c.fillStyle='#a22120';c.fillRect(-53,-6,106,12)
-    }else{
-      c.font='bold 40px sans-serif';c.textAlign='center';c.fillText('25 t',64,79,85)
-    }
-  })}))
-  const notice=new T.MeshStandardMaterial({map:paint(256,128,c=>{
-    c.fillStyle='#322e2b';c.fillRect(0,0,256,128)
-    c.strokeStyle=c.fillStyle='#ede1c5';c.lineWidth=3;c.strokeRect(5,5,246,118)
-    c.textAlign='center';c.font='bold 23px serif';c.fillText('PRIVAT OMRÅDE',128,44)
-    c.font='18px serif';c.fillText('Christiansborg Slot',128,88)
-  })})
+function moorBoats(obj,green,copper){
   // B-17, B-40: bow-in cruisers, fitted covers and open clinker launches.
   // Bake the small fittings into one opaque vertex-coloured draw per group.
   const enamel=new T.MeshStandardMaterial({vertexColors:true,roughness:.57,side:T.DoubleSide})
+  berths([[-36,3.8,0xe6e1d4,'launch'],[-29,3.5,green,'cabin'],[-25,3.3,0x385569,'cover']])
+  berths([[18,3.36,green,'cabin'],[22,3.63,0x374460,'cover'],[26,3.91,0xd29339,'launch'],
+    [31,3.27,copper,'cabin'],[43,3.65,green,'cover']])
+
   function berths(boats){
     const positions=[],colors=[],indices=[],tint=new T.Color()
     const ivory=0xe6e1d4,steel=0xb1babc,rubber=0x25282b,teak=0x935736,navy=0x1e344a
+    for(const boat of boats)cruiser(...boat)
+    const geo=tintedSurface(positions,colors,indices)
+    obj(geo,enamel,0,0,0,1,1,1)
+
     function cruiser(x,length,canvas,style){
       const z=222.22-length,open=style==='launch',cabin=style==='cabin'
+      // Length fraction, half-beam and sheer. Pull the forefoot back from
+      // the stem and discolour the wet band below the boot stripe.
+      const stations=[[-.71,.89,-.97],[-.61,1.08,-1],[-.39,1.19,-1.03],
+        [-.13,1.24,-1.04],[.13,1.22,-1.04],[.36,1.14,-1],[.56,1,-.955],
+        [.75,.73,-.90],[.9,.37,-.86],[1,.035,-.83]]
+      plankHull()
+      const sides=[-1,1],deck=sides.map(s=>section(s,1))
+      if(open)buildCockpit()
+      else join(ivory,...deck)
+      if(cabin)buildCuddy()
+      if(!open)fitCover()
+      for(const s of sides){
+        const row=deck[s===1?1:0]
+        if(cabin){
+          buildBowRail(row)
+          hangBuoy(s)
+        }
+        hangFenders(s,row)
+        tieToPile(s)
+      }
+
       function panel(m,a,b,c,d,lo=1,hi=lo){
         const i=positions.length/3
         tint.setHex(m)
@@ -885,11 +1263,6 @@ const house=(()=>{
         panel(glass,p,q,r,l,.39,.61);panel(glass,l,r,t,w,.61,1.26);panel(glass,w,t,u,v,1.26,1.36)
       }
 
-      // Length fraction, half-beam and sheer. Pull the forefoot back from
-      // the stem and discolour the wet band below the boot stripe.
-      const stations=[[-.71,.89,-.97],[-.61,1.08,-1],[-.39,1.19,-1.03],
-        [-.13,1.24,-1.04],[.13,1.22,-1.04],[.36,1.14,-1],[.56,1,-.955],
-        [.75,.73,-.90],[.9,.37,-.86],[1,.035,-.83]]
       function section(s,t,lip=0){
         return stations.map(([u,w,y])=>[s*(w*(.76+.24*t)+lip),-1.9+(y+1.9)*t,
           length*u-(1-t)*Math.max(0,u-.42)*.76])
@@ -898,24 +1271,27 @@ const house=(()=>{
         const a=section(-1,t,lip),b=section(1,t,lip)
         return [...a,...b.reverse(),a[0]]
       }
-      let last=course(-.2,0)
-      function plank(m,t,lip,lo,hi){
-        const next=course(t,lip)
-        join(m,last,next,lo,hi);last=next
+
+      function plankHull(){
+        let last=course(-.2,0)
+        function plank(m,t,lip,lo,hi){
+          const next=course(t,lip)
+          join(m,last,next,lo,hi);last=next
+        }
+        const paint=open?canvas:ivory
+        plank(0x536054,.066,0,.24,.82)
+        plank(navy,.124,0,.59,1)
+        for(let j=1;j<=5;j++){
+          const t=.124+j*.157
+          plank(paint,t,.016,j===1?.46:.91,.63)
+          plank(paint,t+.009,0,.34,.52)
+        }
+        plank(rubber,.956,.023,.8,1)
+        plank(open?teak:canvas,.99,.023,1,1.18)
+        plank(steel,1,0,1,1)
       }
-      const paint=open?canvas:ivory
-      plank(0x536054,.066,0,.24,.82)
-      plank(navy,.124,0,.59,1)
-      for(let j=1;j<=5;j++){
-        const t=.124+j*.157
-        plank(paint,t,.016,j===1?.46:.91,.63)
-        plank(paint,t+.009,0,.34,.52)
-      }
-      plank(rubber,.956,.023,.8,1)
-      plank(open?teak:canvas,.99,.023,1,1.18)
-      plank(steel,1,0,1,1)
-      const sides=[-1,1],deck=sides.map(s=>section(s,1))
-      if(open){
+
+      function buildCockpit(){
         // Recessed cockpit with raised varnished coaming and three thwarts.
         const well=deck.map(row=>row.slice(1,7).map(([u,y,v])=>[u*.77,y,v]))
         const rim=well.map(row=>row.map(([u,y,v])=>[u,y+.076,v]))
@@ -942,10 +1318,10 @@ const house=(()=>{
         bar(0x603824,[-.39,-1.095,.32*length],[.39,-1.095,.32*length],.164,.045)
         for(let i=-2;i<=2;i++)
           bar(0xc49358,[i*.116,-1.043,.32*length-.116],[i*.116,-1.043,.32*length+.116],.038,.01)
-      }else join(ivory,...deck)
+      }
 
       // A low cuddy with two side lights and a split, inclined windscreen.
-      if(cabin){
+      function buildCuddy(){
         const back=-.18*length,front=.55*length
         for(const s of sides){
           const sill=[back,.2*length,front].map(v=>[s*.94,-.84,v])
@@ -963,7 +1339,8 @@ const house=(()=>{
         bar(0x526266,[-.296,-.265,.67],[.296,-.265,.67],.244,.009)
         bar(steel,[-.035,-.585,length],[.035,-.585,length],.018)
       }
-      if(!open){
+
+      function fitCover(){
         // Faded cloth over transverse bows, with a sloping aft skirt.
         const bows=cabin?[[-.67,.88,-.75],[-.48,.91,.036],[-.27,.92,.109],[-.12,.87,.065]]:
           [[-.67,.88,-.86],[-.46,1.03,-.52],[-.14,1.07,-.35],[.17,1.05,-.4],[.59,.78,-.84]]
@@ -988,25 +1365,29 @@ const house=(()=>{
           }else panel(canvas,hem[j],eave[j],crown[j],[0,-1.04,v])
         }
       }
-      for(const s of sides){
-        const row=deck[s===1?1:0]
-        if(cabin){
-          const rail=row.slice(6).map(([u,y,v])=>[u,y+.245,v])
-          for(let i=0;i<4;i++){
-            if(i!==2)bar(steel,row[i+6],rail[i],.015)
-            if(i)bar(steel,rail[i-1],rail[i],.018)
-          }
-          // B-17: yellow horseshoe buoy on the cockpit side.
-          let prev
-          for(let i=0;i<=14;i++){
-            const a=(i/14-.5)*3.94
-            const ring=[[.94,.15],[1.075,.15],[1.075,.284],[.94,.284]].map(([u,r])=>
-              [s*u,-.676+r*Math.cos(a),-.77+r*Math.sin(a)])
-            if(i)join(i===3||i===12?0xede2b8:0xf1ae20,[...prev,prev[0]],[...ring,ring[0]])
-            if(i===0||i===14)panel(0xf1ae20,...ring)
-            prev=ring
-          }
+
+      function buildBowRail(row){
+        const rail=row.slice(6).map(([u,y,v])=>[u,y+.245,v])
+        for(let i=0;i<4;i++){
+          if(i!==2)bar(steel,row[i+6],rail[i],.015)
+          if(i)bar(steel,rail[i-1],rail[i],.018)
         }
+      }
+
+      function hangBuoy(s){
+        // B-17: yellow horseshoe buoy on the cockpit side.
+        let prev
+        for(let i=0;i<=14;i++){
+          const a=(i/14-.5)*3.94
+          const ring=[[.94,.15],[1.075,.15],[1.075,.284],[.94,.284]].map(([u,r])=>
+            [s*u,-.676+r*Math.cos(a),-.77+r*Math.sin(a)])
+          if(i)join(i===3||i===12?0xede2b8:0xf1ae20,[...prev,prev[0]],[...ring,ring[0]])
+          if(i===0||i===14)panel(0xf1ae20,...ring)
+          prev=ring
+        }
+      }
+
+      function hangFenders(s,row){
         for(const i of [2,5]){
           const [u,y,v]=row[i],cx=u+s*.073
           bar(navy,[u,y,v],[cx,y-.184,v],.014)
@@ -1018,6 +1399,9 @@ const house=(()=>{
             prev=ring
           }
         }
+      }
+
+      function tieToPile(s){
         // Twin horn cleats to the actual 4 m pile grid (z=222.72).
         const u=s*.246,v=.908*length,rope=0x275487
         for(const d of [-.052,.052])bar(steel,[u,-.886,v+d],[u,-.774,v+d],.022)
@@ -1039,223 +1423,5 @@ const house=(()=>{
         }
       }
     }
-    for(const boat of boats)cruiser(...boat)
-    const geo=tintedSurface(positions,colors,indices)
-    obj(geo,enamel,0,0,0,1,1,1)
   }
-  berths([[-36,3.8,0xe6e1d4,'launch'],[-29,3.5,green,'cabin'],[-25,3.3,0x385569,'cover']])
-  berths([[18,3.36,green,'cabin'],[22,3.63,0x374460,'cover'],[26,3.91,0xd29339,'launch'],
-    [31,3.27,copper,'cabin'],[43,3.65,green,'cover']])
-  const start=14,len=80-start,mid=start+len/2
-  for(let j=0;j<16;j++)for(const dx of [-.079,.079])
-    box(j%3?0xa49d94:0x938e87,dx,.005,224.15+j*.30,.147,.011,.29)
-  for(const s of [-1,1]){
-    // B-4 and B-30: shallow nosings and round guard stones flanking the setts.
-    if(start===14)for(let i=0;i<2;i++)box(flag,s*10.88,.033-.012*i,226.34+i*.31,6.22,.056-.022*i,.30)
-    cyl(trim,s*7.72,.079,226.09,.32,.158,.32,16)
-    cyl(light,s*7.72,.462,226.09,.248,.646,.206,16)
-    orb(light,s*7.72,.782,226.09,.206,.109,.206)
-    block(s*7.72,226.09,.49,.49)
-    for(const d of [-.39,.39])cyl(iron,s*6.51+d,.52,226.48,.022,1.04)
-    box(iron,s*6.51,.79,226.5,.87,.45,.039)
-    face(notice,s*6.51,.79,226.522,.86,.44)
-    block(s*6.51,226.5,.84,.06)
-    const x=s*5.45,z=226.82,a=-s*.19
-    cyl(soot,x,1.67,z,.043,3.34)
-    for(const i of [0,1]){
-      const y=3.24-.67*i
-      obj(disk,limits[i],x,y,z+.065,1,1,1,a)
-      obj(disk,trim,x,y,z+.064,1,1,1,P+a)
-    }
-    block(x,z,.1,.1)
-    // B-17: a continuous iron tube on curved brackets above a timber quay.
-    box(trim,s*mid,-.021,224.26,len,.31,.52)
-    obj(rail,iron,s*mid,.91,224.55,.048,len,.048,0,0,P/2)
-    for(let u=start;u<=80;u+=2)obj(bracket,iron,s*u,0,224.13,1,1,1)
-    box(soot,s*48,-1.47,223.31,64,.28,1.39)
-    box(dark,s*48,-1.40,222.6,64,.28,.14)
-    for(let i=0;i<=16;i++){
-      const u=s*(16+i*4)
-      cyl(soot,u,-1.43,222.72,.118,1.37)
-      cyl(trim,u,-.74,222.72,.14,.08)
-    }
-    walk(s*mid,225.71,len,0)
-    box(curb,s*43.86,.047,228.905,72.28,.094,.19)
-    box(grit,s*43.86,.012,229.095,72.28,.016,.19)
-    // Ny Vestergade is slightly offset from the axial cobble band.
-    const edge=1.8+s*3.3,span=80-s*edge
-    walk(edge+s*span/2,236.62,span,0)
-    box(curb,edge+s*span/2,.055,235.5,span,.11,.2)
-    walk(edge+s*1.12,276.2,77.6,P/2)
-    box(curb,edge+s*.10,.055,275.3,.20,.11,79.4)
-  }
-}
-
-// Register the map locally at the quay. Ny Vestergade fits between x=-5 and +8;
-// the canal facade is about fourteen metres inland. Heights estimated from B-29.
-{
-  const brick=0xb29672,stonework=0x897562,slates=0x484548,cream=0xe0d4c1
-  const front=238
-  // A shared hipped roof, ridge along local X. Split vertices for crisp hips.
-  const hip=new T.BufferGeometry()
-  const a=[-.5,0,-.5],b=[.5,0,-.5],c=[.5,0,.5],d=[-.5,0,.5]
-  const l=[-.36,1,0],r=[.36,1,0]
-  hip.setAttribute('position',new T.Float32BufferAttribute(
-    [a,l,b,b,l,r,b,r,c,c,r,d,d,r,l,d,l,a].flat(),3))
-  hip.computeVertexNormals()
-  function wing(x,z,w,d){
-    const long=d>w
-    box(brick,x,6.6,z,w,13.2,d)
-    for(const [y,h,over,m] of [[.42,.84,.18,trim],[2.65,3.7,.04,stonework],
-      [4.57,.22,.33,light],[12.88,.18,.32,soot],[13.17,.42,.58,pale]])
-      box(m,x,y,z,w+over,h,d+over)
-    obj(hip,slates,x,13.36,z,Math.max(w,d)+.64,4.62,Math.min(w,d)+.64,long?P/2:0)
-  }
-  // Returns facing Ny Vestergade and the inner court share the three-storey rhythm.
-  function bays(x,z,n,pitch,yaw=0){
-    const dx=Math.cos(yaw),dz=Math.sin(yaw)
-    for(let i=0;i<n;i++){
-      const u=(i-(n-1)/2)*pitch,X=x+dx*u,Z=z-dz*u
-      for(const [y,h] of [[2.55,2.54],[7.28,3.07],[11.28,1.71]]){
-        box(y<4?light:0xa38866,X-dz*.064,y,Z-dx*.064,1.93,h+.32,.17,yaw)
-        face(sash,X-dz*.16,y,Z-dx*.16,1.53,h,P+yaw)
-        box(pale,X-dz*.18,y-h/2-.063,Z-dx*.18,1.84,.13,.29,yaw)
-      }
-      if(i%3===1 && !(yaw===0 && n>3 && Math.abs(u)<5)){
-        box(slates,X+dz*1.52,14.08,Z+dx*1.52,1.63,1.68,2.1,yaw)
-        face(sash,X+dz*.46,14.13,Z+dx*.46,1.1,1.34,P+yaw)
-        box(iron,X+dz*1.45,14.96,Z+dx*1.45,1.9,.15,2.32,yaw)
-      }
-    }
-  }
-  // Prinsens Palæ: three-bay corner, low gallery and a recessed corps de logis.
-  wing(-10,256.5,10,37)
-  wing(-65.5,243.5,29,11)
-  wing(-56,262,10,26)
-  wing(-33,270.5,36,11)
-  bays(-10,front,3,2.83)
-  bays(-5,256.5,13,2.78,-P/2)
-  bays(-15,255,7,2.78,P/2)
-  bays(-51,257,5,2.8,-P/2)
-  bays(-65.5,front,9,3.06)
-  bays(-33,265,13,2.67)
-  for(const x of [-10,-56])for(const z of [248,263]){
-    box(brick,x,17.65,z,.96,2.99,.9)
-    box(soot,x,19.1,z,1.2,.22,1.16)
-  }
-  const pediment=new T.Shape()
-  pediment.moveTo(-5,0);pediment.lineTo(0,2.45);pediment.lineTo(5,0);pediment.closePath()
-  const tympanum=new T.ExtrudeGeometry(pediment,{depth:3.1,bevelEnabled:false})
-  for(const [x,z] of [[-33,265],[-65.5,front]]){
-    obj(tympanum,brick,x,13.28,z-.48,1,1,1)
-    box(cream,x,13.28,z-.34,10.36,.34,.57)
-    for(const s of [-1,1])box(pale,x+s*2.52,14.51,z-.47,5.74,.22,.32,0,0,-s*.456)
-    orb(trim,x,14.22,z-.49,.74,.74,.12)
-  }
-  box(stonework,-33,2.26,241.5,36,4.52,7)
-  box(green,-33,4.61,241.5,36,.19,7.3)
-  for(const [y,h,w,m] of [[.42,.84,.24,trim],[4.4,.28,.46,light],[5.01,.94,.33,soot],[5.52,.16,.53,light]])
-    box(m,-33,y,front-.05,36,h,w)
-  const archTop=new T.TorusGeometry(1,.079,6,16,P)
-  for(let i=-6;i<=6;i++){
-    const x=-33+i*2.71
-    if(i){
-      face(sash,x,2.35,front-.03,1.56,2.41,P)
-      box(light,x,1.11,front-.08,1.85,.17,.28)
-      obj(archTop,pale,x,3.54,front-.095,.87,.32,1)
-    }
-    for(const u of [-.9,0,.9])box(dark,x+u,5,front-.232,.26,.68,.054)
-    if(i%2===0&&i!==0){
-      box(trim,x,5.73,front,.55,.31,.58)
-      orb(soot,x,6.15,front,.26,.43,.26)
-      orb(soot,x,6.67,front,.155,.19,.155)
-    }
-  }
-  box(iron,-33,1.75,front-.15,2.98,3.5,.33)
-  orb(iron,-33,3.46,front-.16,1.49,.62,.17)
-  obj(archTop,pale,-33,3.43,front-.32,1.58,.78,1)
-  for(const s of [-1,1]){
-    box(light,-33+s*1.59,1.71,front-.24,.26,3.42,.4)
-    for(const y of [.96,2.55])box(dark,-33+s*.73,y,front-.33,1.22,1.32,.08)
-  }
-  // B-25: gold lettering and dark crowning cartouche over the canal entrance.
-  const name=new T.MeshStandardMaterial({map:paint(512,96,c=>{
-    c.fillStyle='#665c55';c.fillRect(0,0,512,96)
-    c.fillStyle='#e6c084';c.font='42px serif';c.textAlign='center'
-    c.fillText('NATIONALMUSEET',256,65,461)
-  })})
-  face(name,-33,5.01,front-.28,4.6,.84,P)
-  orb(dark,-33,6.34,front,.74,.93,.29)
-  orb(soot,-33,6.35,front-.17,.55,.7,.27)
-  for(const s of [-1,1]){
-    orb(soot,-33+s*1.05,6.02,front,.59,.56,.21)
-    orb(soot,-33+s*.98,6.7,front,.19,.24,.17)
-  }
-  cyl(green,-33,7.4,front,.23,.39,.45,10)
-  orb(gold,-33,7.69,front,.1,.13,.1)
-
-  // Opposite corner: wrap the canal house's bands and windows onto the street gable.
-  house(16,front,16,14.6,walls[1],5,true)
-  for(let i=0;i<4;i++)for(let j=0;j<4;j++){
-    const z=front+1.5+3*i,y=(j+.58)*3.65
-    face(sash,7.96,y,z,1.48,j===3?1.76:2.27,-P/2)
-    box(light,7.9,y-(j===3?.92:1.18),z,.25,.11,1.73)
-  }
-  // Recessed doors, belt courses and pitched roofs carry the side streets to
-  // the existing cross row at z=315, with no sealed-off end at the first return.
-  for(const side of [-1,1]){
-    const edge=side<0?-5:8,count=side<0?3:5,start=side<0?275:250
-    const width=(315-start)/count
-    for(let j=0;j<count;j++){
-      const z=start+width*(j+.5),x=edge+side*6
-      const h=side<0?14.4:[15.1,12.9,16.3,14,13.2][j]
-      box(side<0?brick:walls[(j+3)%7],x,h/2,z,12,h,width)
-      obj(gable,side<0?slates:j%2?0x794739:0x45454a,x,h+1.5,z,width,3,7.27,P/2)
-      for(const [y,t,m] of [[.35,.7,trim],[3.91,.22,light],[h,.37,pale]])
-        box(m,x,y,z,12.42,t,width-.12)
-      for(let i=-2;i<=2;i++){
-        const u=z+i*width/5
-        for(let k=0;k<4;k++){
-          const y=(k+.58)*h/4
-          if(i===0&&k===0){
-            box(dark,edge-side*.07,1.63,u,.23,3.26,2.07)
-            face(sash,edge-side*.19,2.84,u,1.86,.56,-side*P/2)
-          }else{
-            face(sash,edge-side*.05,y,u,1.42,k===3?1.64:2.09,-side*P/2)
-            box(light,edge-side*.12,y-(k===3?.88:1.11),u,.27,.12,1.68)
-          }
-        }
-      }
-    }
-  }
-}
-// End the foreground at the mapped cross streets; keep the distant bridge spans.
-house(33,238,18,14.4,walls[2],6)
-house(52.5,238,21,15.2,walls[3],7)
-house(71.5,238,17,13.7,walls[4],6)
-for(const s of [-1,1]){
-  let edge=90
-  for(let i=0;edge<163;i++){
-    const n=5+Math.floor(random()*3),w=n*3
-    house(s*(edge+w/2),238,w,12+random()*5,walls[(i+2)%7],n)
-    edge+=w
-  }
-  // Stormbroen and Prinsens Bro in the distance
-  box(trim,s*108,-.45,211,14,.91,26)
-  for(const a of [-1,1]){
-    box(iron,s*108+a*7,.86,211,.13,.16,26)
-    for(let i=0;i<=26;i++)box(iron,s*108+a*7,.43,198+i,.09,.86,.09)
-    box(soot,s*108,-1.17,211+a*5,14,1.85,1.7)
-  }
-}
-for(let i=-8;i<=8;i++)house(i*19,315,19,12+random()*9,walls[(i+8)%7],6)
-// Copper-tipped church spire above the roofs
-box(0x8c5841,85,16,292,10,32,10)
-for(const [y,b,h,t,m] of [[32,10.7,.9,10.7,light],[35,10,5,10,0x955c44],[38,11,1,11,trim],[40,11,3,6,green]])
-  square(m,85,y,292,b,h,t)
-for(const a of [-1,1])box(iron,85+a*1.67,35,286.94,1.75,3.4,.15)
-cyl(green,85,51,292,4,19,.14,8)
-cyl(gold,85,61,292,.088,3)
-orb(gold,85,60.6,292,.42,.42,.42)
-}
 }

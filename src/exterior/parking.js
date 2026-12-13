@@ -2,74 +2,8 @@ import {tintedSurface} from '../render/mesh-surface.js'
 import * as T from 'three'
 
 const P=Math.PI
+const chrome=0xc4cbd1,steel=0x64666a
 
-export function buildParking(geometry,{out,block}){
-const {batch,cube,sphere,plane,outdoorRoundLevels,obj,flush,orb,cyl,paint,shadow,sky}=geometry
-
-{
-batch.scene=out
-// A shared reflection panorama: sky above a broken cornice, light
-// casements in the stone and a muted paving bounce below the horizon.
-const court=paint(512,256,c=>{
- c.drawImage(sky.image,0,0,512,256)
- const ground=c.createLinearGradient(0,128,0,256)
- ground.addColorStop(0,'#44444a');ground.addColorStop(.4,'#99918a');ground.addColorStop(1,'#595854')
- c.fillStyle=ground;c.fillRect(0,128,512,128)
- for(let j=0;j<64;j++){
-  const x=j*8,y=86+Math.round(9*Math.cos((j+.5)*P/8))-(j%16===7||j%16===8?18:0)
-  c.fillStyle='#3d4149';c.fillRect(x,y,8,131-y)
-  c.fillStyle=j%32<16?'#8f8985':'#66646a';c.fillRect(x,y+7,8,120-y)
-  c.fillStyle='#cbc9c4';c.fillRect(x,y+6,8,1)
-  for(let t=121;t>=y+9;t-=9){
-   c.fillStyle='#e3e1da';c.fillRect(x+2,t,4,6)
-   c.fillStyle='#333946';c.fillRect(x+2.7,t+.7,2.6,4.6)
-  }
- }
-})
-court.mapping=T.EquirectangularReflectionMapping
-const finish=(color,metalness,roughness,envMapIntensity)=>new T.MeshStandardMaterial({color,metalness,roughness,envMap:court,envMapIntensity})
-const glass=finish(0x485963,.64,.082,2.05),alloy=finish(0xc3c7c9,.69,.27,1.13)
-const fittings=finish(0xffffff,.43,.155,1.06),wheelMetal=finish(0xffffff,.61,.32,1)
-fittings.vertexColors=wheelMetal.vertexColors=true
-const black=0x141619,chrome=0xc4cbd1
-const coats={}
-// A broad, nearly flat tread and a rounded shoulder, with narrow recessed
-// grooves on the rolling surface. The outer face is local +Z on both sides.
-const rubber=new T.MeshStandardMaterial({color:0xffffff,roughness:.89,map:paint(64,128,c=>{
- c.fillStyle='#242528';c.fillRect(0,0,64,128)
- c.fillStyle='#111215'
- for(let y of [68,74,80])c.fillRect(0,y,64,2)
- for(let j=0;j<8;j++){
-  c.fillRect(j*8,58,1,8);c.fillRect(j*8+3,83,1,8)
- }
-})})
-rubber.map.wrapS=T.RepeatWrapping
-rubber.map.repeat.x=9
-function turnedWheel(profile,n,farProfile){
- function make(points,segments){
-  const g=new T.LatheGeometry(points.map(([r,z])=>new T.Vector2(r,z)),segments).rotateX(P/2)
-  if(points[0].length===3){
-   const colors=[]
-   for(let j=0;j<=segments;j++)for(const [,,c] of points)colors.push(...new T.Color(c).toArray())
-   g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-  }
-  return g
- }
- const full=make(profile,n)
- outdoorRoundLevels.set(full,{far:make(farProfile,16),error:.009})
- return full
-}
-const tread=turnedWheel([
- [.213,-.093],[.299,-.093],[.323,-.074],[.323,.074],[.309,.096],
- [.263,.104],[.212,.092]
-],28,[[.213,-.093],[.323,-.074],[.323,.074],[.293,.1],[.212,.092]])
-const recess=0x24252a,steel=0x64666a
-const rim=turnedWheel([
- [.227,.085,steel],[.219,.111,0xe5e7ea],[.207,.11,chrome],
- [.197,.052,recess],[.157,.053,recess],[.149,.056,steel],
- [.074,.056,steel],[.061,.097,recess],[.047,.106,chrome],[.029,.11,steel],[.001,.11,steel]
-],24,[[.227,.085,steel],[.221,.111,chrome],[.207,.11,chrome],[.194,.052,recess],
- [.08,.056,steel],[.055,.106,chrome],[.001,.11,steel]])
 // Local +X is the nose. Keep hard edges on the sheet metal; use
 // continuous normals across the curved glass.
 function mesh(tinted=false){
@@ -96,6 +30,7 @@ function mesh(tinted=false){
  }
  return {quad,geometry}
 }
+
 // Dished, tapered spokes with a polished chamfer and darker flanks.
 function spokes(count){
  const m=mesh(true)
@@ -114,11 +49,10 @@ function spokes(count){
  }
  return m.geometry()
 }
-const wheels=[5,8,6].map(spokes)
-function model(rear,back,front,height){
- const body=mesh(),windows=mesh(),seals=mesh(),bright=mesh(true)
- // Roll the fender into the opening, returning to a dark vertical
- // liner behind each wheel. No line of sight through the far wing.
+
+const bodyWidth=x=>.894-.17*(Math.max(0,Math.abs(x)-1.93)/.26)**2
+
+function bodySections(){
  const sections=[-2.19,-2.16,-2.1,-2.02,-1.92]
  for(const axle of [-1.34,1.34]){
   sections.push(axle-.37)
@@ -127,13 +61,55 @@ function model(rear,back,front,height){
   if(axle<0)sections.push(-.89,-.19,.79,.92)
  }
  sections.push(1.87,2.02,2.1,2.16,2.19)
- const width=x=>.894-.17*(Math.max(0,Math.abs(x)-1.93)/.26)**2
+ return sections
+}
+
+function shapeBody(body,seals){
  const shoulder={}
+
+ function joinShoulder(x,dx,k,p){
+  // Only the three lowest strips follow the entire arch. Above
+  // the opening the shoulder is straight up to the hood break.
+  if(dx>=.353||Math.abs(x-1.163)<.001){
+   const q=shoulder[k]
+   if(q)for(let j=3;j<p.length-1;j++){
+    const top=j>=7
+    body.quad(q[j],p[j],p[j+1],q[j+1],top?1:2,top?1:k)
+   }
+   shoulder[k]=p
+  }
+ }
+
+ function wheelArch(x,k,p,q,bottom){
+  for(let j=0;j<3;j++)body.quad(q[j],p[j],p[j+1],q[j+1],2,k)
+  const inner=a=>[a[0],a[1],k*.66]
+  seals.quad(q[0],p[0],inner(p[0]),inner(q[0]),1,-1)
+  if(bottom>.19||q[0][1]>.19){
+   seals.quad([q[0][0],.18,k*.66],[x,.18,k*.66],inner(p[0]),inner(q[0]),2,k)
+  }
+ }
+
+ function doorSeamsAndEndCaps(x,k,p,h){
+  if(x===-.89||x===-.19||x===.92){
+   const lip=(j,d)=>[x+d,p[j][1],p[j][2]+k*.002]
+   for(let j=1;j<7;j++)seals.quad(lip(j,-.004),lip(j,.004),lip(j+1,.004),lip(j+1,-.004),2,k)
+  }
+  if(Math.abs(x)===2.19){
+   for(let j=0;j<9;j++){
+    const middle=a=>[a[0],a[1],0]
+    body.quad(p[j],p[j+1],middle(p[j+1]),middle(p[j]),0,Math.sign(x))
+   }
+   body.quad(p[9],p[10],p[10],[p[9][0],h,0],0,Math.sign(x))
+  }
+ }
+
+ // Roll the fender into the opening, returning to a dark vertical
+ // liner behind each wheel. No line of sight through the far wing.
  let prev
- for(const x of sections){
+ for(const x of bodySections()){
   const r=Math.abs(x),dx=Math.abs(r-1.34),end=Math.max(0,r-1.93)/.26
   const bottom=dx<=.355?.32+Math.sqrt(Math.max(0,.354**2-dx**2)):.19
-  const w=width(x)+(dx<.37?.009:0)
+  const w=bodyWidth(x)+(dx<.37?.009:0)
   const h=.925-.117*Math.max(0,x-1.163)-.053*end**2
   const row=[[bottom,w-.023],[bottom+.015,w-.004],[Math.max(.278,bottom+.029),w],
    [h-.168,w-.007],[h-.127,w],[h-.103,w-.002],[h-.064,w-.016],
@@ -143,39 +119,15 @@ function model(rear,back,front,height){
    const setback=[.043,.017,0,0,0,0,.005,.021,.044,.071,.071]
    const p=row.map(([y,z],j)=>[x-Math.sign(x)*setback[j]*end**2,y,k*z])
    current[k]=p
-   // Only the three lowest strips follow the entire arch. Above
-   // the opening the shoulder is straight up to the hood break.
-   if(dx>=.353||Math.abs(x-1.163)<.001){
-    const q=shoulder[k]
-    if(q)for(let j=3;j<p.length-1;j++){
-     const top=j>=7
-     body.quad(q[j],p[j],p[j+1],q[j+1],top?1:2,top?1:k)
-    }
-    shoulder[k]=p
-   }
-   if(prev){
-    const q=prev[k]
-    for(let j=0;j<3;j++)body.quad(q[j],p[j],p[j+1],q[j+1],2,k)
-    const inner=a=>[a[0],a[1],k*.66]
-    seals.quad(q[0],p[0],inner(p[0]),inner(q[0]),1,-1)
-    if(bottom>.19||q[0][1]>.19){
-     seals.quad([q[0][0],.18,k*.66],[x,.18,k*.66],inner(p[0]),inner(q[0]),2,k)
-    }
-   }
-   if(x===-.89||x===-.19||x===.92){
-    const lip=(j,d)=>[x+d,p[j][1],p[j][2]+k*.002]
-    for(let j=1;j<7;j++)seals.quad(lip(j,-.004),lip(j,.004),lip(j+1,.004),lip(j+1,-.004),2,k)
-   }
-   if(r===2.19){
-    for(let j=0;j<9;j++){
-     const middle=a=>[a[0],a[1],0]
-     body.quad(p[j],p[j+1],middle(p[j+1]),middle(p[j]),0,Math.sign(x))
-    }
-    body.quad(p[9],p[10],p[10],[p[9][0],h,0],0,Math.sign(x))
-   }
+   joinShoulder(x,dx,k,p)
+   if(prev)wheelArch(x,k,p,prev[k],bottom)
+   doorSeamsAndEndCaps(x,k,p,h)
   }
   prev=current
  }
+}
+
+function shapeCabin({body,windows,seals,bright},rear,back,front,height){
  // Bow the panes in both directions. Adjacent panes use the same
  // underlying surface so the reflected roofline continues across seals.
  const lerp=(a,b,t)=>a+(b-a)*t
@@ -223,184 +175,274 @@ function model(rear,back,front,height){
    bright.quad(stop(-.22,.902),stop(.22,.902),stop(.22,.94),stop(-.22,.94),0,-1,0x9e1319)
   }
  }
- // Thin, stepped lamp inserts follow the bumper taper rather than
- // sticking out of the corners. The grille has no badge.
- for(const nose of [-1,1]){
-  const frontEnd=nose===1
-  const y=frontEnd?.622:.72
-  const tints=frontEnd?[0x282e36,0xb7c2cf,0x57616a,0xe8f2f8,0x282e36]:
-   [0x600f18,0xb0151f,0xe4c6b5,0xc41c23,0x6a101a]
-  for(const k of [-1,1]){
-   const lens=(j,t)=>{
-    if(j===0)return [nose*2.196,y+t,k*(frontEnd?.39:.359)]
-    if(j===1)return [nose*2.196,y+t,k*.702]
-    const x=[2.19,2.16,2.1,2.02][j-2]
-    return [nose*x,y+t*(j===5?.48:1)+(2.19-x)*.204,k*(width(x)+.005)]
-   }
-   const levels=[-.066,-.055,-.014,.011,.048,.057]
-   for(let j=0;j<5;j++)for(let n=0;n<5;n++){
-    const a=levels[n],b=levels[n+1]
-    bright.quad(lens(j,a),lens(j+1,a),lens(j+1,b),lens(j,b),j<2?0:2,j<2?nose:k,tints[n])
-   }
-   if(!frontEnd)bright.quad([-2.196,.29,k*.48],[-2.196,.29,k*.67],[-2.196,.322,k*.65],[-2.196,.322,k*.48],0,-1,0xa31b21)
-  }
- }
- return [body.geometry(),windows.geometry(),seals.geometry(),bright.geometry()]
-}
-const models=[model(-1.65,-.93,.426,1.445),model(-1.91,-1.55,.47,1.535),model(-1.81,-1.245,.55,1.49)]
-const fleet=[
- [0,0x191d26,'DEMO 001'],[1,0x606770,'DEMO 002'],[2,0xa12a30,'DEMO 003'],[0,0xc3c6c7,'DEMO 004'],
- [2,0x225683,'DEMO 005'],[0,0x373d42,'DEMO 006'],[1,0xdeddd8,'DEMO 007'],[1,0x172636,'DEMO 008']
-]
-const bays=[1,3,4,8,11,12,19,21,24,29,30,34]
-for(const j of bays.keys()){
- const [type,color]=fleet[(j*5+2)%8]
- fleet.push([type,color,`DEMO ${100+j}`])
-}
-// Keep Ridebanen and Rigsdagsgården in their transverse bays.
-fleet.forEach((car,i)=>{
- if(i<8&&i%4!==3)return
- const b=i<8?(i<4?1:-1):(i%3?-1:1)
- park(car,i,i<8?-10.8*b:87.1,i<8?28:-59+(bays[i-8]+.5)*2.5,b,0)
-})
-// Indre Slotsgård (P-02, R-court4-11): nose along ±Z, two spaces
-// per paving square. Leave the axial drive and side door approaches open.
-const innerCars=[
- [fleet[4],9.2,21.35,-1],
- [[2,0xad863e,'DEMO 009'],4.05,6.5,-1],
- [fleet[5],6.5,1.5,1],
- [fleet[1],9.2,1.5,-1],
- [[2,0x307498,'DEMO 010'],-17.1,-13.5,1],
- [[0,0x893537,'DEMO 011'],-9.2,-13.5,1],
- [fleet[2],-4,-8.5,-1],
- [fleet[6],4,-13.5,1],
- [fleet[0],-19.7,-33.5,1],
- [[1,0x49535a,'DEMO 012'],17.1,-33.5,-1],
- [[0,0xb7b9b8,'DEMO 013'],19.7,-33.5,1]
-]
-innerCars.forEach(([car,x,z,nose],i)=>park(car,i,x,z,0,nose))
-function park([type,color,number],i,X,Z,b,f){
- const a=Math.atan2(-f,b)
- const world=(x,z)=>[X+b*x-f*z,Z+f*x+b*z]
- const size=(w,d)=>f?[d,w]:[w,d]
- const coat=coats[color]??=finish(color,.34,.217,.96)
- const [shell,panes,posts,bright]=models[type]
- const put=(g,m,x=0,y=0,z=0,w=1,h=1,d=1,yaw=0,rx=0,rz=0)=>{
-  const [u,v]=world(x,z)
-  obj(g,m,u,y,v,w,h,d,a+yaw,rx,rz)
- }
- const bar=(...args)=>put(cube,...args)
- block(X,Z,...size(4.4,1.8))
- shadow(X,Z,...size(6.1,3.2))
- shadow(X,Z,...size(5.25,2.62),.014)
- for(const x of [-1.22,1.22])shadow(...world(x,0),...size(2.94,2.25),.012)
- put(shell,coat)
- put(panes,glass)
- put(posts,black)
- put(bright,fittings)
- bar(black,0,.215,0,4.25,.126,1.36)
- const plate=new T.MeshStandardMaterial({map:paint(512,108,c=>{
-  c.fillStyle='#aa1726';c.fillRect(0,0,512,108)
-  c.fillStyle='#fffef6';c.fillRect(4,4,504,100)
-  c.fillStyle='#184393';c.fillRect(4,4,46,100)
-  c.fillStyle='#ffdc46'
-  for(let j=0;j<12;j++)c.fillRect(25+14*Math.cos(j*P/6),29+14*Math.sin(j*P/6),4,4)
-  c.fillStyle='white';c.font='bold 22px sans-serif';c.fillText('DK',10,91)
-  c.fillStyle='#11151c';c.font='bold 91px sans-serif';c.fillText(number,62,87,435)
- })})
- for(const k of [-1,1]){
-  const py=k===1?.423:.536
-  bar(black,2.197*k,py,0,.019,.133,.548)
-  put(plane,plate,2.209*k,py,0,.52,.11,1,k*P/2)
-  bar(black,0,.206,k*.854,1.94,.062,.054)
-  for(const x of [-.745,-.047]){
-   bar(black,x,.783,k*.895,.16,.03,.01)
-   bar(alloy,x,.794,k*.9,.144,.021,.016)
-  }
-  bar(black,.8,.958,k*.87,.075,.045,.18)
-  put(sphere,coat,.774,1.003,k*.963,.099,.063,.133)
-  put(sphere,glass,.713,1.004,k*.967,.043,.049,.105)
-  if(type===1)bar(alloy,-.55,1.546,k*.535,1.88,.036,.038)
-  for(const x of [-1.34,1.34]){
-   shadow(...world(x,k*.782),...size(1.03,.68),.016)
-   shadow(...world(x,k*.786),...size(.48,.4),.011)
-   const wheel=(g,m,angle=0)=>put(g,m,x,.32,k*.786,1,1,1,k===1?0:P,0,angle)
-   wheel(tread,rubber)
-   wheel(rim,wheelMetal)
-   wheel(wheels[type],wheelMetal,i)
-  }
-  bar(black,2.196,.319,k*.559,.018,.104,.23)
-  bar(alloy,2.207,.323,k*.56,.009,.023,.117)
- }
- const width=[.76,.774,.69][type]
- bar(alloy,2.194,.607,0,.018,.164,width)
- bar(black,2.205,.607,0,.012,.142,width-.028)
- for(let j=-1;j<=1;j++)bar(0x393e43,2.213,.606+j*.039,0,.008,.013,width-.047)
- bar(black,2.188,.286,0,.03,.087,.789)
- bar(alloy,-2.196,.68,0,.01,.018,.718)
- bar(black,-2.18,.242,0,.044,.083,1.341)
-}
-flush()
 }
 
-{
-// Rigsdagsgården, rig21: low cast bowls with a rolled lip and recessed foot.
-const bowl=new T.LatheGeometry([
- [.4,0],[.41,.03],[.39,.06],[.35,.09],[.35,.13],[.46,.17],
- [.59,.25],[.72,.36],[.84,.49],[.94,.64],[.96,.65],[.96,.68],
- [.95,.69],[.91,.69],[.9,.66],[.86,.59]
-].map(([r,y])=>new T.Vector2(r,y)),56)
-const metal=new T.MeshStandardMaterial({color:0x282728,metalness:.44,roughness:.65})
-let state=813
-const rnd=()=> (state=state*16807%2147483647)/2147483647
-const pigment=color=>new T.MeshStandardMaterial({color,vertexColors:true,side:T.DoubleSide})
-const leaves=[0x47632e,0x789244,0x315133,0x612438].map(pigment)
-const blooms=[0xc32964,0xef719c,0xfff9ef].map(pigment)
-// Fold each blade along its lighter midrib; local +Z grows out from the stem.
-const leaf=tintedSurface([
- 0,0,0, -.46,0,.4, 0,.14,.4, .46,0,.4,
- -.34,-.03,.76, 0,.09,.76, .34,-.03,.76, 0,-.17,1
-],[.23,.23,.23, .62,.62,.62, .92,.92,.92, .48,.48,.48,
- .76,.76,.76, 1,1,1, .6,.6,.6, .86,.86,.86],
- [0,1,2,0,2,3,1,4,2,2,4,5,2,5,6,2,6,3,4,7,5,5,7,6])
-// Funnel-shaped corollas, shaded throats and five scalloped lobes.
-const v=[0,0,0],c=[.32,.12,.02],tri=[]
-for(let i=0;i<15;i++){
- let a=i*2*P/15,r=i%3?.51:.36,j=1+i*2,k=1+(i+1)%15*2
- for(let [d,h] of [[.14,.33],[r,i%3?.51:.44]])v.push(d*Math.cos(a),d*Math.sin(a),h)
- c.push(.59,.31,.25,1,.96,.96)
- tri.push(0,j,k,j,j+1,k,k,j+1,k+1)
-}
-const flower=tintedSurface(v,c,tri)
-for(let z of [-25.5,-11.5]){
- const x=64.1
- block(x,z,1.9,1.9)
- shadow(x,z,2.85,2.85)
- shadow(x,z,1.45,1.45)
- obj(bowl,metal,x,0,z,1,1,1)
- cyl(0x30251e,x,.613,z,.88,.067,.9,40)
- orb(0x263823,x,.656,z,.88,.22,.88)
- for(let i=0;i<90;i++){
-  let a=i*2.4,r=.39*rnd(),h=.3+.3*rnd()
-  obj(leaf,leaves[i%4===0?0:3],x+r*Math.sin(a),.73,z+r*Math.cos(a),.08+.06*rnd(),h,h,a,-.55-rnd(),rnd()-.5)
+// Thin, stepped lamp inserts follow the bumper taper rather than
+// sticking out of the corners. The grille has no badge.
+function bumperLamps(bright,nose){
+ const frontEnd=nose===1
+ const y=frontEnd?.622:.72
+ const tints=frontEnd?[0x282e36,0xb7c2cf,0x57616a,0xe8f2f8,0x282e36]:
+  [0x600f18,0xb0151f,0xe4c6b5,0xc41c23,0x6a101a]
+ for(const k of [-1,1]){
+  const lens=(j,t)=>{
+   if(j===0)return [nose*2.196,y+t,k*(frontEnd?.39:.359)]
+   if(j===1)return [nose*2.196,y+t,k*.702]
+   const x=[2.19,2.16,2.1,2.02][j-2]
+   return [nose*x,y+t*(j===5?.48:1)+(2.19-x)*.204,k*(bodyWidth(x)+.005)]
+  }
+  const levels=[-.066,-.055,-.014,.011,.048,.057]
+  for(let j=0;j<5;j++)for(let n=0;n<5;n++){
+   const a=levels[n],b=levels[n+1]
+   bright.quad(lens(j,a),lens(j+1,a),lens(j+1,b),lens(j,b),j<2?0:2,j<2?nose:k,tints[n])
+  }
+  if(!frontEnd)bright.quad([-2.196,.29,k*.48],[-2.196,.29,k*.67],[-2.196,.322,k*.65],[-2.196,.322,k*.48],0,-1,0xa31b21)
  }
- // Branches arch over the lip in uneven groups of one flower colour.
- for(let i=0;i<64;i++){
-  let a=i*2*P/64,drop=.12+.19*rnd(),tone=Math.floor(i/4)%5
-  for(let j=0;j<12;j++){
-   let t=j/11,b=a+.07*Math.sin(t*5+i),r=.24+.76*t
-   let y=.85+.11*Math.sin(t*P)-drop*t**4
-   let X=x+r*Math.sin(b),Z=z+r*Math.cos(b)
-   for(let s of [-1,1]){
-    let l=.105+.09*rnd()
-    obj(leaf,leaves[Math.floor(rnd()*3)],X,y,Z,l*.57,l,l,b+s*(.5+rnd()),t**4*1.7-rnd(),rnd()-.5)
+}
+
+function model(rear,back,front,height){
+ const body=mesh(),windows=mesh(),seals=mesh(),bright=mesh(true)
+ shapeBody(body,seals)
+ shapeCabin({body,windows,seals,bright},rear,back,front,height)
+ for(const nose of [-1,1])bumperLamps(bright,nose)
+ return [body.geometry(),windows.geometry(),seals.geometry(),bright.geometry()]
+}
+
+function parkFleet({cube,sphere,plane,outdoorRoundLevels,obj,paint,shadow,sky},block){
+ // A shared reflection panorama: sky above a broken cornice, light
+ // casements in the stone and a muted paving bounce below the horizon.
+ const court=paint(512,256,c=>{
+  c.drawImage(sky.image,0,0,512,256)
+  const ground=c.createLinearGradient(0,128,0,256)
+  ground.addColorStop(0,'#44444a');ground.addColorStop(.4,'#99918a');ground.addColorStop(1,'#595854')
+  c.fillStyle=ground;c.fillRect(0,128,512,128)
+  for(let j=0;j<64;j++){
+   const x=j*8,y=86+Math.round(9*Math.cos((j+.5)*P/8))-(j%16===7||j%16===8?18:0)
+   c.fillStyle='#3d4149';c.fillRect(x,y,8,131-y)
+   c.fillStyle=j%32<16?'#8f8985':'#66646a';c.fillRect(x,y+7,8,120-y)
+   c.fillStyle='#cbc9c4';c.fillRect(x,y+6,8,1)
+   for(let t=121;t>=y+9;t-=9){
+    c.fillStyle='#e3e1da';c.fillRect(x+2,t,4,6)
+    c.fillStyle='#333946';c.fillRect(x+2.7,t+.7,2.6,4.6)
    }
-   if(j<3||rnd()<.52)continue
-   let d=.064+.045*rnd(),tilt=1.7*t**4-1.08+rnd()*.7
-   obj(flower,blooms[tone===2?2:rnd()<.34?1:0],X,y+.055,Z,d,d,d,b+rnd()*1.6-.8,tilt,rnd()*P)
+  }
+ })
+ court.mapping=T.EquirectangularReflectionMapping
+ const finish=(color,metalness,roughness,envMapIntensity)=>new T.MeshStandardMaterial({color,metalness,roughness,envMap:court,envMapIntensity})
+ const glass=finish(0x485963,.64,.082,2.05),alloy=finish(0xc3c7c9,.69,.27,1.13)
+ const fittings=finish(0xffffff,.43,.155,1.06),wheelMetal=finish(0xffffff,.61,.32,1)
+ fittings.vertexColors=wheelMetal.vertexColors=true
+ const black=0x141619
+ const coats={}
+ // A broad, nearly flat tread and a rounded shoulder, with narrow recessed
+ // grooves on the rolling surface. The outer face is local +Z on both sides.
+ const rubber=new T.MeshStandardMaterial({color:0xffffff,roughness:.89,map:paint(64,128,c=>{
+  c.fillStyle='#242528';c.fillRect(0,0,64,128)
+  c.fillStyle='#111215'
+  for(let y of [68,74,80])c.fillRect(0,y,64,2)
+  for(let j=0;j<8;j++){
+   c.fillRect(j*8,58,1,8);c.fillRect(j*8+3,83,1,8)
+  }
+ })})
+ rubber.map.wrapS=T.RepeatWrapping
+ rubber.map.repeat.x=9
+ function turnedWheel(profile,n,farProfile){
+  function make(points,segments){
+   const g=new T.LatheGeometry(points.map(([r,z])=>new T.Vector2(r,z)),segments).rotateX(P/2)
+   if(points[0].length===3){
+    const colors=[]
+    for(let j=0;j<=segments;j++)for(const [,,c] of points)colors.push(...new T.Color(c).toArray())
+    g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+   }
+   return g
+  }
+  const full=make(profile,n)
+  outdoorRoundLevels.set(full,{far:make(farProfile,16),error:.009})
+  return full
+ }
+ const tread=turnedWheel([
+  [.213,-.093],[.299,-.093],[.323,-.074],[.323,.074],[.309,.096],
+  [.263,.104],[.212,.092]
+ ],28,[[.213,-.093],[.323,-.074],[.323,.074],[.293,.1],[.212,.092]])
+ const recess=0x24252a
+ const rim=turnedWheel([
+  [.227,.085,steel],[.219,.111,0xe5e7ea],[.207,.11,chrome],
+  [.197,.052,recess],[.157,.053,recess],[.149,.056,steel],
+  [.074,.056,steel],[.061,.097,recess],[.047,.106,chrome],[.029,.11,steel],[.001,.11,steel]
+ ],24,[[.227,.085,steel],[.221,.111,chrome],[.207,.11,chrome],[.194,.052,recess],
+  [.08,.056,steel],[.055,.106,chrome],[.001,.11,steel]])
+ const wheels=[5,8,6].map(spokes)
+ const models=[model(-1.65,-.93,.426,1.445),model(-1.91,-1.55,.47,1.535),model(-1.81,-1.245,.55,1.49)]
+ const fleet=[
+  [0,0x191d26,'DEMO 001'],[1,0x606770,'DEMO 002'],[2,0xa12a30,'DEMO 003'],[0,0xc3c6c7,'DEMO 004'],
+  [2,0x225683,'DEMO 005'],[0,0x373d42,'DEMO 006'],[1,0xdeddd8,'DEMO 007'],[1,0x172636,'DEMO 008']
+ ]
+ const bays=[1,3,4,8,11,12,19,21,24,29,30,34]
+ for(const j of bays.keys()){
+  const [type,color]=fleet[(j*5+2)%8]
+  fleet.push([type,color,`DEMO ${100+j}`])
+ }
+ // Keep Ridebanen and Rigsdagsgården in their transverse bays.
+ fleet.forEach((car,i)=>{
+  if(i<8&&i%4!==3)return
+  const b=i<8?(i<4?1:-1):(i%3?-1:1)
+  park(car,i,i<8?-10.8*b:87.1,i<8?28:-59+(bays[i-8]+.5)*2.5,b,0)
+ })
+ // Indre Slotsgård (P-02, R-court4-11): nose along ±Z, two spaces
+ // per paving square. Leave the axial drive and side door approaches open.
+ const innerCars=[
+  [fleet[4],9.2,21.35,-1],
+  [[2,0xad863e,'DEMO 009'],4.05,6.5,-1],
+  [fleet[5],6.5,1.5,1],
+  [fleet[1],9.2,1.5,-1],
+  [[2,0x307498,'DEMO 010'],-17.1,-13.5,1],
+  [[0,0x893537,'DEMO 011'],-9.2,-13.5,1],
+  [fleet[2],-4,-8.5,-1],
+  [fleet[6],4,-13.5,1],
+  [fleet[0],-19.7,-33.5,1],
+  [[1,0x49535a,'DEMO 012'],17.1,-33.5,-1],
+  [[0,0xb7b9b8,'DEMO 013'],19.7,-33.5,1]
+ ]
+ innerCars.forEach(([car,x,z,nose],i)=>park(car,i,x,z,0,nose))
+
+ function park([type,color,number],i,X,Z,b,f){
+  const a=Math.atan2(-f,b)
+  const world=(x,z)=>[X+b*x-f*z,Z+f*x+b*z]
+  const size=(w,d)=>f?[d,w]:[w,d]
+  const coat=coats[color]??=finish(color,.34,.217,.96)
+  const [shell,panes,posts,bright]=models[type]
+  const put=(g,m,x=0,y=0,z=0,w=1,h=1,d=1,yaw=0,rz=0)=>{
+   const [u,v]=world(x,z)
+   obj(g,m,u,y,v,w,h,d,a+yaw,0,rz)
+  }
+  const bar=(...args)=>put(cube,...args)
+  block(X,Z,...size(4.4,1.8))
+  shadow(X,Z,...size(6.1,3.2))
+  shadow(X,Z,...size(5.25,2.62),.014)
+  for(const x of [-1.22,1.22])shadow(...world(x,0),...size(2.94,2.25),.012)
+  put(shell,coat)
+  put(panes,glass)
+  put(posts,black)
+  put(bright,fittings)
+  bar(black,0,.215,0,4.25,.126,1.36)
+  const plate=new T.MeshStandardMaterial({map:paint(512,108,c=>{
+   c.fillStyle='#aa1726';c.fillRect(0,0,512,108)
+   c.fillStyle='#fffef6';c.fillRect(4,4,504,100)
+   c.fillStyle='#184393';c.fillRect(4,4,46,100)
+   c.fillStyle='#ffdc46'
+   for(let j=0;j<12;j++)c.fillRect(25+14*Math.cos(j*P/6),29+14*Math.sin(j*P/6),4,4)
+   c.fillStyle='white';c.font='bold 22px sans-serif';c.fillText('DK',10,91)
+   c.fillStyle='#11151c';c.font='bold 91px sans-serif';c.fillText(number,62,87,435)
+  })})
+
+  function mountWheels(k){
+   for(const x of [-1.34,1.34]){
+    shadow(...world(x,k*.782),...size(1.03,.68),.016)
+    shadow(...world(x,k*.786),...size(.48,.4),.011)
+    const wheel=(g,m,angle=0)=>put(g,m,x,.32,k*.786,1,1,1,k===1?0:P,angle)
+    wheel(tread,rubber)
+    wheel(rim,wheelMetal)
+    wheel(wheels[type],wheelMetal,i)
+   }
+  }
+
+  for(const k of [-1,1]){
+   const py=k===1?.423:.536
+   bar(black,2.197*k,py,0,.019,.133,.548)
+   put(plane,plate,2.209*k,py,0,.52,.11,1,k*P/2)
+   bar(black,0,.206,k*.854,1.94,.062,.054)
+   for(const x of [-.745,-.047]){
+    bar(black,x,.783,k*.895,.16,.03,.01)
+    bar(alloy,x,.794,k*.9,.144,.021,.016)
+   }
+   bar(black,.8,.958,k*.87,.075,.045,.18)
+   put(sphere,coat,.774,1.003,k*.963,.099,.063,.133)
+   put(sphere,glass,.713,1.004,k*.967,.043,.049,.105)
+   if(type===1)bar(alloy,-.55,1.546,k*.535,1.88,.036,.038)
+   mountWheels(k)
+   bar(black,2.196,.319,k*.559,.018,.104,.23)
+   bar(alloy,2.207,.323,k*.56,.009,.023,.117)
+  }
+  const width=[.76,.774,.69][type]
+  bar(alloy,2.194,.607,0,.018,.164,width)
+  bar(black,2.205,.607,0,.012,.142,width-.028)
+  for(let j=-1;j<=1;j++)bar(0x393e43,2.213,.606+j*.039,0,.008,.013,width-.047)
+  bar(black,2.188,.286,0,.03,.087,.789)
+  bar(alloy,-2.196,.68,0,.01,.018,.718)
+  bar(black,-2.18,.242,0,.044,.083,1.341)
+ }
+}
+
+// Rigsdagsgården, rig21: low cast bowls with a rolled lip and recessed foot.
+function courtPlanters({obj,orb,cyl,shadow},block){
+ const bowl=new T.LatheGeometry([
+  [.4,0],[.41,.03],[.39,.06],[.35,.09],[.35,.13],[.46,.17],
+  [.59,.25],[.72,.36],[.84,.49],[.94,.64],[.96,.65],[.96,.68],
+  [.95,.69],[.91,.69],[.9,.66],[.86,.59]
+ ].map(([r,y])=>new T.Vector2(r,y)),56)
+ const metal=new T.MeshStandardMaterial({color:0x282728,metalness:.44,roughness:.65})
+ let state=813
+ const rnd=()=> (state=state*16807%2147483647)/2147483647
+ const pigment=color=>new T.MeshStandardMaterial({color,vertexColors:true,side:T.DoubleSide})
+ const leaves=[0x47632e,0x789244,0x315133,0x612438].map(pigment)
+ const blooms=[0xc32964,0xef719c,0xfff9ef].map(pigment)
+ // Fold each blade along its lighter midrib; local +Z grows out from the stem.
+ const leaf=tintedSurface([
+  0,0,0, -.46,0,.4, 0,.14,.4, .46,0,.4,
+  -.34,-.03,.76, 0,.09,.76, .34,-.03,.76, 0,-.17,1
+ ],[.23,.23,.23, .62,.62,.62, .92,.92,.92, .48,.48,.48,
+  .76,.76,.76, 1,1,1, .6,.6,.6, .86,.86,.86],
+  [0,1,2,0,2,3,1,4,2,2,4,5,2,5,6,2,6,3,4,7,5,5,7,6])
+ // Funnel-shaped corollas, shaded throats and five scalloped lobes.
+ const v=[0,0,0],c=[.32,.12,.02],tri=[]
+ for(let i=0;i<15;i++){
+  let a=i*2*P/15,r=i%3?.51:.36,j=1+i*2,k=1+(i+1)%15*2
+  for(let [d,h] of [[.14,.33],[r,i%3?.51:.44]])v.push(d*Math.cos(a),d*Math.sin(a),h)
+  c.push(.59,.31,.25,1,.96,.96)
+  tri.push(0,j,k,j,j+1,k,k,j+1,k+1)
+ }
+ const flower=tintedSurface(v,c,tri)
+
+ function trailingFlowers(x,z){
+  // Branches arch over the lip in uneven groups of one flower colour.
+  for(let i=0;i<64;i++){
+   let a=i*2*P/64,drop=.12+.19*rnd(),tone=Math.floor(i/4)%5
+   for(let j=0;j<12;j++){
+    let t=j/11,b=a+.07*Math.sin(t*5+i),r=.24+.76*t
+    let y=.85+.11*Math.sin(t*P)-drop*t**4
+    let X=x+r*Math.sin(b),Z=z+r*Math.cos(b)
+    for(let s of [-1,1]){
+     let l=.105+.09*rnd()
+     obj(leaf,leaves[Math.floor(rnd()*3)],X,y,Z,l*.57,l,l,b+s*(.5+rnd()),t**4*1.7-rnd(),rnd()-.5)
+    }
+    if(j<3||rnd()<.52)continue
+    let d=.064+.045*rnd(),tilt=1.7*t**4-1.08+rnd()*.7
+    obj(flower,blooms[tone===2?2:rnd()<.34?1:0],X,y+.055,Z,d,d,d,b+rnd()*1.6-.8,tilt,rnd()*P)
+   }
   }
  }
+
+ for(let z of [-25.5,-11.5]){
+  const x=64.1
+  block(x,z,1.9,1.9)
+  shadow(x,z,2.85,2.85)
+  shadow(x,z,1.45,1.45)
+  obj(bowl,metal,x,0,z,1,1,1)
+  cyl(0x30251e,x,.613,z,.88,.067,.9,40)
+  orb(0x263823,x,.656,z,.88,.22,.88)
+  for(let i=0;i<90;i++){
+   let a=i*2.4,r=.39*rnd(),h=.3+.3*rnd()
+   obj(leaf,leaves[i%4===0?0:3],x+r*Math.sin(a),.73,z+r*Math.cos(a),.08+.06*rnd(),h,h,a,-.55-rnd(),rnd()-.5)
+  }
+  trailingFlowers(x,z)
+ }
 }
-}
-flush()
+
+export function buildParking(geometry,{out,block}){
+ const {batch,flush}=geometry
+ batch.scene=out
+ parkFleet(geometry,block)
+ flush()
+ courtPlanters(geometry,block)
+ flush()
 }

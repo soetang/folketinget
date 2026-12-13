@@ -1,6 +1,8 @@
 import * as T from 'three'
 
 const P=Math.PI
+const west=54.5,east=92,north=-67.75,south=40,portal=-18.5,arch=73
+const width=east-west,depth=south-north
 
 // The two paving atlases need over eight million successive Park–Miller
 // samples. Split the product at bit 31: 2^31 ≡ 1 (mod 2^31−1), so folding
@@ -17,35 +19,9 @@ function pavingNoise(data,state){
  return state
 }
 
-export function buildPaving(geometry,{out}){
-const {batch,surface,obj,face,paint}=geometry
-
-function paving(x,z,w,d){
-face(surface('cobblestone_floor_01',w/4.5,d/4.5,0xe9e5e2),x,0,z,w,d,0,-P/2)}
-paving(0,181.5,350,33)
-for(let sign of [-1,1])paving(106.5*sign,112.5,137,105)
-{
-// Rigsdagsgården. Replace the two cobble rectangles from Slotspladsen to the
-// riding ground with one continuous field, leaving the court flush at y=0.
-batch.scene=out
-const west=54.5,east=92,north=-67.75,south=40,portal=-18.5,arch=73
-const width=east-west,depth=south-north
-const field=new T.Shape()
-field.moveTo(-175,-60);field.lineTo(-175,200)
-field.lineTo(175,200);field.lineTo(175,-60);field.closePath()
-const court=new T.Path()
-court.moveTo(west,-south);court.lineTo(east,-south)
-court.lineTo(east,-north);court.lineTo(west,-north);court.closePath()
-field.holes.push(court)
-{
- const flags=new T.Path()
- flags.moveTo(-92.5,-41);flags.lineTo(-54.5,-41)
- flags.lineTo(-54.5,61);flags.lineTo(-92.5,61);flags.closePath()
- field.holes.push(flags)
-}
-{
- // Indre Slotsgård, P-01/02/18 and R-court4-11. The new pieces meet
- // edge to edge at y=0, recessed around the Kongeporten passage.
+// Indre Slotsgård, P-01/02/18 and R-court4-11. The new pieces meet
+// edge to edge at y=0, recessed around the Kongeporten passage.
+function paveInnerCourt(field,obj,paint){
  const outline=new T.Path()
  outline.moveTo(-18,-25)
  for(const [x,z] of [[18,25],[18,9],[31,9],[31,-50],[8,-50],
@@ -144,7 +120,20 @@ field.holes.push(court)
   run(walk,18,31,-1,9,13.2)
  }
 }
-{
+
+function cobblestoneField(obj,paint,surface){
+ const field=new T.Shape()
+ field.moveTo(-175,-60);field.lineTo(-175,200)
+ field.lineTo(175,200);field.lineTo(175,-60);field.closePath()
+ const court=new T.Path()
+ court.moveTo(west,-south);court.lineTo(east,-south)
+ court.lineTo(east,-north);court.lineTo(west,-north);court.closePath()
+ field.holes.push(court)
+ const flags=new T.Path()
+ flags.moveTo(-92.5,-41);flags.lineTo(-54.5,-41)
+ flags.lineTo(-54.5,61);flags.lineTo(-92.5,61);flags.closePath()
+ field.holes.push(flags)
+ paveInnerCourt(field,obj,paint)
  const square=new T.Path()
  // Include the bend past Slotskirken, its bridge and the Vindebrogade quay.
  square.moveTo(-94,78.5)
@@ -153,15 +142,11 @@ field.holes.push(court)
   square.lineTo(x,-z)
  square.closePath()
  field.holes.push(square)
+ // ShapeGeometry uses metre UVs. Both the diffuse and normal maps repeat every 4.5 m.
+ obj(new T.ShapeGeometry(field),surface('cobblestone_floor_01',1/4.5,1/4.5,0xe9e5e2),0,0,0,1,1,1,0,-P/2)
 }
-// ShapeGeometry uses metre UVs. Both the diffuse and normal maps repeat every 4.5 m.
-obj(new T.ShapeGeometry(field),surface('cobblestone_floor_01',1/4.5,1/4.5,0xe9e5e2),0,0,0,1,1,1,0,-P/2)
-let state=3721
-const random=()=> (state=state*16807%2147483647)/2147483647
-const scale=36,w=width*scale,h=depth*scale
-const ground=paint(w,h,c=>{
- c.scale(scale,scale)
- c.translate(-west,-north)
+
+function paintAsphalt(c,random){
  c.fillStyle='#77777a'
  c.fillRect(west,north,width,depth)
  // Slightly different runs of asphalt, patches and worn wheel paths.
@@ -189,6 +174,9 @@ const ground=paint(w,h,c=>{
    c.stroke()
   }
  }
+}
+
+function markParkingBays(c,random){
  // The 5 × 2.5 m bays run from the end of the projecting gable to the arcade approach.
  const bays=37
  for(let j=0;j<=bays;j++){
@@ -200,9 +188,11 @@ const ground=paint(w,h,c=>{
   c.fillStyle='#d2cfc3'
   c.fillRect(84.6,z-(j?.26:0),.09,j===0||j===bays?.26:.52)
  }
- // One unbroken kerb around the court. The apron fits the fan steps and
- // both planters, returning to the wall walk between the two bicycle stands.
- c.save()
+}
+
+// One unbroken kerb around the court. The apron fits the fan steps and
+// both planters, returning to the wall walk between the two bicycle stands.
+function traceKerb(c){
  c.beginPath()
  c.moveTo(arch-2.6,north-1)
  c.lineTo(arch-2.6,north)
@@ -229,6 +219,11 @@ const ground=paint(w,h,c=>{
  c.lineTo(west-1,south+1)
  c.lineTo(west-1,north-1)
  c.closePath()
+}
+
+function paintGraniteWalk(c,random){
+ c.save()
+ traceKerb(c)
  // Cut granite flags, staggered joints and a continuous pale kerb.
  c.strokeStyle='#39373766'
  c.lineWidth=.48
@@ -253,20 +248,46 @@ const ground=paint(w,h,c=>{
  c.setLineDash([1.18,.026])
  c.stroke()
  c.restore()
- // Blend coarse weathering and fine aggregate over the paint and stone alike.
- c.setTransform(1,0,0,1,0,0)
- const noise=document.createElement('canvas')
- for(let [size,alpha] of [[85,.072],[16,.066],[4,.084],[1,.21]]){
-  noise.width=w/size
-  noise.height=h/size
-  const ctx=noise.getContext('2d'),im=ctx.createImageData(noise.width,noise.height)
-  state=pavingNoise(im.data,state)
-  ctx.putImageData(im,0,0)
-  c.globalAlpha=alpha
-  c.drawImage(noise,0,0,w,h)
- }
-})
-ground.anisotropy=8
-face(new T.MeshStandardMaterial({map:ground,roughness:.93}),(west+east)/2,0,(north+south)/2,width,depth,0,-P/2)
 }
+
+function paveRigsdagsgaarden(paint,face){
+ let state=3721
+ const random=()=> (state=state*16807%2147483647)/2147483647
+ const scale=36,w=width*scale,h=depth*scale
+ const ground=paint(w,h,c=>{
+  c.scale(scale,scale)
+  c.translate(-west,-north)
+  paintAsphalt(c,random)
+  markParkingBays(c,random)
+  paintGraniteWalk(c,random)
+  // Blend coarse weathering and fine aggregate over the paint and stone alike.
+  c.setTransform(1,0,0,1,0,0)
+  const noise=document.createElement('canvas')
+  for(let [size,alpha] of [[85,.072],[16,.066],[4,.084],[1,.21]]){
+   noise.width=w/size
+   noise.height=h/size
+   const ctx=noise.getContext('2d'),im=ctx.createImageData(noise.width,noise.height)
+   state=pavingNoise(im.data,state)
+   ctx.putImageData(im,0,0)
+   c.globalAlpha=alpha
+   c.drawImage(noise,0,0,w,h)
+  }
+ })
+ ground.anisotropy=8
+ face(new T.MeshStandardMaterial({map:ground,roughness:.93}),(west+east)/2,0,(north+south)/2,width,depth,0,-P/2)
+}
+
+export function buildPaving(geometry,{out}){
+ const {batch,surface,obj,face,paint}=geometry
+ function paving(x,z,w,d){
+  face(surface('cobblestone_floor_01',w/4.5,d/4.5,0xe9e5e2),x,0,z,w,d,0,-P/2)
+ }
+ paving(0,181.5,350,33)
+ for(let sign of [-1,1])paving(106.5*sign,112.5,137,105)
+
+ // Rigsdagsgården. Replace the two cobble rectangles from Slotspladsen to the
+ // riding ground with one continuous field, leaving the court flush at y=0.
+ batch.scene=out
+ cobblestoneField(obj,paint,surface)
+ paveRigsdagsgaarden(paint,face)
 }

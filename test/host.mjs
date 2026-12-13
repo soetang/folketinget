@@ -33,7 +33,7 @@ geometry(/draw\(el\.getContext\(['"]2d['"]\)\)/g, 'if (!host.fast) $&')
 geometry(/\bskyCanvas\(\)/g, 'host.fast ? host.blank : $&')
 geometry(/\btextureCanvas\(n\)/g, 'host.fast ? host.blank : $&')
 const layers = instrument('render/layers.js')
-layers(/^updateOutdoorRounds\(p\)/gm, 'if (!host.fast) $&')
+layers(/^ updateOutdoorRounds\(p\)/gm, 'if (!host.fast) $&')
 layers(/\bcullRoom\(C,/g, 'if (!host.fast) $&')
 layers(/for\(const root of movingRoots\.get\(scene\)\)/g, 'if (!host.fast) $&')
 

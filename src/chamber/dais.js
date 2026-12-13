@@ -2,25 +2,40 @@ import {texturedTriangles} from '../render/mesh-surface.js'
 import * as T from 'three'
 
 const P=Math.PI
+const centre=2.12,wing=1.89,counter=1.628
 
 export function buildDais(geometry,timber,{balconyCarving}){
-const {obj,box,orb,face,cyl,paint,shadow,iron}=geometry
-const {chamberFinish}=timber
-
-// Gilded fillets, keystones and deep stone sills.
-for(let x of [-7,0,7]){
- box(chamberFinish.cream,x,.98,-4.22,3.84,.13,.41)
- box(chamberFinish.white,x,1.06,-4.19,3.91,.067,.47)
- for(let s of [-1,1]){
- for(let y of [6.3,6.46,11.32])cyl(chamberFinish.cream,x+s*2.01,y,-4.52,.305,.092)
- }
- orb(chamberFinish.white,x,9.58,-4.325,.317,.432,.075)
- for(let i=0;i<12;i++)orb(chamberFinish.cream,x+.345*Math.sin(i*P/6),9.58+.46*Math.cos(i*P/6),-4.307,.057,.083,.045,0,0,-i*P/6)
+ const {shadow}=geometry
+ const {chamberFinish}=timber
+ windowTrim(geometry,chamberFinish)
+ wallPanelling(geometry,chamberFinish,balconyCarving)
+ flagStandard(geometry,chamberFinish)
+ deskJoinery(geometry,chamberFinish)
+ stairRails(geometry,chamberFinish)
+ terminals(geometry,chamberFinish)
+ bellAndGlasses(geometry.obj)
+ speakingDesk(geometry,chamberFinish)
+ microphones(geometry)
+ shadow(0,-1.58,6.2,1.26)
 }
-{
+
+function windowTrim({box,cyl,orb},chamberFinish){
+ // Gilded fillets, keystones and deep stone sills.
+ for(let x of [-7,0,7]){
+  box(chamberFinish.cream,x,.98,-4.22,3.84,.13,.41)
+  box(chamberFinish.white,x,1.06,-4.19,3.91,.067,.47)
+  for(let s of [-1,1]){
+   for(let y of [6.3,6.46,11.32])cyl(chamberFinish.cream,x+s*2.01,y,-4.52,.305,.092)
+  }
+  orb(chamberFinish.white,x,9.58,-4.325,.317,.432,.075)
+  for(let i=0;i<12;i++)orb(chamberFinish.cream,x+.345*Math.sin(i*P/6),9.58+.46*Math.cos(i*P/6),-4.307,.057,.083,.045,0,0,-i*P/6)
+ }
+}
+
+function wallPanelling({box,face},chamberFinish,balconyCarving){
  // R-desks1: the rails run into the white jambs, with a deep return
  // out to each broad end pier. The centre field is wider than its pair.
- const {oak,edge,walnut,top,brass}=chamberFinish
+ const {oak,edge,walnut,top}=chamberFinish
  box(oak,0,.46,-4.7,3.68,.92,.6)
  for(const sign of [-1,1]){
   box(oak,sign*7,.46,-4.7,3.68,.92,.6)
@@ -79,7 +94,9 @@ for(let x of [-7,0,7]){
    for(const y of [5.884,6.179])box(edge,sign*u,y,-4.318,.086,.055,.25)
   }
  }
+}
 
+function flagStandard({obj,box,orb,paint},{walnut,brass}){
  // R-desks0: the standard leans out and left. Two socket straps and a
  // short shoe set the staff off the panelling, above the walking line.
  const pole=new T.CylinderGeometry(1,1,1,12)
@@ -106,6 +123,11 @@ for(let x of [-7,0,7]){
    c.fillStyle='#c40828';c.fillRect(0,0,128,256)
    c.fillStyle='#fff9eb';c.fillRect(16,64,24,192);c.fillRect(0,64,128,26)
   })})
+ const cloth=pleatedFlag(lean,rake)
+ obj(cloth,silk,...at(height-.055),1,1,1)
+}
+
+function pleatedFlag(lean,rake){
  const cloth=new T.PlaneGeometry(1,1,32,28),{position,uv}=cloth.attributes
  const tints=[]
  for(let i=0;i<position.count;i++){
@@ -125,13 +147,13 @@ for(let x of [-7,0,7]){
  }
  cloth.setAttribute('color',new T.Float32BufferAttribute(tints,3))
  cloth.computeVertexNormals()
- obj(cloth,silk,...at(height-.055),1,1,1)
+ return cloth
 }
-{
+
+function deskJoinery({obj},chamberFinish){
  // Sweep the moulding around each bow, including the rounded posts.
  // Vertex tints give the deep rebates and undercuts a contact shadow even
  // in diffuse light. All four desks and both book stops share one mesh.
- const centre=2.12,wing=1.89
  const positions=[],uv=[],colors=[],indices=[]
  function vertex(x,y,z,u,v,tint){
   positions.push(x,y,z)
@@ -156,12 +178,25 @@ for(let x of [-7,0,7]){
    }
    run=end
   }
-  const [y,lip]=profile.at(-1),start=positions.length/3
+  capDesk(plan,profile.at(-1))
+ }
+ function capDesk(plan,[y,lip]){
+  const start=positions.length/3
   const cap=plan.map(([x,z,,dx=0,dz=1])=>new T.Vector2(x+dx*lip,z+dz*lip))
   for(const p of cap)vertex(p.x,y,p.y,p.x,p.y,1.29)
   for(const [a,b,c] of T.ShapeUtils.triangulateShape(cap,[]))
    indices.push(start+c,start+b,start+a)
  }
+ bowedDesks(sweep)
+ clerksCounter(sweep)
+ bookStops(sweep)
+ const joinery=texturedTriangles(positions,uv,indices,colors)
+ const timber=new T.MeshStandardMaterial({map:chamberFinish.oak.map,color:0xb17440,
+  vertexColors:true,roughness:.4})
+ obj(joinery,timber,0,0,0,1,1,1)
+}
+
+function bowedDesks(sweep){
  // Height, projection and relative brightness. A stepped skirting, two
  // bevels at the waist, then a cove and the rolled edge of the desktop.
  const profile=h=>[
@@ -199,11 +234,12 @@ for(let x of [-7,0,7]){
  side.push([2.30,-1.84,.28])
  post(side,2.476,-1.84,.151,.20,-2.539)
  for(const path of [side,mirror(side)])sweep(path,profile(wing))
+}
 
+function clerksCounter(sweep){
  // The shared counter stands outside the left landing. Round both
  // corners into the side returns. A hollow apron leaves space under
  // the desktop for knees, shoes and the raised rests.
- const counter=1.628
  function returnPath(inset,back){
   const points=[],radius=.18-inset
   for(const s of [-1,1]){
@@ -226,7 +262,9 @@ for(let x of [-7,0,7]){
   [counter-.09,0,.66],[counter+.111,0,.99],[counter+.127,.012,1.24],
   [counter+.148,.012,1.43]])
  sweep(returnPath(.055,-3.205),[[counter-.053,0,.54],[counter-.012,0,.94],[counter,0,1.21]])
+}
 
+function bookStops(sweep){
  // Curved lips in front of the president and the inclined speaking desk.
  for(const [x,y,z,w,h] of [[0,centre,-1.622,1.18,.091],[1.74,wing,-1.91,.86,.228]]){
   const lip=[]
@@ -237,11 +275,9 @@ for(let x of [-7,0,7]){
   lip.push([x+w/2,z-.02,.72,0,0],[x-w/2,z-.02,.72,0,0])
   sweep(lip,[[y,0,.48],[y+.021,0,.87],[y+h-.012,0,1],[y+h,-.005,1.65]])
  }
- const joinery=texturedTriangles(positions,uv,indices,colors)
- const timber=new T.MeshStandardMaterial({map:chamberFinish.oak.map,color:0xb17440,
-  vertexColors:true,roughness:.4})
- obj(joinery,timber,0,0,0,1,1,1)
+}
 
+function stairRails({box,orb},chamberFinish){
  for(const s of [-1,1]){
   // The brass rail is fixed to the side return, above the four nosings.
   for(const z of [-2.49,-1.94])
@@ -253,6 +289,9 @@ for(let x of [-7,0,7]){
    orb(chamberFinish.brass,s*2.638,y,z,.018,.046,.046)
   }
  }
+}
+
+function terminals({box,iron},chamberFinish){
  // One terminal per seated place. On the shallow counter the papers
  // lie to the right of the writing hand, behind the raised oak lip.
  for(const [x,y,z] of [[-1.74,wing,-2.05],[-.38,centre,-2.05],
@@ -266,24 +305,28 @@ for(let x of [-7,0,7]){
    for(let i=0;i<4;i++)box(0x687074,x+.305,y+.021,-3.096+i*.028,.287,.006,.02)
   }else box(chamberFinish.white,x+.42,y+.009,-2.23,.25,.018,.32,.11)
  }
- // R-dais0: ebonised foot, bright bell shoulder and long dark stem.
- // Paint the warm desk reflection and narrow window streaks into the
- // turned profiles. Radius, height, colour and coverage per ring.
- function turnedFitting(rings,segments,glass=false){
-  const g=new T.LatheGeometry(rings.map(([r,y])=>new T.Vector2(r,y)),segments)
-  const tint=[]
-  for(let i=0;i<=segments;i++){
-   const a=2*P*i/segments
-   const streak=Math.max(0,Math.cos(5*a+1.35))**6
-   for(const [,,color,alpha=1] of rings){
-    const c=new T.Color(color).multiplyScalar(.69+.26*Math.cos(2*a)+1.85*streak)
-    tint.push(c.r,c.g,c.b)
-    if(glass)tint.push(Math.min(1,alpha+.39*streak))
-   }
+}
+
+// R-dais0: ebonised foot, bright bell shoulder and long dark stem.
+// Paint the warm desk reflection and narrow window streaks into the
+// turned profiles. Radius, height, colour and coverage per ring.
+function turnedFitting(rings,segments,glass=false){
+ const g=new T.LatheGeometry(rings.map(([r,y])=>new T.Vector2(r,y)),segments)
+ const tint=[]
+ for(let i=0;i<=segments;i++){
+  const a=2*P*i/segments
+  const streak=Math.max(0,Math.cos(5*a+1.35))**6
+  for(const [,,color,alpha=1] of rings){
+   const c=new T.Color(color).multiplyScalar(.69+.26*Math.cos(2*a)+1.85*streak)
+   tint.push(c.r,c.g,c.b)
+   if(glass)tint.push(Math.min(1,alpha+.39*streak))
   }
-  g.setAttribute('color',new T.Float32BufferAttribute(tint,glass?4:3))
-  return g
  }
+ g.setAttribute('color',new T.Float32BufferAttribute(tint,glass?4:3))
+ return g
+}
+
+function bellAndGlasses(obj){
  const deskBell=turnedFitting([
   [.109,0,0x151313],[.116,.012,0x282324],[.116,.044,0x312c29],
   [.108,.056,0x635951],[.092,.061,0x171516],[.091,.068,0x524840],
@@ -308,7 +351,9 @@ for(let x of [-7,0,7]){
  const crystal=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false})
  for(const [x,y,z] of [[-.74,centre,-1.81],[1.19,wing,-1.875],[2.27,wing,-1.875]])
   obj(tumbler,crystal,x,y,z,1,1,1)
+}
 
+function speakingDesk({box,obj,iron},chamberFinish){
  // Sloping cheeks return from the curved front to the low paper stop.
  const cheek=new T.BoxGeometry(.024,1,.45)
  const corners=cheek.attributes.position
@@ -322,7 +367,9 @@ for(let x of [-7,0,7]){
  box(chamberFinish.edge,1.74,wing+.044,-2.38,.84,.088,.03)
  box(chamberFinish.white,2.447,wing+.004,-2.112,.224,.008,.31,-.13)
  box(iron,1.74,wing+.236,-1.989,.165,.105,.023,0,.41)
+}
 
+function microphones({obj,orb,iron}){
  // Tall paired mics on the president's rail; smaller ones on the slope.
  // Rotate the bend inwards while keeping the bases clear of the notes.
  const socket=new T.LatheGeometry([[.034,0],[.034,.012],[.017,.017],[.012,.044],[0,.044]]
@@ -339,6 +386,4 @@ for(let x of [-7,0,7]){
     .026*k,.026*k,.05*k,yaw,.46)
   }
  }
- shadow(0,-1.58,6.2,1.26)
-}
 }

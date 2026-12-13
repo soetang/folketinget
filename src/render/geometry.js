@@ -5,6 +5,21 @@ import * as T from 'three'
 
 const P=Math.PI
 
+// Three culls the whole batch by one sphere. Bisect expensive groups
+// along their widest ground axis, keeping nearby detail together.
+function splitDistantInstances(list){
+ let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
+ for(const {elements:e} of list){
+  x0=Math.min(x0,e[12]);x1=Math.max(x1,e[12])
+  z0=Math.min(z0,e[14]);z1=Math.max(z1,e[14])
+ }
+ if(Math.max(x1-x0,z1-z0)<=32)return
+ const x=x1-x0>z1-z0,axis=x?12:14,mid=x?(x0+x1)/2:(z0+z1)/2
+ const left=[],right=[]
+ for(const v of list)(v.elements[axis]<mid?left:right).push(v)
+ return [left,right]
+}
+
 export function createGeometry({mobile,painting,out}){
 // A flush submits every pending instance to the current scene. Scene builders
 // share this target and one deterministic random stream in construction order.
@@ -45,11 +60,16 @@ function outdoorRingLevel(full,n){
 }
 outdoorBallLevel(sphere,8,6)
 outdoorRoundLevels.set(beadSphere,outdoorRoundLevels.get(sphere))
+function batchKey(geo,m,z){
+ const banded=geo===cube||geo===sphere||geo===beadSphere
+ return geo.uuid+m.uuid+(banded?'@'+Math.floor(z/55):'')
+}
 function obj(geo,m,x,y,z,w,h,d,ry=0,rx=0,rz=0){
 // Keep all longitudes. Only simplify small beads at least 32 radii
 // above the highest outdoor eye level, including the entrance steps.
 if(geo===sphere&&batch.scene===out&&Math.max(Math.abs(w),Math.abs(h),Math.abs(d))<=Math.min(.18,(y-4.1)/32))geo=beadSphere
-m=mat(m);let key=geo.uuid+m.uuid+(geo===cube||geo===sphere||geo===beadSphere?'@'+Math.floor(z/55):'')
+m=mat(m)
+const key=batchKey(geo,m,z)
 if(!batches.has(key))batches.set(key,{geo,m,ms:[]})
 fixed.position.set(x,y,z);fixed.scale.set(w,h,d);fixed.rotation.set(rx,ry,rz,'YXZ');fixed.updateMatrix()
 batches.get(key).ms.push(fixed.matrix.clone())}
@@ -58,19 +78,10 @@ function flush(){
   const spatial=batch.scene===out&&!batch.tower&&!m.transparent
   const triangles=(geo.index??geo.attributes.position).count/3
   function submit(list){
-   // Three culls the whole batch by one sphere. Bisect expensive groups
-   // along their widest ground axis, keeping nearby detail together.
    if(spatial&&list.length>1&&triangles*list.length>=18000){
-    let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
-    for(const {elements:e} of list){
-     x0=Math.min(x0,e[12]);x1=Math.max(x1,e[12])
-     z0=Math.min(z0,e[14]);z1=Math.max(z1,e[14])
-    }
-    if(Math.max(x1-x0,z1-z0)>32){
-     const x=x1-x0>z1-z0,axis=x?12:14,mid=x?(x0+x1)/2:(z0+z1)/2
-     const left=[],right=[]
-     for(const v of list)(v.elements[axis]<mid?left:right).push(v)
-     submit(left);submit(right)
+    const halves=splitDistantInstances(list)
+    if(halves){
+     for(const half of halves)submit(half)
      return
     }
    }
@@ -98,12 +109,32 @@ function tintedVaultGeometry(positions,normals,colors,indices){
 function paint(w,h,draw){let el=document.createElement('canvas');el.width=w;el.height=h;draw(el.getContext('2d'));let t=new T.CanvasTexture(el);t.colorSpace=T.SRGBColorSpace;return t}
 const shade=new T.MeshBasicMaterial({map:paint(128,128,c=>{let g=c.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'#0009');g.addColorStop(1,'#0000');c.fillStyle=g;c.fillRect(0,0,128,128)}),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})
 const shadow=(x,z,w,d,y=.045)=>face(shade,x,y,z,w,d,0,-P/2)
-const sky=tex('sky');sky.mapping=T.EquirectangularReflectionMapping;batch.scene.background=sky;batch.scene.backgroundRotation.y=1.6;batch.scene.fog=new T.FogExp2(0xdedfeb,.0027)
-batch.scene.add(new T.HemisphereLight(0xddeaff,0xffefe3,1.55))
-const sun=new T.DirectionalLight(0xfff5e8,2.25);sun.position.set(-70,92,70);sun.target.position.set(0,0,45);batch.scene.add(sun,sun.target);sun.castShadow=true;sun.shadow.mapSize.set(mobile?1536:3072,mobile?1536:3072);sun.shadow.autoUpdate=false;sun.shadow.needsUpdate=true;Object.assign(sun.shadow.camera,{left:-88,right:88,top:94,bottom:-78,near:1,far:245});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.017;sun.shadow.bias=-.00015
+const sky=tex('sky')
+const sun=lightCourtyards(batch.scene,sky,mobile)
 const trim=0x938271,light=0xb6a28d,iron=0x252a28,copper=0x5e4542,green=0x47756b,gold=0xd3a458,dark=0x493935,stone=surface('granite_wall',3,2),tile=surface('granite_tile',2,2)
 const wood=surface('wood_table',1,1,0xe3b995)
 return {batch,rand,tex,mat,surface,cube,sphere,plane,shapes,outdoorRoundLevels,outdoorBallLevel,
     outdoorRingLevel,obj,flush,box,orb,face,cyl,square,texturedTriangles,tintedVaultGeometry,
     paint,shade,shadow,sky,sun,trim,light,iron,copper,green,gold,dark,stone,tile,wood}
+}
+
+function lightCourtyards(scene,sky,mobile){
+ sky.mapping=T.EquirectangularReflectionMapping
+ scene.background=sky
+ scene.backgroundRotation.y=1.6
+ scene.fog=new T.FogExp2(0xdedfeb,.0027)
+ scene.add(new T.HemisphereLight(0xddeaff,0xffefe3,1.55))
+ const sun=new T.DirectionalLight(0xfff5e8,2.25)
+ sun.position.set(-70,92,70)
+ sun.target.position.set(0,0,45)
+ scene.add(sun,sun.target)
+ sun.castShadow=true
+ sun.shadow.mapSize.set(mobile?1536:3072,mobile?1536:3072)
+ sun.shadow.autoUpdate=false
+ sun.shadow.needsUpdate=true
+ Object.assign(sun.shadow.camera,{left:-88,right:88,top:94,bottom:-78,near:1,far:245})
+ sun.shadow.camera.updateProjectionMatrix()
+ sun.shadow.normalBias=.017
+ sun.shadow.bias=-.00015
+ return sun
 }

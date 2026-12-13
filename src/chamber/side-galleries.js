@@ -4,12 +4,306 @@ import {buildRoyalBays} from './royal-box.js'
 const P=Math.PI
 
 export function buildSideGalleries(geometry,timber){
-const {obj,box,face,cyl,paint}=geometry
-const {chamberFinish}=timber
+ const {obj,box,face,cyl,paint}=geometry
+ const {chamberFinish}=timber
+ const balconyCarving=createBalconyCarving(paint)
+ const {door,light,relief}=upperGalleryFinishes(paint)
+ const {white,cream}=chamberFinish
+
+ for(let side=0;side<4;side++){
+  const a=side*P/2,d=side%2?13:8,w=side%2?16:26
+  const loc=(u,y,v)=>[u*Math.cos(a)+(v-d)*Math.sin(a),y,3-u*Math.sin(a)+(v-d)*Math.cos(a)]
+  const rail=(m,u,y,v,l,h,b)=>box(m,...loc(u,y,v),l,h,b,a)
+  const wall={side,w,rail,loc,a}
+  if(side){
+   buildFrieze(wall)
+   buildBalustrade(wall)
+  }
+  if(side%2)buildUpperGallery(wall)
+  if(side===3)buildPressGallery(wall)
+  finishWall(side,w,rail,paint,chamberFinish)
+ }
+ return balconyCarving
+
+ function buildFrieze({side,rail,loc,a}){
+  const {wood,edge,walnut,top}=chamberFinish
+  // Lay the frieze continuously across the pier faces. Leave the rear
+  // door and law tablet clear; the clock carries its own balusters.
+  for(const [lo,hi] of side===2?[[-13,-2],[2,13]]:[[-8,8]]){
+   const u=(lo+hi)/2,l=hi-lo
+   if(side===3){
+    rail(wood,u,3.951,.433,l,.397,.794)
+   }else{
+    rail(wood,u,3.56,.799,l,1.16,.098)
+    rail(edge,u,3.04,.843,l,.075,.137)
+   }
+   rail(walnut,u,3.76,.86,l,.064,.136)
+   rail(edge,u,3.935,.84,l,.288,.15)
+   for(let p=lo;p<hi;p++)face(balconyCarving.scroll,...loc(p+.5,3.935,.92),1,.25,a)
+   rail(top,u,4.087,.86,l,.047,.13)
+   rail(walnut,u,4.313,.711,l,.032,.347)
+   rail(0x302018,u,4.617,.447,l,.64,.04)
+   rail(walnut,u,4.99,.64,l,.105,.48)
+   rail(edge,u,5.08,.64,l,.085,.54)
+  }
+ }
+
+ function buildBalustrade({side,w,rail,loc,a}){
+  const {wood}=chamberFinish
+  // Allow for the wider rear boxes. Divide each clear span
+  // independently so that a cup never straddles a pier or clock jamb.
+  const posts=side===2?[-13,-9.6,-3.2,3.2,9.6]:[-8,-4,-1.76,1.76,4]
+  const clearance=side===2?2.36:1.31
+  let start=posts[0]+.45
+  for(const x of [...posts.slice(1),w/2]){
+   const end=x===w/2?x:x-.45
+   const count=Math.round((end-start)/.315)
+   for(let i=0;i<count;i++){
+    const p=start+(i+.5)*(end-start)/count
+    if(Math.abs(p)<clearance)continue
+    obj(balconyCarving.spindle,balconyCarving.cup,...loc(p,4.321,.746),.214,.623,.2,a)
+   }
+   start=x+.45
+   if(Math.abs(x)===w/2)continue
+   rail(wood,x,4.619,.825,.9,.637,.186)
+   face(balconyCarving.oval,...loc(x,4.619,.922),.84,.565,a)
+  }
+ }
+
+ // The public galleries: turned balusters over a carved oak apron.
+ // R-audience1/2 and X31-plaster-public: a single projecting white box
+ // opposite the tall, partially shaded lights in F-e62 and F-e3a.
+ function buildUpperGallery(wall){
+  const {side,rail,loc,a}=wall
+  const inset=(m,u,y,v,w,h)=>face(m,...loc(u,y,v),w,h,a)
+  const frame=(u,b,t,w)=>{
+   for(const s of [-1,1]){
+    rail(cream,u+s*(w/2+.058),(b+t)/2,.069,.118,t-b,.164)
+    rail(white,u+s*(w/2+.112),(b+t)/2,.16,.054,t-b,.063)
+   }
+   rail(white,u,t+.06,.085,w+.28,.12,.207)
+   rail(cream,u,b-.046,.114,w+.32,.092,.252)
+  }
+  const pier=u=>{
+   rail(cream,u,9.06,.048,.96,5.57,.108)
+   for(const s of [-1,1]){
+    rail(white,u+s*.259,9.06,.117,.052,5.47,.064)
+    inset(relief,u+s*.381,9.08,.111,.18,5.18)
+   }
+   for(const y of [6.39,11.75])rail(white,u,y,.11,1.04,.21,.23)
+  }
+  if(side===3){
+   for(const u of [-5.4,-1.8,1.8,5.4]){
+    inset(light,u,9.22,.002,2.18,4.96)
+    frame(u,6.74,11.7,2.18)
+    for(const [b,t] of [[6.74,8.02],[9.24,11.7]])rail(cream,u,(b+t)/2,.033,.066,t-b,.061)
+    rail(white,u,10.38,.038,2.18,.081,.074)
+    rail(white,u,6.65,.177,2.61,.062,.293)
+   }
+   for(const u of [-7.2,-3.6,0,3.6,7.2])pier(u)
+   return
+  }
+  buildRoyalSteps(wall)
+  for(const u of [-7.37,-3.58,3.58,7.37])pier(u)
+  for(const [u,b,t,w] of [[-5.64,6.37,8.15,1.25],[5.64,6.37,8.15,1.25],[0,8.99,11.54,1.16]]){
+   inset(door,u,(b+t)/2,.002,w,t-b)
+   frame(u,b,t,w)
+  }
+  for(const s of [-1,1]){
+   rail(white,s*3,9.27,.047,.061,4.93,.114)
+   rail(white,s*1.92,11.72,.047,2.21,.061,.114)
+  }
+  buildPlasterBalcony(wall)
+ }
+
+ // The royal seats occupy the wood gallery, below the high white balcony.
+ // Local v runs into the hall. Return the lining around both red steps.
+ function buildRoyalSteps({rail,loc,a}){
+  const {edge,walnut,brass}=chamberFinish
+  const runner=0x791e29
+  rail(cream,0,6.25,-1.69,5.24,4.14,.18)
+  rail(cream,0,8.252,-.81,5.24,.104,1.86)
+  rail(walnut,0,4.285,-.58,5.24,.15,2.38)
+  rail(runner,0,4.54,-1.02,3.2,.36,1.22)
+  for(const s of [-1,1]){
+   rail(cream,s*2.56,6.25,-.78,.16,3.96,1.86)
+   rail(white,s*2.548,6.25,.148,.177,3.94,.054)
+   rail(white,s*1.58,6.46,-1.568,.085,3.41,.074)
+   rail(white,s*1.925,5.183,-1.558,.63,.055,.092)
+   rail(runner,s*2.035,4.45,-.985,.87,.18,1.27)
+   rail(runner,s*2.035,4.63,-1.185,.87,.18,.87)
+   // Brass stanchions and a continuous sloping oak handrail.
+   for(const [v,h] of [[.25,.84],[-.55,1.10],[-1.35,1.18]]){
+    const y=5.20+(.25-v)*.325
+    cyl(brass,...loc(s*2.19,y-h/2,v),.023,h)
+   }
+   box(edge,...loc(s*2.19,5.46,-.55),.072,.066,1.78,a,Math.atan(.325))
+   rail(brass,s*2.19,5.181,.552,.022,.132,.022)
+  }
+  rail(brass,0,5.247,.552,4.395,.018,.018)
+ }
+
+ // Four stepped corbels and three groups of turned plaster balusters.
+ function buildPlasterBalcony({rail,loc,a}){
+  for(const u of [-1.76,-.71,.71,1.76]){
+   for(const [y,w,h,d] of [[8.39,.214,.16,.286],[8.53,.252,.14,.426],[8.67,.285,.15,.592]])
+    rail(cream,u,y,d/2,w,h,d)
+   rail(white,u,9.445,.647,.214,.818,.192)
+  }
+  for(const [y,w,h,d] of [[8.78,3.81,.12,.731],[8.91,3.96,.14,.803],[9.02,4.02,.08,.834]])
+   rail(y===8.91?cream:white,0,y,d/2,w,h,d)
+  rail(white,0,9.866,.65,3.92,.109,.274)
+  for(const s of [-1,1]){
+   rail(white,s*1.76,9.866,.257,.211,.109,.514)
+   for(const v of [.128,.365])obj(balconyCarving.spindle,white,...loc(s*1.76,9.051,v),.165,.765,.165,a)
+  }
+  for(const [center,n] of [[-1.235,3],[0,5],[1.235,3]])
+   for(let i=0;i<n;i++)obj(balconyCarving.spindle,white,...loc(center+(i-(n-1)/2)*.24,9.051,.647),.165,.765,.165,a)
+ }
+
+ // F-e62 and R-dais1: five carved fields, two under the clock, then
+ // five more. The two tiers fit between the oak backing and the frieze.
+ function buildPressGallery({rail,loc,a}){
+  const {oak,edge,walnut,top}=chamberFinish
+  const bays=[[-7,-2.21,5],[-1.31,1.31,2],[2.21,7,5]]
+  const lamp=readingLamp()
+  const bronze=new T.MeshStandardMaterial({vertexColors:true,roughness:.43,metalness:.22})
+  function pressDesks(u,w){
+   // Step back the second writing surface. Keep the centre under the clock open.
+   const run=w-.42
+   rail(walnut,u,2.835,.209,run,.521,.273)
+   rail(edge,u,3.094,.224,run+.048,.044,.318)
+   rail(oak,u,3.019,.348,run-.05,.042,.044)
+   for(let j=-5;j<=5;j++)rail(oak,u+j*run/11,2.821,.347,.047,.352,.034)
+   for(const [count,y,v] of [[7,2.6385,.76],[6,3.116,.232]]){
+    for(let i=0;i<count;i++)obj(lamp,bronze,...loc(u+((i+.5)/count-.5)*run,y,v),1,1,1)
+   }
+  }
+  const deep=pressBackdrop(paint,bays)
+  face(new T.MeshBasicMaterial({map:deep}),...loc(0,1.88,.045),16,3.76,a)
+  // Recessed desk fronts and the lower carved gallery rail. The flanking
+  // posts below it stand farther back, in shadow behind the leading edge.
+  for(const [lo,hi,n] of bays){
+   const u=(lo+hi)/2,w=hi-lo
+   rail(walnut,u,2.272,.42,w,.666,.742)
+   rail(edge,u,2.272,.778,w,.493,.094)
+   for(const y of [2.002,2.553])rail(top,u,y,.796,w,.068,.134)
+   rail(top,u,2.616,.638,w,.045,.495)
+   for(let j=0;j<n;j++){
+    const p=lo+(j+.5)*w/n
+    face(balconyCarving.pressField,...loc(p,2.273,.833),w/n-.104,.437,a)
+   }
+   if(n===5){
+    pressDesks(u,w)
+    rail(walnut,u,1.013,.351,.246,1.856,.236)
+    rail(oak,u,1.013,.477,.144,1.856,.033)
+   }
+  }
+  for(const u of [-7.5,-1.76,1.76,7.5]){
+   const w=Math.abs(u)>7?1:.9
+   // Butt the oak facing to the post so the return shows one timber at a time.
+   rail(walnut,u,1.885,.375,w,3.77,.676)
+   rail(oak,u,1.885,.746,w,3.77,.066)
+   for(const [y,h] of [[.559,.768],[1.487,.884],[2.29,.544],[3.131,.983]]){
+    rail(walnut,u,y,.782,w-.159,h,.024)
+    rail(oak,u,y,.796,w-.219,h-.063,.026)
+   }
+   for(const y of [.089,1,1.974,2.602,3.668])
+    rail(edge,u,y,.751,w-.036,.069,.132)
+  }
+  rail(edge,0,.052,.426,16,.104,.752)
+ }
+}
+
+// F-e62: shaded reading lamps at both desk levels in the outer bays.
+// Infer the partly hidden repeats from the clearer run by the dais.
+function readingLamp(){
+ const lampProfile=[
+  [.058,0,0x382921],[.051,.022,0xa78558],[.012,.037,0x67432a],
+  [.012,.128,0xb19663],[.092,.143,0xead8ac],[.092,.16,0x34362f],
+  [.046,.207,0x514d40],[.023,.21,0xc3a376],[0,.237,0x544430]
+ ]
+ const lamp=new T.LatheGeometry(lampProfile.map(([r,y])=>new T.Vector2(r,y)),6)
+ const tint=lampProfile.map(([,,color])=>new T.Color(color))
+ const colors=new T.BufferAttribute(new Float32Array(lamp.attributes.position.count*3),3)
+ for(let i=0;i<colors.count;i++){
+  const c=tint[i%tint.length]
+  colors.setXYZ(i,c.r,c.g,c.b)
+ }
+ lamp.setAttribute('color',colors)
+ return lamp
+}
+
+// Only the distant joinery and borrowed light are painted. Coordinates
+// are metres along the wall, measured down from the gallery soffit.
+function pressBackdrop(paint,bays){
+ const deep=paint(1024,256,c=>{
+  c.scale(64,256/3.76);c.translate(8,0)
+  function fill(color,x,y,w,h){c.fillStyle=color;c.fillRect(x,y,w,h)}
+  function fade(x,y,w,h,from,to,horizontal=false){
+   const g=c.createLinearGradient(x,y,x+(horizontal?w:0),y+(horizontal?0:h))
+   g.addColorStop(0,from);g.addColorStop(1,to)
+   fill(g,x,y,w,h)
+  }
+  // The oblique Skejten view shows warm pools on pale plaster behind
+  // the second desk. Keep them on the lining, out of the hall lighting.
+  function lining(lo,w,n){
+   fade(lo,0,w,1.19,'#776e64','#c0b292')
+   if(n===2)fade(lo,0,w,.65,'#efc58180','#60372655',true)
+   if(lo>0){
+    for(const x of [lo+1.29,lo+w-.53]){
+     const pool=c.createRadialGradient(x,.23,.012,x,.29,.69)
+     pool.addColorStop(0,'#fff6dc')
+     pool.addColorStop(.24,'#ffe0a6ad')
+     pool.addColorStop(1,'#ffd89900')
+     fill(pool,x-.7,0,1.4,1.13)
+    }
+    fill('#594134',lo+1.91,.146,1.54,.99)
+    for(const x of [lo+1.96,lo+2.7])fade(x,.191,.69,.94,'#785847','#98765a')
+   }
+   fade(lo,.65,w,.54,'#613c2c','#382420')
+   fade(lo,0,w,.23,'#201710bf','#20171000')
+  }
+  fill('#231917',-8,0,16,4)
+  for(const [lo,hi,n] of bays){
+   const w=hi-lo
+   lining(lo,w,n)
+   fade(lo,1.8,w,1.96,'#231b19','#6a4431')
+   for(let i=0;i<n;i++){
+    const x=lo+w*i/n,d=w/n
+    fill('#211616',x+.047,2.08,d-.094,1.49)
+    fill('#845438',x+.079,2.113,d-.158,1.44)
+    fill('#553224',x+.084,2.125,d-.189,1.398)
+   }
+   // The opening nearest the dais catches daylight in the adjoining
+   // room in both photographs. Its true depth is outside this model.
+   if(lo===-7){
+    fade(-6.62,1.8,3.05,1.96,'#c59865','#765136',true)
+    fade(-6.62,1.8,1.19,1.39,'#fffef8','#e5ece6')
+    fill('#c4ac92',-6.02,1.8,.044,1.39)
+    fill('#a38e74',-6.62,2.51,1.19,.049)
+    for(const x of [-5.34,-4.47]){
+     fill('#603f2a',x,1.96,.79,1.31)
+     fill('#d7af7e',x+.04,2,.7,1.23)
+     fade(x+.08,2.04,.62,1.14,'#91603b','#c79e70')
+    }
+    fade(-6.62,3.17,3.05,.59,'#90afae','#394946')
+   }
+   for(const [y,h] of [[0,1.19],[1.8,1.96]]){
+    if(y)fade(lo,y,w,.51,'#0e0b0ae6','#100e0c00')
+    fade(lo,y,.5,h,'#120d0bc9','#120d0b00',true)
+    fade(hi-.5,y,.5,h,'#120d0b00','#120d0bc9',true)
+    fade(lo,y+h-.23,w,.23,'#150c0800','#150c08bb')
+   }
+  }
+ })
+ deep.anisotropy=4
+ return deep
+}
 
 // The lower galleries and upper screen share the same oak carving.
 // Square balusters, a running acanthus moulding and blank oval cartouches.
-const balconyCarving=(()=>{
+function createBalconyCarving(paint){
  const relief=(w,h,draw)=>{
   const map=paint(w,h,c=>{
    const g=c.createLinearGradient(0,0,0,h)
@@ -111,14 +405,9 @@ const balconyCarving=(()=>{
   cut('M-30 0A30 30 0 1 1 30 0A30 30 0 1 1 -30 0Z',10)
  })
  return {scroll,oval,cup,spindle,pressField}
-})()
+}
 
-{
-// The public galleries: turned balusters over a carved oak apron.
-// R-audience1/2 and X31-plaster-public: a single projecting white box
-// opposite the tall, partially shaded lights in F-e62 and F-e3a.
-const sideGallery=(()=>{
- const {white,cream}=chamberFinish
+function upperGalleryFinishes(paint){
  // Paint only the deep returns and small relief; projecting mouldings
  // give the bays parallax even at grazing angles from the public gallery.
  function finish(w,h,draw,lit=false){
@@ -178,261 +467,7 @@ const sideGallery=(()=>{
    leaf(32,y,9,9,0)
   }
  })
- return (side,rail,loc,a)=>{
-  const inset=(m,u,y,v,w,h)=>face(m,...loc(u,y,v),w,h,a)
-  const frame=(u,b,t,w)=>{
-   for(const s of [-1,1]){
-    rail(cream,u+s*(w/2+.058),(b+t)/2,.069,.118,t-b,.164)
-    rail(white,u+s*(w/2+.112),(b+t)/2,.16,.054,t-b,.063)
-   }
-   rail(white,u,t+.06,.085,w+.28,.12,.207)
-   rail(cream,u,b-.046,.114,w+.32,.092,.252)
-  }
-  const pier=u=>{
-   rail(cream,u,9.06,.048,.96,5.57,.108)
-   for(const s of [-1,1]){
-    rail(white,u+s*.259,9.06,.117,.052,5.47,.064)
-    inset(relief,u+s*.381,9.08,.111,.18,5.18)
-   }
-   for(const y of [6.39,11.75])rail(white,u,y,.11,1.04,.21,.23)
-  }
-  if(side===3){
-   for(const u of [-5.4,-1.8,1.8,5.4]){
-    inset(light,u,9.22,.002,2.18,4.96)
-    frame(u,6.74,11.7,2.18)
-    for(const [b,t] of [[6.74,8.02],[9.24,11.7]])rail(cream,u,(b+t)/2,.033,.066,t-b,.061)
-    rail(white,u,10.38,.038,2.18,.081,.074)
-    rail(white,u,6.65,.177,2.61,.062,.293)
-   }
-   for(const u of [-7.2,-3.6,0,3.6,7.2])pier(u)
-   return
-  }
-  // The royal seats occupy the wood gallery, below the high white balcony.
-  // Local v runs into the hall. Return the lining around both red steps.
-  const {edge,walnut,brass}=chamberFinish
-  const runner=0x791e29
-  rail(cream,0,6.25,-1.69,5.24,4.14,.18)
-  rail(cream,0,8.252,-.81,5.24,.104,1.86)
-  rail(walnut,0,4.285,-.58,5.24,.15,2.38)
-  rail(runner,0,4.54,-1.02,3.2,.36,1.22)
-  for(const s of [-1,1]){
-   rail(cream,s*2.56,6.25,-.78,.16,3.96,1.86)
-   rail(white,s*2.548,6.25,.148,.177,3.94,.054)
-   rail(white,s*1.58,6.46,-1.568,.085,3.41,.074)
-   rail(white,s*1.925,5.183,-1.558,.63,.055,.092)
-   rail(runner,s*2.035,4.45,-.985,.87,.18,1.27)
-   rail(runner,s*2.035,4.63,-1.185,.87,.18,.87)
-   // Brass stanchions and a continuous sloping oak handrail.
-   for(const [v,h] of [[.25,.84],[-.55,1.10],[-1.35,1.18]]){
-    const y=5.20+(.25-v)*.325
-    cyl(brass,...loc(s*2.19,y-h/2,v),.023,h)
-   }
-   box(edge,...loc(s*2.19,5.46,-.55),.072,.066,1.78,a,Math.atan(.325))
-   rail(brass,s*2.19,5.181,.552,.022,.132,.022)
-  }
-  rail(brass,0,5.247,.552,4.395,.018,.018)
-  for(const u of [-7.37,-3.58,3.58,7.37])pier(u)
-  for(const [u,b,t,w] of [[-5.64,6.37,8.15,1.25],[5.64,6.37,8.15,1.25],[0,8.99,11.54,1.16]]){
-   inset(door,u,(b+t)/2,.002,w,t-b)
-   frame(u,b,t,w)
-  }
-  for(const s of [-1,1]){
-   rail(white,s*3,9.27,.047,.061,4.93,.114)
-   rail(white,s*1.92,11.72,.047,2.21,.061,.114)
-  }
-  // Four stepped corbels and three groups of turned plaster balusters.
-  for(const u of [-1.76,-.71,.71,1.76]){
-   for(const [y,w,h,d] of [[8.39,.214,.16,.286],[8.53,.252,.14,.426],[8.67,.285,.15,.592]])
-    rail(cream,u,y,d/2,w,h,d)
-   rail(white,u,9.445,.647,.214,.818,.192)
-  }
-  for(const [y,w,h,d] of [[8.78,3.81,.12,.731],[8.91,3.96,.14,.803],[9.02,4.02,.08,.834]])
-   rail(y===8.91?cream:white,0,y,d/2,w,h,d)
-  rail(white,0,9.866,.65,3.92,.109,.274)
-  for(const s of [-1,1]){
-   rail(white,s*1.76,9.866,.257,.211,.109,.514)
-   for(const v of [.128,.365])obj(balconyCarving.spindle,white,...loc(s*1.76,9.051,v),.165,.765,.165,a)
-  }
-  for(const [center,n] of [[-1.235,3],[0,5],[1.235,3]])
-   for(let i=0;i<n;i++)obj(balconyCarving.spindle,white,...loc(center+(i-(n-1)/2)*.24,9.051,.647),.165,.765,.165,a)
- }
-})()
-for(let side=0;side<4;side++){
- const a=side*P/2,d=side%2?13:8,w=side%2?16:26
- const loc=(u,y,v)=>[u*Math.cos(a)+(v-d)*Math.sin(a),y,3-u*Math.sin(a)+(v-d)*Math.cos(a)]
- const rail=(m,u,y,v,l,h,b)=>box(m,...loc(u,y,v),l,h,b,a)
- if(side){
-  const {wood,edge,walnut,top}=chamberFinish
-  // Lay the frieze continuously across the pier faces. Leave the rear
-  // door and law tablet clear; the clock carries its own balusters.
-  for(const [lo,hi] of side===2?[[-13,-2],[2,13]]:[[-8,8]]){
-   const u=(lo+hi)/2,l=hi-lo
-   if(side===3){
-    rail(wood,u,3.951,.433,l,.397,.794)
-   }else{
-    rail(wood,u,3.56,.799,l,1.16,.098)
-    rail(edge,u,3.04,.843,l,.075,.137)
-   }
-   rail(walnut,u,3.76,.86,l,.064,.136)
-   rail(edge,u,3.935,.84,l,.288,.15)
-   for(let p=lo;p<hi;p++)face(balconyCarving.scroll,...loc(p+.5,3.935,.92),1,.25,a)
-   rail(top,u,4.087,.86,l,.047,.13)
-   rail(walnut,u,4.313,.711,l,.032,.347)
-   rail(0x302018,u,4.617,.447,l,.64,.04)
-   rail(walnut,u,4.99,.64,l,.105,.48)
-   rail(edge,u,5.08,.64,l,.085,.54)
-  }
-  // Allow for the wider rear boxes. Divide each clear span
-  // independently so that a cup never straddles a pier or clock jamb.
-  const posts=side===2?[-13,-9.6,-3.2,3.2,9.6]:[-8,-4,-1.76,1.76,4]
-  let start=posts[0]+.45
-  for(const x of [...posts.slice(1),w/2]){
-   const end=x===w/2?x:x-.45
-   const count=Math.round((end-start)/.315)
-   for(let i=0;i<count;i++){
-    const p=start+(i+.5)*(end-start)/count
-    if((side===2&&Math.abs(p)<2.36)||(side!==2&&Math.abs(p)<1.31))continue
-    obj(balconyCarving.spindle,balconyCarving.cup,...loc(p,4.321,.746),.214,.623,.2,a)
-   }
-   start=x+.45
-   if(Math.abs(x)===w/2)continue
-   rail(wood,x,4.619,.825,.9,.637,.186)
-   face(balconyCarving.oval,...loc(x,4.619,.922),.84,.565,a)
-  }
- }
- if(side%2)sideGallery(side,rail,loc,a)
- if(side===3){
-  // F-e62 and R-dais1: five carved fields, two under the clock, then
-  // five more. The two tiers fit between the oak backing and the frieze.
-  const {oak,edge,walnut,top}=chamberFinish
-  const bays=[[-7,-2.21,5],[-1.31,1.31,2],[2.21,7,5]]
-  // F-e62: shaded reading lamps at both desk levels in the outer bays.
-  // Infer the partly hidden repeats from the clearer run by the dais.
-  const lampProfile=[
-   [.058,0,0x382921],[.051,.022,0xa78558],[.012,.037,0x67432a],
-   [.012,.128,0xb19663],[.092,.143,0xead8ac],[.092,.16,0x34362f],
-   [.046,.207,0x514d40],[.023,.21,0xc3a376],[0,.237,0x544430]
-  ]
-  const lamp=new T.LatheGeometry(lampProfile.map(([r,y])=>new T.Vector2(r,y)),6)
-  const tint=lampProfile.map(([,,color])=>new T.Color(color))
-  const colors=new T.BufferAttribute(new Float32Array(lamp.attributes.position.count*3),3)
-  for(let i=0;i<colors.count;i++){
-   const c=tint[i%tint.length]
-   colors.setXYZ(i,c.r,c.g,c.b)
-  }
-  lamp.setAttribute('color',colors)
-  const bronze=new T.MeshStandardMaterial({vertexColors:true,roughness:.43,metalness:.22})
-  function pressDesks(u,w){
-   // Step back the second writing surface. Keep the centre under the clock open.
-   const run=w-.42
-   rail(walnut,u,2.835,.209,run,.521,.273)
-   rail(edge,u,3.094,.224,run+.048,.044,.318)
-   rail(oak,u,3.019,.348,run-.05,.042,.044)
-   for(let j=-5;j<=5;j++)rail(oak,u+j*run/11,2.821,.347,.047,.352,.034)
-   for(const [count,y,v] of [[7,2.6385,.76],[6,3.116,.232]]){
-    for(let i=0;i<count;i++)obj(lamp,bronze,...loc(u+((i+.5)/count-.5)*run,y,v),1,1,1)
-   }
-  }
-  // Only the distant joinery and borrowed light are painted. Coordinates
-  // are metres along the wall, measured down from the gallery soffit.
-  const deep=paint(1024,256,c=>{
-   c.scale(64,256/3.76);c.translate(8,0)
-   function fill(color,x,y,w,h){c.fillStyle=color;c.fillRect(x,y,w,h)}
-   function fade(x,y,w,h,from,to,horizontal=false){
-    const g=c.createLinearGradient(x,y,x+(horizontal?w:0),y+(horizontal?0:h))
-    g.addColorStop(0,from);g.addColorStop(1,to)
-    fill(g,x,y,w,h)
-   }
-   // The oblique Skejten view shows warm pools on pale plaster behind
-   // the second desk. Keep them on the lining, out of the hall lighting.
-   function lining(lo,w,n){
-    fade(lo,0,w,1.19,'#776e64','#c0b292')
-    if(n===2)fade(lo,0,w,.65,'#efc58180','#60372655',true)
-    if(lo>0){
-     for(const x of [lo+1.29,lo+w-.53]){
-      const pool=c.createRadialGradient(x,.23,.012,x,.29,.69)
-      pool.addColorStop(0,'#fff6dc')
-      pool.addColorStop(.24,'#ffe0a6ad')
-      pool.addColorStop(1,'#ffd89900')
-      fill(pool,x-.7,0,1.4,1.13)
-     }
-     fill('#594134',lo+1.91,.146,1.54,.99)
-     for(const x of [lo+1.96,lo+2.7])fade(x,.191,.69,.94,'#785847','#98765a')
-    }
-    fade(lo,.65,w,.54,'#613c2c','#382420')
-    fade(lo,0,w,.23,'#201710bf','#20171000')
-   }
-   fill('#231917',-8,0,16,4)
-   for(const [lo,hi,n] of bays){
-    const w=hi-lo
-    lining(lo,w,n)
-    fade(lo,1.8,w,1.96,'#231b19','#6a4431')
-    for(let i=0;i<n;i++){
-     const x=lo+w*i/n,d=w/n
-     fill('#211616',x+.047,2.08,d-.094,1.49)
-     fill('#845438',x+.079,2.113,d-.158,1.44)
-     fill('#553224',x+.084,2.125,d-.189,1.398)
-    }
-    // The opening nearest the dais catches daylight in the adjoining
-    // room in both photographs. Its true depth is outside this model.
-    if(lo===-7){
-     fade(-6.62,1.8,3.05,1.96,'#c59865','#765136',true)
-     fade(-6.62,1.8,1.19,1.39,'#fffef8','#e5ece6')
-     fill('#c4ac92',-6.02,1.8,.044,1.39)
-     fill('#a38e74',-6.62,2.51,1.19,.049)
-     for(const x of [-5.34,-4.47]){
-      fill('#603f2a',x,1.96,.79,1.31)
-      fill('#d7af7e',x+.04,2,.7,1.23)
-      fade(x+.08,2.04,.62,1.14,'#91603b','#c79e70')
-     }
-     fade(-6.62,3.17,3.05,.59,'#90afae','#394946')
-    }
-    for(const [y,h] of [[0,1.19],[1.8,1.96]]){
-     if(y)fade(lo,y,w,.51,'#0e0b0ae6','#100e0c00')
-     fade(lo,y,.5,h,'#120d0bc9','#120d0b00',true)
-     fade(hi-.5,y,.5,h,'#120d0b00','#120d0bc9',true)
-     fade(lo,y+h-.23,w,.23,'#150c0800','#150c08bb')
-    }
-   }
-  })
-  deep.anisotropy=4
-  face(new T.MeshBasicMaterial({map:deep}),...loc(0,1.88,.045),16,3.76,a)
-  // Recessed desk fronts and the lower carved gallery rail. The flanking
-  // posts below it stand farther back, in shadow behind the leading edge.
-  for(const [lo,hi,n] of bays){
-   const u=(lo+hi)/2,w=hi-lo
-   rail(walnut,u,2.272,.42,w,.666,.742)
-   rail(edge,u,2.272,.778,w,.493,.094)
-   for(const y of [2.002,2.553])rail(top,u,y,.796,w,.068,.134)
-   rail(top,u,2.616,.638,w,.045,.495)
-   for(let j=0;j<n;j++){
-    const p=lo+(j+.5)*w/n
-    face(balconyCarving.pressField,...loc(p,2.273,.833),w/n-.104,.437,a)
-   }
-   if(n===5){
-    pressDesks(u,w)
-    rail(walnut,u,1.013,.351,.246,1.856,.236)
-    rail(oak,u,1.013,.477,.144,1.856,.033)
-   }
-  }
-  for(const u of [-7.5,-1.76,1.76,7.5]){
-   const w=Math.abs(u)>7?1:.9
-   // Butt the oak facing to the post so the return shows one timber at a time.
-   rail(walnut,u,1.885,.375,w,3.77,.676)
-   rail(oak,u,1.885,.746,w,3.77,.066)
-   for(const [y,h] of [[.559,.768],[1.487,.884],[2.29,.544],[3.131,.983]]){
-    rail(walnut,u,y,.782,w-.159,h,.024)
-    rail(oak,u,y,.796,w-.219,h-.063,.026)
-   }
-   for(const y of [.089,1,1.974,2.602,3.668])
-    rail(edge,u,y,.751,w-.036,.069,.132)
-  }
-  rail(edge,0,.052,.426,16,.104,.752)
- }
- finishWall(side,w,rail,paint,chamberFinish)
-}
-}
-return balconyCarving
+ return {door,light,relief}
 }
 
 function finishWall(side,w,rail,paint,finish){

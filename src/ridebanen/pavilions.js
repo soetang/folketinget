@@ -3,25 +3,15 @@ import {finishSurface,passageLight} from '../exterior/vaults.js'
 
 const P=Math.PI
 
-export function buildPavilions(geometry,facades,{block,turnX,turnZ}){
-const {cube,obj,box,orb,shadow,trim}=geometry
-const {ashMaps,dressedSheet,dressedBox}=facades
+// Shared open vaults, extending from court to bridge side.
+function arch(w,r,h,top){
+  const g=new T.Shape()
+  g.moveTo(-w/2,h);g.lineTo(-r,h);g.absarc(0,h,r,P,0,true)
+  g.lineTo(w/2,h);g.lineTo(w/2,top);g.lineTo(-w/2,top);g.closePath()
+  return new T.ExtrudeGeometry(g,{depth:1,bevelEnabled:false,curveSegments:12})
+}
 
-{
-  // The bridge pavilions have weathered grey limestone and darker plinths.
-  // B-19 and B-2: pale, lightly jointed road flanks below the cornice.
-  const flank=dressedBox(dressedSheet(12,6,2/3,'flank'),0xbeb9ac)
-  const lime=(color,i)=>new T.MeshStandardMaterial({color,map:ashMaps[i],roughness:.93})
-  const ash=lime(0xa6a39a,0), chalk=lime(0xbdb9ac,1), buff=lime(0x918e85,2), joint=lime(0x65645f,3)
-  const slate=0x48484d, seam=0x36383c, bronze=0x42413b,pitch=(turnX-16)/5
-  // Shared open vaults, extending from court to bridge side.
-  function arch(w,r,h,top){
-    const g=new T.Shape()
-    g.moveTo(-w/2,h);g.lineTo(-r,h);g.absarc(0,h,r,P,0,true)
-    g.lineTo(w/2,h);g.lineTo(w/2,top);g.lineTo(-w/2,top);g.closePath()
-    return new T.ExtrudeGeometry(g,{depth:1,bevelEnabled:false,curveSegments:12})
-  }
-  const vault=arch(pitch,1.62,4.2,7.26),portal=arch(10,1.86,4.36,8.13)
+function pavilionSculpture(ashMaps){
   // B-6,9,43: one summit, offset towards the canal on the long vault.
   // B-44..48: carved stone cipher and figures, gold only on the regalia.
   const crestOffset=2.11, bench=2.94
@@ -31,7 +21,7 @@ const {ashMaps,dressedSheet,dressedBox}=facades
   const bead=new T.SphereGeometry(1,8,6)
   function carving(draw){
     const xyz=[],rgb=[],uv=[],indices=[],normals=[],p=new T.Vector3(),n=new T.Vector3()
-    function add(g,tone,x=0,y=0,z=0,w=1,h=1,d=1,a=0){
+    function add(g,tone,x,y,z,w=1,h=1,d=1,a=0){
       const base=xyz.length/3,cs=Math.cos(a),sn=Math.sin(a)
       for(let i=0;i<g.attributes.position.count;i++){
         p.fromBufferAttribute(g.attributes.position,i)
@@ -49,7 +39,7 @@ const {ashMaps,dressedSheet,dressedBox}=facades
     const oval=(...args)=>add(bead,...args)
     const stroke=(tone,r,pts,segments=pts.length*2)=>{
       const path=new T.CatmullRomCurve3(pts.map(v=>new T.Vector3(...v)))
-      add(new T.TubeGeometry(path,segments,r,6,false),tone)
+      add(new T.TubeGeometry(path,segments,r,6,false),tone,0,0,0)
     }
     draw(oval,stroke,add)
     const g=new T.BufferGeometry()
@@ -64,24 +54,27 @@ const {ashMaps,dressedSheet,dressedBox}=facades
     const k=(1-t)**3*.82+.18*(1-t)
     return [q*(2.33+2.56*k),bench*t,f*(1.46+(5.48-f*crestOffset)*k)]
   }
+  function flowerChain(oval,stroke,f){
+    const chain=[]
+    for(let i=-4;i<=4;i++){
+      const t=.77+.21*(i/4)**2,[,y,z]=eave(t,1,f),x=.37*i
+      chain.push([x,y,z])
+      for(let j=0;j<6;j++){
+        const a=j*P/3,r=i===0?.19:.121
+        oval(1.03,x-r*Math.sin(a),y+r*Math.cos(a),z+f*.15,r*.56,r,r*.79,a)
+      }
+      oval(.61,x,y,z+f*.23,.103,.106,.11)
+    }
+    stroke(.51,.153,chain)
+  }
   const plinth=carving((oval,stroke,add)=>{
     const body=new T.BoxGeometry(1,1,1,1,24,1),p=body.attributes.position
     for(let i=0;i<p.count;i++)p.setXYZ(i,...eave(p.getY(i)+.5,Math.sign(p.getX(i)),Math.sign(p.getZ(i))))
     body.computeVertexNormals()
-    add(body,.88)
+    add(body,.88,0,0,0)
     for(const f of [-1,1]){
       for(const t of [.22,.48,.75])stroke(.65,.012,[eave(t,-1,f),eave(t,1,f)],1)
-      const chain=[]
-      for(let i=-4;i<=4;i++){
-        const t=.77+.21*(i/4)**2,[,y,z]=eave(t,1,f),x=.37*i
-        chain.push([x,y,z])
-        for(let j=0;j<6;j++){
-          const a=j*P/3,r=i===0?.19:.121
-          oval(1.03,x-r*Math.sin(a),y+r*Math.cos(a),z+f*.15,r*.56,r,r*.79,a)
-        }
-        oval(.61,x,y,z+f*.23,.103,.106,.11)
-      }
-      stroke(.51,.153,chain)
+      flowerChain(oval,stroke,f)
     }
     for(const f of [-1,1])for(const q of [-1,1]){
       const edge=Array.from({length:17},(_,j)=>eave(j/16,q,f))
@@ -117,13 +110,14 @@ const {ashMaps,dressedSheet,dressedBox}=facades
       p.setXYZ(i,p.getX(i)*(2.84-1.42*t**4),bench+3.19*t,p.getZ(i)*(2.64-1.49*t**4))
     }
     g.computeVertexNormals()
-    add(g,.71)
+    add(g,.71,0,0,0)
     const step=new T.BoxGeometry()
     add(step,.83,0,2.96,0,4.7,.24,3.47)
     add(step,1.1,0,3.1,0,4.53,.1,3.39)
     oval(.59,0,6.03,0,.91,.21,.85)
     oval(1.1,0,6.2,0,.8,.18,.77)
   })
+
   // Face coordinates: outwards is +Z, heights are above the coping.
   function tableau(reaching,helmet=false){
     return carving((oval,stroke)=>{
@@ -132,62 +126,9 @@ const {ashMaps,dressedSheet,dressedBox}=facades
       for(const q of [-1,1]){
         const line=(tone,r,...pts)=>stroke(tone,r,pts.map(([b,y,v])=>[q*b,y,v]))
         const form=(tone,b,y,v,w,h,d,a=0)=>oval(tone,q*b,y,v,w,h,d,q*a)
-        line(1.12,.13,[.06,3.06,1.64],[.83,3.29,1.62],[1.24,3.98,1.56],
-          [1.13,4.56,1.57],[1.23,5.25,1.48],[.96,5.4,1.55],[.87,5.2,1.64])
-        line(.93,.09,[1.09,5.33,1.49],[.67,5.56,1.47],[.38,5.91,1.21],[0,5.98,1.14])
-        // Interlaced, raised stone Cs over a recessed shadow line.
-        const cypher=[[.52,5.03],[.72,5.12],[.4,5.21],[-.09,4.93],[-.23,4.34],
-          [.08,3.95],[.58,3.98],[.81,4.35],[.64,4.73],[.39,4.69],[.36,4.44]]
-        for(const [tone,r,z] of [[.49,.051,1.671],[1.18,.042,1.707]])
-          line(tone,r,...cypher.map(([b,y])=>[b,y,z-.063*(b*b+(y-4.52)**2)]))
-        line(1.17,.04,[.41,5.18,1.62],[.25,4.74,1.72],[.29,4.32,1.72],[.51,4.08,1.67])
-        line(.88,.105,[.78,3.49,1.76],[1.01,3.58,1.81],[.96,3.92,1.76],[1.23,4.13,1.64])
-        line(1.1,.08,[.05,3.13,1.75],[.56,3.15,1.68],[.54,3.36,1.72],[.31,3.3,1.79])
-        // Each figure sits on a stone return. Model bent limbs as connected
-        // sweeps so the wrists and ankles read against the open sky.
+        carveCipher(line)
         const reach=reaching&&q<0,crossed=!reaching&&!helmet&&q<0,armed=helmet&&q<0
-        form(.56,1.85,3.26,.94,.62,.48,.62)
-        form(.73,1.86,3.42,1.45,.53,.42,.37)
-        form(.82,1.85,3.79,1.14,.55,.44,.55)
-        form(.96,1.86,4.43,1.12,.415,.73,.37,reach?-.22:.1)
-        form(1.09,1.88,4.81,1.14,.53,.36,.38)
-        for(const k of [-1,1])form(.99,1.86+k*.21,4.76,1.42,.235,.174,.111,-k*.12)
-        form(.78,1.86,5.18,1.13,.185,.31,.2)
-        form(.65,1.85,5.6,1.09,.312,.36,.31)
-        form(1.12,1.85,5.52,1.26,.246,.31,.215,.1)
-        form(1.16,1.83,5.5,1.46,.05,.101,.063)
-        for(const k of [-1,1]){
-          form(.38,1.83+k*.097,5.56,1.454,.059,.028,.021)
-          form(1.12,1.83+k*.101,5.61,1.441,.086,.036,.034,k*.1)
-        }
-        form(.47,1.83,5.39,1.458,.082,.021,.022)
-        if(armed){
-          form(1.04,1.85,5.75,1.16,.321,.3,.34)
-          form(1.22,1.85,5.69,1.33,.35,.069,.29,-.19)
-          form(.83,1.85,5.98,1.09,.085,.244,.24)
-        }else{
-          for(let i=-2;i<=2;i++)form(.72+i*.06,1.85+i*.119,5.79-.025*i*i,1.26,.117,.127,.148,i*.35)
-          if(!reach)for(let k=-1;k<=1;k++)form(.75,1.84+k*.092,5.23,1.397,.084,crossed?.308:.15,.096,k*.15)
-        }
-        if(!reaching&&!helmet){
-          form(.78,2.34,3.52,1.36,.209,.58,.25)
-          form(1.08,2.34,3.9,1.36,.245,.101,.31)
-        }
-        for(const k of [-1,1]){
-          const knee=1.86+k*(crossed?.29:.31),foot=1.86+k*(crossed?-.27:.36)
-          form(.86,1.86+k*.24,3.86,1.57,.264,.251,.53)
-          form(1.09,knee,3.88,1.94,.212,.226,.237)
-          const toe=2.06+(crossed?k*.19:0)
-          line(1,.161,[knee,3.87,1.94],[(knee+foot)/2,3.42,toe-.08],[foot,2.95,toe])
-          form(.94,foot,2.89,toe+.09,.145,.116,.266,-k*.19)
-          const hand=armed&&k>0?[2.78,4.7,1.67]:reach&&k<0?[.97,5.18,1.68]:
-            crossed&&k>0?[2.2,4.09,1.91]:[1.86+k*.53,4.07,1.72]
-          line(.91,.133,[1.86+k*.38,4.82,1.16],reach&&k<0?[1.23,4.91,1.68]:[1.86+k*.65,4.44,1.32],hand)
-          form(1.04,...hand,.122,.157,.128)
-        }
-        for(let i=-2;i<=2;i++)line(i%2?.63:1.08,.071,
-          [1.87+i*.16,4.16,1.4],[1.82+i*.16,4.04,1.82],[1.84+i*.115,3.68+.043*i*i,1.99],
-          [1.8+i*.074,(crossed?3.6:3.17)+.058*i*i,1.93])
+        carveFigure(line,form,{reach,crossed,armed},!reaching&&!helmet)
       }
       oval(.9,0,5.83,1.42,.39,.2,.26)
       oval(.91,0,3.13,1.63,.88,.15,.24)
@@ -215,6 +156,107 @@ const {ashMaps,dressedSheet,dressedBox}=facades
     add(cross,1.21,0,7.56,0,.052,.32,.052)
     add(cross,1.21,0,7.613,0,.224,.051,.056)
   })
+  return {crestOffset,carved,gilding,plinth,crest,groups,standard,regalia}
+}
+
+function carveCipher(line){
+  line(1.12,.13,[.06,3.06,1.64],[.83,3.29,1.62],[1.24,3.98,1.56],
+    [1.13,4.56,1.57],[1.23,5.25,1.48],[.96,5.4,1.55],[.87,5.2,1.64])
+  line(.93,.09,[1.09,5.33,1.49],[.67,5.56,1.47],[.38,5.91,1.21],[0,5.98,1.14])
+  // Interlaced, raised stone Cs over a recessed shadow line.
+  const cypher=[[.52,5.03],[.72,5.12],[.4,5.21],[-.09,4.93],[-.23,4.34],
+    [.08,3.95],[.58,3.98],[.81,4.35],[.64,4.73],[.39,4.69],[.36,4.44]]
+  for(const [tone,r,z] of [[.49,.051,1.671],[1.18,.042,1.707]])
+    line(tone,r,...cypher.map(([b,y])=>[b,y,z-.063*(b*b+(y-4.52)**2)]))
+  line(1.17,.04,[.41,5.18,1.62],[.25,4.74,1.72],[.29,4.32,1.72],[.51,4.08,1.67])
+  line(.88,.105,[.78,3.49,1.76],[1.01,3.58,1.81],[.96,3.92,1.76],[1.23,4.13,1.64])
+  line(1.1,.08,[.05,3.13,1.75],[.56,3.15,1.68],[.54,3.36,1.72],[.31,3.3,1.79])
+}
+
+// Each figure sits on a stone return. Model bent limbs as connected
+// sweeps so the wrists and ankles read against the open sky.
+function carveFigure(line,form,pose,withPedestal){
+  const {reach,crossed}=pose
+  form(.56,1.85,3.26,.94,.62,.48,.62)
+  form(.73,1.86,3.42,1.45,.53,.42,.37)
+  form(.82,1.85,3.79,1.14,.55,.44,.55)
+  form(.96,1.86,4.43,1.12,.415,.73,.37,reach?-.22:.1)
+  form(1.09,1.88,4.81,1.14,.53,.36,.38)
+  for(const k of [-1,1])form(.99,1.86+k*.21,4.76,1.42,.235,.174,.111,-k*.12)
+  carveHead(form,pose)
+  if(withPedestal){
+    form(.78,2.34,3.52,1.36,.209,.58,.25)
+    form(1.08,2.34,3.9,1.36,.245,.101,.31)
+  }
+  for(const k of [-1,1]){
+    carveLeg(line,form,crossed,k)
+    carveArm(line,form,pose,k)
+  }
+  for(let i=-2;i<=2;i++)line(i%2?.63:1.08,.071,
+    [1.87+i*.16,4.16,1.4],[1.82+i*.16,4.04,1.82],[1.84+i*.115,3.68+.043*i*i,1.99],
+    [1.8+i*.074,(crossed?3.6:3.17)+.058*i*i,1.93])
+}
+
+function carveHead(form,{reach,crossed,armed}){
+  form(.78,1.86,5.18,1.13,.185,.31,.2)
+  form(.65,1.85,5.6,1.09,.312,.36,.31)
+  form(1.12,1.85,5.52,1.26,.246,.31,.215,.1)
+  form(1.16,1.83,5.5,1.46,.05,.101,.063)
+  for(const k of [-1,1]){
+    form(.38,1.83+k*.097,5.56,1.454,.059,.028,.021)
+    form(1.12,1.83+k*.101,5.61,1.441,.086,.036,.034,k*.1)
+  }
+  form(.47,1.83,5.39,1.458,.082,.021,.022)
+  if(armed){
+    form(1.04,1.85,5.75,1.16,.321,.3,.34)
+    form(1.22,1.85,5.69,1.33,.35,.069,.29,-.19)
+    form(.83,1.85,5.98,1.09,.085,.244,.24)
+  }else{
+    for(let i=-2;i<=2;i++)form(.72+i*.06,1.85+i*.119,5.79-.025*i*i,1.26,.117,.127,.148,i*.35)
+    if(!reach)for(let k=-1;k<=1;k++)form(.75,1.84+k*.092,5.23,1.397,.084,crossed?.308:.15,.096,k*.15)
+  }
+}
+
+function carveLeg(line,form,crossed,k){
+  const knee=1.86+k*(crossed?.29:.31),foot=1.86+k*(crossed?-.27:.36)
+  form(.86,1.86+k*.24,3.86,1.57,.264,.251,.53)
+  form(1.09,knee,3.88,1.94,.212,.226,.237)
+  const toe=2.06+(crossed?k*.19:0)
+  line(1,.161,[knee,3.87,1.94],[(knee+foot)/2,3.42,toe-.08],[foot,2.95,toe])
+  form(.94,foot,2.89,toe+.09,.145,.116,.266,-k*.19)
+}
+
+function carveArm(line,form,{reach,crossed,armed},k){
+  const raised=reach&&k<0
+  const hand=armed&&k>0?[2.78,4.7,1.67]:raised?[.97,5.18,1.68]:
+    crossed&&k>0?[2.2,4.09,1.91]:[1.86+k*.53,4.07,1.72]
+  line(.91,.133,[1.86+k*.38,4.82,1.16],raised?[1.23,4.91,1.68]:[1.86+k*.65,4.44,1.32],hand)
+  form(1.04,...hand,.122,.157,.128)
+}
+
+// Fit each stone between the two radial joints of its 1/17 arch.
+// Allow 4 mm of mortar per edge and retain the narrower outer cuts.
+function voussoir(radius,w,h){
+  const g=new T.BoxGeometry(),p=g.attributes.position
+  for(let i=0;i<p.count;i++){
+    const half=(radius+w*p.getX(i))*Math.tan(P/34)-.004
+    p.setY(i,Math.sign(p.getY(i))*Math.min(.5,half/h))
+  }
+  g.computeVertexNormals()
+  return g
+}
+
+export function buildPavilions(geometry,facades,{block,turnX,turnZ}){
+  const {cube,obj,box,orb,shadow,trim}=geometry
+  const {ashMaps,dressedSheet,dressedBox}=facades
+  // The bridge pavilions have weathered grey limestone and darker plinths.
+  // B-19 and B-2: pale, lightly jointed road flanks below the cornice.
+  const flank=dressedBox(dressedSheet(12,6,2/3,'flank'),0xbeb9ac)
+  const lime=(color,i)=>new T.MeshStandardMaterial({color,map:ashMaps[i],roughness:.93})
+  const ash=lime(0xa6a39a,0), chalk=lime(0xbdb9ac,1), buff=lime(0x918e85,2), joint=lime(0x65645f,3)
+  const slate=0x48484d, seam=0x36383c, bronze=0x42413b,pitch=(turnX-16)/5
+  const vault=arch(pitch,1.62,4.2,7.26),portal=arch(10,1.86,4.36,8.13)
+  const {crestOffset,carved,gilding,plinth,crest,groups,standard,regalia}=pavilionSculpture(ashMaps)
   const ivory=0xf9f6ec,glass=0x30404c
   function sash(x,z){
     // Deep stepped stone reveal and six lights across two side-by-side sashes.
@@ -235,17 +277,6 @@ const {ashMaps,dressedSheet,dressedBox}=facades
     tints.push(light,light,light)
   }
   paving.setAttribute('color',new T.Float32BufferAttribute(tints,3))
-  // Fit each stone between the two radial joints of its 1/17 arch.
-  // Allow 4 mm of mortar per edge and retain the narrower outer cuts.
-  function voussoir(radius,w,h){
-    const g=new T.BoxGeometry(),p=g.attributes.position
-    for(let i=0;i<p.count;i++){
-      const half=(radius+w*p.getX(i))*Math.tan(P/34)-.004
-      p.setY(i,Math.sign(p.getY(i))*Math.min(.5,half/h))
-    }
-    g.computeVertexNormals()
-    return g
-  }
   const sideStone=voussoir(2.1,.37,.388)
   const profiles=[1.62,1.86].map(r=>[voussoir(r+.215,.46,.382),voussoir(r+.5,.105,.46)])
   // Local u follows the frontage, v points into the passage.
@@ -438,16 +469,17 @@ const {ashMaps,dressedSheet,dressedBox}=facades
   for(let side of [-1,1]){
     frontage(side<0?-16:6,182,0,1,true)
     frontage(side<0?-turnX:16,182,0,5)
+    shortLoggia(side)
+    quayCorner(side)
+  }
+
+  function shortLoggia(side){
     // The short loggia shares the tangent pier with the swept wing.
     const X=side*turnX
     for(let i=0;i<2;i++){
       const z=start+(i+.5)*step
       obj(sideArch,ash,X-side*facing,0,z,1,1,1.22+facing,side*P/2)
-      for(let j=0;j<17;j++){
-        const t=(j+.5)*P/17,r=j===8?2.19:2.1
-        obj(j===8?cube:sideStone,j===8?chalk:j%3?ash:buff,X-side*.07,4.2+r*Math.sin(t),z-r*Math.cos(t),
-          j===8?.7:.37,.388,j===8?.49:.29,P/2,0,t)
-      }
+      sideArchStones(side,X,z)
       const p=z+step/2
       box(ash,X+side*.61,2.1,p,1.22,4.2,1.69)
       block(X+side*.61,p,1.22,1.69)
@@ -457,6 +489,15 @@ const {ashMaps,dressedSheet,dressedBox}=facades
     // Make up the difference between the two spring lines (3.76 to 4.20).
     box(ash,X+side*(.61-facing/2),3.98,start,1.22+facing,.44,1.69)
     box(trim,X+side*2,.09,start+step,4,.18,2*step)
+  }
+  function sideArchStones(side,X,z){
+    for(let j=0;j<17;j++){
+      const t=(j+.5)*P/17,r=j===8?2.19:2.1
+      obj(j===8?cube:sideStone,j===8?chalk:j%3?ash:buff,X-side*.07,4.2+r*Math.sin(t),z-r*Math.cos(t),
+        j===8?.7:.37,.388,j===8?.49:.29,P/2,0,t)
+    }
+  }
+  function quayCorner(side){
     // Close the elbow behind the arches without extending a pier through
     // either passage. The cornice wraps round to the quay.
     const cx=side*42.25
@@ -475,5 +516,4 @@ const {ashMaps,dressedSheet,dressedBox}=facades
     box(joint,side*46,.55,188.3,.28,1.1,9.7)
     box(chalk,side*46,1.09,188.3,.4,.12,9.7)
   }
-}
 }

@@ -71,7 +71,22 @@ export function createLimes(geometry,{block}){
     const core=new T.SphereGeometry(1,sides,rings.length-1)
     const {position,normal,uv}=core.attributes
     const colors=[],points=[],normals=[],tints=[],coords=[],indices=[]
-    for(let i=0;i<position.count;i++){
+
+    function addShoot(p,n,dx,dz,light){
+      // Fan out from the normal, with some shoots hanging below the skirt.
+      const side=new V(dz,0,-dx).applyAxisAngle(n,tau*rnd()).normalize()
+      const up=new V().crossVectors(n,side).normalize().addScaledVector(n,.55+rnd()).normalize()
+      const scale=formal?.36:1,w=(.19+rnd()*.14)*scale,h=(.23+rnd()*.11)*scale,k=points.length/3
+      for(const [s,t] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+        const q=p.clone().addScaledVector(side,s*w).addScaledVector(up,(t+.14)*h)
+        points.push(q.x,q.y,q.z);normals.push(n.x,n.y,n.z)
+        const v=light*(1.16+.31*t)
+        tints.push(v*.97,v,v*1.04);coords.push((s+1)/2,(t+1)/2)
+      }
+      indices.push(k,k+1,k+2,k,k+2,k+3)
+    }
+
+    function shapeVertex(i){
       const row=Math.floor(i/(sides+1)),col=i%(sides+1),[y,r]=rings[row]
       const a=tau*(col%sides)/sides,dx=-Math.cos(a),dz=Math.sin(a)
       // Sample by position, including the duplicate UV seam and poles.
@@ -93,19 +108,11 @@ export function createLimes(geometry,{block}){
       uv.setXY(i,col/sides*4,(1-row/(rings.length-1))*2)
       const light=.71+.39*y+.16*fold+.12*ripple
       colors.push(light*(.9+.08*y),light,light*(1.09-.12*y))
-      if(!r||col===sides||rnd()<(clipped?.3:.42))continue
-      // Fan out from the normal, with some shoots hanging below the skirt.
-      const side=new V(dz,0,-dx).applyAxisAngle(n,tau*rnd()).normalize()
-      const up=new V().crossVectors(n,side).normalize().addScaledVector(n,.55+rnd()).normalize()
-      const scale=formal?.36:1,w=(.19+rnd()*.14)*scale,h=(.23+rnd()*.11)*scale,k=points.length/3
-      for(const [s,t] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
-        const q=p.clone().addScaledVector(side,s*w).addScaledVector(up,(t+.14)*h)
-        points.push(q.x,q.y,q.z);normals.push(n.x,n.y,n.z)
-        const v=light*(1.16+.31*t)
-        tints.push(v*.97,v,v*1.04);coords.push((s+1)/2,(t+1)/2)
-      }
-      indices.push(k,k+1,k+2,k,k+2,k+3)
+      if(!r||col===sides||rnd()<(clipped?.3:.42))return
+      addShoot(p,n,dx,dz,light)
     }
+
+    for(let i=0;i<position.count;i++)shapeVertex(i)
     core.setAttribute('color',new T.Float32BufferAttribute(colors,3))
     const fringe=new T.BufferGeometry()
     for(const [name,data] of Object.entries({position:points,normal:normals,color:tints,uv:coords}))
@@ -153,6 +160,12 @@ export function createLimes(geometry,{block}){
     }
   }
 
+  function branchHeight(i,lift,height,formal){
+    if(formal)return 3.4+lift
+    if(i<6)return (5.48+lift*1.15)*height
+    return (i===8?8.78+lift:7.25+lift)*height
+  }
+
   function lime(x,z,formal=false){
     shadow(x,z,formal?6:13,formal?6:12);block(x,z,.76,.76)
     cyl(iron,x,.017,z,formal?.85:1.23,.032)
@@ -162,22 +175,29 @@ export function createLimes(geometry,{block}){
       const size=1.86+.08*Math.sin(phase)
       pleached(x,4.14,z,size,1.86*height**.25,1.74,Math.round(phase*2/P)*P/2,0)
     }
-    // Preserve the street seed: six four-draw boughs and three three-draw tips.
-    for(let i=0;i<9;i++){
+
+    function growBranch(i){
       const lower=i<6,start=lower?(formal?1.87+.34*rand():2.7+rand()):4.5
       const lift=rand(),width=rand(),length=rand()
       const a=phase+i*2.4,r=lower?1.69+.67*rnd():i===8?.29:1.22
       const reach=formal?r*.53:r,dx=reach*Math.sin(a),dz=reach*Math.cos(a)
-      const y=formal?3.4+lift:(lower?5.48+lift*1.15:i===8?8.78+lift:7.25+lift)*height
-      if(lower){
+      const y=branchHeight(i,lift,height,formal)
+      growWood(i,start,dx,y,dz)
+      const depth=1.55+.58*rnd(),tilt=.13+rnd()*.28
+      if(!formal)free(x+dx,y,z+dz,1.54+.7*width,(1.89+.83*length)*height,depth,a,tilt)
+    }
+
+    function growWood(i,start,dx,y,dz){
+      if(i<6){
         const u=x+.61*dx+.22*rnd(),v=start+.47+rnd()*.48,w=z+.52*dz
         wood(x,start,z,u,v,w,.14)
         wood(u,v,w,x+dx,y,z+dz,.091)
         if(i%2)wood(u,v,w,x+dx*.72-dz*.43,y+.14,z+dz*.72+dx*.43,.057)
       }else if(!formal)wood(x,start,z,x+dx,y,z+dz,.12)
-      const depth=1.55+.58*rnd(),tilt=.13+rnd()*.28
-      if(!formal)free(x+dx,y,z+dz,1.54+.7*width,(1.89+.83*length)*height,depth,a,tilt)
     }
+
+    // Preserve the street seed: six four-draw boughs and three three-draw tips.
+    for(let i=0;i<9;i++)growBranch(i)
   }
   return {lime,dense}
 }

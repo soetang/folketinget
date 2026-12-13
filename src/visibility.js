@@ -26,6 +26,10 @@ function staticBatches(room){
  return state
 }
 
+function outsideView(mesh,box,plane){
+ return !frustum.intersectsBox(box)||(!mesh.material.isShaderMaterial&&clipped(box,plane))
+}
+
 export function cullRoom(camera,room,plane){
  if(!room.visible)return
  camera.updateWorldMatrix(true,false)
@@ -40,7 +44,7 @@ export function cullRoom(camera,room,plane){
  for(const batch of state.batches){
   const {mesh,box}=batch
   if(!mesh.visible&&!batch.culled)continue
-  batch.culled=!frustum.intersectsBox(box)||(!mesh.material.isShaderMaterial&&clipped(box,plane))
+  batch.culled=outsideView(mesh,box,plane)
   mesh.visible=!batch.culled
  }
 }

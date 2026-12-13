@@ -9,10 +9,17 @@ const {obj,flush,box,face,cyl,paint}=geometry
 const {glow,walnut,cream,white}=timber
 const {chamberPortal}=rooms
 
-{
+buildFrieze({obj,box,paint,cream,chamberPortal,windowResponds,revealFront,arcadeFront})
+const overdoor=fresco(paint,1536,320,paintOverdoor)
+face(overdoor,chamberPortal+.36,4.59,0,3.3,.6875,P/2)
+buildCalendar({box,face,paint,walnut,glow})
+buildNaveScreens({box,cyl,cream,white})
+flush()
+}
+
 // Painted plaster: the scrolling stems meet at both edges of each repeat.
 const sage='#77836a',ink='#625c47',rose='#b46f58',gold='#c29d60',lime='#ede3d2'
-function fresco(w,h,draw){
+function fresco(paint,w,h,draw){
  const map=paint(w,h,c=>{
   c.fillStyle=lime;c.fillRect(0,0,w,h)
   c.lineCap=c.lineJoin='round'
@@ -45,10 +52,11 @@ function fresco(w,h,draw){
  map.anisotropy=8
  return new T.MeshStandardMaterial({map,roughness:1})
 }
+
 // The acanthus turns the corners of the window piers. Twin scrolls,
 // faded tulips and the dark bead-and-reel border above the oak rail.
-{
- const scroll=fresco(768,256,(c,oval,leaf,flower)=>{
+function buildFrieze({obj,box,paint,cream,chamberPortal,windowResponds,revealFront,arcadeFront}){
+ const scroll=fresco(paint,768,256,(c,oval,leaf,flower)=>{
   const umber='#7e7063',red='#b77668',green='#83917c'
   c.lineWidth=2.8;c.strokeStyle=umber
   for(let i=0;i<24;i++){
@@ -136,13 +144,8 @@ function fresco(w,h,draw){
  const strip=texturedTriangles(xyz,uv,tri)
  obj(strip,scroll,0,0,0,1,1,1)
 }
-const overdoor=fresco(1536,320,(c,oval,leaf,flower)=>{
- c.strokeStyle=sage;c.lineWidth=3;c.strokeRect(5,5,1526,310)
- for(let x of [32,1504]){
-  for(let y=53;y<290;y+=29){
-   leaf(x,y,1.37,.64,sage);oval(x-10,y,4,5,0,rose)
-  }
- }
+
+function paintGarlands(c,leaf){
  for(let x=32;x<1504;x+=1472/3){
   for(let j=0;j<3;j++){
    c.beginPath();c.moveTo(x,29);c.quadraticCurveTo(x+736/3,120+j*32,x+1472/3,29)
@@ -153,6 +156,16 @@ const overdoor=fresco(1536,320,(c,oval,leaf,flower)=>{
    leaf(u,v,(.5-t)*.94+(i%2?.69:-.23),.67,i%2?sage:'#acaa80')
   }
  }
+}
+
+function paintOverdoor(c,oval,leaf,flower){
+ c.strokeStyle=sage;c.lineWidth=3;c.strokeRect(5,5,1526,310)
+ for(let x of [32,1504]){
+  for(let y=53;y<290;y+=29){
+   leaf(x,y,1.37,.64,sage);oval(x-10,y,4,5,0,rose)
+  }
+ }
+ paintGarlands(c,leaf)
  for(let i=0;i<=3;i++){
   let x=32+i*1472/3
   flower(x,29,1,rose);flower(x,291,.79,sage)
@@ -164,12 +177,10 @@ const overdoor=fresco(1536,320,(c,oval,leaf,flower)=>{
  }
  c.fillStyle='#534d40';c.font='90px Georgia, serif';c.textAlign='center'
  c.fillText('METH LOGH SCAL LAND BYGGIES',768,214,1400)
-})
-face(overdoor,chamberPortal+.36,4.59,0,3.3,.6875,P/2)
 }
 
-{
 // Vandrehallen's analogue calendar — Commons: Analogue calendar in Folketinget, Christiansborg Palace, Denmark 02
+function buildCalendar({box,face,paint,walnut,glow}){
 const X=6,Y=3.45,Z=-6.62
 const B=(m,x,y,z,...a)=>box(m,X+x,Y+y,Z+z,...a)
 const bronze=new T.MeshStandardMaterial({color:0x735635,metalness:.48,roughness:.43})
@@ -252,9 +263,26 @@ B(bronze,0,1.158,.187,3.2,.084,.085)
 B(glow,0,1.115,.177,3.14,.005,.051)
 }
 
-{
+function buildNaveScreens({box,cyl,cream,white}){
   // Vandrehallen: recessed square screens and panelled piers, viewed from the nave.
   const recess=0x393631, reveal=0x877b69, stone=0xbaafa0, rail=0x42362c
+  function panelledPiers(z,trim){
+    for(let i=3;i<=18;i++){
+      const end=i===18
+      const x=i===3?-17.5:(i-9)*(end?26.29/9:53/18), w=end?.42:.74
+      trim(stone,x,7.49,0,w,.95,.72)
+      trim(reveal,x,7.49,.366,w-.09,.84,.026)
+      trim(stone,x,7.49,.38,w-.16,.77,.024)
+      // Alternate round columns with square pilasters over the solid panels.
+      const round=i%2===1
+      for(const [y,h,b] of [[8.23,.12,.49],[8.34,.10,.41],[8.425,.07,.36],
+        [8.98,1.04,.305],[9.53,.06,.36],[9.61,.10,.41],[9.685,.05,.49]]){
+        if(round&&b<.49)cyl(stone,x,y,z,b*.5,h,b===.305?.133:b*.5)
+        else trim(stone,x,y,0,b,h,b)
+      }
+    }
+  }
+
   for(const z of [-2.72,2.72]){
     const inward=z<0?1:-1
     const trim=(m,x,y,offset,w,h,d)=>box(m,x,y,z+inward*offset,w,h,d)
@@ -272,22 +300,6 @@ B(glow,0,1.115,.177,3.14,.005,.051)
       for(let j=-5;j<=5;j++)trim(cream,x+j*.22,7.49,.304,.053,.972,.126)
       for(let j=-2;j<=2;j++)trim(cream,x,7.49+j*.23,.302,2.22,.052,.126)
     }
-    for(let i=3;i<=18;i++){
-      const end=i===18
-      const x=i===3?-17.5:(i-9)*(end?26.29/9:53/18), w=end?.42:.74
-      trim(stone,x,7.49,0,w,.95,.72)
-      trim(reveal,x,7.49,.366,w-.09,.84,.026)
-      trim(stone,x,7.49,.38,w-.16,.77,.024)
-      // Alternate round columns with square pilasters over the solid panels.
-      const round=i%2===1
-      for(const [y,h,b] of [[8.23,.12,.49],[8.34,.10,.41],[8.425,.07,.36],
-        [8.98,1.04,.305],[9.53,.06,.36],[9.61,.10,.41],[9.685,.05,.49]]){
-        if(round&&b<.49)cyl(stone,x,y,z,b*.5,h,b===.305?.133:b*.5)
-        else trim(stone,x,y,0,b,h,b)
-      }
-    }
+    panelledPiers(z,trim)
   }
-}
-
-flush()
 }

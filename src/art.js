@@ -254,22 +254,26 @@ export function* landscapeSteps(index) {
     yield* water(h,['#ffdcb7','#92a9ad','#365d6a'],.44,[409,'#ffc681'])
     yield
     gulls(490,258,.58,'#506370')
-    shape('#1d3740',[180,H,388,714,488,659,532,637,589,634,640,594,640,H])
-    for(let i=0;i<25;i++){
-      const x=246+415*r()
-      rock(x,891-x*.43+jitter(13),7+r()*28,'#192f37','#375054','#97836c')
+    yield* rockyShore()
+
+    function* rockyShore() {
+      shape('#1d3740',[180,H,388,714,488,659,532,637,589,634,640,594,640,H])
+      for(let i=0;i<25;i++){
+        const x=246+415*r()
+        rock(x,891-x*.43+jitter(13),7+r()*28,'#192f37','#375054','#97836c')
+      }
+      yield
+      grass(325,340,x=>897-x*.4+jitter(23),117,['#213c40','#414f43','#907650'],130,-.25)
+      for(let i=0;i<21;i++){
+        const x=415+235*r(),y=905-x*.39,dx=jitter(34)-32,t=91+r()*126
+        twig('#43392f',x,y,x+dx,y-t,1.6,.4)
+        twig('#573e32',x+dx,y-t,x+dx*1.13,y-t*1.13,3,.78)
+      }
+      yield
+      grass(362,294,()=>784+r()*21,122,['#152d34','#243f3d','#445147'],84,.13)
+      for(const [x,y,a] of [[292,757,47],[347,741,30],[409,724,36],[397,744,20],[542,696,44],[589,675,34]])
+        rock(x,y,a,'#172d33','#354546','#ab926b')
     }
-    yield
-    grass(325,340,x=>897-x*.4+jitter(23),117,['#213c40','#414f43','#907650'],130,-.25)
-    for(let i=0;i<21;i++){
-      const x=415+235*r(),y=905-x*.39,dx=jitter(34)-32,t=91+r()*126
-      twig('#43392f',x,y,x+dx,y-t,1.6,.4)
-      twig('#573e32',x+dx,y-t,x+dx*1.13,y-t*1.13,3,.78)
-    }
-    yield
-    grass(362,294,()=>784+r()*21,122,['#152d34','#243f3d','#445147'],84,.13)
-    for(const [x,y,a] of [[292,757,47],[347,741,30],[409,724,36],[397,744,20],[542,696,44],[589,675,34]])
-      rock(x,y,a,'#172d33','#354546','#ab926b')
   }
 
   // Engen — the two wheel ruts and the fence meet below the farmhouse.
@@ -312,16 +316,7 @@ export function* landscapeSteps(index) {
         mark(trail(d)+dir*(5+d*d*68)+jitter(w),390+d*380,w*r()+3,d*jitter(8),1+r()*5*d)
       })
     }
-    let prev
-    for(const d of [.02,.06,.12,.205,.33,.52,.79]){
-      const x=422+192*d+41*sin(4*d),y=394+342*d,s=9+123*d,top=x+jitter(s*.09)
-      if(prev){
-        for(const v of [.37,.76])twig('#705236',prev.x,prev.y-v*prev.s,x,y-v*s,prev.s*.044,1.4)
-      }
-      twig('#4d3924',x,y,top,y-s,.066*s,.9)
-      twig('#b38851',x-s*.048,y,top-s*.048,y-s,.021*s,.86)
-      prev={x,y,s}
-    }
+    pastureFence()
     for(let i=0;i<7;i++){
       const d=(i+1)/7
       grass(0,W,()=>477+d*302+jitter(26),13+d*d*77,['#55632c','#8d932f','#e3c157'],110,.23)
@@ -331,6 +326,19 @@ export function* landscapeSteps(index) {
         const d=r(),x=r()*W,w=(.7+4.4*d*d)*(.5+r())
         if(Math.abs(x-trail(d))>82*d)mark(x,476+d*290,w,jitter(w*.7),w*.68)
       })
+    }
+
+    function pastureFence() {
+      let prev
+      for(const d of [.02,.06,.12,.205,.33,.52,.79]){
+        const x=422+192*d+41*sin(4*d),y=394+342*d,s=9+123*d,top=x+jitter(s*.09)
+        if(prev){
+          for(const v of [.37,.76])twig('#705236',prev.x,prev.y-v*prev.s,x,y-v*s,prev.s*.044,1.4)
+        }
+        twig('#4d3924',x,y,top,y-s,.066*s,.9)
+        twig('#b38851',x-s*.048,y,top-s*.048,y-s,.021*s,.86)
+        prev={x,y,s}
+      }
     }
   }
 
@@ -350,23 +358,7 @@ export function* landscapeSteps(index) {
     hills(H,x=>465+10*sin(x*.012),wash(450,H,'#d7c45e','#72803a','#2a3927'),2)
     yield
     const track=d=>413+65*sin(6.6*d)-242*d*d
-    const path=[]
-    for(let i=0;i<=60;i++){
-      const d=i/60
-      path.push(track(d)-6-d*d*143,457+d*308)
-    }
-    for(let i=60;i>=0;i--){
-      const d=i/60
-      path.push(track(d)+6+d*d*135,457+d*308)
-    }
-    shape(wash(457,H,'#f3db8e','#bf9356','#7c5e40'),path)
-    yield
-    for(const color of ['#eece83','#59472f','#c3965a']){
-      paint(290,color,.4,()=>{
-        const d=r()
-        mark(track(d)+jitter(8+d*d*155),457+d*308,2+r()*d*30,jitter(4),1+r()*d*4)
-      })
-    }
+    yield* forestPath()
     const leaves=['#293e29','#506326','#99a03b']
     for(const [x,y,t] of [[314,491,281],[259,512,390],[213,519,311],[561,487,309],[621,526,450],[55,543,510]]){
       yield
@@ -419,36 +411,60 @@ export function* landscapeSteps(index) {
     yield
     beech(127,654,701,46,-82)
     beech(620,551,625,27,67)
-    for(let i=0;i<27;i++){
+    yield* forestFoliage()
+
+    function* forestPath() {
+      const path=[]
+      for(let i=0;i<=60;i++){
+        const d=i/60
+        path.push(track(d)-6-d*d*143,457+d*308)
+      }
+      for(let i=60;i>=0;i--){
+        const d=i/60
+        path.push(track(d)+6+d*d*135,457+d*308)
+      }
+      shape(wash(457,H,'#f3db8e','#bf9356','#7c5e40'),path)
       yield
-      const x=r()*W,y=r()*(x<330?296:140)
-      crown(x,y,51+r()*89,38+r()*47,leaves,1,39)
+      for(const color of ['#eece83','#59472f','#c3965a']){
+        paint(290,color,.4,()=>{
+          const d=r()
+          mark(track(d)+jitter(8+d*d*155),457+d*308,2+r()*d*30,jitter(4),1+r()*d*4)
+        })
+      }
     }
-    for(let i=0;i<16;i++){
+
+    function* forestFoliage() {
+      for(let i=0;i<27;i++){
+        yield
+        const x=r()*W,y=r()*(x<330?296:140)
+        crown(x,y,51+r()*89,38+r()*47,leaves,1,39)
+      }
+      for(let i=0;i<16;i++){
+        yield
+        const x=pick([r()*179,511+r()*142])
+        crown(x,470+r()*226,24+r()*54,24+r()*35,leaves,x>400?-1:1,23)
+      }
       yield
-      const x=pick([r()*179,511+r()*142])
-      crown(x,470+r()*226,24+r()*54,24+r()*35,leaves,x>400?-1:1,23)
-    }
-    yield
-    for(const color of ['#344022','#81872a','#c8bc48']){
-      paint(240,color,.84,()=>{
-        const d=r(),x=r()*W
-        if(Math.abs(x-track(d))>31+150*d*d)mark(x,458+d*308,jitter(10),-6+jitter(7),1+r()*3)
-      })
-    }
-    for(let i=0;i<24;i++){
+      for(const color of ['#344022','#81872a','#c8bc48']){
+        paint(240,color,.84,()=>{
+          const d=r(),x=r()*W
+          if(Math.abs(x-track(d))>31+150*d*d)mark(x,458+d*308,jitter(10),-6+jitter(7),1+r()*3)
+        })
+      }
+      for(let i=0;i<24;i++){
+        yield
+        const x=r()*W,y=480+r()*270
+        paint(16,'#ffe087',.47,()=>mark(x+jitter(35),y+jitter(12),5+r()*14,-r()*3,1+3*r()))
+      }
       yield
-      const x=r()*W,y=480+r()*270
-      paint(16,'#ffe087',.47,()=>mark(x+jitter(35),y+jitter(12),5+r()*14,-r()*3,1+3*r()))
+      for(const color of ['#293e25','#c1be53']){
+        paint(348,color,.64,()=>{
+          const x=r()*W,y=r()*(x<341?303:125)
+          mark(x,y,1+r()*6,-2+jitter(4),1+r()*3)
+        })
+      }
+      glow(470,292,190,'#fff6b05e')
     }
-    yield
-    for(const color of ['#293e25','#c1be53']){
-      paint(348,color,.64,()=>{
-        const x=r()*W,y=r()*(x<341?303:125)
-        mark(x,y,1+r()*6,-2+jitter(4),1+r()*3)
-      })
-    }
-    glow(470,292,190,'#fff6b05e')
   }
 
   // Ved vandet — evening, a clinker dinghy and a weathered timber landing.
@@ -474,46 +490,54 @@ export function* landscapeSteps(index) {
     disc(233,309,26,'#fff7bd',.96)
     yield* water(h,['#ef9851','#ad6b61','#594258','#222e47'],.28,[233,'#ffb335'])
     gulls(424,251,.9,'#503f46')
-    // Reflected hull and dark underside, with a bright line on the gunwale.
-    paint(158,'#382f3e',.69,()=>{
-      const x=327+r()*237
-      mark(x,564-.22*(x-327)+jitter(18),10+r()*28,0,2+r()*5)
-    })
-    shape('#1e2631',[315,515,370,497,459,480,555,471,536,513,476,541,386,555,340,553])
-    shape('#805040',[319,516,364,495,483,478,555,471,495,498,414,518,351,527])
-    shape('#3b3240',[328,517,390,497,518,478,459,501,366,522])
-    shape('#bc7c49',[379,502,395,497,424,510,411,516])
-    shape('#b57b4e',[444,486,457,484,479,496,467,502])
-    shape('#536067',[337,528,414,521,493,501,555,472,538,499,469,526,387,543,344,543])
-    shape('#ffd898',[314,513,345,523,409,518,501,495,557,468,555,475,501,501,413,523,342,529])
-    twig('#f1b676',345,544,463,527,1.7)
-    twig('#e7ab68',463,527,542,495,1.3)
-    twig('#2c2831',318,518,284,539,1.6,1)
-    twig('#2c2831',284,539,212,528,1.6,1)
-    shape('#27212c',[0,H,0,668,189,517,287,517,292,542,221,H])
-    const left=d=>194-351*d,right=d=>287-78*d
-    for(let i=0;i<15;i++){
-      const d=(i/15)**1.85,e=((i+1)/15)**1.85,y=517+255*d,Y=517+255*e
-      shape(pick(['#805546','#72504b','#684848']),[left(d),y,right(d),y,right(e),Y-2,left(e),Y-2])
-      twig('#f1ad6c',left(d),y,right(d),y,.75+d,.5)
-      paint(15,'#e6a764',.4,()=>mark(left(d)+10+r()*(right(d)-left(d)-20),y+r()*(Y-y),r()*13,0,.8))
-      paint(7,'#3b2c37',.56,()=>mark(right(d)-14-r()*55,y+r()*(Y-y),1+r()*12,0,1.3))
-    }
-    for(const d of [0,.31,.89]){
-      for(const x of [left(d),right(d)]){
-        const y=520+254*d,a=7+11*d,t=47+82*d
-        const end=x===left(d)?y:y+33
-        twig('#271f28',x,end,x-3,y-t,a,1)
-        twig('#9e6643',x-a*.77,end,x-a*.77-3,y-t,a*.22,1)
-        paint(11,'#503238',.82,()=>mark(x+jitter(a*.7),y-r()*t,0,r()*10,.8))
-        shape('#e6a064',[x-3-a,y-t,x-4,y-t-3,x-3+a,y-t,x-2,y-t+2])
-      }
-    }
+    dinghy()
+    timberLanding()
     shape('#252236',[371,H,515,734,602,706,W,672,W,H])
     grass(425,240,x=>802-(x-425)*.38+jitter(22),115,['#272331','#42303b','#734030'],105,-.42)
     for(let i=0;i<16;i++){
       const x=405+239*r()
       rock(x,901-x*.35+jitter(10),7+r()*25,'#171c2c','#3c3042','#b77350')
+    }
+
+    function dinghy() {
+      // Reflected hull and dark underside, with a bright line on the gunwale.
+      paint(158,'#382f3e',.69,()=>{
+        const x=327+r()*237
+        mark(x,564-.22*(x-327)+jitter(18),10+r()*28,0,2+r()*5)
+      })
+      shape('#1e2631',[315,515,370,497,459,480,555,471,536,513,476,541,386,555,340,553])
+      shape('#805040',[319,516,364,495,483,478,555,471,495,498,414,518,351,527])
+      shape('#3b3240',[328,517,390,497,518,478,459,501,366,522])
+      shape('#bc7c49',[379,502,395,497,424,510,411,516])
+      shape('#b57b4e',[444,486,457,484,479,496,467,502])
+      shape('#536067',[337,528,414,521,493,501,555,472,538,499,469,526,387,543,344,543])
+      shape('#ffd898',[314,513,345,523,409,518,501,495,557,468,555,475,501,501,413,523,342,529])
+      twig('#f1b676',345,544,463,527,1.7)
+      twig('#e7ab68',463,527,542,495,1.3)
+      twig('#2c2831',318,518,284,539,1.6,1)
+      twig('#2c2831',284,539,212,528,1.6,1)
+    }
+
+    function timberLanding() {
+      shape('#27212c',[0,H,0,668,189,517,287,517,292,542,221,H])
+      const left=d=>194-351*d,right=d=>287-78*d
+      for(let i=0;i<15;i++){
+        const d=(i/15)**1.85,e=((i+1)/15)**1.85,y=517+255*d,Y=517+255*e
+        shape(pick(['#805546','#72504b','#684848']),[left(d),y,right(d),y,right(e),Y-2,left(e),Y-2])
+        twig('#f1ad6c',left(d),y,right(d),y,.75+d,.5)
+        paint(15,'#e6a764',.4,()=>mark(left(d)+10+r()*(right(d)-left(d)-20),y+r()*(Y-y),r()*13,0,.8))
+        paint(7,'#3b2c37',.56,()=>mark(right(d)-14-r()*55,y+r()*(Y-y),1+r()*12,0,1.3))
+      }
+      for(const d of [0,.31,.89]){
+        for(const x of [left(d),right(d)]){
+          const y=520+254*d,a=7+11*d,t=47+82*d
+          const end=x===left(d)?y:y+33
+          twig('#271f28',x,end,x-3,y-t,a,1)
+          twig('#9e6643',x-a*.77,end,x-a*.77-3,y-t,a*.22,1)
+          paint(11,'#503238',.82,()=>mark(x+jitter(a*.7),y-r()*t,0,r()*10,.8))
+          shape('#e6a064',[x-3-a,y-t,x-4,y-t-3,x-3+a,y-t,x-2,y-t+2])
+        }
+      }
     }
   }
 
@@ -529,31 +553,7 @@ export function* landscapeSteps(index) {
     shape('#433f42',[72,394,124,394,112,400,79,399])
     twig('#675044',101,395,102,346,1)
     gulls(252,182,1.14,'#465766')
-    const trees=['#254644','#46633c','#8a963d']
-    for(const [x,y,w,t] of [[208,375,207,81],[309,403,208,137],[402,440,291,206],[532,492,198,311]]){
-      const base=u=>y+(u-x)*.12,top=u=>y-t-(u-x)*.19+8*sin(.054*u)
-      const foot=x+t*.16
-      shape('#677e88',[x,y,foot,top(foot),x+w,top(x+w),x+w,base(x+w)])
-      for(let i=0;i<12;i++){
-        const u=foot+i*w/12,v=top(u),b=base(u),a=w*(.09+r()*.2)
-        const color=pick(['#ded7be','#ffefcc','#a9aba4','#f4e4c4','#b9bbb2'])
-        const edge=[u,v,u+a,v-jitter(7),u+a*.8,v+t*.67,u+a,b,u-t*.14,b]
-        for(let j=1;j<=9;j++)edge.push(u-t*.14*(1-j/10)**3+jitter(a*.17),b-(b-v)*j/10)
-        shape(color,edge)
-        for(const tint of ['#695f55','#ffefd0']){
-          paint(18,tint,.31,()=>{
-            const d=.06+.84*r()
-            mark(u+a*r()-.1*t*d**3,v+d*(b-v),jitter(4)-2,r()*t*.11,1+r()*5)
-          })
-        }
-      }
-      for(let u=foot;u<x+w+30;u+=14)crown(u,top(u),16+t*.053,9+r()*t*.1,trees,-1,17)
-      for(let i=0;i<32;i++){
-        const u=x+r()*w
-        rock(u,base(u)+jitter(4),3+t*r()*.091,'#444f51','#85847a','#d6cbb1')
-      }
-      if(t<200)glow(foot,y-58,163,t<100?'#9ab6cadb':'#a7c3d17a')
-    }
+    chalkBluffs()
     const beach=d=>589-566*d+62*sin(d*5)
     const sand=[W,489]
     for(let i=0;i<=70;i++)sand.push(beach(i/70),489+i*4)
@@ -582,6 +582,34 @@ export function* landscapeSteps(index) {
     shape('#636239',[172,H,345,673,437,624,566,599,640,571,640,H])
     for(let i=0;i<6;i++){
       grass(188,492,x=>833-x*.41+32*i+jitter(23),64+i*9,['#42492d','#8c893d','#d5b658','#f5d490'],64,-.67)
+    }
+
+    function chalkBluffs() {
+      const trees=['#254644','#46633c','#8a963d']
+      for(const [x,y,w,t] of [[208,375,207,81],[309,403,208,137],[402,440,291,206],[532,492,198,311]]){
+        const base=u=>y+(u-x)*.12,top=u=>y-t-(u-x)*.19+8*sin(.054*u)
+        const foot=x+t*.16
+        shape('#677e88',[x,y,foot,top(foot),x+w,top(x+w),x+w,base(x+w)])
+        for(let i=0;i<12;i++){
+          const u=foot+i*w/12,v=top(u),b=base(u),a=w*(.09+r()*.2)
+          const color=pick(['#ded7be','#ffefcc','#a9aba4','#f4e4c4','#b9bbb2'])
+          const edge=[u,v,u+a,v-jitter(7),u+a*.8,v+t*.67,u+a,b,u-t*.14,b]
+          for(let j=1;j<=9;j++)edge.push(u-t*.14*(1-j/10)**3+jitter(a*.17),b-(b-v)*j/10)
+          shape(color,edge)
+          for(const tint of ['#695f55','#ffefd0']){
+            paint(18,tint,.31,()=>{
+              const d=.06+.84*r()
+              mark(u+a*r()-.1*t*d**3,v+d*(b-v),jitter(4)-2,r()*t*.11,1+r()*5)
+            })
+          }
+        }
+        for(let u=foot;u<x+w+30;u+=14)crown(u,top(u),16+t*.053,9+r()*t*.1,trees,-1,17)
+        for(let i=0;i<32;i++){
+          const u=x+r()*w
+          rock(u,base(u)+jitter(4),3+t*r()*.091,'#444f51','#85847a','#d6cbb1')
+        }
+        if(t<200)glow(foot,y-58,163,t<100?'#9ab6cadb':'#a7c3d17a')
+      }
     }
   }
 
