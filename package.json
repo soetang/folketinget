@@ -6,12 +6,16 @@
   "scripts": {
     "build": "node build.js",
     "start": "npm run build && esbuild --servedir=docs --serve=127.0.0.1:8220",
-    "test": "node test/gestures.mjs && node test/verify.mjs"
+    "test": "node test/gestures.mjs && node test/verify.mjs",
+    "qa": "exec python3 test/run.py",
+    "test:walk": "exec python3 test/walk-cli.py",
+    "test:doors": "exec python3 test/run.py --timeout 120 -- node test/doors.mjs"
   },
   "dependencies": {
     "three": "0.174.0"
   },
   "devDependencies": {
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "playwright": "1.58.2"
   }
 }

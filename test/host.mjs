@@ -42,6 +42,7 @@ host.furniture={T,hall,cushion,deskDisplay,deskTop:host.deskTop,facesPerPlace:ho
 
 source += `
 host.app = {
+  doors: { T, camera: C, hall, visitor, ground, out },
   furniture: host.furniture,
   visit, valid, stops, movingObstacles,
   linkHit(origin,direction,limit) {
