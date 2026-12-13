@@ -5331,6 +5331,27 @@ new GLTFLoader().load('assets/horse.glb',g=>{
   return attr
  }
  const triangles=new T.BufferAttribute(new Uint16Array(faces),1)
+ // The two drinking horses bend between keys. Their attributes are
+ // packed xyz triples. Match Three's indexed normals exactly: accumulate
+ // (C-B) × (A-B) in face order, rounding to float32 at each corner.
+ function drinkingNormals(position,normal){
+  const index=triangles.array
+  normal.fill(0)
+  for(let i=0;i<index.length;i+=3){
+   const a=3*index[i],b=3*index[i+1],c=3*index[i+2]
+   const x=position[c]-position[b],y=position[c+1]-position[b+1],z=position[c+2]-position[b+2]
+   const u=position[a]-position[b],v=position[a+1]-position[b+1],w=position[a+2]-position[b+2]
+   const nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u
+   normal[a]+=nx;normal[a+1]+=ny;normal[a+2]+=nz
+   normal[b]+=nx;normal[b+1]+=ny;normal[b+2]+=nz
+   normal[c]+=nx;normal[c+1]+=ny;normal[c+2]+=nz
+  }
+  for(let i=0;i<normal.length;i+=3){
+   const x=normal[i],y=normal[i+1],z=normal[i+2]
+   const scale=1/(Math.sqrt(x*x+y*y+z*z)||1)
+   normal[i]=x*scale;normal[i+1]=y*scale;normal[i+2]=z*scale
+  }
+ }
  // Reuse key normals for the runners. Only the two bending necks need
  // to recompute their normals each tick.
  const normals=frames.map(frame=>{
@@ -5389,12 +5410,12 @@ new GLTFLoader().load('assets/horse.glb',g=>{
  p.setXYZ(j/3,u,y,b)
  }
  p.needsUpdate=true
- if(drink)geom.computeVertexNormals()
+ if(drink)drinkingNormals(p.array,normal.array)
  else{
   const a=normals[idx],b=normals[(idx+1)%frames.length]
   for(let j=0;j<a.length;j++)normal.array[j]=a[j]+(b[j]-a[j])*f
-  normal.needsUpdate=true
  }
+ normal.needsUpdate=true
  let lowest=100
  for(let foot=0;foot<horn.length;foot++){
   let u=0,v=0,h=100
