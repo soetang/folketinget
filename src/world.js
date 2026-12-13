@@ -1,3 +1,4 @@
+import {groundFloor} from './navigation/assembly.js'
 import {stairRun,stairHeight,outdoorHeight} from './navigation/elevation.js'
 import {roomClearances} from './navigation/furniture.js'
 import {visitorValid,visitorDestination,visitorFloor} from './navigation/visitors.js'
@@ -478,7 +479,7 @@ function height(p){
  if(mode==='outside')return outdoorHeight(p)
  if(riding)return 2.43+rideHeight
  if(stair)return stairHeight(p.z)
- return upper?8.43:2.43
+ return upper?8.43:groundFloor(p.x,p.z)
 }
 
 const stops=[

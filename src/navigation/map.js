@@ -1,4 +1,5 @@
 import {outsideMap} from '../map.js'
+import {halfFlight,nosings,wingFront} from './assembly.js'
 import {redX,redZ,redYaw,inGroupRoom} from './red-route.js'
 
 export function createWalkMap(rooms,walkState,{$}){
@@ -189,6 +190,11 @@ function indoorMap(layer,projection){
      <path fill="#efdcc2" d="M37 -45H45V-61H37Z M44.7 -11.5H53.3V-7H44.7Z"/>
      <path d="M44.7 -10.1V-8.4M53.3 -10.1V-8.4" stroke="#996747" stroke-width=".92"/>
      <path fill="#d1e6dd" d="M30 -77H52V-61H30Z"/>
+     <g transform="translate(41 -69) scale(-1 1)" stroke="#885925">
+       <path fill="#efdcc2" d="M11 -7H${wingFront}V7H11Z"/>
+       <path fill="#f3cf86" d="M${nosings[0]} -${halfFlight}H${nosings.at(-1)}V${halfFlight}H${nosings[0]}Z"/>
+       <path stroke-width=".15" d="${nosings.map(edge=>'M'+edge+' -'+halfFlight+'V'+halfFlight).join(' ')}"/>
+     </g>
      <path d="M37 -52.25H40.1M41.9 -52.25H45"/>
      <path stroke="#fffdf7" stroke-width=".95" d="M39.6 -61H42.4M39.6 -45H42.4M47 -11.5H49M54.5 -20V-17"/>
      <path stroke="#518073" stroke-width="4.8" stroke-dasharray=".75 .6" d="M37.5 -74.5V-69.7M44.5 -74.5V-69.7M37.5 -68.3V-63.5M44.5 -68.3V-63.5"/>

@@ -1,0 +1,14 @@
+// Fællessalen, measured from the centre towards the frieze (-X).
+// Q-faelles-hall0 and R-plan-94618610: fit the six edges between
+// the panelled cheeks to the model's column spacing. Rise inferred.
+export const riser=.15, nosings=[7.2,7.54,7.88,8.22,8.56,8.9]
+export const stageRise=nosings.length*riser, halfFlight=1.63, wingFront=8.42
+
+export function groundFloor(x,z){
+  const side=Math.abs(z+69)
+  if(side>7.4||x>41-nosings[0])return 2.43
+  if(side>halfFlight)return x<=41-wingFront?2.43+stageRise:2.43
+  let steps=0
+  for(const edge of nosings)if(x<=41-edge)steps++
+  return 2.43+steps*riser
+}

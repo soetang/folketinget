@@ -536,7 +536,9 @@ trip('south stairs / portraits / Landstingssalen', [...foyer,...south,
   [41,21.9,'upper',8.43,23],[41,23,'upper',8.43,23],[41,28,'upper',8.43,11]])
 trip('ground corridor / Fællessalen', [...foyer,
   [41,-23.5,'ground',2.43],[32.2,-23.5,'ground',2.43],[32.2,-43,'ground',2.43],
-  [41,-43,'ground',2.43],[41,-61,'ground',2.43],[41,-69,'ground',2.43,12]])
+  [41,-43,'ground',2.43],[41,-61,'ground',2.43],[41,-69,'ground',2.43,12],
+  [33,-69,'ground',2.88],[31,-69,'ground',3.33,12],
+  [31,-65,'ground',3.33]])
 trip('ground side landing / private doors / partition', [...entrance,[48,-18.5,'ground',2.43],
   [48,-9.25,'ground',2.43,'Sidegang']],()=>{
   walk([45.7,-9.25,'ground',2.43,'Sidegang'])

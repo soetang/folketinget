@@ -1,3 +1,5 @@
+import {halfFlight,wingFront,nosings} from './assembly.js'
+
 // The room builders supply the actual seat and window positions. Test in
 // each room's own coordinates so both ends of a row have the same clearance.
 export function roomClearances({memberBounds,memberScale,windowPlaces,windowResponds,revealFront,hearthPier}){
@@ -80,16 +82,29 @@ function atReadingDesk(u,v){
 
 function assemblyFurniture(x,z){
   const u=x-41,v=z+69,a=Math.abs(u),b=Math.abs(v)
-  // 23 cm camera padding on edges, side stairs and plinths.
-  if(a>10.35||v< -6.86||v>7.23&&a>1.07)return true
-  if(v>6.32&&Math.abs(a-4.615)<1.36)return true
-  return assemblyBanks(u,a,b)||assemblyPlinth(a,b)
+  if(assemblyPerimeter(u,v,a))return true
+  return assemblyBanks(a,b)||assemblyPlinth(a,b)||atAssemblyStage(-u,b)
 }
 
-function assemblyBanks(u,a,b){
-  return a>.67&&a<6.39&&b>.63&&b<5.86||u< -6.62&&u> -8.67&&b>.73&&b<6.51
+// Allow 23 cm beyond the new sill as well as the side stair nosings.
+function assemblyPerimeter(u,v,a){
+  if(u< -10.25||u>10.35||v< -6.86||v>7.23&&a>1.07)return true
+  return v>6.32&&Math.abs(a-4.615)<1.36
+}
+
+function assemblyBanks(a,b){
+  return a>.67&&a<6.39&&b>.63&&b<5.86
 }
 
 function assemblyPlinth(a,b){
   return Math.abs(a-8.857)<.64&&Math.abs(Math.abs(b-4.12)-2.06)<.64
+}
+
+// Only the centre flight connects the parquet and the raised deck.
+// Leave room behind all four bases to cross the landing.
+function atAssemblyStage(run,b){
+  if(b<=halfFlight-.26)return false
+  if(Math.abs(run-wingFront)<.31)return true
+  if(b<2.75&&run>nosings[0]-.28&&run<9.5)return true
+  return run>6.63&&run<wingFront&&b>2.28&&b<5.96
 }
