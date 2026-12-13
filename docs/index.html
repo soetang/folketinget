@@ -62,6 +62,9 @@ i { height: 16px; border-left: var(--edge); margin: 0 6px }
 }
 #portraitPrompt:hover { background: #942032 }
 #pad { display: grid; bottom: 24px; left: var(--inset); grid-template-columns: repeat(3, 42px); gap: 4px; touch-action: none }
+/* Keep the labelled step buttons available to assistive technology and show them on focus. */
+#pad:not(:focus-within) { width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
+body:has(#pad:focus-within) footer { display: none }
 #pad button { background: var(--glass); border: var(--edge); padding: 0; border-radius: 12px; font-size: 20px }
 #pad button:hover { background: #14202b }
 #pad button:active { background: #942032 }
@@ -115,8 +118,14 @@ i { height: 16px; border-left: var(--edge); margin: 0 6px }
 #loading a { color: white; text-underline-offset: 4px }
 body.hide :is(header, aside, footer, #pad, #portraitPrompt), [hidden], #atlas:not([hidden]) ~ :is(#enter, #portraitPrompt, #pad, footer, #walk-sound) { display: none !important }
 
-@media (pointer: coarse), (max-width: 940px) {
+@media (any-pointer: coarse), (max-width: 740px) {
   footer { display: none }
+}
+@media (max-width: 940px) {
+  footer { gap: 4px; padding-inline: 12px }
+  footer i { margin-inline: 2px }
+}
+@media (pointer: coarse), (max-width: 940px) {
   #pad { grid-template-columns: repeat(3, 46px) }
   #pad button { height: 46px }
   nav button, #destinations button { min-height: 44px }
@@ -147,13 +156,12 @@ body.hide :is(header, aside, footer, #pad, #portraitPrompt), [hidden], #atlas:no
 }
 @media (max-height: 480px) and (min-width: 600px) {
   #enter { bottom: 24px; max-width: calc(100vw - 360px) }
+  body:has(#enter:not([hidden])) footer { display: none }
 }
 #stick,.touch-hint { display: none }
-@media (any-pointer: coarse), (max-width: 740px) {
+@media (any-pointer: coarse) {
   .key-hint { display: none }
   .touch-hint { display: inline }
-  /* Leave the labelled step buttons available to assistive technology. */
-  #pad:not(:focus-within) { width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
   body:not(.hide) #atlas[hidden] ~ #pad:not(:focus-within) + #stick {
     display: grid; place-items: center;
   }
@@ -186,7 +194,7 @@ body.hide :is(header, aside, footer, #pad, #portraitPrompt), [hidden], #atlas:no
     body :is(#enter,#lawPrompt,#artPrompt,#portraitPrompt) { bottom: calc(164px + env(safe-area-inset-bottom)) }
   }
 }
-@media (min-width: 360px) and (max-width: 530px) and (orientation: portrait) {
+@media (any-pointer: coarse) and (min-width: 360px) and (max-width: 530px) and (orientation: portrait) {
   /* Use the free space between the stick and the sound button. */
   body #portraitPrompt {
     left: auto; right: calc(76px + env(safe-area-inset-right)); transform: none;
