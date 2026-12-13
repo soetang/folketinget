@@ -235,112 +235,161 @@ const courtHood=(()=>{
   return new T.ExtrudeGeometry(a,{depth:1,bevelEnabled:false,curveSegments:12})
 })()
 const courtField=new T.CylinderGeometry(1,1,1,24,1,false,-P/2,P).rotateX(-P/2)
+// Split-faced footing below the belt, finer ashlar above it.
+const footingStone={
+  shape:splitStone,pitch:.72,joint:.012,bed:.014,
+  depth:()=>.382+rand()*.11,
+  material:()=>stones[footing[Math.floor(rand()*footing.length)]]
+}
+const wallStone={
+  shape:cube,pitch:1.53,joint:.009,bed:.01,
+  depth:()=>.418+rand()*.017,
+  material:()=>stones[8+Math.floor(rand()*4)]
+}
+function stoneCourse(put,footingTop){
+  return function course(a,b,y,h,level){
+    if(b-a<.02)return
+    const stone=y<footingTop?footingStone:wallStone
+    const count=Math.max(1,Math.round((b-a)/stone.pitch+(level%2?.28:-.24)))
+    let left=a
+    for(let i=0;i<count;i++){
+      // Draw the joint (except at the end), depth and shade before any passage clipping.
+      const right=i===count-1?b:a+(i+1+(rand()-.5)*.49)*(b-a)/count
+      const depth=stone.depth()
+      put(stone.shape,stone.material(),(left+right)/2,y,depth*.5-.035,right-left-stone.joint,h-stone.bed,depth)
+      left=right
+    }
+  }
+}
+function facesCourt(x,z,t){
+  return (Math.abs(x)===31&&t===-Math.sign(x)*P/2)||(z===-50&&t===0)
+}
+function bayRows(x,z,t,grand,courtyard){
+  // The courtyard ranges have straight lintels and low cellar lights.
+  const rows=[[2.1,5.6,courtyard?1.77:2.14,!courtyard],[9.1,14.7,2.16,grand&&!courtyard],
+              [16.1,17.5,1.58,false],[19.6,23.1,2.04,false]]
+  if(x===-54.5&&t===-P/2){
+    if((z>=-73.5&&z<=-61)||z>=19)return rows.slice(2)
+    if(z===-19)return rows.slice(1)
+  }
+  return rows
+}
+function layBayWall(course,w,rows){
+  // Keep the headers and sills on course boundaries.
+  for(const [base,end,n] of [[0,2.1,5],[2.1,5.6,8],[5.6,7.7,5],[7.7,25.2,25]]){
+    let bottom=base
+    for(let j=0;j<n;j++){
+      const top=base+(end-base)*(j+1)/n+(end<=7.7&&j<n-1?.036*Math.sin(5*base+j*2.7):0)
+      const y=(bottom+top)/2,h=top-bottom,at=rows.find(([lo,hi])=>y>=lo&&y<hi)
+      if(at){const v=at[2]/2+.16;course(-w/2,-v,y,h,j);course(v,w/2,y,h,j)}
+      else course(-w/2,w/2,y,h,j)
+      bottom=top
+    }
+  }
+}
 function bay(x,z,w,t,grand=true,door=false,end){
-const co=Math.cos(t),si=Math.sin(t)
-function B(m,u,y,v,l,h,d,angle=0){box(m,x+u*co+v*si,y,z-u*si+v*co,l,h,d,t,0,angle)}
-function bead(m,u,y,v,l,h,d){orb(m,x+u*co+v*si,y,z-u*si+v*co,l,h,d,t)}
-function course(a,b,y,h,level){
-  if(b-a<.02)return
-  const low=y<7.7
-  const count=Math.max(1,Math.round((b-a)/(low?.72:1.53)+(level%2?.28:-.24)))
-  let left=a
-  for(let i=0;i<count;i++){
-    const right=i===count-1?b:a+(i+1+(rand()-.5)*.49)*(b-a)/count
-    const u=(left+right)/2,depth=low?.382+rand()*.11:.418+rand()*.017
-    const m=stones[low?footing[Math.floor(rand()*footing.length)]:8+Math.floor(rand()*4)]
-    const v=depth*.5-.035
-    obj(low?splitStone:cube,m,x+u*co+v*si,y,z-u*si+v*co,right-left-(low?.012:.009),h-(low?.014:.01),depth,t)
-    left=right
+  const co=Math.cos(t),si=Math.sin(t)
+  function put(g,m,u,y,v,l,h,d,angle=0){obj(g,m,x+u*co+v*si,y,z-u*si+v*co,l,h,d,t,0,angle)}
+  function B(m,u,y,v,l,h,d,angle=0){put(cube,m,u,y,v,l,h,d,angle)}
+  function bead(m,u,y,v,l,h,d){put(sphere,m,u,y,v,l,h,d)}
+  const course=stoneCourse(put,7.7)
+  if(end)return endBay(x,z,w,t,grand,end,B,course)
+
+  const courtyard=facesCourt(x,z,t)
+  const rows=bayRows(x,z,t,grand,courtyard)
+  layBayWall(course,w,rows)
+  // A door replaces the lower windows, not the breaks in the stonework.
+  for(const row of rows)if(!door||row[0]>=8)windowOpening(row)
+  stringCourses()
+  if(grand)pilaster()
+
+  function pilaster(){
+    B(stones[8],-w/2+.24,16.35,.48,.47,15.8,.37)
+    for(let y of [8.78,9.12,23.58,23.94,24.21])B(granite,-w/2+.24,y,.59,.78,.26,.54)
+    for(let j=0;j<4;j++)B(mould,-w/2+.08+j*.11,16.3,.679,.033,13.8,.04)
   }
-}
-if(end)return endBay(x,z,w,t,grand,end,B,course)
-// The courtyard ranges have straight lintels and low cellar lights.
-const courtyard=(Math.abs(x)===31&&t===-Math.sign(x)*P/2)||(z===-50&&t===0)
-let rows=[[2.1,5.6,courtyard?1.77:2.14,!courtyard],[9.1,14.7,2.16,grand&&!courtyard],[16.1,17.5,1.58,false],[19.6,23.1,2.04,false]]
-if(x===-54.5&&t===-P/2){
-  if((z>=-73.5&&z<=-61)||z>=19)rows=rows.slice(2)
-  else if(z===-19)rows=rows.slice(1)
-}
-// Keep the headers and sills on course boundaries.
-for(let [base,end,n] of [[0,2.1,5],[2.1,5.6,8],[5.6,7.7,5],[7.7,25.2,25]]){
-  let bottom=base
-  for(let j=0;j<n;j++){
-    const top=base+(end-base)*(j+1)/n+(end<=7.7&&j<n-1?.036*Math.sin(5*base+j*2.7):0)
-    const y=(bottom+top)/2,h=top-bottom,at=rows.find(([lo,hi])=>y>=lo&&y<hi)
-    if(at){let v=at[2]/2+.16;course(-w/2,-v,y,h,j);course(v,w/2,y,h,j)}
-    else course(-w/2,w/2,y,h,j)
-    bottom=top
+
+  function windowOpening([lo,hi,b,round]){
+    // Seven bays centred on each side entrance; the outer bays and the
+    // ranges beside Kongeporten have straight cornices. Keep the stone courses.
+    const principal=courtyard&&lo===9.1,hood=principal&&Math.abs(z+18.5)<=15
+    if(hood)hi-=.28
+    const h=hi-lo,r=b/2,top=hi-(round?r:0),sy=(top+lo)/2
+    B(0x302a27,0,(hi+lo)/2,.019,b+.34,h+.21,.06)
+    B(bayPane(lo,z===41,round),0,(hi+lo)/2,.067,b,h,.095)
+    sash()
+    if(round)roundHead(top,hi,r)
+    else B(granite,0,hi+.13,.34,b+.63,.24,.45)
+    B(mould,0,lo-.17,.28,b+.76,.21,.69)
+    B(granite,0,lo-.045,.32,b+.83,.123,.87)
+    if(hood)courtPediment(hi)
+    else if(lo===9.1)cornice(hi,b,round)
+    if(lo===2.1)groundFloor(lo,hi)
+
+    function sash(){
+      for(const sign of [-1,1]){
+        B(granite,sign*(r+.125),sy,.24,.25,top-lo+.14,.51)
+        B(mould,sign*(r+.22),sy,.48,.074,top-lo,.11)
+        B(chalk,sign*(r-.04),sy,.185,.094,top-lo,.14)
+        B(chalk,sign*r*.5,sy,.172,.037,top-lo,.09)
+      }
+      B(chalk,0,sy,.197,.082,top-lo,.116)
+      const n=Math.round((top-lo)/.52),transom=principal?Math.round(n/2):Math.floor(n*.64)
+      for(let j=0;j<=n;j++)B(chalk,0,lo+(top-lo)*j/n,.181,b,j===n||j===0||j===transom?.094:.043,.094)
+    }
   }
-}
-for(let [lo,hi,b,round] of rows){
-if(door&&lo<8)continue
-// Seven bays centred on each side entrance; the outer bays and the
-// ranges beside Kongeporten have straight cornices. Keep the stone courses.
-const principal=courtyard&&lo===9.1,hood=principal&&Math.abs(z+18.5)<=15
-if(hood)hi-=.28
-let h=hi-lo,r=b/2,top=hi-(round?r:0),sy=(top+lo)/2
-B(0x302a27,0,(hi+lo)/2,.019,b+.34,h+.21,.06)
-B(bayPane(lo,z===41,round),0,(hi+lo)/2,.067,b,h,.095)
-for(let sign of [-1,1]){
-B(granite,sign*(r+.125),sy,.24,.25,top-lo+.14,.51)
-B(mould,sign*(r+.22),sy,.48,.074,top-lo,.11)
-B(chalk,sign*(r-.04),sy,.185,.094,top-lo,.14)
-B(chalk,sign*r*.5,sy,.172,.037,top-lo,.09)
-}
-B(chalk,0,sy,.197,.082,top-lo,.116)
-const n=Math.round((top-lo)/.52),transom=principal?Math.round(n/2):Math.floor(n*.64)
-for(let j=0;j<=n;j++)B(chalk,0,lo+(top-lo)*j/n,.181,b,j===n||j===0||j===transom?.094:.043,.094)
-if(round){
-for(let j=0;j<15;j++){
-let a=(j+.5)*P/15
-B(j===7?sandstone:granite,(r+.15)*Math.cos(a),top+(r+.15)*Math.sin(a),.31,j===7?.49:.34,(r+.17)*.205,.56,a)
-if(j%2)B(chalk,r*.5*Math.cos(a),top+r*.5*Math.sin(a),.18,r,.042,.083,a)
-}
-obj(archRing,chalk,x+.19*si,top,z+.19*co,r,r,r,t)
-for(let sign of [-1,1]){B(stones[10],sign*(r+.04),hi-.19,.18,.51,.68,.39);B(stones[10],sign*(r-.24),hi,.15,.4,.45,.34)}
-}else B(granite,0,hi+.13,.34,b+.63,.24,.45)
-B(mould,0,lo-.17,.28,b+.76,.21,.69)
-B(granite,0,lo-.045,.32,b+.83,.123,.87)
-if(hood){
-  // Recessed tympanum, raised cartouche and paired volutes.
-  obj(courtField,mould,x+.39*si,hi+.25,z+.39*co,.97,.85,.3,t)
-  B(mould,0,hi+.32,.37,2.86,.18,.45)
-  obj(courtHood,mould,x+.33*si,hi+.38,z+.33*co,1,.91,.43,t)
-  obj(courtHood,granite,x+.37*si,hi+.47,z+.37*co,1.025,.9,.47,t)
-  bead(sandstone,0,hi+.6,.57,.32,.36,.15)
-  for(const a of [-1,1]){
-    obj(scroll,granite,x+a*.42*co+.63*si,hi+.59,z-a*.42*si+.63*co,1.42,1.52,1.9,t)
-    bead(mould,a*.27,hi+.82,.62,.107,.115,.09)
+  function roundHead(top,hi,r){
+    for(let j=0;j<15;j++){
+      const a=(j+.5)*P/15
+      B(j===7?sandstone:granite,(r+.15)*Math.cos(a),top+(r+.15)*Math.sin(a),.31,j===7?.49:.34,(r+.17)*.205,.56,a)
+      if(j%2)B(chalk,r*.5*Math.cos(a),top+r*.5*Math.sin(a),.18,r,.042,.083,a)
+    }
+    put(archRing,chalk,0,top,.19,r,r,r)
+    for(let sign of [-1,1]){B(stones[10],sign*(r+.04),hi-.19,.18,.51,.68,.39);B(stones[10],sign*(r-.24),hi,.15,.4,.45,.34)}
   }
-}else if(lo===9.1){
-for(let [y,span,d] of [[hi+.45,b+.69,.55],[hi+.66,b+.97,.77],[hi+.78,b+1.14,.91]])B(granite,0,y,.27,span,.15,d)
-if(round){bead(sandstone,0,hi+.47,.62,.34,.45,.19);for(let a of [-1,1])obj(scroll,mould,x+a*.45*co+.65*si,hi+.39,z-a*.45*si+.65*co,1.5,1.55,1,t)}
-}
-if(lo===2.1&&courtyard){
-  B(granite,0,hi+.27,.37,.45,.45,.42)
-  B(iron,0,.81,.53,1.93,1.27,.1)
-  B(bayGlass[0],0,.81,.59,1.78,1.14,.05)
-  for(const u of [-.89,-.445,0,.445,.89])B(chalk,u,.81,.637,u===0?.085:.047,1.17,.08)
-  for(const y of [.23,.61,1,1.39])B(chalk,0,y,.634,1.84,.054,.072)
-  B(granite,0,.135,.58,2.09,.12,.37)
-  for(const k of [-1,1])B(mould,k*.95,1.75,.41,.26,.36,.52)
-}else if(lo===2.1){
-const type=Math.abs(Math.round(x*3+z*5))%3
-obj(maskKey,stones[9],x+.46*si,hi+.18,z+.46*co,1.04,.97,.49,t)
-obj(masks[type],maskStone,x+.71*si,hi+.18,z+.71*co,1,1,1,t)
-for(let a of [-1,1])B(mould,a*.89,lo-.44,.34,.26,.38,.48)
-}}
-for(let [y,h,d,m] of [[.28,.56,.63,mould],[.61,.12,.74,granite],[7.54,.26,.62,mould],[7.87,.4,.8,granite],[8.19,.21,1.14,mould],[8.37,.19,1.27,granite],[24.4,.32,.82,mould],[24.8,.33,1.03,granite],[25.16,.19,1.22,dark]])if(!door||y>7.7){
-  // At the north corridor keep the granite face at x=30.39, but stop
-  // its buried edge at x=31.07, behind the plaster at x=31.11.
-  const cut=courtyard&&x===31&&z> -45&&z< -21.5&&y===7.87 ? .12 : 0
-  B(m,0,y,.21+cut/2,w,h,d-cut)
-}
-if(grand){
-B(stones[8],-w/2+.24,16.35,.48,.47,15.8,.37)
-for(let y of [8.78,9.12,23.58,23.94,24.21])B(granite,-w/2+.24,y,.59,.78,.26,.54)
-for(let j=0;j<4;j++)B(mould,-w/2+.08+j*.11,16.3,.679,.033,13.8,.04)
-}
+  function courtPediment(hi){
+    // Recessed tympanum, raised cartouche and paired volutes.
+    put(courtField,mould,0,hi+.25,.39,.97,.85,.3)
+    B(mould,0,hi+.32,.37,2.86,.18,.45)
+    put(courtHood,mould,0,hi+.38,.33,1,.91,.43)
+    put(courtHood,granite,0,hi+.47,.37,1.025,.9,.47)
+    bead(sandstone,0,hi+.6,.57,.32,.36,.15)
+    for(const a of [-1,1]){
+      put(scroll,granite,a*.42,hi+.59,.63,1.42,1.52,1.9)
+      bead(mould,a*.27,hi+.82,.62,.107,.115,.09)
+    }
+  }
+  function cornice(hi,b,round){
+    for(let [y,span,d] of [[hi+.45,b+.69,.55],[hi+.66,b+.97,.77],[hi+.78,b+1.14,.91]])B(granite,0,y,.27,span,.15,d)
+    if(round){
+      bead(sandstone,0,hi+.47,.62,.34,.45,.19)
+      for(const a of [-1,1])put(scroll,mould,a*.45,hi+.39,.65,1.5,1.55,1)
+    }
+  }
+  function groundFloor(lo,hi){
+    if(courtyard){
+      B(granite,0,hi+.27,.37,.45,.45,.42)
+      B(iron,0,.81,.53,1.93,1.27,.1)
+      B(bayGlass[0],0,.81,.59,1.78,1.14,.05)
+      for(const u of [-.89,-.445,0,.445,.89])B(chalk,u,.81,.637,u===0?.085:.047,1.17,.08)
+      for(const y of [.23,.61,1,1.39])B(chalk,0,y,.634,1.84,.054,.072)
+      B(granite,0,.135,.58,2.09,.12,.37)
+      for(const k of [-1,1])B(mould,k*.95,1.75,.41,.26,.36,.52)
+    }else{
+      const type=Math.abs(Math.round(x*3+z*5))%3
+      put(maskKey,stones[9],0,hi+.18,.46,1.04,.97,.49)
+      put(masks[type],maskStone,0,hi+.18,.71,1,1,1)
+      for(const a of [-1,1])B(mould,a*.89,lo-.44,.34,.26,.38,.48)
+    }
+  }
+  function stringCourses(){
+    for(let [y,h,d,m] of [[.28,.56,.63,mould],[.61,.12,.74,granite],[7.54,.26,.62,mould],[7.87,.4,.8,granite],[8.19,.21,1.14,mould],[8.37,.19,1.27,granite],[24.4,.32,.82,mould],[24.8,.33,1.03,granite],[25.16,.19,1.22,dark]])if(!door||y>7.7){
+      // At the north corridor keep the granite face at x=30.39, but stop
+      // its buried edge at x=31.07, behind the plaster at x=31.11.
+      const cut=courtyard&&x===31&&z> -45&&z< -21.5&&y===7.87 ? .12 : 0
+      B(m,0,y,.21+cut/2,w,h,d-cut)
+    }
+  }
 }
 // The two wider margins belong to the corners, not to the window pitch.
 function endFace(x,z,w,t,axes,low=false){
@@ -603,127 +652,139 @@ for(const sign of [-1,1])stack(x,Z+sign*(D-inset-.7),.76)
 // Pedestrian link beside the palace. Half-widths in metres; the intermediate
 // partition on the lower plan (94618614) is nearer Rigsdagsgården.
 const footway={x:55.96,z:-72.5,end:4.75,mouth:.85,room:1.16,neck:.94,pier:-71.36}
+function layEastWall(put,w,rows){
+  const course=stoneCourse(put,8.4)
+  let bottom=0,level=0
+  function courses(end,r=0){
+    const n=Math.round((end-bottom)/(end<=8.4?.41:.7))
+    const h=(end-bottom)/n
+    for(let j=0;j<n;j++,level++){
+      const y=bottom+(j+.5)*h
+      if(r){
+        course(-w/2,-r-.16,y,h,level)
+        course(r+.16,w/2,y,h,level)
+      }else course(-w/2,w/2,y,h,level)
+    }
+    bottom=end
+  }
+  for(const [lo,hi,b] of rows){
+    if(bottom<8.4&&lo>8.4)courses(8.4)
+    courses(lo)
+    courses(hi,b/2)
+  }
+  courses(25)
+}
 function eastBay(x,z,w,t){
-batch.scene=out
-const co=Math.cos(t),si=Math.sin(t),sides=[-1,1]
-const ash=stones[9],grey=stones[10],shade=0x302a27
-function put(g,m,u,y,v,l,h,d,a=0){
-  // Stop the buried cellar courses, bars and projecting string courses
-  // inside the masonry at each mouth, before the passage widens.
-  if(y<3.1){
-    const side=Math.sign(z-footway.z)
-    const cut=footway.end-.2-side*(z-u-footway.z)+l/2
-    if(cut>=l)return
-    if(cut>0){l-=cut;u-=side*cut/2}
-  }
-  obj(g,m,x+u*co+v*si,y,z-u*si+v*co,l,h,d,t,0,a)
-}
-function B(m,u,y,v,l,h,d,a=0){put(cube,m,u,y,v,l,h,d,a)}
-function bead(m,u,y,v,l,h,d,a=0){put(sphere,m,u,y,v,l,h,d,a)}
-// Circular segments, shared across the wing. A solid cap has a flat underside.
-const rise=.32,R=(1+rise*rise)/(2*rise)
-const profiles=eastBay.profiles??=(()=>{
-  function cap(r,height,thickness,radius=(r*r+height*height)/(2*height)){
-    const a=Math.asin(r/radius),shape=new T.Shape()
-    shape.absarc(0,height-radius,radius,P/2+a,P/2-a,true)
-    if(thickness){
-      const outer=radius+thickness,b=Math.asin(r/outer)
-      shape.absarc(0,height-radius,outer,P/2-b,P/2+b,false)
+  batch.scene=out
+  const co=Math.cos(t),si=Math.sin(t),sides=[-1,1]
+  const ash=stones[9],grey=stones[10],shade=0x302a27
+  function put(g,m,u,y,v,l,h,d,a=0){
+    // Stop the buried cellar courses, bars and projecting string courses
+    // inside the masonry at each mouth, before the passage widens.
+    if(y<3.1){
+      const side=Math.sign(z-footway.z)
+      const cut=footway.end-.2-side*(z-u-footway.z)+l/2
+      if(cut>=l)return
+      if(cut>0){l-=cut;u-=side*cut/2}
     }
-    shape.closePath()
-    return new T.ExtrudeGeometry(shape,{depth:1,bevelEnabled:false,curveSegments:12})
+    obj(g,m,x+u*co+v*si,y,z-u*si+v*co,l,h,d,t,0,a)
   }
-  // Continue the upper strip into the shallow east fan. ExtrudeGeometry's
-  // default cap UVs are in metres, unlike the unit UVs of the pane below.
-  const fan=cap(1,rise),{position,uv}=fan.attributes
-  for(let i=0;i<position.count;i++)
-    uv.setXY(i,.5+.5*position.getX(i),1-position.getY(i)/(7.5-5.97-rise))
-  return {
-    fan,sash:cap(1,rise,.073),arch:cap(1.33,rise,.37,R),
-    lip:cap(1.39,rise+.332,.069,R+.332),field:cap(1.02,.52),
-    hood:cap(1.05,.54,.16),crest:cap(1.11,.57,.086)
-  }
-})()
-function course(a,b,y,h,level){
-  if(b-a<.02)return
-  const low=y<8.4
-  const count=Math.max(1,Math.round((b-a)/(low?.72:1.53)+(level%2?.28:-.24)))
-  let left=a
-  for(let i=0;i<count;i++){
-    const right=i===count-1?b:a+(i+1+(rand()-.5)*.49)*(b-a)/count
-    const depth=low?.382+rand()*.11:.418+rand()*.017
-    const m=stones[low?footing[Math.floor(rand()*footing.length)]:8+Math.floor(rand()*4)]
-    put(low?splitStone:cube,m,(left+right)/2,y,depth*.5-.035,right-left-(low?.012:.009),h-(low?.014:.01),depth)
-    left=right
-  }
-}
-// Sill, crown of glazing, width, pane rows. Upper levels meet the portal bays.
-const rows=[[.68,1.84,1.93,3],[3.45,5.23,2,4],[5.97,7.5,2,3],
-            [9.1,14.7,2.1,10],[16.1,17.5,1.58,3],[19.6,23.1,2.06,6]]
-let bottom=0,level=0
-function courses(end,r=0){
-  const n=Math.round((end-bottom)/(end<=8.4?.41:.7))
-  const h=(end-bottom)/n
-  for(let j=0;j<n;j++,level++){
-    const y=bottom+(j+.5)*h
-    if(r){
-      course(-w/2,-r-.16,y,h,level)
-      course(r+.16,w/2,y,h,level)
-    }else course(-w/2,w/2,y,h,level)
-  }
-  bottom=end
-}
-for(const [lo,hi,b] of rows){
-  if(bottom<8.4&&lo>8.4)courses(8.4)
-  courses(lo)
-  courses(hi,b/2)
-}
-courses(25)
-for(const [i,[lo,hi,b,n]] of rows.entries()){
-  const cellar=i===0,arched=i===2,principal=i===3
-  const r=b/2,top=arched?hi-rise:hi,h=top-lo,y=lo+h/2
-  const glass=bayPane(lo),bar=cellar?stones[6]:chalk
-  B(shade,0,(hi+lo)/2,.019,b+.34,hi-lo+.18,.06)
-  B(glass,0,y,.067,b,h,.095)
-  for(const s of sides){
-    B(cellar?mould:ash,s*(r+.136),y,.24,.276,h+.09,.51)
-    if(!cellar&&i!==4)B(mould,s*(r+.244),y,.49,.068,h+.06,.106)
-    B(bar,s*(r-.04),y,.185,.092,h,.14)
-  }
-  for(let k=-1;k<=1;k++){
-    const u=k*r/2,extra=arched?Math.sqrt(R*R-u*u)+rise-R:0
-    B(bar,u,y+extra/2,.176,k?.037:.103,h+extra,.096)
-  }
-  for(let j=0;j<=n;j++){
-    if(arched&&j===n)continue
-    B(bar,0,lo+h*j/n,.186,b,j===0||j===n||i>=3&&2*j===n?.095:.041,.096)
-  }
-  if(cellar){
-    B(mould,0,hi+.09,.26,b+.56,.18,.46)
-    for(let k=-3;k<=3;k++)B(mould,k*.25,y,.295,.025,h,.029)
-    continue
-  }
-  if(arched){
-    // The arch ends on the jambs; the white glazing bars run to the curved sash.
-    put(profiles.fan,glass,0,top,.02,1,1,.095)
-    put(profiles.sash,chalk,0,top-.045,.129,1,1,.126)
-    put(profiles.arch,ash,0,top+.015,.025,1,1,.482)
-    put(profiles.lip,mould,0,top+.015,.435,1,1,.117)
-    put(maskKey,grey,0,7.77,.5,.68,.49,.24)
-    put(masks[Math.abs(Math.round(z))%3],maskStone,0,7.75,.634,.62,.56,.63)
-  }else{
-    B(ash,0,hi+.132,.26,b+.55,.264,.51)
-    B(mould,0,hi+.255,.485,b+.67,.073,.131)
-  }
-  B(mould,0,lo-.151,.296,b+.76,.174,.637)
-  B(granite,0,lo-.043,.329,b+.83,.111,.803)
-  if(i===1||i===5){
-    for(const s of sides){
-      B(ash,s*(r+.19),lo-.307,.375,.31,.381,.36)
-      for(let j=0;j<3;j++)B(mould,s*(r+.19),lo-.24-j*.102,.542,.35-j*.029,.055,.156-j*.034)
+  function B(m,u,y,v,l,h,d,a=0){put(cube,m,u,y,v,l,h,d,a)}
+  function bead(m,u,y,v,l,h,d,a=0){put(sphere,m,u,y,v,l,h,d,a)}
+  // Circular segments, shared across the wing. A solid cap has a flat underside.
+  const rise=.32,R=(1+rise*rise)/(2*rise)
+  const profiles=eastBay.profiles??=(()=>{
+    function cap(r,height,thickness,radius=(r*r+height*height)/(2*height)){
+      const a=Math.asin(r/radius),shape=new T.Shape()
+      shape.absarc(0,height-radius,radius,P/2+a,P/2-a,true)
+      if(thickness){
+        const outer=radius+thickness,b=Math.asin(r/outer)
+        shape.absarc(0,height-radius,outer,P/2-b,P/2+b,false)
+      }
+      shape.closePath()
+      return new T.ExtrudeGeometry(shape,{depth:1,bevelEnabled:false,curveSegments:12})
+    }
+    // Continue the upper strip into the shallow east fan. ExtrudeGeometry's
+    // default cap UVs are in metres, unlike the unit UVs of the pane below.
+    const fan=cap(1,rise),{position,uv}=fan.attributes
+    for(let i=0;i<position.count;i++)
+      uv.setXY(i,.5+.5*position.getX(i),1-position.getY(i)/(7.5-5.97-rise))
+    return {
+      fan,sash:cap(1,rise,.073),arch:cap(1.33,rise,.37,R),
+      lip:cap(1.39,rise+.332,.069,R+.332),field:cap(1.02,.52),
+      hood:cap(1.05,.54,.16),crest:cap(1.11,.57,.086)
+    }
+  })()
+  // Sill, crown of glazing, width, pane rows. Upper levels meet the portal bays.
+  const rows=[[.68,1.84,1.93,3],[3.45,5.23,2,4],[5.97,7.5,2,3],
+              [9.1,14.7,2.1,10],[16.1,17.5,1.58,3],[19.6,23.1,2.06,6]]
+  layEastWall(put,w,rows)
+  for(const [i,row] of rows.entries())windowOpening(i,row)
+  // Plinth, dentilled belt and eaves.
+  for(const [y,h,d,m] of [[.28,.56,.63,mould],[.61,.12,.74,granite],[2.39,.18,.67,mould],[2.51,.072,.77,grey],
+   [7.89,.082,.657,mould],[8.1,.18,.81,ash],[8.22,.08,.91,mould],[8.31,.12,1.14,ash],[8.41,.09,1.27,grey],
+   [24.4,.32,.82,mould],[24.8,.33,1.03,granite],[24.955,.09,1.22,dark]])B(m,0,y,.21,w,h,d)
+  const teeth=Math.round(w/.364)
+  for(let j=0;j<teeth;j++)B(ash,((j+.5)/teeth-.5)*w,7.989,.504,.193,.162,.204)
+
+  function windowOpening(i,[lo,hi,b,n]){
+    const cellar=i===0,arched=i===2
+    const r=b/2,top=arched?hi-rise:hi,h=top-lo,y=lo+h/2
+    const glass=bayPane(lo),bar=cellar?stones[6]:chalk
+    B(shade,0,(hi+lo)/2,.019,b+.34,hi-lo+.18,.06)
+    B(glass,0,y,.067,b,h,.095)
+    sash()
+    transoms()
+    if(cellar){
+      B(mould,0,hi+.09,.26,b+.56,.18,.46)
+      for(let k=-3;k<=3;k++)B(mould,k*.25,y,.295,.025,h,.029)
+      return
+    }
+    if(arched){
+      // The arch ends on the jambs; the white glazing bars run to the curved sash.
+      put(profiles.fan,glass,0,top,.02,1,1,.095)
+      put(profiles.sash,chalk,0,top-.045,.129,1,1,.126)
+      put(profiles.arch,ash,0,top+.015,.025,1,1,.482)
+      put(profiles.lip,mould,0,top+.015,.435,1,1,.117)
+      put(maskKey,grey,0,7.77,.5,.68,.49,.24)
+      put(masks[Math.abs(Math.round(z))%3],maskStone,0,7.75,.634,.62,.56,.63)
+    }else{
+      B(ash,0,hi+.132,.26,b+.55,.264,.51)
+      B(mould,0,hi+.255,.485,b+.67,.073,.131)
+    }
+    sill()
+    if(i===3)pediment(hi)
+
+    function sash(){
+      for(const s of sides){
+        B(cellar?mould:ash,s*(r+.136),y,.24,.276,h+.09,.51)
+        if(!cellar&&i!==4)B(mould,s*(r+.244),y,.49,.068,h+.06,.106)
+        B(bar,s*(r-.04),y,.185,.092,h,.14)
+      }
+      for(let k=-1;k<=1;k++){
+        const u=k*r/2,extra=arched?Math.sqrt(R*R-u*u)+rise-R:0
+        B(bar,u,y+extra/2,.176,k?.037:.103,h+extra,.096)
+      }
+    }
+    function transoms(){
+      const last=arched?n-1:n
+      for(let j=0;j<=last;j++){
+        const heavy=j===0||j===n||i>=3&&2*j===n
+        B(bar,0,lo+h*j/n,.186,b,heavy?.095:.041,.096)
+      }
+    }
+    function sill(){
+      B(mould,0,lo-.151,.296,b+.76,.174,.637)
+      B(granite,0,lo-.043,.329,b+.83,.111,.803)
+      if(i===1||i===5){
+        for(const s of sides){
+          B(ash,s*(r+.19),lo-.307,.375,.31,.381,.36)
+          for(let j=0;j<3;j++)B(mould,s*(r+.19),lo-.24-j*.102,.542,.35-j*.029,.055,.156-j*.034)
+        }
+      }
     }
   }
-  if(principal){
+  function pediment(hi){
     // A solid, scroll-carved tympanum above the straight lintel.
     B(grey,0,hi+.384,.327,2.68,.254,.438)
     put(profiles.field,ash,0,hi+.425,.304,1,1,.26)
@@ -741,13 +802,6 @@ for(const [i,[lo,hi,b,n]] of rows.entries()){
     bead(grey,0,hi+.602,.69,.268,.286,.082)
     for(let j=-2;j<=2;j++)bead(ash,j*.078,hi+.618,.769,.038,.156-.029*Math.abs(j),.028,-j*.274)
   }
-}
-// Plinth, dentilled belt and eaves.
-for(const [y,h,d,m] of [[.28,.56,.63,mould],[.61,.12,.74,granite],[2.39,.18,.67,mould],[2.51,.072,.77,grey],
- [7.89,.082,.657,mould],[8.1,.18,.81,ash],[8.22,.08,.91,mould],[8.31,.12,1.14,ash],[8.41,.09,1.27,grey],
- [24.4,.32,.82,mould],[24.8,.33,1.03,granite],[24.955,.09,1.22,dark]])B(m,0,y,.21,w,h,d)
-const teeth=Math.round(w/.364)
-for(let j=0;j<teeth;j++)B(ash,((j+.5)/teeth-.5)*w,7.989,.504,.193,.162,.204)
 }
 
 // Locate each dormer on its window axis; reserve the central bays for doors.
