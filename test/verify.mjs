@@ -142,6 +142,100 @@ test('chamber spawn faces the aisle / key and touch pad',()=>{
     assert(s.z < -64.14 && Math.abs(s.x-41)<.02,'forward did not enter the aisle')
   }
 })
+// Inspect live hall instances, not reservations, occupant counts or the
+// visitor galleries. Coordinates below are in metres relative to the hall.
+function chamberInstances(visit) {
+  const {T,hall} = app.furniture
+  hall.updateMatrixWorld(true)
+  const matrix = new T.Matrix4()
+  for (const mesh of hall.children) {
+    if (!mesh.isInstancedMesh) continue
+    for (let i=0; i<mesh.count; i++) {
+      mesh.getMatrixAt(i,matrix)
+      visit(mesh,matrix.premultiply(mesh.matrix))
+    }
+  }
+}
+
+test('chamber / each floor chair has its own desk surface and terminal', () => {
+  const {T,hall,cushion,deskDisplay,deskTop,facesPerPlace} = app.furniture
+  const chairs = [], terminals = [], places = new Set()
+  chamberInstances(({geometry,material},m) => {
+    if (m.elements[13]>2) return // gallery chairs can reuse the same cushion
+    if (geometry===cushion) chairs.push(m.clone())
+    if (deskDisplay.includes(material)) terminals.push(new T.Vector3().setFromMatrixPosition(m))
+  })
+  const tops = hall.children.filter(m => m.geometry===deskTop)
+  const count = tops.reduce((n,m) => n + m.count*m.geometry.index.count/(3*facesPerPlace),0)
+  assert.deepEqual([chairs.length,terminals.length,count],[190,190,190],'floor chairs / terminals / desk sections')
+  assert.equal(chairs.filter(m=>m.elements[12]<0).length,96,'left bank places')
+  const ray = new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.15)
+  for (const chair of chairs) {
+    const e = chair.elements
+    // Extruded cushions lie flat. Their local X axis is across the desk.
+    const facing = new T.Vector3(e[2],0,-e[0]).normalize()
+    const center = new T.Vector3().setFromMatrixPosition(chair)
+    const screens = terminals.filter(p => {
+      const d = p.clone().sub(center), depth = facing.dot(d)
+      return depth>.55 && depth<1 && d.y>.35 && d.y<.75 && Math.abs(facing.z*d.x-facing.x*d.z)<.06
+    })
+    assert.equal(screens.length,1,`terminal ahead of chair at ${e[12]}, ${e[14]}`)
+    terminals.splice(terminals.indexOf(screens[0]),1)
+    ray.ray.origin.copy(screens[0]).addScaledVector(facing,-.2).applyMatrix4(hall.matrixWorld)
+    const hit = ray.intersectObjects(tops,false)[0]
+    assert(hit,`no writing surface ahead of chair at ${e[12]}, ${e[14]}`)
+    places.add(`${hit.object.id}/${hit.instanceId}/${Math.floor(hit.faceIndex/facesPerPlace)}`)
+  }
+  assert.equal(places.size,190,'two chairs share a desk section')
+})
+
+test('chamber / four seated dais stations, separate from the lectern', () => {
+  const {T,hall,officerPad,metal,oak} = app.furniture
+  const chairs = [], feet = []
+  chamberInstances(({geometry,material},m) => {
+    const e = m.elements
+    // Filter the upright back pads. Locate each monitor by its metal foot.
+    if (e[13]>2.5 || e[14]>-1.6 || e[12]>1 || e[12]<-7) return
+    if (geometry===officerPad && Math.abs(e[9])>.7) chairs.push(new T.Vector3().setFromMatrixPosition(m))
+    if (material===metal && Math.abs(e[0]-.26)<.001 && Math.abs(e[5]-.03)<.001 && Math.abs(e[10]-.19)<.001)
+      feet.push(new T.Vector3().setFromMatrixPosition(m))
+  })
+  assert.deepEqual([chairs.length,feet.length],[4,4],'dais chairs / monitor bases')
+  assert.equal(chairs.filter(p=>p.x< -3.34).length,2,'two staff chairs beyond the steps')
+  const counters = hall.children.filter(m => m.isInstancedMesh && m.material.map===oak)
+  const ray = new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.1)
+  for (const chair of chairs) {
+    const matches = feet.filter(p=>Math.abs(p.x-chair.x)<.45 && p.z-chair.z>.35 && p.z-chair.z<1.25 && p.y>chair.y+.22 && p.y<chair.y+.8)
+    assert.equal(matches.length,1,`dais workstation facing ${chair.x}, ${chair.z}`)
+    const [foot] = matches
+    feet.splice(feet.indexOf(foot),1)
+    ray.ray.origin.set(foot.x,foot.y+.04,foot.z-.12).applyMatrix4(hall.matrixWorld)
+    assert(ray.intersectObjects(counters,false).length,`missing desktop under monitor at ${foot.x}, ${foot.z}`)
+  }
+})
+
+test('chamber / central aisle clear in geometry and walking rules', () => {
+  app.visit(5)
+  chamber(step())
+  const {T} = app.furniture
+  // Check a continuous 1.10 m corridor. A single desk mesh spans both
+  // banks, so a bounding box alone would report a blocked aisle.
+  const lane = new T.Box3(new T.Vector3(-.5499,.06,-1),new T.Vector3(.5499,1.9,9.48))
+  const box = new T.Box3(), tri = new T.Triangle()
+  chamberInstances(({geometry:g},m) => {
+    if (!g.boundingBox) g.computeBoundingBox()
+    if (!lane.intersectsBox(box.copy(g.boundingBox).applyMatrix4(m))) return
+    const p = g.attributes.position
+    const vertex = (v,i) => v.fromBufferAttribute(p,g.index ? g.index.getX(i) : i).applyMatrix4(m)
+    for (let i=0; i<(g.index?.count ?? p.count); i+=3) {
+      vertex(tri.a,i); vertex(tri.b,i+1); vertex(tri.c,i+2)
+      if (lane.intersectsTriangle(tri)) assert.fail(`aisle obstruction: ${g.type} near ${tri.a.toArray()}`)
+    }
+  })
+  for (const x of [-.25,0,.25]) for (let cm=-100; cm<=948; cm+=2)
+    assert(app.valid(41+x,-73+cm/100),`blocked chamber lane at ${x}, ${cm/100}`)
+})
+
 test('chamber aisle / dais and desks / lobby / re-entry', () => {
   app.visit(5)
   chamber(step())

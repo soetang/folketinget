@@ -10526,6 +10526,20 @@ for(let z=-5;z<=11;z+=2)box(chamberFinish.white,0,12.77,z,26,.2,.17)
 for(let side=0;side<4;side++){
 let a=side*P/2,w=side%2?16:26,d=side%2?13:8
 function panel(m,u,y,v,l,h,b){
+// Trim only the centre of the left lining, behind the existing oak rail.
+// The sides, soffit, floor and back of the recess are closed below.
+if(side===1&&Math.abs(u)<2.5+l/2&&y+h/2>4.3&&y-h/2<8.2){
+ const left=u-l/2,right=u+l/2,low=y-h/2,high=y+h/2
+ const strip=(x0,x1,y0,y1)=>{
+  if(x1>x0&&y1>y0)box(m,v-13,(y0+y1)/2,3-(x0+x1)/2,x1-x0,y1-y0,b,a)
+ }
+ strip(left,right,low,4.3)
+ strip(left,right,8.2,high)
+ const bottom=Math.max(low,4.3),top=Math.min(high,8.2)
+ strip(left,-2.5,bottom,top)
+ strip(2.5,right,bottom,top)
+ return
+}
 if(side===3&&v>=0){
  if(y<4.2)return
  // The old four-metre posts continue up behind the balustrade.
@@ -11029,30 +11043,56 @@ let u=x+a*.3*Math.cos(t),v=z-a*.3*Math.sin(t)
 box(edge,u,y+.76,v,.061,.079,.62,t)
 for(let b of [-.21,.23])box(edge,u+b*Math.sin(t),y+(b>0?.59:.38),v+b*Math.cos(t),.06,b>0?1.18:.76,.057,t)
 }shadow(x,z,1.6,1.45)}
-// R-desks1: four, six, then nine writing places between the centre
-// passage and each diagonal break. Keep both breaks on common rays.
-// Six arcs fit the chair backs inside the original outer footprint.
-for(let row=0;row<6;row++){
- const r=3.81+row*1.30,inner=[4,6,9,10,12,14][row],outer=[3,5,5,6,7,9][row]
- const start=Math.asin(.74/r),split=1.07,halfGap=.5/r
- // Set back the innermost returns to clear the stair nosings.
- const end=Math.PI/2+Math.asin((row?1.15:1)/r)
- for(let a of [-1,1])for(let j=0;j<inner+outer;j++){
-  if(row===5&&a===1&&j===inner+outer-1)continue
-  const side=j>=inner
-  const pitch=side?(end-split-halfGap)/outer:(split-halfGap-start)/inner
-  const t=a*((side?split+halfGap:start)+((side?j-inner:j)+.5)*pitch)
-  const sin=Math.sin(t),cos=Math.cos(t),x=sin*r,z=cos*r-1.42,w=r*pitch
+// Salsoversigten, April 2025: six paired arcs, two detached rear
+// fragments and short straight returns. Viewed from the public gallery,
+// the minister section is on the right. Dimensions fitted to R-desks1.
+const memberScale=.86
+{
+ // Each run owns its joins and end caps. Pitch zero is a straight desk.
+ // Walk the places in increasing local tangent order on both sides.
+ let buildingSeed
+ function run(a,n,width,r,start,x0,z0){
+  const pitch=r?width/r:0
+  const w=(r?2*r*Math.tan(pitch/2):width)/memberScale
+  for(let j=0;j<n;j++){
+   const k=(a>0?j:n-1-j)+.5
+   const t=a*(start+k*pitch),sin=Math.sin(t),cos=Math.cos(t)
+   const x=r?r*sin:a*x0,z=r?z0+r*cos:z0-k*width
+   shadow(x,z,1.6*memberScale,1.4*memberScale)
+   const X=x+.66*memberScale*sin,Z=z+.66*memberScale*cos
+   const half=memberScale*(w/2+Math.max(.034,.305*Math.tan(pitch/2)))
+   memberBounds.push({x,z,s:sin,c:cos,half})
+   const occupied=rand()<.39
+   seats.push([X,Z,t,occupied,w,pitch,j,n])
+   if(occupied)seated(X,Z,t)
+   // Continue the original random stream for the rest of the building.
+   if(seats.length===179)buildingSeed=seed
+  }
+ }
+ for(const a of [-1,1]){
+  // Counts and tangential widths, from the front to the rear corners.
+  const arcs=a<0?[[3,.59],[6,.56],[9,.55],[12,.585],[15,.575],[14,.66],[8,.64]]:
+                 [[4,.60],[6,.64],[9,.618],[13,.613],[17,.567],[14,.66],[6,.64]]
+  for(const [i,[n,width]] of arcs.entries()){
+   // Wider cross passage after the third arc; the rear pair starts
+   // well out to the sides to clear the entrance and back passage.
+   const r=3.46+1.13*i+(i>=3?.55:0)
+   const start=i===6?(a<0?.65:.61):Math.asin((.67+.02*i)/r)
+   run(a,n,width,r,start,0,-1.30)
+  }
+  // Start the left returns beyond the lower clerks' counter. The
+  // staggered inner ends follow the two diagonal passages.
+  const returns=a<0?[[4,.65,-2.05],[5,.60,-2.05],[6,.56,-2.05],
+                     [6,.66,-2.45],[6,.68,-2.26],[2,.66,-2.35]]:
+                    [[3,.69,-2.15],[5,.61,-2.84],[6,.60,-3.18],
+                     [5,.64,-2.62],[4,.66,-2.16],[2,.66,-2.35]]
+  for(const [i,[n,width,z]] of returns.entries())
+   run(a,n,width,0,P/2,[4.02,5.34,6.8,8,9.2,10.4][i],z+n*width)
+ }
+ seed=buildingSeed
+}
 
-shadow(x,z,1.6,1.4)
-let X=x+.66*sin,Z=z+.66*cos
-
-memberBounds.push({x,z,s:sin,c:cos,half:w/2+.034})
-const occupied=rand()<.39
-seats.push([X,Z,t,occupied]);if(occupied)seated(X,Z,t)
-}}
-
-function seated(x,z,t,y=0){
+function seated(x,z,t,y=0,duty='lap'){
   const {sin,cos,hypot,atan2}=Math
   // Only these four draws belong to the chamber's seating sequence.
   let state=(rand()*4294967296)>>>0||1
@@ -11066,7 +11106,7 @@ function seated(x,z,t,y=0){
   const hair=pick([0x372820,0x79523a,0x251e1a,0x967555,0xc3a470,0x564236,0xaaa49a,0xd3cec4])
   const ink=0x26232a,style=pick(['crop','long','bun','bob','crop','part','thin'])
   const glasses=r()<.37,tie=r()<.42?pick([0x882c40,0x365985,0x443765]):0
-  const pose=y?'lap':pick(['desk','lap','read','chin','clasp','desk'])
+  const pose=y?duty:pick(['desk','lap','read','chin','clasp','desk'])
   const desk=pose==='desk'||pose==='read',w=.92+.14*r(),h=.95+.13*r()
   const lean=(desk?.12:pose==='chin'?.096:.025)+r()*.072
 
@@ -11179,6 +11219,7 @@ function seated(x,z,t,y=0){
     mesh.count++
   }
   const base=new T.Matrix4().makeRotationY(t).setPosition(x,y,z)
+  if(!y)base.scale(new T.Vector3().setScalar(memberScale))
   function frame(a,b,d,ry,rx,rz){
     return new T.Matrix4().makeRotationFromEuler(new T.Euler(rx,ry,rz,'YXZ')).setPosition(a,b,d)
   }
@@ -11249,7 +11290,7 @@ function seated(x,z,t,y=0){
 }
 
 {
- // R-dais0: broad green upholstered backs, with the clerk one level down.
+ // R-dais0: broad green upholstered backs on three levels.
  // Use the members' bevel profile for the two pads of each tall chair.
  const {walnut,edge,leather,brass}=chamberFinish
  const pad=seatProfile(new T.Shape()
@@ -11257,8 +11298,8 @@ function seated(x,z,t,y=0){
   .lineTo(.26,.26).quadraticCurveTo(.26,.29,.23,.29)
   .lineTo(-.23,.29).quadraticCurveTo(-.26,.29,-.26,.26)
   .lineTo(-.26,-.26).quadraticCurveTo(-.26,-.29,-.23,-.29),.076,.022)
- function officer(x,floor,lift,rise,style){
-  const z=-3.07,y=floor+lift,rest=lift+rise
+ function officer(x,z,floor,lift,rise,style,duty){
+  const y=floor+lift,rest=lift+rise
   // R-dais0: show the lapels above the rail. Thicken the cushion from
   // its wooden base and raise the shoe rest equally, keeping knees low.
   shadow(x,z,.93,.97,floor+.002)
@@ -11278,14 +11319,16 @@ function seated(x,z,t,y=0){
    for(const h of [.65,1.09])orb(brass,u,y+h,z-.229,.011,.011,.006)
   }
   seed=style
-  seated(x,z,P,floor+rest)
+  seated(x,z,P,floor+rest,duty)
  }
- // Keep the original four seating draws. Local seeds select an upright
- // president and a clerk inclined towards the left monitor.
+ // Retain the original four draws. The two places beyond the left
+ // stairs share a lower writing surface (R-desks1, R-dais0).
  for(let i=0;i<4;i++)rand()
  const resume=seed
- officer(0,1.11,.224,.038,27180)
- officer(-1.58,.8,.262,.05,17562)
+ officer(0,-3.07,1.11,.224,.038,27180,'clasp')
+ officer(-1.58,-3.07,.8,.262,.05,17562,'lap')
+ officer(-5.38,-3.56,.48,.12,.03,7721,'read')
+ officer(-4.18,-3.56,.48,.12,.03,12340,'lap')
  seed=resume
 }
 
@@ -11474,13 +11517,36 @@ const sideGallery=(()=>{
    for(const u of [-7.2,-3.6,0,3.6,7.2])pier(u)
    return
   }
+  // The royal seats occupy the wood gallery, below the high white balcony.
+  // Local v runs into the hall. Return the lining around both red steps.
+  const {edge,walnut,brass}=chamberFinish
+  const runner=0x791e29
+  rail(cream,0,6.25,-1.69,5.24,4.14,.18)
+  rail(cream,0,8.252,-.81,5.24,.104,1.86)
+  rail(walnut,0,4.285,-.58,5.24,.15,2.38)
+  rail(runner,0,4.54,-1.02,3.2,.36,1.22)
+  for(const s of [-1,1]){
+   rail(cream,s*2.56,6.25,-.78,.16,3.96,1.86)
+   rail(white,s*2.548,6.25,.148,.177,3.94,.054)
+   rail(white,s*1.58,6.46,-1.568,.085,3.41,.074)
+   rail(white,s*1.925,5.183,-1.558,.63,.055,.092)
+   rail(runner,s*2.035,4.45,-.985,.87,.18,1.27)
+   rail(runner,s*2.035,4.63,-1.185,.87,.18,.87)
+   // Brass stanchions and a continuous sloping oak handrail.
+   for(const [v,h] of [[.25,.84],[-.55,1.10],[-1.35,1.18]]){
+    const y=5.20+(.25-v)*.325
+    cyl(brass,...loc(s*2.19,y-h/2,v),.023,h)
+   }
+   box(edge,...loc(s*2.19,5.46,-.55),.072,.066,1.78,a,Math.atan(.325))
+   rail(brass,s*2.19,5.181,.552,.022,.132,.022)
+  }
+  rail(brass,0,5.247,.552,4.395,.018,.018)
   for(const u of [-7.37,-3.58,3.58,7.37])pier(u)
-  for(const [u,b,t,w] of [[-5.64,6.37,8.15,1.25],[5.64,6.37,8.15,1.25],[0,6.37,8.15,1.25],[0,8.99,11.54,1.16]]){
+  for(const [u,b,t,w] of [[-5.64,6.37,8.15,1.25],[5.64,6.37,8.15,1.25],[0,8.99,11.54,1.16]]){
    inset(door,u,(b+t)/2,.002,w,t-b)
    frame(u,b,t,w)
   }
   for(const s of [-1,1]){
-   rail(white,s*1.94,6.79,.047,2.21,.076,.114)
    rail(white,s*3,9.27,.047,.061,4.93,.114)
    rail(white,s*1.92,11.72,.047,2.21,.061,.114)
   }
@@ -11528,14 +11594,14 @@ for(let side=0;side<4;side++){
   }
   // Allow for the wider rear boxes. Divide each clear span
   // independently so that a cup never straddles a pier or clock jamb.
-  const posts=side===2?[-13,-9.6,-3.2,3.2,9.6]:side===3?[-8,-4,-1.76,1.76,4]:[-8,-4,0,4]
+  const posts=side===2?[-13,-9.6,-3.2,3.2,9.6]:[-8,-4,-1.76,1.76,4]
   let start=posts[0]+.45
   for(const x of [...posts.slice(1),w/2]){
    const end=x===w/2?x:x-.45
    const count=Math.round((end-start)/.315)
    for(let i=0;i<count;i++){
     const p=start+(i+.5)*(end-start)/count
-    if((side===2&&Math.abs(p)<2.36)||(side===3&&Math.abs(p)<1.31))continue
+    if((side===2&&Math.abs(p)<2.36)||(side!==2&&Math.abs(p)<1.31))continue
     obj(balconyCarving.spindle,balconyCarving.cup,...loc(p,4.321,.746),.214,.623,.2,a)
    }
    start=x+.45
@@ -11769,7 +11835,7 @@ for(let x of [-7,0,7]){
 {
  // Sweep the moulding around each bow, including the rounded posts.
  // Vertex tints give the deep rebates and undercuts a contact shadow even
- // in diffuse light. The three desks and two book stops share one mesh.
+ // in diffuse light. All four desks and both book stops share one mesh.
  const centre=2.12,wing=1.89
  const positions=[],uv=[],colors=[],indices=[]
  function vertex(x,y,z,u,v,tint){
@@ -11839,6 +11905,33 @@ for(let x of [-7,0,7]){
  post(side,2.476,-1.84,.151,.20,-2.539)
  for(const path of [side,mirror(side)])sweep(path,profile(wing))
 
+ // The shared counter stands outside the left landing. Round both
+ // corners into the side returns. A hollow apron leaves space under
+ // the desktop for knees, shoes and the raised rests.
+ const counter=1.628
+ function returnPath(inset,back){
+  const points=[],radius=.18-inset
+  for(const s of [-1,1]){
+   const x=s<0?-6.14:-3.555
+   const end=[x+s*radius,back,.8,s,0]
+   if(s<0)points.push(end)
+   for(let i=0;i<=6;i++){
+    const a=P*(i+(s<0?-6:0))/12,dx=Math.sin(a),dz=Math.cos(a)
+    points.push([x+radius*dx,-2.99+radius*dz,.81+.28*dz,dx,dz])
+   }
+   if(s>0)points.push(end)
+  }
+  return points
+ }
+ const outer=returnPath(0,-3.94),inner=returnPath(.055,-3.94)
+ sweep(outer,[[0,0,.37],[.075,0,.79],[.09,.012,1.22],[.108,0,.88],
+  [.458,0,.86],[.48,0,1.07]])
+ sweep([...outer,...inner.reverse().map(([x,z])=>[x,z,.71,0,0])],[
+  [.48,0,.85],[counter-.128,0,.92],[counter-.108,.015,1.23],
+  [counter-.09,0,.66],[counter+.111,0,.99],[counter+.127,.012,1.24],
+  [counter+.148,.012,1.43]])
+ sweep(returnPath(.055,-3.205),[[counter-.053,0,.54],[counter-.012,0,.94],[counter,0,1.21]])
+
  // Curved lips in front of the president and the inclined speaking desk.
  for(const [x,y,z,w,h] of [[0,centre,-1.622,1.18,.091],[1.74,wing,-1.91,.86,.228]]){
   const lip=[]
@@ -11869,12 +11962,18 @@ for(let x of [-7,0,7]){
    orb(chamberFinish.brass,s*2.638,y,z,.018,.046,.046)
   }
  }
- // President and clerk: monitors face the occupants, bell at the right hand.
- for(let [x,y] of [[-1.74,wing],[-.38,centre]]){
-  box(iron,x,y+.015,-2.05,.26,.03,.19)
-  box(iron,x,y+.092,-2.05,.065,.16,.05)
-  box(iron,x,y+.223,-2.05,.43,.265,.044,0,.17)
-  box(chamberFinish.white,x+.42,y+.009,-2.23,.25,.018,.32,.11)
+ // One terminal per seated place. On the shallow counter the papers
+ // lie to the right of the writing hand, behind the raised oak lip.
+ for(const [x,y,z] of [[-1.74,wing,-2.05],[-.38,centre,-2.05],
+                        [-5.67,counter,-2.98],[-4.46,counter,-2.98]]){
+  box(iron,x,y+.015,z,.26,.03,.19)
+  box(iron,x,y+.092,z,.065,.16,.05)
+  box(iron,x,y+.223,z,.43,.265,.044,0,.17)
+  if(y===counter){
+   box(chamberFinish.white,x+.59,y+.009,-3.035,.224,.018,.292,-.05)
+   box(iron,x+.305,y+.009,-3.054,.31,.018,.122)
+   for(let i=0;i<4;i++)box(0x687074,x+.305,y+.021,-3.096+i*.028,.287,.006,.02)
+  }else box(chamberFinish.white,x+.42,y+.009,-2.23,.25,.018,.32,.11)
  }
  // R-dais0: ebonised foot, bright bell shoulder and long dark stem.
  // Paint the warm desk reflection and narrow window streaks into the
@@ -11951,7 +12050,7 @@ for(let x of [-7,0,7]){
  }
  shadow(0,-1.58,6.2,1.26)
 }
-// Sweep one continuous section through the six desk arcs in a single batch.
+// Sweep one continuous section through the desk runs in a single batch.
 // Each point gives height, distance towards the member, and stain value.
 // Darken the writing surface in the shadow of the rail and terminals.
 const deskRun=(()=>{
@@ -11968,12 +12067,12 @@ const deskRun=(()=>{
   [.144,-.231,.72],[.122,-.231,.35],[.116,-.244,.56],[.032,-.244,.38],[0,-.238,.22]
  ]
  const pos=[],uv=[],color=[],index=[]
- function add(at,i,r,pitch,left,right){
-  const k=Math.tan(pitch/2),half=r*pitch/2
+ function add(at,i,w,slope,left,right){
+  const half=w/2
   const shade=.96+.083*Math.sin(i*37.77),offset=i*.311
   let v=offset
   function pair([h,d,value]){
-   const u=(r+d)*k,b=shade*value
+   const u=half+d*slope,b=shade*value
    for(const x of [left?-half:-u,right?half:u]){
     pos.push(...at(x,h,d-.66))
     uv.push(x+offset,v)
@@ -12102,34 +12201,50 @@ const arm=seatProfile(new T.Shape()
  .bezierCurveTo(-.06,.79,.105,.777,.24,.848).lineTo(.24,.784)
  .quadraticCurveTo(.08,.727,-.178,.753).quadraticCurveTo(-.22,.75,-.229,.708)
  .closePath(),.047,.009)
+// Kongelogen: two ranks of four between the handrails. These face +X,
+// independently of the floor stations, occupants and visitor seat controls.
+{
+ const {edge,walnut,leather}=chamberFinish
+ const royalPad=seatProfile(new T.Shape()
+  .moveTo(-.25,-.22).lineTo(.25,-.22).lineTo(.23,.22).lineTo(-.23,.22)
+  .closePath(),.085,.025)
+ for(let row=0;row<2;row++)for(let i=0;i<4;i++){
+  const x=-13.04-row*.91,y=4.36+row*.36,z=3+(i-1.5)*.76
+  obj(royalPad,leather,x,y+.51,z,1,1,1,-P/2,-P/2)
+  obj(back,leather,x-.235,y,z,1,1,1,-P/2)
+  obj(crest,edge,x-.235,y,z,1,1,1,-P/2)
+  box(walnut,x,y+.419,z,.502,.051,.594)
+  box(edge,x-.244,y+.561,z,.078,.063,.572)
+  for(const s of [-1,1]){
+   box(edge,x-.237,y+.588,z+s*.274,.062,1.176,.046)
+   box(edge,x+.212,y+.378,z+s*.277,.051,.756,.047)
+   obj(arm,edge,x,y,z+s*.277,1,1,1,-P)
+  }
+  shadow(x,z,.80,.76,y+.003)
+ }
+}
 for(let [i,[x,z,t,occupied]] of seats.entries()){
- const sin=Math.sin(t),cos=Math.cos(t)
- const at=(u,y,v)=>[x+u*cos+v*sin,y,z-u*sin+v*cos]
- const part=(m,u,y,v,w,h,d,rx=0)=>box(m,...at(u,y,v),w,h,d,t,rx)
- obj(cushion,chamberFinish.leather,...at(0,.51,0),1,1,1,t,-P/2)
- obj(back,chamberFinish.leather,...at(0,0,.235),1,1,1,t)
- obj(crest,chamberFinish.edge,...at(0,0,.235),1,1,1,t)
+ const sin=Math.sin(t),cos=Math.cos(t),k=memberScale
+ const at=(u,y,v)=>[x+k*(u*cos+v*sin),k*y,z+k*(v*cos-u*sin)]
+ const part=(m,u,y,v,w,h,d,rx=0)=>box(m,...at(u,y,v),k*w,k*h,k*d,t,rx)
+ obj(cushion,chamberFinish.leather,...at(0,.51,0),k,k,k,t,-P/2)
+ obj(back,chamberFinish.leather,...at(0,0,.235),k,k,k,t)
+ obj(crest,chamberFinish.edge,...at(0,0,.235),k,k,k,t)
  part(chamberFinish.walnut,0,.419,0,.594,.051,.502)
  part(chamberFinish.edge,0,.561,.244,.572,.063,.078)
  for(let s of [-1,1]){
   part(chamberFinish.edge,s*.274,.588,.237,.046,1.176,.062)
   part(chamberFinish.edge,s*.277,.378,-.212,.047,.756,.051)
-  obj(arm,chamberFinish.edge,...at(s*.277,0,0),1,1,1,t-P/2)
+  obj(arm,chamberFinish.edge,...at(s*.277,0,0),k,k,k,t-P/2)
  }
- shadow(x,z,1.6,1.45)
- // Recover the arc pitch from the closest neighbour in this half-row.
- const r=x*sin+(z+1.42)*cos-.66
- const gap=j=>{
-  const p=seats[j]
-  return p && Math.abs(Math.hypot(p[0],p[1]+1.42)-r-.66)<.01 ? Math.abs(t-p[2]) : Infinity
- }
- const pitch=Math.min(gap(i-1),gap(i+1)),w=r*pitch
- const slope=Math.tan(pitch/2),end=s=>gap(i+s*Math.sign(t))>pitch*1.1
- deskRun.add(at,i,r,pitch,end(-1),end(1))
+ shadow(x,z,1.6*k,1.45*k)
+ const [,,,,w,pitch,j,n]=seats[i],slope=Math.tan(pitch/2)
+ const end=s=>j+s<0||j+s>=n
+ deskRun.add(at,i,w,slope,end(-1),end(1))
  const {oak,edge,walnut,brass}=chamberFinish
  // Raised fields below the front rail; the moulded returns close the sweep
  // at each aisle, including the shortened last row.
- const field=2*(r-.22)*slope-.093
+ const field=w-.44*slope-.093
  part(walnut,0,.49,-.875,field,.60,.014)
  part(oak,0,.49,-.884,field-.031,.566,.017)
  for(const s of [-1,1])if(end(s)){
@@ -12145,7 +12260,7 @@ for(let [i,[x,z,t,occupied]] of seats.entries()){
  }
  // Align the seam and the brass fitting with the ray between stations.
  if(!end(1)){
-  const joint=(v,y,m,b,h,d)=>box(m,...at((r+v)*slope,y,v-.66),b,h,d,t+pitch/2)
+  const joint=(v,y,m,b,h,d)=>box(m,...at(w/2+v*slope,y,v-.66),k*b,k*h,k*d,t+pitch/2)
   joint(.019,1.02,walnut,.011,.007,.55)
   joint(-.055,1.027,brass,.045,.009,.087)
   joint(-.055,1.033,walnut,.026,.004,.046)
@@ -12156,39 +12271,41 @@ for(let [i,[x,z,t,occupied]] of seats.entries()){
  part(walnut,0,1.081,-.867,.292,.184,.042,-tilt)
  part(iron,0,1.101,-.837,.269,.18,.032,-tilt)
  // Leave a few places ready beside each group, never across an aisle.
- const beside=step=>gap(i+step)<pitch*1.1&&seats[i+step][3]
+ const beside=step=>!end(step)&&seats[i+step][3]
  const ready=occupied||beside(-1)||beside(1)
  const lcd=deskDisplay[occupied||(ready&&Math.sin(i*4.9)>.36)?0:1]
- face(lcd,...at(0,1.101+.017*Math.sin(tilt),-.837+.017*Math.cos(tilt)),.225,.141,t,-tilt)
+ face(lcd,...at(0,1.101+.017*Math.sin(tilt),-.837+.017*Math.cos(tilt)),.225*k,.141*k,t,-tilt)
  part(iron,0,1.026,-.781,.249,.016,.047)
+ // Low, bright voting lamp in its brass bezel below the LCD.
  part(brass,0,1.026,-.755,.036,.007,.009)
+ part(chamberFinish.white,0,1.031,-.755,.024,.004,.006)
  part(iron,u,1.028,-.858,.056,.02,.061)
  part(brass,u,1.042,-.858,.031,.009,.032)
- obj(deskStem,iron,...at(u,1.045,-.858),1,bend,1,t)
- obj(deskMic,iron,...at(u-.044,1.045+.252*bend,-.741),1,1,1,t-.23,P/2-.35*bend)
+ obj(deskStem,iron,...at(u,1.045,-.858),k,k*bend,k,t)
+ obj(deskMic,iron,...at(u-.044,1.045+.252*bend,-.741),k,k,k,t-.23,P/2-.35*bend)
 
  // A single, squared-up agenda may be waiting at a vacant desk.
  // Only members in place have opened files, pads and loose pens.
  if(!occupied){
   if(ready||Math.cos(i*1.41)>.8)
-   face(deskPaper[0],...at(.014*Math.sin(i),1.02,-.56),.197,.28,t,-P/2)
+   face(deskPaper[0],...at(.014*Math.sin(i),1.02,-.56),.197*k,.28*k,t,-P/2)
   continue
  }
  const pad=Math.sin(i*4.16)>.69,spread=!pad&&Math.cos(i*7.9)>.48
  const dx=(pad?.044:spread?.072:0)+.032*Math.sin(i*2.7)
  const angle=t+.164*Math.sin(i*3.7)
- if(spread)face(deskPaper[1],...at(-.079,1.02,-.554),.178,.249,t-.081,-P/2)
+ if(spread)face(deskPaper[1],...at(-.079,1.02,-.554),.178*k,.249*k,t-.081,-P/2)
  if(!pad||Math.cos(i)>.1)
-  face(deskPaper[0],...at(dx,1.022,-.552),.21,.297,angle,-P/2)
+  face(deskPaper[0],...at(dx,1.022,-.552),.21*k,.297*k,angle,-P/2)
  if(pad){
   const a=-.178
   part(chamberFinish.leather,a,1.024,-.578,.127,.012,.19)
-  face(deskPaper[1],...at(a,1.031,-.576),.111,.174,t,-P/2)
+  face(deskPaper[1],...at(a,1.031,-.576),.111*k,.174*k,t,-P/2)
  }
  if(pad||Math.cos(i*8.15)>.47){
   const a=.219+.009*Math.sin(i),turn=.21*Math.sin(i*4.67)
-  box(0x243e61,...at(a,1.023,-.566),.009,.009,.148,t+turn)
-  box(brass,...at(a-.071*Math.sin(turn),1.023,-.566-.071*Math.cos(turn)),.01,.01,.014,t+turn)
+  box(0x243e61,...at(a,1.023,-.566),.009*k,.009*k,.148*k,t+turn)
+  box(brass,...at(a-.071*Math.sin(turn),1.023,-.566-.071*Math.cos(turn)),.01*k,.01*k,.014*k,t+turn)
  }
 }
 deskRun.submit()
@@ -12517,10 +12634,13 @@ for(const x of [-9,-3,3,9])for(const z of [0,6]){
 
 
 {
-// Folketingssalen clock, right gallery. Local u runs towards the rear doors.
-const at=(u,v,d)=>[12.09-d,4.62+v,3+u],yaw=-P/2
-const block=(m,u,v,d,w,h,b)=>box(m,...at(u,v,d),w,h,b,yaw)
-const bead=(m,u,v,d,w,h,b,r=0)=>orb(m,...at(u,v,d),w,h,b,yaw,0,r)
+// The clocks above the press and in front of the royal seats face each
+// other. Share the dial and case geometry, turning the whole assembly.
+const mount=(geo,m,u,v,d,w,h,b,rx=0,rz=0)=>{
+ for(const side of [-1,1])obj(geo,m,side*(12.09-d),4.62+v,3+side*u,w,h,b,-side*P/2,rx,rz)
+}
+const block=(...args)=>mount(cube,...args)
+const bead=(m,u,v,d,w,h,b,r=0)=>mount(sphere,m,u,v,d,w,h,b,0,r)
 const black=0x1d1714
 block(0x514842,0,0,-.077,2.52,.68,.054)
 for(let s of [-1,1]){
@@ -12529,7 +12649,7 @@ for(let s of [-1,1]){
  block(chamberFinish.walnut,0,s*.403,.026,2.6,.015,.096)
  // The six cups framing the case have the gallery's carved leaf pattern.
  for(let j=0;j<3;j++)
-  obj(balconyCarving.spindle,balconyCarving.cup,...at(s*(.516+j*.303),-.327,.012),.222,.654,.208,yaw)
+  mount(balconyCarving.spindle,balconyCarving.cup,s*(.516+j*.303),-.327,.012,.222,.654,.208)
 }
 // Mortised frame: run the oak across the rails and up the two stiles.
 block(chamberFinish.walnut,0,0,-.006,.657,.658,.146)
@@ -12546,9 +12666,9 @@ panel.absarc(-.245,-.245,.065,0,P/2,false);panel.lineTo(-.245,.18)
 panel.absarc(-.245,.245,.065,-P/2,0,false)
 const lid=new T.ExtrudeGeometry(panel,{depth:.009,curveSegments:5,bevelSegments:2,bevelThickness:.003,bevelSize:.003})
 for(const [m,size,d] of [[chamberFinish.walnut,1.03,.076],[chamberFinish.edge,1.012,.084],[chamberFinish.wood,.99,.092]])
- obj(lid,m,...at(0,0,d),size,size,1,yaw)
+ mount(lid,m,0,0,d,size,size,1)
 for(const s of [-1,1]){
- cyl(black,...at(-.255,s*.119,.092),.005,.081)
+ for(const side of [-1,1])cyl(black,side*11.998,4.62+s*.119,3-side*.255,.005,.081)
  for(const k of [-1,1])bead(black,-.255,s*.119+k*.039,.092,.006,.005,.006)
 }
 bead(black,.241,0,.111,.009,.009,.014)
@@ -12572,7 +12692,7 @@ for(let i=0;i<position.count;i++){
  uv.setXY(i,.5+position.getX(i),.5+position.getZ(i))
 }
 bezel.setAttribute('color',tint)
-obj(bezel,new T.MeshStandardMaterial({map:chamberFinish.wood.map,vertexColors:true,roughness:.36}),...at(0,0,0),1,1,1,yaw,P/2)
+mount(bezel,new T.MeshStandardMaterial({map:chamberFinish.wood.map,vertexColors:true,roughness:.36}),0,0,0,1,1,1,P/2)
 
 const dial=paint(768,768,c=>{
  c.translate(384,384);c.scale(.75,.75)
@@ -12628,7 +12748,7 @@ const dial=paint(768,768,c=>{
  }
 })
 dial.anisotropy=4
-obj(new T.CircleGeometry(.19,80),new T.MeshStandardMaterial({map:dial,roughness:.27}),...at(0,0,.113),1,1,1,yaw)
+mount(new T.CircleGeometry(.19,80),new T.MeshStandardMaterial({map:dial,roughness:.27}),0,0,.113,1,1,1)
 bead(black,0,0,.115,.008,.008,.005)
 }
 
@@ -19541,12 +19661,15 @@ function chamberOpen(x,q){
  if(u>11.94||q< (u<9.20?-3.72:-3.99)||(q>9.48&&u>=1.38))return false
  // With detail/dais.py; for base4 use the fallback described in findings.md
  if((u<2.96&&q< -1.06)||(u<3.58&&q< -1.21))return false
+ // Continue the left landing around the two-place counter (23 cm clearance).
+ if(x< -3.13&&x> -6.565&&q< -2.565)return false
  for(const m of memberBounds){
   const dx=x-m.x,dz=q-m.z
   if(Math.abs(dx)>1.5||Math.abs(dz)>1.5)continue
   const side=Math.abs(dx*m.c-dz*m.s), out=dx*m.s+dz*m.c
-  if(Math.max(0,side-m.half)**2+Math.max(0,Math.abs(out)-.325)**2<.23**2||
-     Math.max(0,side-.31)**2+Math.max(0,Math.abs(out-.66)-.31)**2<.23**2)return false
+  const k=memberScale
+  if(Math.max(0,side-m.half)**2+Math.max(0,Math.abs(out)-.325*k)**2<.23**2||
+     Math.max(0,side-.31*k)**2+Math.max(0,Math.abs(out-.66*k)-.31*k)**2<.23**2)return false
  }
  return true
 }

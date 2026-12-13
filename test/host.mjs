@@ -31,8 +31,18 @@ source = source.replace(/\bcullRoom\(C,/g, 'if (!host.fast) $&')
   .replace(/^updateOutdoorRounds\(p\)/gm, 'if (!host.fast) $&')
 intercept(/for\(const root of movingRoots\.get\(scene\)\)/g, 'if (!host.fast) $&')
 intercept(/walkers\.forEach\(/g, 'if (!host.fast) $&')
+// The desk top is one indexed sweep: each strip of the profile contributes
+// two triangles per writing place. The officers share one pad for seat and back.
+intercept(/pos\.length=uv\.length=color\.length=index\.length=0/g,
+  'host.deskTop=g; host.facesPerPlace=2*(section.length-1); $&')
+intercept(/obj\(pad,leather,x,y\+\.512/g, 'host.officerPad=pad; $&')
+intercept(/deskRun\.submit\(\)/g, `$&
+host.furniture={T,hall,cushion,deskDisplay,deskTop:host.deskTop,facesPerPlace:host.facesPerPlace,
+  officerPad:host.officerPad,metal:mat(iron),oak:chamberFinish.oak.map}`)
+
 source += `
 host.app = {
+  furniture: host.furniture,
   visit, valid, stops, movingObstacles,
   seed(x,z) { visit(0); C.position.set(x,1.67,z) },
   face(angle, tilt=0) { yaw=angle; pitch=tilt },

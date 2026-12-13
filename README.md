@@ -12,6 +12,8 @@ Vælg et sted på kortet og del adressen fra browseren. Linket åbner ved det va
 
 I modellen kan du gå mellem Rigsdagsgården og Slotspladsen gennem den smalle passage langs slotsmuren. Passagens indvendige overflader og niveauer er skønnet.
 
+De 190 pladser på salens gulv følger [Folketingets salsoversigt](https://www.ft.dk/da/folketingssalen/salsoversigten) fra 3. april 2025. Dertil kommer fire siddepladser på podiet, som ses på [Kongehusets billeder fra Folketingets åbning i 2026](https://www.kongehuset.dk/foto-video/folketingets-aabning-2026). Tallene omfatter ikke tilhørerpladserne.
+
 Dette er en uofficiel 3D-fortolkning. Historiske planer fra Rigsarkivet (Christiansborg Slots Byggeudvalg, *Rentegnede planer af søndre del*) og bygningsmål fra Trap Danmark har hjulpet med proportionerne. Rumforbindelser, indretning, udsmykning og adgangsveje er delvist skønnet. Modellen er ikke en vejviser til den virkelige bygning.
 
 ## Lokal kørsel
