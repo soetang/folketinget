@@ -8146,18 +8146,7 @@ const chamberSash=(()=>{
  }
 })()
 for(let x of [-7,0,7]){
-if(!x){
- // Raised panels below the central casement, behind the president's chair.
- const {oak,edge,walnut}=chamberFinish
- box(walnut,0,2.35,-4.19,3.64,4.6,.23)
- for(const u of [-1.17,0,1.17]){
-  box(edge,u,3.38,-4.069,1.114,2.38,.037)
-  box(walnut,u,3.38,-4.04,1.043,2.31,.024)
-  box(oak,u,3.38,-4.03,.96,2.22,.026)
- }
- for(const u of [-1.755,-.585,.585,1.755])box(oak,u,2.36,-4.052,.083,4.56,.092)
- for(const y of [2.14,4.615])box(edge,0,y,-4.04,3.68,.083,.15)
-}
+if(!x)box(chamberFinish.oak,0,2.35,-4.19,3.58,4.6,.23)
 chamberSash(x)
 for(let a of [-1,1]){cyl(chamberFinish.cream,x+2.01*a,8.82,-4.52,.23,5.51);cyl(chamberFinish.white,x+2.01*a,11.61,-4.52,.4,.32)}
 }
@@ -8211,18 +8200,49 @@ for(let a of [-1,1])for(let i=0;i<8;i++)orb(chamberFinish.white,x+a*(.35+.117*i)
 }
 flag(-9.92,4.3,-4.1,2.25,1.48)
 {
- box(chamberFinish.oak,0,.39,-3.3,6.68,.78,1.52)
- box(chamberFinish.cream,0,.79,-3.3,6.68,.02,1.52)
- box(chamberFinish.wood,0,.945,-3.3,1.88,.29,1.52)
- box(chamberFinish.cream,0,1.1,-3.3,1.88,.02,1.52)
- for(let s of [-1,1]){
-  box(chamberFinish.oak,s*1.06,.8775,-3.3,.24,.155,1.52)
-  box(chamberFinish.walnut,s*2.99,.766,-2.545,.71,.034,.054)
-  for(let i=0;i<3;i++){
-   const z=-2.405+.27*i,h=.6-.2*i
-   box(chamberFinish.wood,s*2.99,(h-.025)/2,z,.70,h-.025,.27)
-   box(chamberFinish.walnut,s*2.99,h-.034,z+.13,.71,.034,.054)
-   box(chamberFinish.cream,s*2.99,h-.0125,z,.71,.025,.31)
+ const {oak,top,walnut,cream,edge}=chamberFinish
+ const field=oak.clone()
+ field.color.setHex(0xa66c39)
+ // Three recessed fields on the president's oak backboard (R-desks1).
+ // The existing backing ends at z=-4.075; keep the cornice below its top.
+ box(walnut,0,2.77,-4.067,3.56,3.52,.022)
+ for(const [x,w] of [[-1.228,.852],[0,1.424],[1.228,.852]]){
+  box(field,x,2.79,-4.052,w,3.22,.026)
+  for(const s of [-1,1])
+   box(edge,x+s*(w/2+.009),2.79,-4.043,.018,3.22,.028)
+ }
+ for(const s of [-1,1]){
+  for(const x of [.757,1.72])box(field,s*x,2.78,-4.036,.058,3.34,.075)
+  box(oak,s*1.768,2.78,-4.038,.04,3.34,.072)
+  // Low capped returns across the back of the two lower landings.
+  box(oak,s*1.79,1.33,-3.965,1.70,1.06,.11)
+  box(walnut,s*1.79,1.81,-3.9,1.70,.052,.045)
+  box(top,s*1.79,1.87,-3.958,1.71,.064,.186)
+ }
+ box(field,0,4.466,-4.033,3.56,.116,.08)
+ box(walnut,0,4.542,-4.032,3.56,.036,.086)
+ box(top,0,4.576,-4.021,3.58,.032,.106)
+ box(edge,0,4.602,-4.028,3.57,.02,.092)
+ box(top,0,4.631,-4.017,3.58,.038,.116)
+
+ box(oak,0,.39,-3.3,6.68,.78,1.52)
+ box(cream,0,.79,-3.3,6.68,.02,1.52)
+ box(oak,0,.945,-3.3,1.88,.29,1.52)
+ box(cream,0,1.1,-3.3,1.88,.02,1.52)
+ for(const s of [-1,1]){
+  box(oak,s*1.06,.8775,-3.3,.24,.155,1.52)
+  box(cream,s*1.06,.965,-3.3,.24,.02,1.52)
+  box(walnut,s*3.233,.802,-3.25,.065,.005,1.04)
+  // Dark underside, fine bright bead and pale tread on all four nosings.
+  for(let i=0;i<4;i++){
+   const x=s*2.99,z=-2.54+.27*i,h=.8-.2*i
+   if(i){
+    box(field,x,(h-.022)/2,z-.135,.70,h-.022,.27)
+    box(cream,x,h-.011,z-.125,.71,.022,.29)
+    box(edge,x,h-.168,z+.003,.70,.022,.01)
+   }else box(cream,x,h-.011,z+.01,.71,.022,.02)
+   box(walnut,x,h-.0385,z+.004,.71,.033,.032)
+   box(top,x,h-.061,z+.004,.71,.012,.032)
   }
  }
 }
@@ -8253,9 +8273,6 @@ for(let row=0;row<6;row++){
   const pitch=side?(end-split-halfGap)/outer:(split-halfGap-start)/inner
   const t=a*((side?split+halfGap:start)+((side?j-inner:j)+.5)*pitch)
   const sin=Math.sin(t),cos=Math.cos(t),x=sin*r,z=cos*r-1.42,w=r*pitch
-box(chamberFinish.oak,x,.52,z,w+.015,.85,.39,t)
-box(chamberFinish.walnut,x,.93,z,w+.03,.09,.63,t)
-box(chamberFinish.top,x,.99,z,w+.03,.056,.61,t)
 
 shadow(x,z,1.6,1.4)
 let X=x+.66*sin,Z=z+.66*cos
@@ -8266,13 +8283,13 @@ seats.push([X,Z,t]);if(rand()<.39)seated(X,Z,t)
 
 function seated(x,z,t,y=0){
   const {sin,cos,hypot,atan2}=Math
-  // Keep the four original random draws so later seats retain their occupants.
+  // Only these four draws belong to the chamber's seating sequence.
   let state=(rand()*4294967296)>>>0||1
   rand();rand();rand()
   function r(){state^=state<<13;state^=state>>>17;state^=state<<5;return (state>>>0)/4294967296}
   const pick=a=>a[Math.floor(r()*a.length)]
-  const coat=pick([0x222e43,0x353942,0x3e4c63,0x242532,0x655f60,0x234d50,0x953e4d,0xc0ad96,0x34446a,0x282933])
-  const shirt=pick([0xf2eee3,0xd3e0ee,0xeee9e6,0xaec4d9,0x292a30])
+  const coat=pick([0x26354d,0x41444d,0x536279,0x262633,0x736668,0x31535a,0x953e4d,0xc0ad96,0x34446a,0x282933])
+  const shirt=pick([0xf2eee3,0xd3e0ee,0xeee9e6,0xaec4d9,0x30313a])
   const pants=r()<.55?coat:pick([0x282a31,0x343a44,0x24232a])
   const skin=pick([0xe5b394,0xd09976,0xf0c6aa,0xb67d5b,0x87563f,0xe5b394,0xe8b99c])
   const hair=pick([0x372820,0x79523a,0x251e1a,0x967555,0xc3a470,0x564236,0xaaa49a,0xd3cec4])
@@ -8280,132 +8297,320 @@ function seated(x,z,t,y=0){
   const glasses=r()<.37,tie=r()<.42?pick([0x882c40,0x365985,0x443765]):0
   const pose=y?'lap':pick(['desk','lap','read','chin','clasp','desk'])
   const desk=pose==='desk'||pose==='read',w=.92+.14*r(),h=.95+.13*r()
-  const lean=(desk?.12:.025)+r()*.072,tilt=-atan2(lean,.51*h)
-  const shoulder=.615+.51*h,back=.046-lean,c=cos(t),s=sin(t)
-  function put(g,m,a,b,d,u,v,l,ry=0,rx=0,rz=0){
-    obj(g,m,x+c*a+s*d,y+b,z-s*a+c*d,u,v,l,t+ry,rx,rz)
-  }
-  // Shared elliptical sections; optional front and rear heights shape the hairline.
-  function profile(rows,n=10){
-    const vertices=[],faces=[]
-    rows.forEach(([b,u,v,d=0,front=b,rear=b],k)=>{
-      for(let j=0;j<n;j++){
-        const a=j*2*P/n,f=cos(a),i=k*n+j,q=k*n+(j+1)%n
-        vertices.push(sin(a)*u,b+(f<0?front-b:rear-b)*f*f,d+f*v)
-        if(k&&rows[k-1][1])faces.push(i-n,q-n,i)
-        if(k&&u)faces.push(i,q-n,q)
-      }
-    })
-    const g=new T.BufferGeometry()
-    g.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
-    g.setIndex(faces);g.computeVertexNormals()
+  const lean=(desk?.12:pose==='chin'?.096:.025)+r()*.072
+
+  // Shared sections. Vertex tones describe folds, roots and recesses; the
+  // per-instance colour supplies the palette without splitting draw calls.
+  function geometry(points,indices){
+    const g=new T.BufferGeometry(),pos=[],colors=[]
+    for(const [a,b,d,v=1] of points){
+      pos.push(a,b,d)
+      colors.push(v,v,v)
+    }
+    g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+    g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+    g.setIndex(indices);g.computeVertexNormals()
     return g
   }
+  function loft(n,rows,shape){
+    const points=[],indices=[]
+    let prev
+    rows.forEach(([b,u,v=u,d=0,tone=1],k)=>{
+      const ring=[]
+      for(let j=0;j<n;j++){
+        const a=j*2*P/n,p=[u*sin(a),b,d+v*cos(a),tone]
+        if(shape)shape(p,k,a)
+        if(u||!j)points.push(p)
+        ring.push(points.length-1)
+      }
+      if(prev)for(let j=0;j<n;j++){
+        const q=(j+1)%n
+        if(prev[j]!==prev[q])indices.push(prev[j],prev[q],ring[j])
+        if(ring[j]!==ring[q])indices.push(ring[j],prev[q],ring[q])
+      }
+      prev=ring
+    })
+    return geometry(points,indices)
+  }
+  // Front panels: a narrow ribbon over the curved chest. Each row gives
+  // height, inner and outer edges, and their respective depths.
+  function panel(rows,both=false){
+    const points=[],indices=[]
+    for(const a of both?[-1,1]:[1])rows.forEach(([b,l,u,d,e=d,v=1],k)=>{
+      const i=points.length
+      points.push([a*l,b,d,v],[a*u,b,e,v*.91])
+      if(k)indices.push(...(a>0?[i-2,i,i-1,i-1,i,i+1]:[i-2,i-1,i,i-1,i+1,i]))
+    })
+    return geometry(points,indices)
+  }
   const geo=seated.geo??={
-    body:profile([[0,.01,.01],[.018,.17,.126],[.115,.17,.12],[.215,.147,.108],[.39,.175,.129],[.485,.192,.11],[.528,.157,.088],[.565,.058,.056]]),
-    face:profile([[-.116,.007,.008,-.049],[-.103,.044,.05,-.033],[-.067,.067,.079,-.014],[-.02,.08,.096],[.035,.081,.097,.003],[.084,.067,.08,.008],[.113,.036,.047,.01],[.119,.001,.001,.01]]),
-    cap:profile([[-.035,.078,.092,.009,.061,-.076],[.026,.091,.105,.006,.067,-.012],[.086,.081,.096,.003],[.127,.044,.052],[.133,.001,.001]]),
-    bob:profile([[-1,.82,.39,.61],[-.95,1,.59,.47],[0,.98,.69,.38],[.65,.88,.71,.27],[1,.01,.01,.27]],8),
-    limb:profile([[-1,0,0],[-.87,.81,.81],[-.52,.92,.92],[.75,1,1],[1,0,0]],6),
-    oval:new T.SphereGeometry(1,6,4),
-    small:new T.OctahedronGeometry(1),
-    rim:new T.RingGeometry(.86,1,10)
+    pages:new Map(),part:new T.Object3D(),tint:new T.Color(),
+    material:new T.MeshStandardMaterial({vertexColors:true,roughness:.88}),
+    ball:loft(6,[[-1,0],[-.45,.95],[.45,.95],[1,0]]),
+    fine:loft(5,[[-1,0],[0,1],[1,0]]),
+    body:loft(10,[[0,0],[.018,.17,.126,0,.7],[.115,.17,.12],[.206,.15,.111,0,.78],
+      [.235,.156,.118],[.385,.18,.13],[.478,.194,.113],[.52,.17,.098],[.558,.081,.075,0,.8],[.56,0]]),
+    bib:panel([[.31,-.004,.004,-.128],[.39,-.038,.038,-.135],[.48,-.063,.063,-.117],[.556,-.051,.051,-.079]]),
+    lapels:panel([[.287,.001,.012,-.127,-.127,.75],[.389,.023,.081,-.14,-.121,1.23],
+      [.469,.048,.118,-.124,-.094,1.15],[.486,.053,.088,-.12,-.108,.73],
+      [.499,.054,.107,-.116,-.094,1.19],[.555,.048,.07,-.083,-.067,1.1]],true),
+    tie:panel([[.329,-.003,.003,-.137],[.385,-.019,.019,-.145],[.485,-.01,.01,-.125],
+      [.502,-.017,.017,-.12],[.518,-.014,.014,-.111]]),
+    sleeve:loft(6,[[-1,0],[-.96,.79,.79,0,.79],[-.57,.96],[-.46,.86,.86,0,.74],[.52,1.04],[.82,.81],[1,0]]),
+    leg:loft(6,[[-1,0],[-.92,.79],[.5,1],[.82,.94],[1,0]]),
+    face:loft(16,[[-.117,0,0,-.061,.64],[-.107,.039,.049,-.04,.89],[-.074,.065,.078,-.017],
+      [-.046,.075,.09,-.006],[-.026,.08,.096,-.001],[-.008,.08,.093,0,.84],
+      [.009,.081,.098],[.049,.082,.095,.003],[.091,.066,.074,.008],[.115,.035,.043,.01],[.123,0,0,.01]],
+      (p,k,a)=>{
+        const front=Math.max(0,-cos(a))
+        if(k===1||k===2)p[1]+=.019*(1-front)
+        if(k===5)p[3]=1-.29*front**4
+        if(k===4)p[2]-=.005*sin(2*a)**2*front
+      }),
+    nose:loft(6,[[-.046,0,0,-.096,.62],[-.037,.016,.013,-.102,.83],[-.029,.012,.014,-.106], [.008,0,0,-.094]]),
+    // A swept hairline rising from nape to temples, with a shallow side part.
+    cap:loft(16,[[0,0],[-.079,.07,.084,.012,.57],[-.044,.089,.103,.007,.78],
+      [.035,.094,.111,.005],[.091,.081,.096,.003],[.125,.048,.061,.003],[.14,0,0,.005]],
+      (p,k,a)=>{
+        const front=(1-cos(a))/2
+        if(k<4)p[1]+=[0,.145,.122,.054][k]*front**2.5
+        if(k===1)p[1]+=.02*sin(a)**2
+        if(k>=4)p[0]+=.009
+        p[3]*=.93+.1*cos(7*a)+.08*sin(a)
+      }),
+    fall:loft(14,[[-.94,0,0,.52],[-1,.83,.49,.52,.65],[-.87,.97,.62,.48],[-.18,1,.71,.37],[.54,.95,.77,.25],[.94,.72,.69,.19],[1,0,0,.19]],
+      (p,k,a)=>{
+        p[0]*=1+.035*cos(6*a)
+        p[3]*=.93+.15*cos(6*a)
+        if(k===1||k===2)p[1]+=.09*sin(3*a)
+      }),
+    rim:(()=>{
+      const g=new T.RingGeometry(.87,1,12)
+      g.setAttribute('color',new T.BufferAttribute(new Float32Array(g.attributes.position.count*3).fill(1),3))
+      return g
+    })()
   }
-  function limb(m,[a,b,d],[e,f,g],width,depth=width,shape=geo.limb){
-    const dx=e-a,dy=f-b,dz=g-d
-    put(shape,m,(a+e)/2,(b+f)/2,(d+g)/2,width,hypot(dx,dy,dz)/2+width*.53,depth,atan2(dx,dz),atan2(hypot(dx,dz),dy))
+  // Collect static instances in small pages; every page, including a partial
+  // one, is attached to the hall and visible from either camera level.
+  function put(parent,g,m,a,b,d,u=1,v=1,l=1,ry=0,rx=0,rz=0){
+    let mesh=geo.pages.get(g)
+    if(!mesh||mesh.count===mesh.instanceMatrix.count){
+      const size=(g===geo.fine||g===geo.ball)?1536:(g===geo.sleeve||g===geo.leg)?384:96
+      mesh=new T.InstancedMesh(g,geo.material,size)
+      mesh.count=0;mesh.castShadow=mesh.receiveShadow=true
+      geo.pages.set(g,mesh);S.add(mesh)
+    }
+    const {part,tint}=geo
+    part.position.set(a,b,d);part.rotation.set(rx,ry,rz,'YXZ');part.scale.set(u,v,l)
+    part.updateMatrix()
+    mesh.setMatrixAt(mesh.count,part.matrix.premultiply(parent))
+    mesh.setColorAt(mesh.count,tint.setHex(m))
+    mesh.count++
   }
-  put(geo.body,coat,0,.615,.046,w,h/cos(tilt),w,0,tilt)
-  put(geo.oval,pants,0,.658,.014,.177*w,.094,.154)
-  put(geo.oval,skin,0,shoulder+.071,back-.023,.056,.103,.057)
-  put(geo.oval,shirt,0,shoulder+.041,back-.016,.077,.037,.081)
-  // Tailored shirt front and overlapping lapels follow the torso lean.
-  function jacket(m,a,b,d,u,v,l,roll=0){
-    put(cube,m,a,shoulder+b*cos(tilt)-d*sin(tilt),back+b*sin(tilt)+d*cos(tilt),u,v,l,0,tilt,roll)
+  const base=new T.Matrix4().makeRotationY(t).setPosition(x,y,z)
+  function frame(a,b,d,ry,rx,rz){
+    return new T.Matrix4().makeRotationFromEuler(new T.Euler(rx,ry,rz,'YXZ')).setPosition(a,b,d)
   }
-  jacket(shirt,0,-.071,-.116*w,.105,.193,.026)
-  if(tie){
-    jacket(tie,0,-.087,-.134*w,.031,.173,.009)
-    jacket(tie,0,.004,-.135*w,.029,.029,.012,.785)
-  }
-  for(const a of [-1,1]){
-    jacket(coat,a*.055,-.095,-.139*w,.048,.253,.011,-a*.39)
-    jacket(coat,a*.085,-.006,-.124*w,.046,.083,.012,a*.37)
+  function limb(g,m,[a,b,d],[e,f,j],width,depth=width,extra=.5){
+    const dx=e-a,dy=f-b,dz=j-d
+    put(base,g,m,(a+e)/2,(b+f)/2,(d+j)/2,width,hypot(dx,dy,dz)/2+width*extra,depth,atan2(dx,dz),atan2(hypot(dx,dz),dy))
   }
   const pitch=pose==='read'?-.49:pose==='chin'?-.18:-.04-r()*.18
-  const turn=(r()-.5)*(pose==='chin'?.22:desk?.46:.94)
-  const headY=shoulder+.171,headZ=back-.057
-  function head(g,m,a,b,d,u,v,l,roll=0){
-    const f=d*cos(pitch)+b*sin(pitch)
-    put(g,m,a*cos(turn)+f*sin(turn),headY+b*cos(pitch)-d*sin(pitch),headZ+f*cos(turn)-a*sin(turn),u,v,l,turn,pitch,roll)
-  }
-  head(geo.face,skin,0,0,0,1,1,1)
-  head(geo.small,skin,0,-.022,-.095,.015,.029,.021)
-  head(geo.small,0x934f46,0,-.061,-.096,.023,.004,.004)
-  if(style==='thin')head(geo.oval,hair,0,.023,.052,.086,.093,.067)
-  else head(geo.cap,hair,0,0,0,1,1,1)
-  if(style==='part')head(geo.oval,hair,.019,.082,-.063,.073,.035,.048,-.28)
-  if(style==='bun')head(geo.oval,hair,0,.081,.104,.057,.058,.056)
+  const turn=(r()-.5)*(pose==='chin'?.22:desk?.46:1.04)
+  const twist=turn*.36+(r()-.5)*.16,roll=(r()-.5)*.1
+  const tilt=-atan2(lean,.51*h),length=h/cos(tilt)
+  const torso=frame(0,.615,.046,twist,tilt,roll)
+  const jacket=base.clone().multiply(torso)
+  const joint=(a,b,d)=>new T.Vector3(a*w,b*length,d*w).applyMatrix4(torso).toArray()
+  put(jacket,geo.body,coat,0,0,0,w,length,w)
+  put(jacket,geo.bib,shirt,0,0,0,w,length,w)
+  put(jacket,geo.lapels,coat,0,0,0,w,length,w)
+  if(tie)put(jacket,geo.tie,tie,0,0,0,w,length,w)
+  put(jacket,geo.ball,shirt,0,.554*length,-.008,.078,.038,.079)
+  put(base,geo.ball,pants,0,.657,.014,.177*w,.094,.154)
+  const [hx,hy,hz]=joint(0,.51,0)
+  const headY=hy+.182,headZ=hz-.048-lean*.17
+  limb(geo.ball,skin,joint(0,.52,0),[hx,headY-.044,headZ+.023],.054,.057,.69)
+  const head=base.clone().multiply(frame(hx,headY,headZ,turn,pitch,roll+(r()-.5)*.12))
+  head.scale(new T.Vector3(.95+r()*.11,.97+r()*.08,1))
+  put(head,geo.face,skin,0,0,0)
+  put(head,geo.nose,skin,0,0,0)
+  put(head,geo.fine,0x8b5049,0,-.063,-.094,.023,.0036,.004)
+  if(style==='thin')put(head,geo.cap,hair,0,-.012,.018,.96,.8,.93)
+  else put(head,geo.cap,hair,0,0,0,1,style==='crop'?.96:1,1)
+  if(style==='part')put(head,geo.ball,hair,.015,.087,-.064,.074,.033,.047,0,0,-.28)
+  if(style==='bun')put(head,geo.ball,hair,0,.079,.102,.057,.058,.056)
   if(style==='long'||style==='bob'){
-    const length=style==='long'?.192:.127
-    head(geo.bob,hair,0,.096-length,.021,.106,length,.097)
+    const drop=style==='long'?.187:.121
+    put(head,geo.fall,hair,0,.086-drop,.017+pitch*drop*.38,.103,drop,.099,0,-pitch*.46)
   }
-  if(glasses)head(cube,ink,0,-.006,-.106,.023,.004,.004)
+  if(glasses)put(head,geo.fine,ink,0,-.005,-.106,.02,.003,.003)
   for(const a of [-1,1]){
-    head(geo.small,skin,a*.078,-.019,.001,.014,.027,.02)
-    head(geo.small,ink,a*.032,-.009,-.09,.012,.004,.005)
-    head(geo.small,0x594338,a*.034,.007,-.089,.019,.004,.004,-a*.1)
+    put(head,geo.ball,skin,a*.078,-.023,.002,.013,.028,.017,0,.21)
+    put(head,geo.fine,ink,a*.031,-.009,-.087,.014,.004,.004,-a*.45)
+    put(head,geo.fine,0x564035,a*.033,.008,-.09,.02,.004,.004,-a*.45,0,-a*.1)
     if(glasses){
-      // RingGeometry faces +Z; mirror its plane normal toward local -Z.
-      const b=-.01,d=-.106,f=d*cos(pitch)+b*sin(pitch)
-      put(geo.rim,ink,a*.035*cos(turn)+f*sin(turn),headY+b*cos(pitch)-d*sin(pitch),headZ+f*cos(turn)-a*.035*sin(turn),.026,.018,1,turn+P,-pitch)
-      head(cube,ink,a*.061,-.005,-.053,.004,.004,.108)
+      put(head,geo.rim,ink,a*.035,-.01,-.104,.026,.018,1,P-a*.13)
+      put(head,geo.fine,ink,a*.071,-.004,-.05,.0035,.0035,.061,a*.19,-.09)
     }
-    const knee=[a*.105,.659,-.329],ankle=[a*.112,.104,-.282]
-    limb(pants,knee,[a*.085,.661,.066],.089,.083)
-    limb(pants,ankle,knee,.066,.071)
-    put(geo.oval,ink,a*.112,.061,-.339,.065,.061,.123,-a*.09)
+    const knee=[a*.105,.659,-.329],ankle=[a*.112,.104,-.282+a*.028]
+    limb(geo.leg,pants,knee,[a*.085,.661,.066],.089,.083)
+    limb(geo.leg,pants,ankle,knee,.066,.071)
+    put(base,geo.ball,ink,a*.112,.061,ankle[2]-.057,.065,.061,.123,-a*.09)
     const raised=pose==='chin'&&a===1,joined=pose==='clasp'
-    const elbow=[a*.201*w,raised?.911:desk?.993:.87,desk?-.211:raised?-.153:-.063]
-    const wrist=raised?[.066,headY-.168,headZ-.095]:desk?[a*.126,1.082,-.397]:[a*(joined?.066:.109),.796,-.243]
-    const palm=raised?[.041,headY-.128,headZ-.089]:desk?[a*.099,1.047,-.461]:[a*(joined?.025:.091),.774+(joined?a*.012:0),-.292]
-    limb(coat,elbow,[a*.159*w,shoulder-.008,back],.069*w,.078)
-    limb(coat,wrist,elbow,.053*w,.049)
-    put(geo.oval,coat,...elbow,.056,.056,.056)
+    const elbow=[a*.21*w+hx*.35,raised?.927:desk?.986:.862,desk?-.204+a*.024:raised?-.175:-.067]
+    const wrist=raised?[hx+.066,headY-.164,headZ-.096]:desk?[a*.126,1.069,-.393+a*.022]:[a*(joined?.064:.11),.801,-.236]
+    const palm=raised?[hx+.041,headY-.132,headZ-.084]:desk?[a*.101,1.047,-.46+a*.022]:[a*(joined?.026:.091),.777+(joined?a*.012:0),-.292]
+    limb(geo.sleeve,coat,elbow,joint(a*.164,.49,0),.074*w,.078,.86)
+    limb(geo.sleeve,coat,wrist,elbow,.056*w,.052,.23)
+    put(base,geo.ball,coat,...elbow,.056,.056,.056)
     const cuff=wrist.map((v,k)=>v+(elbow[k]-v)*.11)
-    limb(shirt,wrist,cuff,.043,.039,geo.oval)
+    limb(geo.ball,shirt,wrist,cuff,.044,.042)
     const [px,py,pz]=palm
-    limb(skin,wrist,palm,.036,.024,geo.oval)
-    put(geo.oval,skin,px,py,pz,.036,raised?.036:.021,raised?.021:.038)
+    limb(geo.ball,skin,wrist,palm,.036,.024)
+    put(base,geo.ball,skin,px,py,pz,.036,raised?.036:.021,raised?.021:.038)
     for(let k=-1;k<=2;k++){
       const ux=px+a*(k-.5)*.014
-      limb(skin,[ux,py,pz-.009],[ux-a*.015,py+(raised?.056:-.015),pz-(raised?.018:.072-.006*Math.abs(k))],.009,.009,geo.small)
+      limb(geo.fine,skin,[ux,py,pz-.009],[ux-a*.015,py+(raised?.056:-.015),pz-(raised?.018:.072-.006*Math.abs(k))],.01,.01)
     }
-    limb(skin,[px-a*.017,py+.009,pz],[px-a*.045,py+.012,pz-.032],.013,.012,geo.small)
+    limb(geo.fine,skin,[px-a*.017,py+.009,pz],[px-a*.045,py+.012,pz-.032],.014,.013)
   }
 }
 
 seated(0,-3.25,P,1.11)
 
+// The lower galleries and upper screen share the same oak carving.
+// Square balusters, a running acanthus moulding and blank oval cartouches.
+const balconyCarving=(()=>{
+ const relief=(w,h,draw)=>{
+  const map=paint(w,h,c=>{
+   const g=c.createLinearGradient(0,0,0,h)
+   for(const [t,col] of [[0,'#4e2918'],[.11,'#aa7449'],[.45,'#90603b'],[.88,'#774529'],[1,'#482516']])g.addColorStop(t,col)
+   c.fillStyle=g;c.fillRect(0,0,w,h)
+   c.lineCap=c.lineJoin='round'
+   // The dark cut, rounded shoulder and thin lip are baked into the
+   // colour so the little leaves survive minification from the floor.
+   const cut=(d,r)=>{
+    const p=new Path2D(d)
+    for(const [dy,width,col] of [[.23,1.3,'#402213'],[0,1,'#85502f'],[-.17,.63,'#af794e'],[-.29,.21,'#d7a674']]){
+     c.save();c.translate(0,r*dy);c.strokeStyle=col;c.lineWidth=r*width;c.stroke(p);c.restore()
+    }
+   }
+   // A tapered blade with a hollow on one side of the midrib.
+   const leaf=(x,y,a,l,b)=>{
+    c.save();c.translate(x,y);c.rotate(a);c.scale(l/100,b/30)
+    const shape=new Path2D('M0 0 Q38 -33 65 -22 Q82 -14 100 -13 C66 -10 67 22 0 0')
+    const tint=c.createLinearGradient(0,-24,0,9)
+    for(const [t,col] of [[0,'#e1b580'],[.36,'#a67144'],[.58,'#6a391e'],[.65,'#c58a56'],[1,'#694127']])tint.addColorStop(t,col)
+    c.strokeStyle='#4b2714';c.lineWidth=4;c.stroke(shape)
+    c.fillStyle=tint;c.fill(shape);c.restore()
+   }
+   draw(c,cut,leaf)
+   for(let j=0;j<h;j++){
+    c.fillStyle=j%3?'#3d1c0c0f':'#ffdfaa0e'
+    c.fillRect(0,j,w,.35+.6*Math.sin(j*13)**2)
+   }
+  })
+  map.anisotropy=4
+  return new T.MeshStandardMaterial({map,roughness:.48})
+ }
+ const scroll=relief(384,96,(c,cut,leaf)=>{
+  for(let i=-1;i<=2;i++){
+   c.save();c.translate(192*i,0)
+   cut('M-16 60 C22 60 26 19 75 19 C122 19 121 72 176 60',14)
+   cut('M2 63 C53 65 34 31 76 37 C107 43 82 71 72 55',12)
+   leaf(16,77,-.32,54,18)
+   cut('M88 13 C122 12 128 48 160 43 C185 39 166 11 157 27',12)
+   leaf(112,12,.54,36,16)
+   leaf(104,46,.57,67,22)
+   leaf(85,62,.45,48,16)
+   for(let j=0;j<10;j++){
+    const t=j/9
+    cut(`M${7+58*t} ${51-40*Math.sin(t*P/2)**1.55}h.1`,5)
+   }
+   c.restore()
+  }
+  cut('M0 85 H384',5)
+ })
+ const oval=relief(320,192,(c,cut,leaf)=>{
+  cut('M7 7 H313 V185 H7 Z',5)
+  cut('M101 39 H219 A57 57 0 0 1 219 153 H101 A57 57 0 0 1 101 39Z',30)
+  c.translate(160,96)
+  for(let i=0;i<2;i++){
+   cut('M-120 6 C-145 -34 -92 -80 -39 -57 Q-9 -44 18 -59 C48 -77 54 -38 33 -44',16)
+   leaf(-107,-17,-.16,81,18)
+   leaf(-94,-48,-.24,75,22)
+   cut('M-110 27 C-132 10 -110 -16 -101 1',12)
+   leaf(47,-69,.48,63,18)
+   leaf(52,-49,.53,54,18)
+   c.rotate(P)
+  }
+ })
+ // Four flat faces, each with a leaf cup between the collars.
+ const cup=relief(128,384,(c,cut,leaf)=>{
+  for(const y of [29,40,82,96,125,254,265,299,342,355])cut(`M0 ${y}H128`,8)
+  c.translate(64,0)
+  for(const s of [-1,1]){
+   c.save();c.scale(s,1)
+   cut('M8 239 C11 199 8 155 43 145 C60 139 59 164 49 160',11)
+   leaf(16,233,-.84,70,21)
+   leaf(32,233,-.71,37,18)
+   c.restore()
+  }
+  cut('M0 226 V146',10)
+ })
+ cup.flatShading=true
+ cup.map.wrapS=T.RepeatWrapping;cup.map.repeat.x=4
+ const profile=[[.44,0],[.44,.08],[.34,.12],[.24,.19],[.24,.22],[.36,.24],
+  [.36,.28],[.29,.31],[.43,.35],[.5,.43],[.5,.64],[.38,.67],[.29,.71],
+  [.29,.74],[.35,.76],[.35,.79],[.23,.81],[.23,.85],[.44,.9],[.44,1]]
+ const spindle=new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r*Math.SQRT2,y)),4,P/4)
+ const {uv}=spindle.attributes
+ for(let i=0;i<uv.count;i++)uv.setY(i,profile[i%profile.length][1])
+ return {scroll,oval,cup,spindle}
+})()
+
 {
 // The public galleries: turned balusters over a carved oak apron.
-const carving=new T.MeshStandardMaterial({map:paint(512,256,c=>{
- c.fillStyle='#77462a';c.fillRect(0,0,512,256)
- for(let i=0;i<512;i++){c.fillStyle=`rgba(44,17,4,${.07+.06*Math.sin(i*.18+Math.sin(i*.37))})`;c.fillRect(i,0,1,256)}
- for(let dy of [4,0]){
- c.save();c.translate(256,128+dy);c.strokeStyle=c.fillStyle=dy?'#452513':'#b67c4e';c.lineWidth=5
- c.strokeRect(-245,-114,490,228);c.strokeRect(-235,-104,470,208)
- for(let sx of [-1,1])for(let sy of [-1,1]){
- c.save();c.scale(sx,sy);c.beginPath();c.moveTo(32,0);c.bezierCurveTo(145,16,112,96,183,74);c.bezierCurveTo(243,54,173,-20,159,32);c.bezierCurveTo(154,58,192,60,185,39);c.stroke()
- for(let i=0;i<5;i++){c.beginPath();c.ellipse(62+i*17,22+i*12,23,7,.98,0,2*P);c.fill()}
- c.restore()}
- for(let i=0;i<12;i++){c.rotate(P/6);c.beginPath();c.ellipse(30,0,19,7,0,0,2*P);c.fill()}
- c.restore()}
-})})
 for(let side=0;side<4;side++){
  const a=side*P/2,d=side%2?13:8,w=side%2?16:26
  const loc=(u,y,v)=>[u*Math.cos(a)+(v-d)*Math.sin(a),y,3-u*Math.sin(a)+(v-d)*Math.cos(a)]
  const rail=(m,u,y,v,l,h,b)=>box(m,...loc(u,y,v),l,h,b,a)
+ if(side){
+  const {wood,edge,walnut,top}=chamberFinish
+  // Lay the frieze continuously across the pier faces. Leave the rear
+  // door and law tablet clear; the clock carries its own balusters.
+  for(const [lo,hi] of side===2?[[-13,-2],[2,13]]:[[-8,8]]){
+   const u=(lo+hi)/2,l=hi-lo
+   rail(wood,u,3.56,.799,l,1.16,.098)
+   rail(edge,u,3.04,.843,l,.075,.137)
+   rail(walnut,u,3.76,.86,l,.064,.136)
+   rail(edge,u,3.935,.84,l,.288,.15)
+   for(let p=lo;p<hi;p++)face(balconyCarving.scroll,...loc(p+.5,3.935,.92),1,.25,a)
+   rail(top,u,4.087,.86,l,.047,.13)
+   rail(walnut,u,4.313,.711,l,.032,.347)
+   rail(0x302018,u,4.617,.447,l,.64,.04)
+   rail(walnut,u,4.99,.64,l,.105,.48)
+   rail(edge,u,5.08,.64,l,.085,.54)
+  }
+  // Existing piers are on four-metre centres. Divide each clear span
+  // independently so that a cup never straddles a pier or clock jamb.
+  const posts=side===2?[-13,-9,-5,3,7,11]:side===3?[-8,-4,-1.76,1.76,4]:[-8,-4,0,4]
+  let start=posts[0]+.45
+  for(const x of [...posts.slice(1),w/2]){
+   const end=x===w/2?x:x-.45
+   const count=Math.round((end-start)/.315)
+   for(let i=0;i<count;i++){
+    const p=start+(i+.5)*(end-start)/count
+    if((side===2&&Math.abs(p)<2.36)||(side===3&&Math.abs(p)<1.31))continue
+    obj(balconyCarving.spindle,balconyCarving.cup,...loc(p,4.321,.746),.214,.623,.2,a)
+   }
+   start=x+.45
+   if(Math.abs(x)===w/2)continue
+   rail(wood,x,4.619,.825,.9,.637,.186)
+   face(balconyCarving.oval,...loc(x,4.619,.922),.84,.565,a)
+  }
+ }
  for(let u=1-w/2;u<w/2;u+=2){
  if(side===2&&Math.abs(u)<3)continue
  if(side||Math.min(Math.abs(u),Math.abs(Math.abs(u)-7))>2){
@@ -8413,15 +8618,6 @@ for(let side=0;side<4;side++){
  for(let y of [.33,2.41])rail(chamberFinish.edge,u,y,.17,1.58,.05,.045)
  }
  if(!side)continue
- face(carving,...loc(u,3.55,.847),1.83,1.01,a)
- rail(chamberFinish.walnut,u,4.99,.64,1.99,.105,.48)
- rail(chamberFinish.edge,u,5.08,.64,1.99,.085,.54)
- for(let j=-2;j<=2;j++){
- let p=u+j*.36
- rail(chamberFinish.edge,p,4.61,.71,.075,.65,.085)
- orb(chamberFinish.wood,...loc(p,4.56,.71),.094,.157,.094)
- rail(chamberFinish.brass,p,4.74,.71,.13,.048,.13)
- }
  if(side===2)continue
  for(let s of [-1,1]){
  rail(chamberFinish.white,u+s*.69,9.24,.027,.059,4.66,.08)
@@ -8451,41 +8647,107 @@ face(new T.MeshBasicMaterial({transparent:true,depthWrite:false,polygonOffset:tr
  c.fillRect(x,y,1,1)}
 })}),-9.92,4.3,-4.078,2.25,1.48)
 {
- // Three bowed fronts with continuous stepped mouldings (R-dais0).
- // Unit profile: flat back at z=0, eight facets to the nose at z=1.
- const outline=new T.Shape().moveTo(-.5,0).lineTo(-.5,-.78)
-  .quadraticCurveTo(0,-1.22,.5,-.78).lineTo(.5,0).closePath()
- const bow=new T.ExtrudeGeometry(outline,{depth:1,bevelEnabled:false,curveSegments:8})
-  .rotateX(-P/2)
+ // Sweep the moulding around each bow, including the rounded posts.
+ // Vertex tints give the deep rebates and undercuts a contact shadow even
+ // in diffuse light. The three desks and two book stops share one mesh.
  const centre=2.12,wing=1.89
- for(let s of [-1,0,1]){
-  const x=s*1.74,w=s?1.56:1.94,d=s ? .97 : 1.18,h=s?wing:centre
-  function band(m,y,b,lip){
-   obj(bow,m,x,y,-2.54,w+lip*2,b,d+lip)
-  }
-  band(chamberFinish.oak,.659,h-.829,0)
-  band(chamberFinish.walnut,0,.07,.017)
-  band(chamberFinish.wood,.07,.34,.026)
-  band(chamberFinish.edge,.41,.054,.04)
-  band(chamberFinish.wood,.464,.16,.012)
-  band(chamberFinish.edge,.624,.035,.026)
-  band(chamberFinish.edge,h-.17,.04,.021)
-  band(chamberFinish.walnut,h-.13,.035,.037)
-  band(chamberFinish.wood,h-.095,.047,.046)
-  band(chamberFinish.oak,h-.048,.048,.062)
+ const positions=[],uv=[],colors=[],indices=[]
+ function vertex(x,y,z,u,v,tint){
+  positions.push(x,y,z)
+  uv.push(u,v)
+  colors.push(tint,tint,tint)
  }
- for(let s of [-1,1]){
-  for(let [x,z,h] of [[.97,-1.68,centre],[2.49,-1.82,wing]]){
-   cyl(chamberFinish.wood,s*x,(h-.048)/2,z,.145,h-.048)
-   for(let y of [.045,.432,.637,h-.147,h-.062])
-    cyl(chamberFinish.edge,s*x,y,z,.17,.047)
-   cyl(chamberFinish.oak,s*x,h-.022,z,.18,.052)
+ // Plan runs left to right across the front, then returns along the back.
+ // Each station is [x,z,shade,side projection,front projection].
+ function sweep(plan,profile){
+  let run=0
+  for(let i=0;i<plan.length;i++){
+   const a=plan[i],b=plan[(i+1)%plan.length]
+   const end=run+Math.hypot(b[0]-a[0],b[1]-a[1])
+   for(let j=0;j<profile.length;j++){
+    const [y,lip,shade]=profile[j]
+    const n=positions.length/3
+    for(const point of [a,b]){
+     const [x,z,tint,dx=0,dz=1]=point
+     vertex(x+dx*lip,y,z+dz*lip,point===a?run:end,y,tint*shade)
+    }
+    if(j)indices.push(n-2,n-1,n,n,n-1,n+1)
+   }
+   run=end
   }
-  // The handrail follows the four pale nosings, fixed to the side return.
-  box(chamberFinish.oak,s*2.57,.91,-2.18,.14,1.82,.74)
-  box(chamberFinish.edge,s*2.57,1.81,-2.18,.16,.064,.77)
+  const [y,lip]=profile.at(-1),start=positions.length/3
+  const cap=plan.map(([x,z,,dx=0,dz=1])=>new T.Vector2(x+dx*lip,z+dz*lip))
+  for(const p of cap)vertex(p.x,y,p.y,p.x,p.y,1.29)
+  for(const [a,b,c] of T.ShapeUtils.triangulateShape(cap,[]))
+   indices.push(start+c,start+b,start+a)
+ }
+ // Height, projection and relative brightness. A stepped skirting, two
+ // bevels at the waist, then a cove and the rolled edge of the desktop.
+ const profile=h=>[
+  [0,.026,.29],[.054,.026,.65],[.145,.026,.79],[.16,.038,1.16],
+  [.173,.038,1.45],[.186,.016,.68],[.214,.016,.84],[.535,.016,.93],
+  [.551,.03,1.19],[.565,.03,1.42],[.584,.009,.73],[.714,.009,.88],
+  [.736,.022,1.24],[.751,.022,1.47],[.77,0,.78],[.836,0,1],
+  [h-.32,0,1],[h-.215,0,.74],[h-.19,0,.4],[h-.174,.029,1.38],
+  [h-.156,.029,1.47],[h-.14,.012,.51],[h-.109,.021,.78],
+  [h-.081,.043,1.13],[h-.068,.043,.47],[h-.056,.036,.34],
+  [h-.044,.058,.91],[h-.014,.058,1.33],[h,.048,1.49]
+ ]
+ const mirror=path=>path.slice().reverse().map(([x,z,k,dx=0,dz=1])=>[-x,z,k,-dx,dz])
+ function post(path,x,z,r,flare,back){
+  for(let i=0;i<=10;i++){
+   const a=P*i/10
+   path.push([x-r*Math.cos(a),z+.083*Math.sin(a),
+    .55+.71*Math.sin(a)**.58,flare*i/10])
+  }
+  path.push([x+r,back,.87,flare,0])
+ }
+ const middle=[]
+ for(let i=0;i<=8;i++){
+  const t=i/8
+  middle.push([.64*t,-1.36-.144*t*t,1.08-.57*t**5])
+ }
+ middle.push([.64,-1.65,.29])
+ post(middle,.83,-1.65,.17,.42,-2.54)
+ sweep([...mirror(middle.slice(1)),...middle],profile(centre))
+ const side=[[.945,-2.539,.75,0,0],[.945,-1.802,.32],[1.12,-1.802,.51]]
+ for(let i=-7;i<=7;i++){
+  const t=i/7
+  side.push([1.71+.59*t,-1.57-.158*t*t,1-.59*t**6])
+ }
+ side.push([2.30,-1.84,.28])
+ post(side,2.476,-1.84,.151,.20,-2.539)
+ for(const path of [side,mirror(side)])sweep(path,profile(wing))
+
+ // Curved lips in front of the president and the inclined speaking desk.
+ for(const [x,y,z,w,h] of [[0,centre,-1.622,1.18,.091],[1.74,wing,-1.91,.86,.228]]){
+  const lip=[]
+  for(let i=-6;i<=6;i++){
+   const t=i/6
+   lip.push([x+t*w/2,z+.076*(1-t*t),.8-.23*t*t])
+  }
+  lip.push([x+w/2,z-.02,.72,0,0],[x-w/2,z-.02,.72,0,0])
+  sweep(lip,[[y,0,.48],[y+.021,0,.87],[y+h-.012,0,1],[y+h,-.005,1.65]])
+ }
+ const joinery=new T.BufferGeometry()
+ for(const [name,data,size] of [['position',positions,3],['uv',uv,2],['color',colors,3]])
+  joinery.setAttribute(name,new T.Float32BufferAttribute(data,size))
+ joinery.setIndex(indices)
+ joinery.computeVertexNormals()
+ const timber=new T.MeshStandardMaterial({map:chamberFinish.oak.map,color:0xb17440,
+  vertexColors:true,roughness:.4})
+ obj(joinery,timber,0,0,0,1,1,1)
+
+ for(const s of [-1,1]){
+  // The brass rail is fixed to the side return, above the four nosings.
+  for(const z of [-2.49,-1.94])
+   box(chamberFinish.walnut,s*2.629,1.22,z,.012,.924,.019)
   box(chamberFinish.brass,s*2.71,1.22,-2.17,.036,.036,.94,0,Math.atan(.2/.27))
-  for(let a of [-1,1])box(chamberFinish.brass,s*2.668,1.22-a*.23,-2.17+a*.31,.094,.035,.035)
+  for(const a of [-1,1]){
+   const y=1.22-a*.23,z=-2.17+a*.31
+   box(chamberFinish.brass,s*2.668,y,z,.094,.035,.035)
+   orb(chamberFinish.brass,s*2.638,y,z,.018,.046,.046)
+  }
  }
  // President and clerk: monitors face the occupants, bell at the right hand.
  chair(-1.74,-3.2,P,.8)
@@ -8503,7 +8765,6 @@ face(new T.MeshBasicMaterial({transparent:true,depthWrite:false,polygonOffset:tr
  box(chamberFinish.leather,1.74,wing+.006,-2.16,.83,.012,.54)
  box(chamberFinish.oak,1.74,wing+.106,-2.15,.82,.055,.49,0,-.32)
  box(chamberFinish.white,1.74,wing+.144,-2.15,.47,.008,.32,0,-.32)
- box(chamberFinish.wood,1.74,wing+.114,-1.9,.86,.228,.045)
  box(chamberFinish.edge,1.74,wing+.05,-2.38,.84,.098,.03)
  const neck=new T.TubeGeometry(new T.CubicBezierCurve3(
   new T.Vector3(),new T.Vector3(0,.35,0),
@@ -8515,17 +8776,98 @@ face(new T.MeshBasicMaterial({transparent:true,depthWrite:false,polygonOffset:tr
  }
  shadow(0,-1.58,6.2,1.26)
 }
-const paper=new T.MeshStandardMaterial({map:paint(128,192,c=>{
- c.fillStyle='#fffcf3';c.fillRect(0,0,128,192);c.fillStyle='#394454'
- c.fillRect(4,8,73,6);c.fillRect(4,21,119,1)
- for(let i=0;i<18;i++)if(i%6!==5)c.fillRect(4,32+i*8,i%6===4?66:117-i%4*4,2)
-})})
-const display=new T.MeshBasicMaterial({map:paint(256,160,c=>{
- c.fillStyle='#87cce3';c.fillRect(0,0,256,160)
- c.fillStyle='#62a9c5';c.fillRect(0,0,256,16)
- c.fillStyle='#b9e5ee';c.fillRect(12,26,232,3)
- for(let i=0;i<4;i++)c.fillRect(14,44+i*15,118-i*13,3)
-})})
+// Sweep one continuous section through the six desk arcs in a single batch.
+// Each point gives height, distance towards the member, and stain value.
+// Darken the writing surface in the shadow of the rail and terminals.
+const deskRun=(()=>{
+ const section=[
+  [0,.16,.28],[.074,.16,.42],[.088,.14,.56],[.088,.115,.22],
+  [.76,.115,.23],[.82,.115,.11],[.82,.272,.24],[.835,.288,.51],
+  [.934,.288,.48],[.94,.298,.69],[.955,.298,.49],[.958,.289,.31],
+  [.974,.289,.37],[.98,.305,.68],[1.009,.305,.78],[1.018,.295,1.31],
+  [1.018,.21,1.19],[1.018,-.064,1.12],[1.018,-.167,.78],[1.018,-.268,.3],
+  [1.157,-.268,.42],[1.16,-.26,.66],[1.178,-.26,.7],[1.188,-.269,1.1],
+  [1.188,-.297,1.03],[1.18,-.306,.72],[1.16,-.306,.45],[1.155,-.299,.32],
+  [.956,-.299,.47],[.95,-.311,.78],[.928,-.311,.58],[.919,-.297,.32],
+  [.919,-.225,.21],[.84,-.225,.39],[.818,-.211,.71],[.165,-.211,.48],
+  [.144,-.231,.72],[.122,-.231,.35],[.116,-.244,.56],[.032,-.244,.38],[0,-.238,.22]
+ ]
+ const pos=[],uv=[],color=[],index=[]
+ function add(at,i,r,pitch,left,right){
+  const k=Math.tan(pitch/2),half=r*pitch/2
+  const shade=.96+.083*Math.sin(i*37.77),offset=i*.311
+  let v=offset
+  function pair([h,d,value]){
+   const u=(r+d)*k,b=shade*value
+   for(const x of [left?-half:-u,right?half:u]){
+    pos.push(...at(x,h,d-.66))
+    uv.push(x+offset,v)
+    color.push(b,b,b)
+   }
+  }
+  for(let n=1;n<section.length;n++){
+   const [y,z]=section[n-1],[Y,Z]=section[n],a=pos.length/3
+   pair(section[n-1])
+   v+=Math.hypot(Y-y,Z-z)
+   pair(section[n])
+   index.push(a,a+1,a+2,a+2,a+1,a+3)
+  }
+ }
+ function submit(){
+  const g=new T.BufferGeometry(),m=chamberFinish.top.clone()
+  for(const [name,data,size] of [['position',pos,3],['color',color,3],['uv',uv,2]])
+   g.setAttribute(name,new T.Float32BufferAttribute(data,size))
+  g.setIndex(index);g.computeVertexNormals()
+  pos.length=uv.length=color.length=index.length=0
+  m.vertexColors=true
+  obj(g,m,0,0,0,1,1,1)
+ }
+ return {add,submit}
+})()
+
+// Generated print and screen faces; two LCD values suggest the different
+// viewing angles of the blue terminals without per-seat textures.
+const deskPaper=[false,true].map(notes=>new T.MeshStandardMaterial({roughness:.88,map:paint(256,362,c=>{
+ c.fillStyle=notes?'#f7f3e7':'#fffefa';c.fillRect(0,0,256,362)
+ c.fillStyle='#44454a';c.font='bold 11px Georgia, serif'
+ c.fillText(notes?'Notater':'Folketinget',22,28)
+ c.fillRect(22,35,212,1)
+ if(notes){
+  c.fillStyle='#bcc1c8'
+  for(let y=56;y<336;y+=17)c.fillRect(22,y,212,1)
+  return
+ }
+ c.font='bold 15px Georgia, serif';c.fillText('Dagsorden',22,63)
+ for(let j=0;j<5;j++){
+  const y=86+j*47
+  c.font='bold 9px Arial';c.fillText((j+1)+'.',22,y)
+  c.fillRect(40,y-5,94+j%3*23,4)
+  c.fillStyle='#828184'
+  for(let n=0;n<3;n++)c.fillRect(40,y+6+n*7,n===2?85+j*16:188-(j*n)%4*5,2)
+  c.fillStyle='#44454a'
+ }
+ c.fillRect(22,332,212,1)
+})}))
+const deskLCD=paint(384,240,c=>{
+ const bg=c.createLinearGradient(0,0,240,240)
+ bg.addColorStop(0,'#427eaa');bg.addColorStop(1,'#67b6d5')
+ c.fillStyle=bg;c.fillRect(0,0,384,240)
+ c.fillStyle='#174866';c.fillRect(0,0,384,40);c.fillRect(0,198,384,42)
+ c.fillStyle='#ecfaff';c.font='bold 19px Arial, sans-serif';c.fillText('Folketinget',14,27)
+ c.font='bold 17px Arial, sans-serif'
+ c.fillText('Dagsorden',16,225);c.fillText('Talerliste',151,225);c.fillText('Ordet',302,225)
+ c.fillStyle='#d2f3ff';c.fillRect(0,198,124,3)
+ for(let n=0;n<4;n++){
+  c.fillRect(18,64+n*35,7,7);c.fillRect(39,64+n*35,220-n*29,5)
+  c.fillRect(39,75+n*35,95+n*9,2)
+ }
+})
+const deskDisplay=[0xffffff,0xacc2dc].map(color=>new T.MeshBasicMaterial({map:deskLCD,color,toneMapped:false}))
+const deskStem=new T.TubeGeometry(new T.CubicBezierCurve3(
+ new T.Vector3(),new T.Vector3(0,.195,0),
+ new T.Vector3(-.022,.222,.035),new T.Vector3(-.044,.252,.117)),6,.004,4,false)
+const deskMic=new T.LatheGeometry([[.004,-.028],[.011,-.014],[.011,.016],[.007,.026],[0,.028]]
+ .map(p=>new T.Vector2(...p)),6)
 // Shared bevelled profiles for the members' chairs.
 function profile(shape,depth,bevel){
  const g=new T.ExtrudeGeometry(shape,{depth,bevelThickness:bevel,bevelSize:bevel,bevelSegments:2,curveSegments:5})
@@ -8553,9 +8895,6 @@ const arm=profile(new T.Shape()
  .bezierCurveTo(-.06,.79,.105,.777,.24,.848).lineTo(.24,.784)
  .quadraticCurveTo(.08,.727,-.178,.753).quadraticCurveTo(-.22,.75,-.229,.708)
  .closePath(),.047,.009)
-const stem=new T.TubeGeometry(new T.CubicBezierCurve3(
- new T.Vector3(0,0,0),new T.Vector3(0,.19,0),
- new T.Vector3(-.022,.222,.035),new T.Vector3(-.044,.252,.117)),9,.004,6,false)
 for(let [i,[x,z,t]] of seats.entries()){
  const sin=Math.sin(t),cos=Math.cos(t)
  const at=(u,y,v)=>[x+u*cos+v*sin,y,z-u*sin+v*cos]
@@ -8578,26 +8917,66 @@ for(let [i,[x,z,t]] of seats.entries()){
   return p && Math.abs(Math.hypot(p[0],p[1]+1.42)-r-.66)<.01 ? Math.abs(t-p[2]) : Infinity
  }
  const pitch=Math.min(gap(i-1),gap(i+1)),w=r*pitch
- const rail=(r-.29)*Math.tan(pitch/2)*2
- part(chamberFinish.walnut,0,1.091,-.95,rail+.008,.16,.029)
- part(chamberFinish.edge,0,1.177,-.95,rail+.01,.022,.037)
- for(let s of [-1,1]){
-  if(gap(i+s*Math.sign(t))>pitch*1.1){
-   part(chamberFinish.edge,s*w/2,.546,-.66,.044,.97,.635)
-   part(chamberFinish.walnut,s*w/2,.117,-.66,.065,.09,.649)
-   part(chamberFinish.edge,s*w/2,1.035,-.66,.068,.04,.649)
-  }else if(s===1)part(chamberFinish.edge,w/2,1.023,-.649,.014,.011,.566)
+ const slope=Math.tan(pitch/2),end=s=>gap(i+s*Math.sign(t))>pitch*1.1
+ deskRun.add(at,i,r,pitch,end(-1),end(1))
+ const {oak,edge,walnut,brass}=chamberFinish
+ // Raised fields below the front rail; the moulded returns close the sweep
+ // at each aisle, including the shortened last row.
+ const field=2*(r-.22)*slope-.093
+ part(walnut,0,.49,-.875,field,.60,.014)
+ part(oak,0,.49,-.884,field-.031,.566,.017)
+ for(const s of [-1,1])if(end(s)){
+  const u=s*w/2
+  part(oak,u,.544,-.66,.044,.98,.628)
+  part(walnut,u,.052,-.66,.066,.104,.649)
+  part(edge,u,.116,-.66,.059,.024,.641)
+  part(walnut,u+s*.023,.551,-.66,.012,.732,.534)
+  part(oak,u+s*.028,.551,-.66,.011,.694,.496)
+  part(walnut,u,.975,-.66,.058,.032,.64)
+  part(edge,u,1.035,-.66,.068,.04,.649)
+  part(oak,u,1.115,-.943,.043,.144,.048)
  }
- // Tilt toward the reader and offset the screen along the bezel normal.
- const tilt=.60
+ // Align the seam and the brass fitting with the ray between stations.
+ if(!end(1)){
+  const joint=(v,y,m,b,h,d)=>box(m,...at((r+v)*slope,y,v-.66),b,h,d,t+pitch/2)
+  joint(.019,1.02,walnut,.011,.007,.55)
+  joint(-.055,1.027,brass,.045,.009,.087)
+  joint(-.055,1.033,walnut,.026,.004,.046)
+  joint(-.055,1.037,brass,.052,.009,.013)
+ }
+ // Recessed monitor, heel and socket. Slightly vary the bend of the neck.
+ const tilt=.60,u=w*.35,bend=.76+.24*Math.cos(i*13.9)
+ part(walnut,0,1.081,-.867,.292,.184,.042,-tilt)
  part(iron,0,1.101,-.837,.269,.18,.032,-tilt)
- face(display,...at(0,1.101+.017*Math.sin(tilt),-.837+.017*Math.cos(tilt)),.225,.141,t,-tilt)
- if(i%7!==3)face(paper,...at(.012*Math.sin(i),1.020,-.553),.216,.304,t+.068*Math.sin(i*3.7),-P/2)
- const u=w*.37
- part(iron,u,1.031,-.861,.059,.026,.067)
- obj(stem,iron,...at(u,1.041,-.861),1,1,1,t)
- orb(iron,...at(u-.044,1.293,-.744),.011,.011,.03,t,-.35)
+ const lcd=deskDisplay[Math.sin(i*4.9)<-.36?1:0]
+ face(lcd,...at(0,1.101+.017*Math.sin(tilt),-.837+.017*Math.cos(tilt)),.225,.141,t,-tilt)
+ part(iron,0,1.026,-.781,.249,.016,.047)
+ part(brass,0,1.026,-.755,.036,.007,.009)
+ part(iron,u,1.028,-.858,.056,.02,.061)
+ part(brass,u,1.042,-.858,.031,.009,.032)
+ obj(deskStem,iron,...at(u,1.045,-.858),1,bend,1,t)
+ obj(deskMic,iron,...at(u-.044,1.045+.252*bend,-.741),1,1,1,t-.23,P/2-.35*bend)
+
+ // Loose A4 agendas, extra leaves, occasional pad and blue pencil.
+ // Index-based variation keeps the occupancy RNG untouched.
+ const pad=i%9===2||i%11===3
+ const dx=(pad?.025:0)+.022*Math.sin(i*4.16),angle=t+.118*Math.sin(i*3.7)
+ if(i%11!==3){
+  if(i%5===1)face(deskPaper[0],...at(dx-.019,1.019,-.55),.21,.297,t-.085,-P/2)
+  face(deskPaper[0],...at(dx,1.021,-.552),.21,.297,angle,-P/2)
+ }
+ if(pad){
+  const a=-.21
+  part(chamberFinish.leather,a,1.024,-.578,.127,.012,.19)
+  face(deskPaper[1],...at(a,1.031,-.576),.111,.174,t,-P/2)
+ }
+ if(Math.cos(i*8.15)>.23){
+  const a=.198+.02*Math.sin(i),turn=.25*Math.sin(i*4.67)
+  box(0x243e61,...at(a,1.023,-.566),.009,.009,.148,t+turn)
+  box(brass,...at(a-.071*Math.sin(turn),1.023,-.566-.071*Math.cos(turn)),.01,.01,.014,t+turn)
+ }
 }
+deskRun.submit()
 // Ceiling roses, pendant finials and pools of warm light.
 const bloom=new T.SpriteMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,blending:T.AdditiveBlending,map:paint(128,128,c=>{
  let g=c.createRadialGradient(64,64,0,64,64,64)
@@ -8941,7 +9320,7 @@ for(let i=0;i<2;i++){
 box(oak,0,7.01,9.96,24,.46,.115)
 for(const [y,h,d,m] of [[6.8,.075,.12,walnut],[6.88,.055,.12,trim],[7.2,.085,.12,edge],[7.255,.03,.118,trim],[7.488,.058,.113,edge],[7.536,.043,.15,oak],[7.564,.016,.144,trim],[8.46,.024,.024,brass]])
  box(m,0,y,9.96,24,h,d)
-const spindle=new T.LatheGeometry([[.046,0],[.046,.06],[.031,.08],[.028,.13],[.054,.17],[.054,.2],[.042,.21],[.042,.37],[.055,.39],[.055,.42],[.024,.46],[.034,.51],[.048,.52],[.048,.56]].map(p=>new T.Vector2(...p)),10)
+for(let i=-12;i<12;i++)face(balconyCarving.scroll,i+.5,7.035,9.899,1,.225,P)
 for(let i=0;i<=12;i++){
  const x=-12+i*2
  box(oak,x+(i===0?.05:i===12?-.05:0),7.37,9.96,i===0||i===12?.1:.2,.226,.11)
@@ -8949,10 +9328,7 @@ for(let i=0;i<=12;i++){
  if(i===12)break
  for(let j=0;j<8;j++){
   const u=x+.23+j*.22
-  obj(spindle,walnut,u,7.265,9.96,1,.36,1)
-  box(edge,u,7.36,9.96,.10,.069,.086)
-  orb(trim,u,7.36,9.912,.036,.03,.011)
-  box(walnut,u,7.36,9.902,.021,.021,.004,0,0,P/4)
+  obj(balconyCarving.spindle,balconyCarving.cup,u,7.265,9.96,.104,.2,.102)
  }
 }
 // Shared rounded profiles for timber shells, piping and individually padded seats.
@@ -9422,11 +9798,26 @@ const borderMap=paint(512,64,c=>{
 })
 borderMap.wrapS=T.RepeatWrapping;borderMap.repeat.x=14;borderMap.anisotropy=8
 const mosaic=new T.MeshStandardMaterial({map:borderMap,roughness:.42})
-for(const z of [-5.28,5.28]){
-  for(const [a,b] of z<0?[[-26.5,26.5]]:[[-26.5,-13.18],[-10.99,26.5]])
-    face(mosaic,(a+b)/2,.035,z,b-a,.172,0,-P/2)
+{
+  const strips=new T.BufferGeometry(),points=[],uv=[],faces=[]
+  function inlay(x,z,w,t=0){
+    const c=Math.cos(t),s=Math.sin(t),n=points.length/3
+    for(const v of [-1,1])for(const u of [-1,1]){
+      points.push(x+c*u*w/2+s*v*.086,t?.036:.035,z-s*u*w/2+c*v*.086)
+      uv.push(u<0?0:Math.round(w/.0215)/64/14,v<0?1:0)
+    }
+    faces.push(n,n+2,n+1,n+1,n+2,n+3)
+  }
+  for(const z of [-5.28,5.28]){
+    for(const [a,b] of z<0?[[-26.5,26.5]]:[[-26.5,-13.18],[-10.99,26.5]])
+      inlay((a+b)/2,z,b-a)
+  }
+  for(const x of [-25.7,-8,8,25.7])inlay(x,0,10.39,P/2)
+  strips.setAttribute('position',new T.Float32BufferAttribute(points,3))
+  strips.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  strips.setIndex(faces);strips.computeVertexNormals()
+  obj(strips,mosaic,0,0,0,1,1,1)
 }
-for(const x of [-25.7,-8,8,25.7])face(mosaic,x,.036,0,10.39,.172,P/2,-P/2)
 // Leave the west-wall recess open to the two paternoster cabins.
 wall(4.3,-7,44.4,10)
 wall(-15.4,7,5,10)
@@ -9485,7 +9876,7 @@ plaque('FOLKETINGSSALEN',-26.14,5.62,0,3.45,P/2)
 // transverse half-ellipses share an arris running out to each impost.
 const lime=0xf2eee6, ashlar=0xaba395, fillet=0x827a6e
 const posts=[-26.5,-21,-15,-9,-3,3,9,15,21,26.5,32.5]
-const vault=new T.BufferGeometry(),vertices=[],indices=[]
+const vault=new T.BufferGeometry(),vertices=[],indices=[],groinUV=[]
 for(let side=0;side<4;side++){
   const start=vertices.length/3, a=side*P/2
   // Each sector opens at its outer edge. At the two diagonals the
@@ -9494,6 +9885,9 @@ for(let side=0;side<4;side++){
     const v=Math.sin((j-16)*P/32),h=Math.cos((j-16)*P/32)
     for(let i=0;i<=4;i++){
       const u=Math.abs(v)+(1-Math.abs(v))*i/4
+      // Distance from the arris, then angle along it. Adjacent sectors
+      // meet at U=0, each carrying one half of the plaster leaf.
+      groinUV.push(u-Math.abs(v),(16-Math.abs(j-16))*17/16)
       vertices.push(u*Math.cos(a)-v*Math.sin(a),h,u*Math.sin(a)+v*Math.cos(a))
       if(i&&j){
         const k=start+j*5+i
@@ -9504,20 +9898,75 @@ for(let side=0;side<4;side++){
   }
 }
 vault.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+vault.setAttribute('uv',new T.Float32BufferAttribute(groinUV,2))
 vault.setIndex(indices);vault.computeVertexNormals()
 const vaultPlaster=new T.MeshStandardMaterial({color:lime,side:T.DoubleSide})
 // A single smooth archivolt instead of individually tiled stone wedges.
-function head(r,rise,shoulder,depth,top){
+function head(r,rise,shoulder,depth,top,curveSegments=20){
   const s=new T.Shape()
   s.moveTo(-r-shoulder,top);s.lineTo(r+shoulder,top)
   s.lineTo(r+shoulder,0);s.lineTo(r,0)
   s.absellipse(0,0,r,rise,0,P,false,0)
   s.lineTo(-r-shoulder,0);s.closePath()
-  return new T.ExtrudeGeometry(s,{depth,bevelEnabled:false,curveSegments:20})
+  return new T.ExtrudeGeometry(s,{depth,bevelEnabled:false,curveSegments})
 }
-const arch=head(2.69,1.88,.31,.54,2.05)
-const shaft=surface('marble_01',.48,.93,0x939fa5)
-shaft.normalScale.setScalar(.12)
+// Low white leaf relief follows the actual folds of the groins.
+const rib=paint(512,64,c=>{
+  c.fillStyle='#f9f7f3';c.fillRect(0,0,512,64)
+  const g=c.createLinearGradient(0,0,42,0)
+  for(const [p,col] of [[0,'#ddd7cc'],[.18,'#fffefa'],[.4,'#e1dbd2'],[1,'#f9f7f3']])
+    g.addColorStop(p,col)
+  c.fillStyle=g;c.fillRect(0,0,42,64)
+  for(let i=-1;i<2;i++)for(const [dx,dy,col] of [[3,4,'#c6bdb0'],[0,0,'#fffefa']]){
+    c.save();c.translate(dx,dy+64*i);c.beginPath()
+    c.moveTo(0,52);c.bezierCurveTo(13,52,21,24,18,0)
+    c.bezierCurveTo(12,21,1,18,0,45);c.fillStyle=col;c.fill();c.restore()
+  }
+})
+rib.wrapT=T.RepeatWrapping;rib.anisotropy=8
+const groins=new T.MeshStandardMaterial({map:rib,side:T.DoubleSide})
+
+// Upright grey and umber veins, changing direction at the drum joint.
+const drumMap=paint(512,768,c=>{
+  c.fillStyle='#beb8ae';c.fillRect(0,0,512,768)
+  let seed=3151
+  const next=()=>(seed=seed*16807%2147483647)/2147483647
+  for(const [top,bottom] of [[0,455],[455,768]]){
+    c.save();c.beginPath();c.rect(0,top,512,bottom-top);c.clip()
+    for(let i=0;i<60;i++){
+      const x=next()*512,y=top+next()*(bottom-top),r=15+next()*65
+      const g=c.createRadialGradient(x,y,0,x,y,r)
+      g.addColorStop(0,i%3?'#56443e36':'#fff8dd66');g.addColorStop(1,'#afa89c00')
+      c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)
+    }
+    for(let i=0;i<140;i++){
+      let x=next()*512,slope=(next()-.5)*.37
+      c.beginPath();c.moveTo(x,top)
+      for(let y=top;y<bottom;y+=4){
+        slope=slope*.85+(next()-.5)*.27
+        x+=slope*5+(next()-.5)*3
+        c.lineTo(x,y+4)
+      }
+      for(const [w,col] of [[12,'#8e62310c'],[4,'#5e514414'],[1.2,i%3?'#4942374d':'#fffdf599']]){
+        c.lineWidth=w;c.strokeStyle=col;c.stroke()
+      }
+    }
+    c.restore()
+  }
+  c.fillStyle='#6b6257';c.fillRect(0,454,512,1.4)
+  c.fillStyle='#eee8db';c.fillRect(0,456,512,1)
+})
+drumMap.anisotropy=8
+const shaft=new T.MeshStandardMaterial({map:drumMap,color:0xeff4ff,roughness:.31})
+const carved=surface('marble_01',1,.6)
+carved.color.setRGB(1.03,1.18,1.59);carved.normalScale.setScalar(.08)
+function moulding(profile){
+  return new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),24)
+}
+const foot=moulding([[.329,.238],[.353,.253],[.367,.266],[.364,.282],[.342,.301],
+  [.336,.33],[.36,.342],[.369,.371],[.361,.401],[.335,.414],[.326,.467]])
+const capital=moulding([[.278,4.154],[.316,4.168],[.318,4.198],[.296,4.215],
+  [.306,4.254],[.355,4.328],[.382,4.453],[.419,4.503],[.417,4.57]])
 // Continuous oak fields under the painted frieze, including its projecting
 // sill. Keep a clean return beside the paternoster at the missing bay.
 const panelOak=surface('wood_table',.27,.55)
@@ -9533,30 +9982,57 @@ for(const [a,b,side] of [[-26.49,-13.02,1],[-9.8,26.49,1],[-10.8,10.8,-1]]){
   for(let i=0;i<count;i++){
     const x=a+(i+.5)*w/count, d=w/count
     box(panelOak,x,.922,side*(front+.172),d,1.32,.306)
-    box(edge,x,.922,side*(front+.006),d-.146,1.11,.039)
-    box(panelOak,x,.922,side*front,d-.202,1.052,.044)
+    // Recessed line, raised field and the glint on the lower bevel.
+    box(walnut,x,.922,side*(front+.006),d-.146,1.11,.039)
+    box(edge,x,.922,side*front,d-.174,1.079,.034)
+    box(panelOak,x,.922,side*front,d-.222,1.028,.044)
+    box(edge,x,.386,side*(front-.02),d-.188,.022,.014)
   }
 }
-for(const x of posts.slice(1,-1)){
-  for(const a of [-1,1]){
-    const z=2.72*a
-    cyl(shaft,x,2.32,z,.327,4.14,.278,24)
-    for(const [y,h,r,m] of [[.126,.21,.48,fillet],[.283,.11,.44,ashlar],[.395,.12,.38,shaft],
-      [4.25,.085,.32,ashlar],[4.35,.105,.36,fillet],[4.48,.19,.4,ashlar]])
-      cyl(m,x,y,z,r,h,r,24)
-    for(const [y,h,w,m] of [[4.605,.09,.87,ashlar],[4.69,.08,.96,fillet],[4.75,.065,1,lime]])
-      box(m,x,y,z,w,h,w)
-    shadow(x,z,1.49,1.49,.052)
-    for(const [y,h,w,d,m] of [[4.39,.08,.79,.43,fillet],[4.55,.26,.88,.53,ashlar],
-      [4.72,.085,1,.61,ashlar],[4.79,.05,1.05,.64,fillet]])
-      box(m,x,y,a*6.71,w,h,d)
+{
+  // End the barrel at the shoulder on both axes. Across each pier a
+  // short transverse arch joins the shaft to the matching wall corbel.
+  const inside=2.99,outside=6.385,mid=(inside+outside)/2
+  const cross=head((outside-inside)/2,1.88,.27,.62,1.9,16)
+  const returnArch=head(2.41,1.88,.31,.54,1.9,16)
+  const bays=new Map()
+  const petal=new T.SphereGeometry(1,7,4)
+  for(let i=1;i<posts.length;i++){
+    const left=posts[i-1],r=(posts[i]-left)/2,x=left+r
+    if(!bays.has(r))bays.set(r,head(r-.31,1.88,.31,.54,1.9,16))
+    const arch=bays.get(r)
+    for(const a of [-1,1]){
+      obj(vault,groins,x,4.73,a*mid,r-.31,1.88,(outside-inside)/2)
+      obj(arch,lime,x,4.73,a*2.72-.27,1,1,1)
+      // Return the arch to the wall; its crown meets the vault rather
+      // than leaving a horizontal strip of sky behind the springers.
+      obj(arch,lime,x,4.73,a>0?6.37:-6.86,1,1,(a>0?.49:.475)/.54)
+      obj(cross,lime,left-.31,4.73,a*mid,1,1,1,P/2)
+      if(i===posts.length-1)obj(cross,lime,posts[i]-.31,4.73,a*mid,1,1,1,P/2)
+    }
   }
-}
-for(let i=1;i<posts.length;i++){
-  const left=posts[i-1],r=(posts[i]-left)/2,x=left+r
-  for(const a of [-1,1]){
-    obj(vault,vaultPlaster,x,4.73,a*4.855,r,1.88,2.135)
-    obj(arch,lime,x,4.73,a*2.72-.27,r/3,1,1)
+  for(const x of posts.slice(1,-1)){
+    if(x===-21||x===26.5)obj(returnArch,lime,x-.27,4.73,0,1,1,1,P/2)
+    for(const a of [-1,1]){
+      const z=2.72*a
+      // Square dark plinth inside the old 48 cm radius; turned stone
+      // above it and hooked capital leaves beneath the square abacus.
+      box(fillet,x,.126,z,.67,.21,.67)
+      box(carved,x,.234,z,.676,.048,.676)
+      obj(foot,carved,x,0,z,1,1,1)
+      cyl(shaft,x,2.31,z,.327,3.8,.278,24,(x*a)*.43)
+      obj(capital,carved,x,0,z,1,1,1)
+      for(let j=0;j<8;j++){
+        const t=j*P/4
+        obj(petal,carved,x+.346*Math.sin(t),4.392,z+.346*Math.cos(t),.082,.141,.058,t,.31)
+      }
+      for(const [y,h,w,m] of [[4.59,.08,.865,carved],[4.651,.045,.921,fillet],
+        [4.71,.078,.974,ashlar],[4.762,.03,1,lime]])box(m,x,y,z,w,h,w)
+      shadow(x,z,1.49,1.49,.052)
+      for(const [y,h,w,d,m] of [[4.32,.052,.79,.43,fillet],[4.381,.07,.87,.55,ashlar],
+        [4.54,.254,.87,.5,carved],[4.55,.21,.71,.575,ashlar],[4.691,.058,.94,.58,fillet],
+        [4.748,.068,1,.64,carved]])box(m,x,y,a*6.71,w,h,d)
+    }
   }
 }
 // The upper galleries have a solid floor returning across each end.
@@ -9595,14 +10071,30 @@ const lattice=paint(768,384,c=>{
 })
 lattice.anisotropy=8
 const relief=new T.MeshStandardMaterial({map:lattice})
+const fanPlaster=new T.MeshStandardMaterial({map:lattice,emissiveMap:lattice,emissive:0xb8b8b2})
 const daylight=new T.MeshBasicMaterial({color:0xf5f9ff,toneMapped:false})
+const windowLight=new T.MeshBasicMaterial({toneMapped:false,map:paint(256,128,c=>{
+  const g=c.createRadialGradient(131,43,16,128,60,150)
+  for(const [p,col] of [[0,'#ffffff'],[.7,'#f7faff'],[1,'#d7dce1']])g.addColorStop(p,col)
+  c.fillStyle=g;c.fillRect(0,0,256,128)
+})})
 const fan=new T.CircleGeometry(1,40,0,P)
 const shell=head(2.16,1.85,.32,.38,2.04)
 const teal=0x19526a, piping=0x39687a, honey=0xa16a3d
 for(const x of [-38,-30,-24,-18,-6,0,6,12,18,24,29.5]){
   obj(shell,lime,x,4.43,6.385,1,1,1)
-  obj(fan,relief,x,4.43,6.719,2.16,1.85,1,P)
-  face(daylight,x,3.305,6.724,4.33,2.33,P)
+  obj(fan,x< -26.5?relief:fanPlaster,x,4.43,6.719,2.16,1.85,1,P)
+  if(x>=-26.5){
+    // Close the recess above the lunette and carry the impost down
+    // both cheeks. The plaster returns stop short of the oak cap.
+    box(lime,x,6.54,6.656,4.96,.21,.36)
+    for(const a of [-1,1]){
+      const u=x+a*2.32
+      for(const [y,h,d] of [[4.22,.056,.38],[4.36,.205,.35],[4.492,.048,.395]])
+        box(white,u,y,6.578,.34,h,d)
+    }
+  }
+  face(x< -26.5?daylight:windowLight,x,3.305,6.724,4.33,2.33,P)
   for(const a of [-1,1]){
     const u=x+a*2.32
     box(lime,u,3.09,6.605,.32,2.72,.34)
@@ -10028,6 +10520,95 @@ const floral=new T.MeshStandardMaterial({map:paint(864,1024,c=>{
 // R-landsting1 looks along +Z: gallery on +X, tapestry (R-landsting2) on -X.
 box(pearl,0,9.7,-3,15,.2,16)
 const relief=0xddd8ce, undercut=0xbcb6ac, clothPanel=0x3c393b
+// The gallery photograph shows another hanging in the adjoining bay.
+// A garden table against a window, composed in strips of flat colour.
+const galleryArt=new T.MeshStandardMaterial({roughness:1,map:paint(768,768,c=>{
+ const ink='#332c44',paper='#f2eada'
+ for(const [i,tone] of ['#bf8156','#d7a35f','#7d7190','#553f62','#d0b38b','#e2c888'].entries()){
+  c.fillStyle=tone;c.fillRect(i*128,0,128,768)
+ }
+ function polygon(tone,...points){
+  c.fillStyle=tone;c.beginPath()
+  for(let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1])
+  c.closePath();c.fill()
+ }
+ c.fillStyle=paper;c.fillRect(0,0,340,520)
+ for(let i=0;i<4;i++)for(let j=0;j<3;j++){
+  const x=i*84,y=[0,68,337][j],h=[58,257,172][j]
+  c.fillStyle=[ink,'#efca78','#806769','#60858a','#415054'][(i+2*j)%5]
+  c.fillRect(x,y,74,h)
+  if(j===1)polygon('#f0d7b4',x,y,x+74,y,x+74,y+78+i*25,x,y+34+i*25)
+ }
+ polygon(ink,0,561,619,393,768,506,768,768,0,768)
+ polygon('#a05343',0,609,672,431,768,501,768,705,550,768,0,703)
+ polygon('#cb8862',0,639,416,502,567,768,0,768)
+ polygon('#e6ad82',617,60,768,35,768,477,657,411)
+ polygon(ink,283,343,514,319,489,620,322,647)
+ polygon('#719da2',301,355,490,332,464,597,344,624)
+ polygon(paper,312,359,341,384,346,580)
+ for(let i=0;i<5;i++){
+  const x=185+i*102,y=[199,250,101,215,156][i]
+  polygon('#334b37',x,y,x+9,y,444-i*19,598,430-i*19,575)
+  polygon('#657142',x,y+41,x-43,y+8,x-65,y+21,x-11,y+68)
+  polygon(i%2?'#b95948':paper,x-50,y-63,x-6,y-38,x+28,y-69,x+44,y-26,x+8,y+18,x-34,y+8)
+ }
+ polygon('#d3b6ad40',128,0,256,0,256,768,128,768)
+})})
+// Long ink studies hang between the fluted capitals over the end bays.
+function wallStudy(glass){
+ return new T.MeshStandardMaterial({roughness:1,map:paint(768,320,c=>{
+  c.fillStyle='#f6f1e7';c.fillRect(0,0,768,320)
+  c.strokeStyle='#393336'
+  for(let i=0;i<3;i++){
+   c.lineWidth=i?1.6:3;c.beginPath()
+   c.moveTo(20,183+i*6);c.lineTo(360,169+i*9);c.lineTo(373+i*10,320)
+   c.moveTo(456+i*15,320);c.bezierCurveTo(487,64+i*17,467,29+i*24,746,37+i*30)
+   c.stroke()
+  }
+  c.translate(185,0)
+  for(const s of [-1,1]){
+   c.save();c.scale(s,1);c.beginPath()
+   c.moveTo(0,277);c.lineTo(56,290);c.lineTo(0,290)
+   c.moveTo(0,277);c.bezierCurveTo(4,187,-4,182,21,151)
+   c.bezierCurveTo(glass?50:121,119,glass?42:81,73,glass?41:128,12)
+   c.moveTo(0,181);c.quadraticCurveTo(56,138,glass?33:101,63)
+   c.stroke();c.restore()
+  }
+ })})
+}
+// A raised scroll and its undercut in a single painted pass per moulding.
+function scrollwork(c){
+ for(const side of [-1,1])for(const [dy,color,width] of [[5,'#ada598',8],[0,'#fffdf7',7],[-4,'#d4cfc2',2]]){
+  c.save();c.translate(80,48+dy);c.scale(side,1)
+  c.lineWidth=width;c.strokeStyle=color;c.lineCap='round';c.beginPath()
+  c.moveTo(0,27);c.bezierCurveTo(21,22,32,-40,63,-22)
+  c.bezierCurveTo(87,-9,59,25,48,3);c.quadraticCurveTo(47,-10,59,-6)
+  c.moveTo(0,18);c.bezierCurveTo(24,-7,7,-24,0,-31)
+  c.moveTo(28,4);c.quadraticCurveTo(37,34,73,23)
+  c.stroke();c.restore()
+ }
+}
+const plasterScroll=new T.MeshStandardMaterial({map:paint(640,96,c=>{
+ c.fillStyle='#ddd8ce';c.fillRect(0,0,640,96)
+ for(let i=0;i<4;i++){scrollwork(c);c.translate(160,0)}
+})})
+plasterScroll.map.anisotropy=4
+const galleryDoor=new T.MeshStandardMaterial({map:paint(256,640,c=>{
+ c.fillStyle='#ebe8e0';c.fillRect(0,0,256,640)
+ for(let i=0;i<4;i++){
+  c.save();c.translate(128,320);c.rotate(i*P/2)
+  c.translate(-80,i%2?-125:-307);scrollwork(c);c.restore()
+ }
+ for(const sx of [-1,1])for(const sy of [-1,1]){
+  c.save();c.translate(128,320);c.scale(sx,sy)
+  for(const tone of ['#bcb6ac','#fffdf7']){
+   c.lineWidth=5;c.strokeStyle=tone;c.beginPath()
+   c.moveTo(0,303);c.bezierCurveTo(208,308,22,141,108,58)
+   c.quadraticCurveTo(120,50,123,0);c.stroke();c.translate(-4,-3)
+  }
+  c.restore()
+ }
+})})
 const arc=new T.TorusGeometry(1,.027,6,36,P),hub=new T.CircleGeometry(.15,20,0,P)
 const clock=new T.MeshBasicMaterial({map:paint(256,256,c=>{
  c.fillStyle='#48433e';c.fillRect(0,0,256,256)
@@ -10124,6 +10705,10 @@ for(const [x,z,r,L] of [[0,5,P,15],[0,-10.73,0,15],[-7.5,-3,P/2,16],[7.5,-3,-P/2
   b(relief,u,2.58,.077,w,5.16,.143)
   b(chalk,u,2.56,.151,w-.104,4.28,.071)
   b(pearl,u,2.56,.191,w-.28,4.04,.028)
+  // Narrow vertical returns of the same scroll moulding around each shaft.
+  if(!door)for(const edge of [u-w/2+.094,u+w/2-.094])
+   for(let j=-2;j<=2;j++)
+    obj(plane,plasterScroll,x+edge*co+.19*si,2.56+j*.826,z-edge*si+.19*co,.826,.076,1,r,0,P/2)
   for(const s of [-1,1])b(chalk,u+s*(w/2-.157),2.56,.213,.036,4,.034)
   for(const [y,h,d] of [[.165,.33,.278],[.37,.085,.228],[4.735,.118,.24],[4.87,.128,.296],[5.01,.082,.318],[5.64,.129,.312],[5.78,.094,.28],[8.045,.159,.3],[8.18,.128,.314]])
    b(chalk,u,y,d/2,w+.096,h,d)
@@ -10170,8 +10755,16 @@ for(const [x,z,r,L] of [[0,5,P,15],[0,-10.73,0,15],[-7.5,-3,P/2,16],[7.5,-3,-P/2
    for(let i=0;i<4;i++){
     const u=end+(i-1.5)*.995
     panel(u,1.24,.974,2.27)
-    panel(u,1.27,.735,1.71,chalk,.102)
-    b(brass,u+.307,1.052,.182,.056,.141,.064)
+    panel(u,1.27,.803,1.71,chalk,.102)
+    face(galleryDoor,x-.167,1.27,z+u,.651,1.558,r)
+    b(pearl,u,2.411,.145,.975,.19,.114)
+    face(plasterScroll,x-.206,2.411,z+u,.947,.178,r)
+    // Only the two outer leaves have handles; the middle two are blind.
+    if(i===0||i===3){
+     const hand=i===0?1:-1
+     b(brass,u+hand*.379,1.154,.18,.044,.127,.066)
+     b(brass,u+hand*.335,1.185,.222,.134,.027,.039)
+    }
    }
    for(const h of [2.28,2.42,3.24,3.35])b(chalk,end,h,.076,4.23,.092,.244)
    for(let j=-16;j<=16;j++){
@@ -10180,9 +10773,16 @@ for(const [x,z,r,L] of [[0,5,P,15],[0,-10.73,0,15],[-7.5,-3,P/2,16],[7.5,-3,-P/2
     if(j%8)for(const h of [2.61,2.91,3.08])
      orb(chalk,x-.078,h,z+u,.063,.078,.051)
    }
-   for(let j=-3;j<=3;j++){
-    b(relief,end+j*.575,2.977,-.43,.48,1.096,.2)
-    b(brass,end+j*.575,3.569,-.43,.082,.116,.092)
+   // Stepped gallery front behind the turned railing, with six reading shades.
+   b(undercut,end,3.112,-.73,4.14,1.336,.168)
+   b(pearl,end,3.342,-.34,4.14,.051,.66)
+   b(pearl,end,3.78,-.684,4.14,.074,.306)
+   for(let j=0;j<6;j++){
+    const u=end+(j-2.5)*.623
+    b(relief,u,3.577,-.619,.548,.304,.062)
+    b(brass,u,3.498,-.297,.021,.274,.021)
+    orb(brass,x+.297,3.634,z+u,.083,.073,.092)
+    b(0x484441,u,3.613,-.297,.201,.027,.153)
    }
   }else{
    b(pearl,0,4.8,-.112,16,9.6,.224)
@@ -10195,14 +10795,23 @@ for(const [x,z,r,L] of [[0,5,P,15],[0,-10.73,0,15],[-7.5,-3,P/2,16],[7.5,-3,-P/2
    b(chalk,end,2.434,.085,1.83,.094,.163)
   }
   for(const u of [-7.58,-2.65,2.65,7.58])pier(u,.746)
+  const studyU=sign*5.115
+  b(undercut,studyU,6.97,.039,3.76,1.743,.086)
+  face(wallStudy(x>0),x-sign*.088,6.99,z+sign*studyU,3.734,1.718,r)
+  for(const u of [-5.115,0,5.115]){
+   const span=u===0?4.416:4.047
+   for(let k=-2;k<=2;k++)
+    face(plasterScroll,x-sign*.104,4.946,z+sign*(u+k*span/5),span/5,.168,r)
+  }
   for(const u of [0,-5.15*sign]){
    const w=u===0?4.37:3.98
    panel(u,2.583,w,4.432,clothPanel)
+   if(u===0)face(x>0?galleryArt:floral,x-sign*.107,2.583,z,w-.165,4.265,r)
+   else b(0x504d4d,u,2.583,.106,.019,4.22,.027)
    if(x<0&&u===0){
-    face(floral,x+.107,2.583,z,w-.165,4.265,r)
     b(pearl,0,4.804,.195,w,.145,.145)
     obj(new T.CircleGeometry(.27,40),clock,x+.193,5.477,z,1,1,1,r)
-   }else b(0x504d4d,u,2.583,.106,.019,4.22,.027)
+   }
   }
   for(const [y,h,d] of [[4.83,.071,.192],[4.955,.126,.148],[5.089,.079,.221],[5.793,.115,.186],[5.897,.084,.257]])
    b(chalk,0,y,.024,L,h,d)
@@ -10707,44 +11316,76 @@ function fresco(w,h,draw){
  map.anisotropy=8
  return new T.MeshStandardMaterial({map,roughness:1})
 }
-function band(repeats){
- const m=fresco(2048,256,(c,oval,leaf,flower)=>{
-  for(let y of [0,256]){
-   c.save();c.translate(0,y);if(y)c.scale(1,-1)
-   for(let [d,h,color] of [[3,4,sage],[11,2,ink],[25,2,gold]]){
-    c.fillStyle=color;c.fillRect(0,d,2048,h)
-   }
-   for(let x=8;x<2048;x+=16)oval(x,19,4,2,0,gold)
-   c.restore()
+// The acanthus turns the corners of the window piers. Twin scrolls,
+// faded tulips and the dark bead-and-reel border above the oak rail.
+{
+ const scroll=fresco(768,256,(c,oval,leaf,flower)=>{
+  const umber='#7e7063',red='#b77668',green='#83917c'
+  c.lineWidth=2.8;c.strokeStyle=umber
+  for(let i=0;i<24;i++){
+   oval(4+i*32,238,3.8,4,0,umber)
+   c.fillStyle=umber;c.fillRect(11+i*32,234,18,8)
   }
-  for(let i=0;i<8;i++){
-   c.save();c.translate(i*256,128);if(i%2)c.scale(1,-1)
-   c.beginPath();c.moveTo(0,0);c.bezierCurveTo(66,-116,190,-116,256,0)
-   c.strokeStyle=sage;c.lineWidth=5;c.stroke()
-   for(let side of [-1,1]){
-    c.save();c.translate(128,0);c.scale(side,1)
-    c.beginPath();c.moveTo(120,-12);c.bezierCurveTo(77,-73,13,-50,21,5)
-    c.bezierCurveTo(26,42,82,35,77,2);c.bezierCurveTo(75,-16,48,-18,47,0)
-    c.strokeStyle=ink;c.lineWidth=3;c.stroke()
-    leaf(96,-41,-.19,.76,sage);leaf(62,-70,.85,.85,'#a2a27a')
-    leaf(25,-84,.95,.79,sage);leaf(24,12,1.22,1.06,sage)
-    leaf(62,27,.56,.81,'#a2a27a');leaf(86,-32,1.42,.84,sage)
-    oval(48,0,6,6,0,rose);oval(13,60,4,5,0,gold)
+  c.fillRect(0,221,768,2)
+  for(let i=0;i<2;i++){
+   c.save();c.translate(192+384*i,116)
+   for(const a of [-1,1]){
+    c.save();c.scale(a,1)
+    c.beginPath();c.moveTo(0,78)
+    c.bezierCurveTo(89,80,25,-105,142,-92)
+    c.bezierCurveTo(191,-87,160,-3,192,1)
+    c.moveTo(59,-1);c.bezierCurveTo(72,-84,163,-67,160,-1)
+    c.bezierCurveTo(157,65,84,59,86,9)
+    c.bezierCurveTo(88,-20,130,-23,126,6)
+    c.bezierCurveTo(125,17,112,19,111,8)
+    c.moveTo(31,67);c.bezierCurveTo(82,59,102,102,155,73)
+    c.bezierCurveTo(173,63,180,13,192,12);c.stroke()
+    for(const [x,y,t,k,col] of [[15,75,-1.83,.8,green],[45,48,-1.49,.97,red],
+      [56,9,-1.9,.85,green],[77,-54,-2,.75,green],[96,-79,.43,.83,green],
+      [122,-53,1.18,.74,red],[157,-30,-1.6,.68,green],[159,13,2,.75,green],
+      [60,61,.96,.87,green],[96,74,-.13,1.07,red],[149,75,-.56,.81,green]]){
+      leaf(x,y,t,k,col)
+    }
+    oval(111,5,7,9,-.35,red)
+    c.beginPath();c.moveTo(0,48);c.bezierCurveTo(8,3,44,-4,30,-64)
+    c.bezierCurveTo(24,-87,11,-89,8,-70);c.stroke()
+    oval(16,-47,7,22,.35,i?green:red)
     c.restore()
    }
-   flower(128,-53,.91,gold)
-   flower(128,0,1.08,i%2?rose:'#788b8d')
-   flower(128,75,.63,i%2?sage:rose)
+   if(i)flower(0,-29,1.02,red)
+   else oval(0,-54,8,27,0,red)
+   flower(0,16,.68,i?green:red)
    c.restore()
   }
  })
- m.map.wrapS=T.RepeatWrapping;m.map.repeat.x=repeats
- return m
+ scroll.map.wrapS=T.RepeatWrapping
+ const xyz=[],uv=[],tri=[]
+ function run(x,z,u,v,phase){
+   const n=xyz.length/3,end=phase+Math.hypot(u-x,v-z)/.99
+   xyz.push(x,1.815,z,u,1.815,v,x,2.145,z,u,2.145,v)
+   uv.push(phase,0,end,0,phase,1,end,1)
+   tri.push(n,n+1,n+2,n+2,n+1,n+3)
+   return end
+ }
+ run(-10.5,-6.83,10.5,-6.83,0)
+ for(const [left,right,windows] of [[-26.5,-12.9,[-18,-24]],[-9.8,26.5,[24,18,12,6,0,-6]]]){
+   let x=right,p=0
+   for(const center of windows)for(const u of [center+2.32,center-2.32]){
+     box(cream,u,1.98,6.525,.32,.33,.17)
+     p=run(x,6.465,u+.161,6.465,p)
+     p=run(u+.161,6.465,u+.161,6.438,p)
+     p=run(u+.161,6.438,u-.161,6.438,p)
+     p=run(u-.161,6.438,u-.161,6.465,p)
+     x=u-.161
+   }
+   run(x,6.465,left,6.465,p)
+ }
+ const strip=new T.BufferGeometry()
+ strip.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+ strip.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ strip.setIndex(tri);strip.computeVertexNormals()
+ obj(strip,scroll,0,0,0,1,1,1)
 }
-const rear=band(8),opposite=band(5)
-face(rear,0,1.98,-6.83,21,.33)
-face(opposite,-19.7,1.98,6.465,13.6,.33,P)
-face(band(14),8.35,1.98,6.465,36.3,.33,P)
 const overdoor=fresco(1536,320,(c,oval,leaf,flower)=>{
  c.strokeStyle=sage;c.lineWidth=3;c.strokeRect(5,5,1526,310)
  for(let x of [32,1504]){
@@ -11359,72 +12000,143 @@ for(const [x,z] of [[36.36,-18.5],[52.25,-18.5],[32.5,-23.5],[32.8,-33.875],[32.
 
 {
 // Grand entrance stairs. Ground-local: 9 risers, a 2m landing, then 27 risers.
-// R-landing1 and R-stair2: graphite stone, black margins and fine metal nosings.
-const granite=surface('granite_tile',.62,.21)
-const border=surface('granite_tile',.36,.21)
-const landing=surface('granite_tile',.62,.63)
-for(const m of [granite,border,landing]){
- m.normalScale.setScalar(.18)
- m.roughness=m===border?.38:.47
- if(m===border)m.color.setRGB(.37,.36,.33)
- else m.color.setRGB(1.59,1.52,1.39)
+// R-landing1 / R-stair2. Bake the small occlusion gradients into the
+// mouldings and stone profiles: the foyer lights don't cast stair shadows.
+function relief(){
+ const pos=[],uv=[],rgb=[],index=[]
+ function quad(...corners){
+  const n=pos.length/3
+  for(const [x,y,z,u,v,l] of corners){
+   pos.push(x,y,z);uv.push(u,v);rgb.push(l,l,l)
+  }
+  index.push(n,n+1,n+2,n,n+2,n+3)
+ }
+ function finish(){
+  const g=new T.BufferGeometry()
+  for(const [name,data,size] of [['position',pos,3],['uv',uv,2],['color',rgb,3]])
+   g.setAttribute(name,new T.Float32BufferAttribute(data,size))
+  g.setIndex(index);g.computeVertexNormals()
+  return g
+ }
+ return {quad,finish}
 }
-const strip=new T.MeshStandardMaterial({color:0xd9bf8d,roughness:.29,metalness:.39})
-// Quartered oak rather than whole boards repeated on every little moulding.
-const grain=paint(256,256,c=>{
- c.fillStyle='#ffedd9';c.fillRect(0,0,256,256)
- for(let i=0;i<320;i++){
-  c.strokeStyle=i%3?'#71391321':'#fff9db7a'
-  c.lineWidth=.42+Math.sin(7*i)**2
+const carving=relief(),steps=relief()
+// Local sequence keeps grain and mineral flecks independent of the scene seed.
+let state=3071
+const noise=()=>((state=state*16807%2147483647)/2147483647)
+const stoneMap=paint(256,256,c=>{
+ c.fillStyle='#625f58';c.fillRect(0,0,256,256)
+ for(let i=0;i<27000;i++){
+  c.fillStyle=i%3?'#1e1b172d':'#fff9e833'
+  c.fillRect(noise()*256,noise()*256,.5+noise()*1.7,.45+noise())
+ }
+})
+stoneMap.wrapS=stoneMap.wrapT=T.RepeatWrapping;stoneMap.anisotropy=8
+const graphite=new T.MeshStandardMaterial({map:stoneMap,vertexColors:true,roughness:.43})
+const border=new T.MeshStandardMaterial({map:stoneMap,color:0x817e78,roughness:.37})
+const strip=new T.MeshStandardMaterial({color:0xe9cd94,emissive:0x463418,roughness:.27,metalness:.34})
+// The face of each board runs with the member; small medullary rays cross it.
+const grain=paint(512,256,c=>{
+ c.fillStyle='#ffe9cb';c.fillRect(0,0,512,256)
+ for(let i=0;i<410;i++){
+  c.strokeStyle=i%3?'#70351327':'#fff9dc88'
+  c.lineWidth=.25+noise()*1.5
   c.beginPath()
-  for(let x=0;x<=256;x+=8)c.lineTo(x,i*.8+1.6*Math.sin(P*x/128+i*.062)+.5*Math.cos(P*x/32+i*3))
+  for(let x=0;x<=512;x+=8)c.lineTo(x,i*.63+3*Math.sin(P*x/256+i*.034)+.61*Math.cos(P*x/64+i*.18))
   c.stroke()
+ }
+ for(let i=0;i<620;i++){
+  c.fillStyle=i%3?'#fff5ce62':'#6f351a36'
+  c.fillRect(noise()*512,noise()*256,1+noise()*5,.5+noise()*1.4)
  }
 })
 grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.anisotropy=8
-const honey=new T.MeshStandardMaterial({map:grain,color:0x926034,roughness:.34})
+const honey=new T.MeshStandardMaterial({map:grain,color:0xa76b39,roughness:.35})
 const quarter=honey.clone()
 quarter.map=grain.clone();quarter.map.rotation=P/2
-quarter.color.setHex(0x79502e)
-const shadowLine=0x512916,bead=0xad6e39
-const spindle=new T.LatheGeometry([
- [.054,0],[.054,.05],[.046,.06],[.046,.11],[.056,.13],[.056,.16],
- [.039,.18],[.028,.24],[.027,.30],[.038,.37],[.059,.44],[.064,.51],
- [.059,.56],[.044,.60],[.032,.62],[.032,.65],[.046,.67],[.046,.70],
- [.029,.72],[.023,.77],[.028,.84],[.042,.90],[.052,.92],[.052,1]
-].map(([r,h])=>new T.Vector2(r,h)),12)
+quarter.color.setHex(0x885327)
+const oak=honey.clone();oak.vertexColors=true
+const shadowLine=0x512916,bead=0xad733f
 
-// Recessed fields between stepped stiles. The head post spans both the
-// raking handrail inside the opening and the level balustrade on the lip.
+// Mitred frame, quirk, hollow and a bevel into the recessed floating field.
+// Local +z faces out. The short closed cheek at the foot follows the rake.
+function panel(x,y,z,yaw,w,h,slope=0){
+ const a=Math.sin(yaw),b=Math.cos(yaw),scale=Math.min(1,w/.38,h/.44)
+ const point=(u,v,d,l)=>[x+b*u+a*d,y+v+slope*u,z-a*u+b*d,v+z,u+x,l]
+ const ring=(inset,d,l)=>{
+  const u=w/2-inset*scale,v=h/2-inset*scale
+  return [[-u,-v],[u,-v],[u,v],[-u,v]].map(([r,t])=>point(r,t,d*scale,l))
+ }
+ let rim=ring(0,0,.47)
+ for(const profile of [[.009,.012,1.05],[.022,.013,1.1],[.026,.018,1.36],
+  [.032,.018,1.17],[.038,.009,.64],[.041,.003,.29],[.047,.003,.44],
+  [.064,.011,.97],[.069,.011,.84]]){
+  const next=ring(...profile)
+  for(let i=0;i<4;i++){
+   const j=(i+1)%4
+   carving.quad(rim[i],rim[j],next[j],next[i])
+  }
+  rim=next
+ }
+ carving.quad(...rim)
+}
 function newel(x,y,z,w=.25,d=w){
+ const foot=w===.319,sill=foot?.423:.266
  box(quarter,x,y+.55,z,w,1.09,d)
+ box(honey,x,y+sill/2,z,w+.023,sill,d+.023)
  for(const [h,b,t,m] of [
-  [.089,.043,.19,honey],[.193,.049,.024,shadowLine],[.22,.044,.032,bead],
-  [.251,.022,.031,honey],[.921,.022,.034,bead],[.952,.04,.028,shadowLine],
-  [.984,.054,.041,honey],[1.016,.071,.023,bead],[1.062,.081,.07,honey],[1.107,.046,.023,bead]
+  [.063,.043,.126,honey],[.136,.037,.021,bead],
+  [sill-.045,.033,.014,shadowLine],[sill-.022,.049,.029,honey],[sill,.04,.016,bead],
+  [.937,.022,.025,bead],[.958,.04,.017,shadowLine],[.98,.054,.03,honey],
+  [1.01,.071,.029,bead],[1.058,.081,.068,honey],[1.105,.046,.026,bead]
  ])box(m,x,y+h,z,w+b,t,d+b)
  for(let i=0;i<4;i++){
   const t=i*P/2,a=i%2?d:w,b=i%2?w:d
-  for(const [v,k,h,m] of [[.003,.049,.568,shadowLine],[.009,.063,.553,bead],
-   [.014,.084,.524,honey],[.019,.111,.488,quarter]]){
-   const f=b/2+v
-   box(m,x+f*Math.sin(t),y+.588,z+f*Math.cos(t),a-k,h,.008,t)
-  }
+  panel(x+b/2*Math.sin(t),y+(sill+.934)/2,z+b/2*Math.cos(t),t,a-.018,.909-sill)
  }
 }
-function rail(x,y,z,X,Y,Z){
- const run=Math.hypot(X-x,Z-z),len=Math.hypot(run,Y-y)
- const yaw=Math.atan2(z-Z,X-x),pitch=Math.atan2(Y-y,run),rake=Y!==y
- for(const [h,w,d,m] of [
-  [rake?0:.086,.202,rake?.38:.194,honey],[.18,.216,.027,shadowLine],
-  [.205,.227,.031,honey],[.23,.193,.024,bead],[.879,.158,.037,shadowLine],
-  [.911,.18,.037,bead],[.947,.194,.042,honey],[.978,.211,.024,shadowLine],
-  [1.021,.23,.069,honey],[1.062,.207,.022,bead]
- ])box(m,(x+X)/2,(y+Y)/2+h,(z+Z)/2,len-.208,d,w,yaw,0,pitch)
- const n=Math.round((run-.32)/.186)
- for(let i=0;i<n;i++){
-  const t=(.16+(i+.5)*(run-.32)/n)/run
-  obj(spindle,quarter,x+(X-x)*t,y+(Y-y)*t+.202,z+(Z-z)*t,.88,.70,.88)
+const spindle=new T.LatheGeometry([
+ [.052,0],[.052,.085],[.056,.098],[.056,.125],[.041,.154],
+ [.029,.218],[.028,.29],[.046,.38],[.062,.45],[.064,.51],
+ [.058,.56],[.039,.61],[.031,.622],[.031,.64],[.047,.656],[.047,.684],
+ [.029,.7],[.022,.765],[.027,.834],[.042,.896],[.052,.91],[.052,1]
+].map(([r,h])=>new T.Vector2(r,h)),10)
+const tint=[]
+for(let i=0;i<spindle.attributes.position.count;i++){
+ const h=spindle.attributes.position.getY(i)
+ const l=h<.12||h>.9?.48:h>.61&&h<.656?.37:.76
+ tint.push(l,l,l)
+}
+spindle.setAttribute('color',new T.Float32BufferAttribute(tint,3))
+
+// Sweep level sections along each incline: the ends are plumb at the
+// posts, and the spindle feet and necks seat inside both rebated rails.
+function rail(x,y,z,X,Y,Z,closed=false){
+ const run=Math.hypot(X-x,Z-z),dx=(X-x)/run,dz=(Z-z)/run,k=(Y-y)/run
+ const point=(t,[v,h,l])=>[x+dx*t-dz*v,y+k*t+h,z+dz*t+dx*v,t,h+v,l]
+ function sweep(profile,from=.078,to=run-.095){
+  const outline=[...profile,...profile.slice().reverse().map(([v,h,l])=>[-v,h,l])]
+  for(let i=0;i<outline.length;i++){
+   const a=outline[i],b=outline[(i+1)%outline.length]
+   carving.quad(point(from,a),point(from,b),point(to,b),point(to,a))
+  }
+ }
+ sweep([[-.101,k?-.19:-.011,.56],[-.101,.153,.86],[-.095,.169,.48],
+  [-.095,.18,.35],[-.113,.193,1.04],[-.113,.216,1.18],[-.096,.227,.79],[-.096,.242,1.14]])
+ sweep([[-.079,.858,.43],[-.079,.881,.69],[-.092,.894,1.19],[-.092,.918,1.08],
+  [-.082,.93,.53],[-.082,.944,.39],[-.105,.959,.93],[-.115,.99,1.1],
+  [-.115,1.032,1.21],[-.106,1.055,1.3],[-.079,1.073,1.26]])
+ const n=Math.round((run-.32)/.186),spacing=(run-.32)/n
+ if(closed){
+  const end=.16+2*spacing,mid=(.16+end)/2
+  sweep([[-.081,.235,.71],[-.081,.865,.71]],.16,end)
+  box(quarter,x+dx*end,y+k*end+.55,z+dz*end,.198,.629,.044)
+  for(const side of [-1,1])
+   panel(x+side*.081,y+k*mid+.55,z+dz*mid,side*P/2,end-.2,.59,-side*dz*k)
+ }
+ for(let i=closed?2:0;i<n;i++){
+  const t=.16+(i+.5)*spacing
+  obj(spindle,oak,x+dx*t,y+k*t+.204,z+dz*t,.88,.696,.88)
  }
 }
 // Recess the wells behind the original square piers. The outer planes
@@ -11439,14 +12151,27 @@ function reveal(r,h){
  shape.absarc(0,h,r,P,0,true)
  shape.lineTo(r,1.58);shape.lineTo(1.75,1.58)
  shape.lineTo(1.75,5.8);shape.lineTo(-1.75,5.8);shape.closePath()
- return new T.ExtrudeGeometry(shape,{depth:.235,bevelEnabled:false,curveSegments:20})
+ const g=new T.ExtrudeGeometry(shape,{depth:.235,bevelEnabled:false,curveSegments:20})
+ return shadeReveal(g,.235)
+}
+// Cooler and deeper at the back of the plaster reveal and under the vault.
+const plaster=new T.MeshStandardMaterial({color:alabaster,vertexColors:true,roughness:.89})
+function shadeReveal(g,depth){
+ const {position,normal}=g.attributes,colors=[]
+ for(let i=0;i<position.count;i++){
+  const t=position.getZ(i)/depth
+  const l=normal.getZ(i)>.9?1:.59+.33*t
+  colors.push(l,l,l+.025*(1-t))
+ }
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ return g
 }
 const arch=reveal(1.34,3.54),lunette=reveal(.87,1.95)
 // Continuous plaster soffits between the springing blocks, below the lip.
 const web=new T.Shape()
 web.absellipse(0,4.125,1.75,1.42,P,0,true,0)
 web.lineTo(1.75,5.64);web.lineTo(-1.75,5.64);web.closePath()
-const cove=new T.ExtrudeGeometry(web,{depth:.265,bevelEnabled:false,curveSegments:26})
+const cove=shadeReveal(new T.ExtrudeGeometry(web,{depth:.265,bevelEnabled:false,curveSegments:26}),.265)
 // R-landing1: pool the light against the plaster without adding per-bay lights.
 const wash=new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
  map:paint(128,128,c=>{
@@ -11468,7 +12193,7 @@ function wells(dir,Z){
    const frameBay=glazed&&j<3,small=!glazed&&j<2
    if(frameBay||small){
     const r=small?.87:1.34,h=small?1.95:3.54
-    obj(small?lunette:arch,alabaster,x,0,z,1,1,1,yaw)
+    obj(small?lunette:arch,plaster,x,0,z,1,1,1,yaw)
     B(small?amber:opal,0,(1.59+h+r)/2,.016,2*r+.02,h+r-1.59,.025)
     if(small){
      // Diamond leadwork and a central oval in the low round-headed grille.
@@ -11492,22 +12217,34 @@ function wells(dir,Z){
       const u=k*.623
       B(shadowLine,u,1.232,.105,1.24,2.43,.148)
       for(const [y,h] of [[.454,.678],[1.596,1.458]]){
-       B(honey,u,y,.19,1.116,h,.046)
-       B(bead,u,y,.214,1.018,h-.102,.022)
-       B(quarter,u,y,.234,.972,h-.153,.025)
+       panel(x-side*.179,y,z+side*u,yaw,1.116,h)
       }
       B(quarter,k*1.282,1.238,.247,.155,2.462,.148)
       orb(brass,x-side*.295,1.13,z+k*.111,.057,.044,.044)
      }
      for(const [y,h,v,m] of [[2.391,.1,.264,honey],[2.482,.108,.248,shadowLine],[2.56,.058,.285,bead]])
       B(m,0,y,v,2.8,h,.148)
-     for(let i=-10;i<=10;i++)B(bead,i*.125,2.482,.327,.055,.055,.02,P/4)
+     // Stylised folded leaves in the narrow carved band below the fanlight.
+     for(let i=-10;i<=10;i++){
+      const u=i*.126
+      for(const k of [-1,1]){
+       const p=(a,b,d,l)=>[x-side*d,2.482+b,z+side*(u+k*a),a,b,l]
+       const root=p(0,-.021,.32,.56),tip=p(.06,.029,.32,.82)
+       const ridge=p(.027,.009,.35,1.4)
+       const leaf=[root,p(.044,-.021,.329,.65),tip,p(.008,.028,.33,1.09)]
+       if(k<0)leaf.reverse()
+       carving.quad(leaf[0],leaf[1],ridge,leaf[3])
+       carving.quad(leaf[2],leaf[3],ridge,leaf[1])
+      }
+     }
     }
    }else B(alabaster,0,3.69,.122,3.5,4.22,.226)
    if(!frameBay){
     B(shadowLine,0,.833,.14,3.5,1.652,.192)
-    for(let i=-1;i<=1;i++)for(const [v,w,h,m] of [[.246,1.123,1.41,quarter],[.263,.985,1.243,honey],[.278,.925,1.183,bead],[.291,.895,1.154,quarter]])
-     B(m,1.16*i,.859,v,w,h,.028)
+    for(let i=-1;i<=1;i++){
+     B(quarter,1.16*i,.859,.249,1.123,1.41,.03)
+     panel(x-side*.264,.859,z+side*1.16*i,yaw,1.073,1.327)
+    }
     for(const [y,h,m] of [[.108,.163,honey],[1.557,.051,bead],[1.632,.099,honey],[1.715,.057,bead],[1.782,.075,honey]])
      B(m,0,y,.27,3.5,h,.178)
    }else for(const k of [-1,1])B(quarter,k*1.55,.873,.143,.4,1.707,.239)
@@ -11521,7 +12258,7 @@ function wells(dir,Z){
     }
     B(frame,0,4.03,.315,.094,.544,.12)
    }
-   obj(cove,alabaster,x-side*.22,0,z,1,1,1,yaw)
+   obj(cove,plaster,x-side*.22,0,z,1,1,1,yaw)
    for(const k of [-1,1]){
     for(const [y,h,w,v] of [[3.71,.074,.21,.304],[3.91,.336,.302,.341],[4.12,.091,.337,.4]])
      B(sandstone,k*(1.75-w/2),y,v,w,h,.19)
@@ -11531,30 +12268,53 @@ function wells(dir,Z){
    box(m,41+side*(2.65-w/2),y,Z(7),w,h,14)
  }
 }
-for(const dir of [-1,1]){
- // Distance along each stair is measured from the first nosing.
- const Z=s=>-18.5+dir*(8.5+s)
- function course(s,top,depth,step){
-  const h=step?1/6:.24,recess=step?.018:0
-  box(border,41,top-h/2-.003,Z(s+(depth+recess)/2),4,h-.006,depth-recess)
-  for(let i=-1;i<=1;i++)
-   box(step?granite:landing,41+i*.98,top-h/2,Z(s+(depth+.012)/2),.977,h,depth-.014)
-  if(step){
-   box(0x211e19,41,top-.054,Z(s+.015),3.998,.014,.014)
-   box(border,41,top-.024,Z(s+.015),4,.047,.024)
-   box(granite,41,top-.025,Z(s+.014),2.94,.043,.026)
-   box(strip,41,top-.004,Z(s+.01),2.94,.008,.017)
+// One shared stone flight mesh. Run increases along local +z. Above the
+// black margins the darkening tightens against the skirt, not across the walk.
+function course(s,top,depth,step){
+ const h=step?1/6:.24
+ const profile=step?[
+  [0,-h,.34],[.017,-h+.011,.52],[.017,-h+.037,.82],
+  [.017,-.071,.77],[.017,-.055,.33],[.003,-.047,.47],
+  [.001,-.043,.97],[.001,-.006,.98],[.006,0,1.25],
+  [.027,0,1.02],[depth-.075,0,.93],[depth-.016,0,.66],[depth,0,.38]
+ ]:[[0,0,s===3?.79:.54],[.026,0,.99],[depth-.075,0,1],[depth,0,s===3?.54:.38]]
+ const pt=([x,weight],[t,v,l])=>[x,top+v,s+t,x*1.25,(s+t+v)*1.25,l*weight]
+ function band(cols){
+  for(let j=1;j<profile.length;j++){
+   const a=profile[j-1],b=profile[j]
+   for(let i=1;i<cols.length;i++){
+    const u=cols[i-1],v=cols[i]
+    steps.quad(pt(u,a),pt(u,b),pt(v,b),pt(v,a))
+   }
   }
  }
+ band([[-2,.11],[-1.69,.13],[-1.57,.21],[-1.47,.24]])
+ band([[-1.47,.81],[-1.24,1],[-.494,1],[-.49,.57],[-.486,.98],
+  [.486,.98],[.49,.57],[.494,1],[1.24,1],[1.47,.81]])
+ band([[1.47,.24],[1.57,.21],[1.69,.13],[2,.11]])
+}
+for(const [start,base,count] of [[0,.03,9],[5,1.53,27]]){
+ const run=count/3
+ const slab=new T.BoxGeometry(run,.24,3.994)
+ slab.applyMatrix4(new T.Matrix4().makeShear(.5,0,0,0,0,0))
+ for(let i=0;i<count;i++)course(start+i/3,base+(i+1)/6,1/3,true)
+ for(const dir of [-1,1])
+  obj(slab,border,41,base+run/4-.12,-18.5+dir*(8.5+start+run/2),1,1,1,-dir*P/2)
+}
+for(const s of [3,4])course(s,1.53,1,false)
+const flight=steps.finish()
+for(const dir of [-1,1]){
+ const Z=s=>-18.5+dir*(8.5+s)
+ obj(flight,graphite,41,0,Z(0),1,1,1,dir===1?0:P)
  for(const [start,base,count] of [[0,.03,9],[5,1.53,27]]){
-  const run=count/3
-  // A raked stone stair slab with vertical joints at both ends.
-  const slab=new T.BoxGeometry(run,.24,3.994)
-  slab.applyMatrix4(new T.Matrix4().makeShear(.5,0,0,0,0,0))
-  obj(slab,border,41,base+run/4-.12,Z(start+run/2),1,1,1,-dir*P/2)
-  for(let i=0;i<count;i++)course(start+i/3,base+(i+1)/6,1/3,true)
+  for(let i=0;i<count;i++){
+   const s=start+i/3,top=base+(i+1)/6
+   box(border,41,top-1/12-.003,Z(s+(1/3+.018)/2),4,1/6-.006,1/3-.018)
+   box(strip,41,top-.0025,Z(s+.009),2.94,.008,.017)
+  }
  }
- for(let s of [3,4])course(s,1.53,1,false)
+ box(border,41,1.407,Z(4),4,.234,2)
+ shadow(41,Z(0),4.56,.51,.035)
 
  wells(dir,Z)
  // F-vand: red mosaic turns across the threshold. Leave the first
@@ -11565,11 +12325,12 @@ for(const dir of [-1,1]){
   const x=41+side*1.801,lip=41+side*2.023
   box(mosaic,41+side*2.22,6.034,Z(6.9),.14,.005,14.42)
   newel(x,.03+2/6,Z(.558),.319,.345)
+  shadow(41+side*1.72,Z(.5),.55,.32,.033+2/6)
   const posts=[[.558,.03+2/6],[3,1.53],[5,1.53],[8,3.03],[11,4.53],[13.84,6.03]]
   for(let i=1;i<posts.length;i++){
    const [s,y]=posts[i],[u,h]=posts[i-1]
    if(i<posts.length-1)newel(x,y,Z(s))
-   rail(x,h,Z(u),x,y,Z(s))
+   rail(x,h,Z(u),x,y,Z(s),i===1)
   }
   newel(41+side*1.916,6.03,Z(13.84),.462,.342)
   for(let i=0;i<4;i++){
@@ -11581,6 +12342,7 @@ for(const dir of [-1,1]){
  }
  newel(41,6.03,Z(-.16),.272)
 }
+obj(carving.finish(),oak,0,0,0,1,1,1)
 }
 
 
@@ -12182,12 +12944,38 @@ flush();S=ground
  const assembly=new T.Group()
  assembly.position.set(41,0,-69)
  ground.add(assembly);S=assembly
- const honey=0xc48246,shadeOak=0x79421f,taupe=0xbfb1a5,gilt=0xc28b39
+ // Cool reflected light on white stucco and silk; confined to this room.
+ const white=new T.MeshStandardMaterial({color:0xfff9f1,emissive:0x9ca7b7})
+ const cream=new T.MeshStandardMaterial({color:0xf2eee8,emissive:0x7f899a})
+ const gilt=new T.MeshStandardMaterial({color:0xe9a94f,metalness:.59,roughness:.29,envMap:sky,envMapIntensity:.74})
+ const honey=0xc58445,shadeOak=0x713919
  const sawn=surface('wood_table',.68,.37)
- sawn.color.setRGB(1.95,1.39,.9);sawn.normalScale.setScalar(.23);sawn.roughness=.44
+ sawn.color.setRGB(2.79,2.05,1.27);sawn.normalScale.setScalar(.23);sawn.roughness=.39
  const pearl=new T.MeshBasicMaterial({color:0xfff8e0,toneMapped:false})
- const linen=new T.MeshStandardMaterial({color:0xf9f8f3,emissive:0xb9c3cf})
- face(surface('herringbone_parquet',7.4,5.4),0,.03,0,22,16,0,-P/2)
+ const taupe=new T.MeshStandardMaterial({map:paint(128,192,c=>{
+  const g=c.createLinearGradient(0,0,0,192)
+  for(const [t,col] of [[0,'#766760'],[.065,'#a99690'],[.76,'#c0b0a7'],[1,'#a09189']])g.addColorStop(t,col)
+  c.fillStyle=g;c.fillRect(0,0,128,192)
+  c.fillStyle='#6049411b'
+  for(let i=0;i<5;i++)c.fillRect(3+i,0,1,192)
+ }),roughness:.96,emissive:0x484755})
+ // Broad broken reflections across the herringbone, baked in vertex colours.
+ const lights=[-5.26,0,5.26]
+ const parquet=surface('herringbone_parquet',7.4,5.4)
+ parquet.vertexColors=true;parquet.roughness=.35;parquet.normalScale.setScalar(.32)
+ const boards=new T.PlaneGeometry(22,16,64,40),p=boards.attributes.position,tones=[]
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),z=8-p.getY(i)
+  let wash=0
+  for(const u of lights){
+   const t=(x-u)/(1.46+.055*z)
+   wash+=Math.exp(-t*t*t*t-z*.245)
+  }
+  const base=.72+.27*Math.min(1,(11-Math.abs(x))*.6,(16-z)*.5)
+  tones.push(base+1.6*wash,base+2.6*wash,base+4.4*wash)
+ }
+ boards.setAttribute('color',new T.Float32BufferAttribute(tones,3))
+ obj(boards,parquet,0,.03,0,1,1,1,0,-P/2)
  box(cream,0,5.91,0,22,.14,16)
  box(cream,0,2.93,-7.94,22,5.86,.12)
  for(const a of [-1,1]){
@@ -12199,7 +12987,7 @@ flush();S=ground
  }
  // R-common1/2: honey raised fields, white dado cap, taut neutral
  // panels between deep white reveals. No projecting bars over the lights.
- function bay(x,z,r,w,panel=true){
+ function bay(x,z,r,w,panel=true,field=sawn){
   const put=(m,u,y,d,b,h,t)=>box(m,x+u*Math.cos(r)+d*Math.sin(r),y,z-u*Math.sin(r)+d*Math.cos(r),b,h,t,r)
   put(cream,0,2.94,-.08,w,5.84,.16)
   put(shadeOak,0,.84,.019,w,1.62,.038)
@@ -12210,7 +12998,7 @@ flush();S=ground
    for(const [y,h] of [[.64,.86],[1.32,.37]]){
     put(shadeOak,u,y,.07,b-.14,h,.025)
     put(honey,u,y,.082,b-.18,h-.04,.019)
-    put(sawn,u,y,.096,b-.24,h-.107,.026)
+    put(field,u,y,.096,b-.24,h-.107,.026)
    }
   }
   for(const [m,y,h,d] of [[shadeOak,.113,.165,.14],[honey,.21,.03,.127],[shadeOak,1.56,.064,.13],
@@ -12227,8 +13015,7 @@ flush();S=ground
   bay(a*8.77,-7.34,0,4.24)
   bay(a*2.63,-7.34,0,2.48)
   bay(10.85,a*7.14,-P/2,1.72)
-  bay(-10.85,a*5.25,P/2,5.16)
-  bay(-10.85,a*1.335,P/2,2.67)
+  bay(-10.85,a*4.477,P/2,6.746,false)
   bay(a*9.74,7.77,P,2.24)
   bay(a*2.52,7.77,P,1.74)
   bay(a*7.23,7.77,P,2.78)
@@ -12236,12 +13023,31 @@ flush();S=ground
  }
  // Align the centre light with the entrance. Parquet and the passage
  // meet flush here; the stepped thresholds belong to side recesses.
- for(const x of [-5.26,0,5.26]){
-  bay(x,-7.815,0,2.96,false)
-  box(linen,x,3.512,-7.789,2.91,3.495,.036)
-  box(white,x,1.77,-7.55,3.09,.088,.63)
-  box(white,x,5.205,-7.55,3.09,.12,.63)
-  for(const a of [-1,1])box(white,x+a*1.477,2.63,-7.59,.204,5.26,.66,a*.24)
+ // Lowered shades glow at the centre, with a folded edge and a dim head.
+ const linen=new T.MeshBasicMaterial({toneMapped:false,map:paint(256,256,c=>{
+  const g=c.createLinearGradient(0,0,0,256)
+  for(const [t,col] of [[0,'#b3b8c2'],[.08,'#e6e9ef'],[.4,'#fafcff'],[.89,'#fffcf4'],[1,'#dedede']])g.addColorStop(t,col)
+  c.fillStyle=g;c.fillRect(0,0,256,256)
+  for(const a of [0,256]){
+   const edge=c.createLinearGradient(a,0,a?228:28,0)
+   edge.addColorStop(0,'#7d849d66');edge.addColorStop(1,'#7d849d00')
+   c.fillStyle=edge;c.fillRect(0,0,256,256)
+  }
+  c.fillStyle='#acb0c033'
+  for(let j=0;j<8;j++)c.fillRect(6+j*2,0,1,256)
+ })})
+ const reveal=new T.MeshStandardMaterial({color:0xfffcfa,emissive:0xd9eaff})
+ const litOak=sawn.clone()
+ litOak.emissive.set(0x86552c)
+ for(const x of lights){
+  bay(x,-7.815,0,2.96,false,litOak)
+  face(linen,x,3.512,-7.765,2.91,3.495)
+  box(reveal,x,1.77,-7.55,3.09,.088,.63)
+  box(reveal,x,5.205,-7.55,3.09,.12,.63)
+  for(const a of [-1,1]){
+   box(reveal,x+a*1.477,3.51,-7.59,.204,3.44,.66,a*.24)
+   box(litOak,x+a*1.477,.89,-7.59,.204,1.72,.66,a*.24)
+  }
  }
  // Double oak leaves with two crossed ogees in each upper light.
  const curve=new T.TubeGeometry(new T.CatmullRomCurve3([
@@ -12273,6 +13079,55 @@ flush();S=ground
    box(honey,x,.163+j*.141,7.768-d,2.23,.037,.063)
   }
  }
+ // Model the deep ribs. Draw the shallower plaster relief once per pattern.
+ function stucco(style){
+  return new T.MeshStandardMaterial({emissive:0x858ea0,roughness:.93,map:paint(512,384,c=>{
+   c.fillStyle='#eee6dd';c.fillRect(0,0,512,384)
+   c.translate(256,192)
+   // Broad shadow, fillet, white lip.
+   function cast(w){
+    for(const [offset,width,color] of [[3,w+3,'#b4a69e'],[0,w,'#fffdf9'],[-1,w*.42,'#e0d4c9']]){
+     c.shadowColor='#644f4355';c.shadowOffsetY=offset;c.lineWidth=width;c.strokeStyle=color;c.stroke()
+    }
+   }
+   function oval(x,y,u,v,r,w){
+    c.beginPath();c.ellipse(x,y,u,v,r,0,2*P);cast(w)
+   }
+   for(const a of [-1,1])for(const b of [-1,1]){
+    c.save();c.scale(a,b);c.translate(209,143)
+    for(let i=0;i<5;i++){
+     c.rotate(P/8)
+     oval(-21,0,17,4,0,3)
+    }
+    oval(0,0,6,6,0,4)
+    c.restore()
+   }
+   if(style==='lamp'){
+    for(const [u,v] of [[211,142],[197,128]]){
+     c.beginPath()
+     for(const [x,y] of [[-u+74,-v],[u-74,-v],[u,-v+62],[u,v-62],[u-74,v],[-u+74,v],[-u,v-62],[-u,-v+62]])c.lineTo(x,y)
+     c.closePath();cast(7)
+    }
+    oval(0,0,59,59,0,6)
+    return
+   }
+   for(const [u,v,w] of [[206,143,12],[193,130,4],[217,154,3]])oval(0,0,u,v,0,w)
+   for(let j=0;j<84;j++){
+    const t=j*P/42
+    oval(206*Math.cos(t),143*Math.sin(t),7,3,t,2)
+   }
+   if(style==='centre'){
+    for(let i=0;i<8;i++){
+     c.rotate(P/4)
+     oval(69,0,33,12,0,6)
+     oval(105,0,6,6,0,4)
+    }
+    oval(0,0,49,49,0,10)
+    oval(0,0,28,28,0,6)
+   }
+  })})
+ }
+ const lampField=stucco('lamp'),ovalField=stucco('oval'),rosette=stucco('centre')
  // Shallow white coffers with a dentilled crown. R-plan-94618610
  // puts two cross girders over the intervening marble shafts.
  for(const a of [-1,1]){
@@ -12294,32 +13149,32 @@ flush();S=ground
    box(white,x,y,z+a*(2.233-d),5.52-2*d+b,.13,b)
    box(white,x+a*(2.76-d),y,z,b,.13,4.466-2*d-b)
   }
-  for(const a of [-1,1])for(const b of [-1,1]){
-   for(let j=0;j<5;j++){
-    const t=j*P/8
-    orb(white,x+a*(2.204-.156*Math.cos(t)),5.738,z+b*(1.677-.156*Math.sin(t)),.055,.046,.16,a*b*(P/2-t))
-   }
-  }
+  face(i*j?lampField:i||j?ovalField:rosette,x,5.818,z,4.52,3.47,0,P/2)
  }
- // Flared stems, scalloped rims and exposed pearls, R-common1.
+ function turned(profile,n=28){
+  return new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),n)
+ }
+ // Fluted opal shades held between spun bronze collars and a scalloped skirt.
+ const opal=new T.MeshStandardMaterial({color:0xe1dfd0,emissive:0xffe6bb,emissiveIntensity:.42,roughness:.27})
+ const glass=turned([[.63,3.98],[.44,4.13],[.274,4.39],[.208,4.57],[.166,4.7],[.115,4.98],[.08,5.34]])
+ const bowl=turned([[0,3.26],[.043,3.27],[.067,3.35],[.236,3.42],[.34,3.56],[.356,3.7],[.41,3.75],[.405,3.79],[.37,3.81],[.37,3.855],[.683,3.87],[.736,3.924],[.723,4.014],[.625,4.01],[0,3.988]],32)
+ const neck=turned([[.188,4.51],[.263,4.51],[.267,4.57],[.204,4.614],[.191,4.62]])
+ const rib=new T.TubeGeometry(new T.CatmullRomCurve3([
+  [0,5.36,.087],[0,4.86,.147],[0,4.49,.258],[0,4.19,.426],[0,4,.656]
+ ].map(v=>new T.Vector3(...v))),9,.019,5,false)
  for(const x of [-5.52,5.52])for(const z of [-4.466,4.466]){
-  cyl(white,x,5.772,z,.452,.136,.611,32)
-  cyl(brass,x,5.66,z,.06,.098,.146)
-  cyl(brass,x,5.511,z,.016,.26)
+  cyl(white,x,5.772,z,.293,.136,.469,32)
+  cyl(gilt,x,5.66,z,.06,.098,.146)
+  cyl(gilt,x,5.511,z,.016,.26)
   cyl(gilt,x,5.327,z,.134,.125,.095)
-  cyl(brass,x,4.924,z,.234,.705,.084)
-  cyl(gilt,x,4.532,z,.257,.09,.241)
-  cyl(gilt,x,3.926,z,.701,.094,.743,32)
-  cyl(shadeOak,x,3.844,z,.647,.054,.698,32)
-  cyl(gilt,x,3.654,z,.273,.333,.422,24)
-  orb(0x603516,x,3.497,z,.288,.211,.288)
-  orb(brass,x,3.28,z,.064,.082,.064)
+  obj(glass,opal,x,0,z,1,1,1)
+  for(const geo of [bowl,neck])obj(geo,gilt,x,0,z,1,1,1)
   for(let j=0;j<16;j++){
    const t=j*P/8,u=Math.sin(t),v=Math.cos(t)
-   if(j%4===0)box(gilt,x+u*.415,4.249,z+v*.415,.048,.719,.049,t,-.661)
-   orb(gilt,x+u*.674,3.982,z+v*.674,.133,.079,.065,t)
-   cyl(brass,x+u*.597,3.789,z+v*.597,.058,.081,.085)
-   orb(pearl,x+u*.597,3.696,z+v*.597,.078,.105,.078)
+   if(j%2===0)obj(rib,gilt,x,0,z,1,1,1,t)
+   orb(gilt,x+u*.674,4.004,z+v*.674,.133,.079,.065,t)
+   cyl(brass,x+u*.597,3.829,z+v*.597,.058,.081,.085)
+   orb(pearl,x+u*.597,3.727,z+v*.597,.078,.105,.078)
   }
  }
  // Original interpretation of Oscar Matthiesen's 1915 assembly.
@@ -12333,24 +13188,27 @@ flush();S=ground
   const sky=c.createLinearGradient(0,0,0,512)
   sky.addColorStop(0,'#ac9272');sky.addColorStop(.5,'#786049');sky.addColorStop(1,'#392b26')
   rect(sky,0,0,2048,512)
-  // The side galleries are a continuous band under a pale clerestory.
+  // The speaker's canopy, tall curtained windows and far gallery
+  // sit above a sloping crowd, not a row of equally spaced portraits.
   rect('#c6b492',0,0,2048,20)
   rect('#5b4135',0,21,2048,8)
-  for(const x of [0,1360]){
-   rect('#3f302c',x,29,688,168)
-   for(let j=0;j<9;j++){
-    rect('#715848',x+77*j,29,52,98)
-    rect('#b99865',x+77*j+53,29,6,98)
-   }
+  for(const x of [423,1010,1657]){
+   rect('#873e29',x,48,263,247)
+   rect('#d6ad75',x+31,72,201,204)
+   for(let j=1;j<5;j++)rect('#97734d',x+31+40*j,72,6,204)
+   for(let j=1;j<6;j++)rect('#916649',x+31,72+34*j,201,6)
   }
-  for(const x of [744,1176]){
-   rect('#833b25',x,20,166,200)
-   rect('#c6ad83',x+22,29,122,164)
-   for(let j=1;j<4;j++)rect('#97734d',x+22+30*j,29,6,164)
-   for(let j=1;j<4;j++)rect('#916649',x+22,29+40*j,122,6)
+  rect('#615343',739,77,182,222)
+  rect('#55372e',742,236,176,64)
+  oval('#ab8557',830,197,18,14)
+  rect('#60372e',0,30,276,150)
+  for(let i=0;i<6;i++)oval('#914c37',22+i*40,54,33,20+i*4)
+  rect('#473027',1350,81,698,96)
+  for(const x of [1376,1944]){
+   rect('#ba935f',x,184,39,174)
+   rect('#dfb877',x,184,9,174)
+   rect('#775038',x-11,164,61,23)
   }
-  rect('#615343',950,34,182,156)
-  rect('#754029',961,147,160,40)
   function portrait(x,y,s){
    c.save();c.translate(x,y);c.scale(x>1024?-s:s,s);c.rotate((r()-.5)*.24)
    const suit=['#242326','#423937','#343435','#282a30'][Math.floor(r()*4)]
@@ -12369,41 +13227,96 @@ flush();S=ground
    portrait(0,0,s)
    c.restore()
   }
-  for(const x of [0,1360]){
-   for(let j=0;j<22;j++)sitter(x+32*j,62+r()*23,.39)
-   rect('#664635',x,97,688,41)
-   for(let j=0;j<34;j++)rect('#98704e',x+20*j,99,6,38)
-   rect('#b78e58',x,94,688,5)
-   rect('#311e1a',x,138,688,8)
+  for(const [x,w,count] of [[0,312,6],[1350,698,16]]){
+   for(let j=0;j<count;j++)sitter(x+22+j*w/count,116+r()*15,.55)
+   rect('#75513b',x,148,w,52)
+   for(let j=0;j<w/17;j++)rect('#a7784d',x+17*j,150,6,48)
+   rect('#c79965',x,145,w,5)
+   rect('#442c24',x,200,w,9)
   }
-  sitter(1023,145,.91)
-  for(let row=0;row<6;row++){
-   const n=48-row*5
+  sitter(356,202,1.08)
+  rect('#673823',318,262,155,37)
+  rect('#b68352',317,260,162,5)
+  for(let row=0;row<5;row++){
+   const n=51-row*7
    for(let i=0;i<n;i++){
     const x=(i+.5)*2048/n+(r()-.5)*24
-    sitter(x,208+row*53+(r()-.5)*41-Math.abs(x-1024)*.038,.55+row*.12)
-   }
-   if(row===1||row===3){
-    rect('#794832',0,247+row*53,2048,14)
-    rect('#cb985a',0,247+row*53,2048,3)
+    const aisle=row>1&&Math.abs(x-756)<row*53
+    if(!aisle)sitter(x,286+row*45+(r()-.5)*31-Math.abs(x-1024)*.03,.54+row*.18)
    }
   }
+  for(const x of [91,654,1003,1085,1905])sitter(x,339+r()*42,1.56)
   const glaze=c.createLinearGradient(0,0,0,512)
   glaze.addColorStop(0,'#ba9e7a38');glaze.addColorStop(.55,'#4828163b');glaze.addColorStop(1,'#29171266')
   rect(glaze,0,0,2048,512)
   for(let i=0;i<65000;i++)rect(r()<.5?'#ffde9620':'#311b1525',r()*2048,r()*512,1+r()*3,1+r()*4)
  })})
  // One unbroken painted wall behind the columns, not three pictures.
- face(picture,10.812,2.744,0,12.69,5.32,-P/2)
- const marble=surface('marble_01',1.4,1.8,0xdadddf)
+ face(picture,10.812,2.994,0,12.69,4.76,-P/2)
+ box(sawn,10.805,.32,0,.11,.58,12.69)
+ box(shadeOak,10.755,.579,0,.14,.078,12.69)
+ // Opposite wall: a separate, brightly coloured frieze interrupted by a
+ // closed oak door. An original graphic study of the bands in the far bay.
+ const frieze=new T.MeshBasicMaterial({map:paint(1024,256,c=>{
+  const g=c.createLinearGradient(0,0,1024,0)
+  g.addColorStop(0,'#ae934c');g.addColorStop(.64,'#dfc976');g.addColorStop(1,'#ffecaf')
+  c.fillStyle=g;c.fillRect(0,0,1024,256)
+  function disk(x,y,r,col){
+   c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,2*P);c.fill()
+  }
+  for(const a of [-1,1]){
+   c.save();c.translate(305,0);c.transform(1,0,a*.6,1,0,0)
+   for(let j=-5;j<6;j++){
+    c.fillStyle=j%2?'#f8eabd':'#a47446'
+    c.fillRect(j*45,0,8,186)
+   }
+   c.restore()
+  }
+  for(let i=0;i<5;i++)disk(873,66,100-i*22,['#e68c43','#ffefcc','#c34b32','#f3e5d0','#566d92'][i])
+  for(let i=0;i<20;i++){
+   c.save();c.translate(23+40*i,41+19*Math.sin(i*3));c.rotate(.74)
+   disk(0,-14,7,'#c44925')
+   c.fillStyle='#c44925';c.fillRect(-6,-8,13,28);c.fillRect(-16,1,36,5);c.fillRect(-6,19,5,16);c.fillRect(5,18,5,21)
+   c.restore()
+  }
+  for(let i=0;i<26;i++){
+   const x=i*39+22,y=129+19*Math.sin(i*17),coat=['#384865','#58656e','#294043','#ece0cd','#775240'][i%5]
+   disk(x,y,11,'#cc8e54');disk(x,y-7,9,'#69473c')
+   c.fillStyle=coat;c.fillRect(x-16,y+11,32,63)
+   c.fillRect(x-13,y+70,9,47);c.fillRect(x+5,y+70,9,47)
+  }
+ })})
+ face(frieze,-10.821,3.124,0,12.69,2.68,P/2)
+ for(const a of [-1,1]){
+  const x=a*10.79,y=a<0?4.514:5.391
+  box(white,x,y,0,.24,.087,12.78)
+  box(cream,x,y+.139,0,.326,.195,12.81)
+  box(white,x,y+.279,0,.403,.084,12.85)
+ }
+ box(shadeOak,-10.79,1.724,0,.151,3.39,2.31)
+ for(const a of [-1,1]){
+  box(sawn,-10.691,1.724,a*1.056,.13,3.39,.133)
+  box(sawn,-10.686,1.652,a*.486,.083,3.23,.944)
+  for(const [y,h] of [[.703,.93],[2.181,1.763]]){
+   box(shadeOak,-10.639,y,a*.486,.03,h,.742)
+   box(sawn,-10.622,y,a*.486,.025,h-.083,.667)
+  }
+  box(brass,-10.578,1.192,a*.105,.078,.199,.037)
+ }
+ box(sawn,-10.679,3.387,0,.188,.163,2.393)
+ const marble=surface('marble_01',1,1.5)
+ marble.color.setRGB(.91,1.18,1.92);marble.roughness=.38;marble.normalScale.setScalar(.29)
+ // Separately turned plinths, shaft, necking and bell keep veining upright.
+ const foot=turned([[.341,.281],[.39,.29],[.404,.331],[.404,.37],[.365,.401],[.356,.422],[.392,.449],[.39,.47],[.35,.49]])
+ const head=turned([[.311,4.551],[.346,4.57],[.338,4.617],[.31,4.638],[.351,4.866],[.459,4.993],[.47,5.064]])
  for(const a of [-1,1])for(const z of [-6.18,-2.06,2.06,6.18]){
   const x=a*8.857
-  box(marble,x,.143,z,.804,.226,.804)
-  cyl(marble,x,2.533,z,.359,4.242,.31,28)
-  for(const [y,r,h] of [[.281,.407,.071],[.363,.375,.104],[4.629,.36,.078],[5.034,.456,.067]])
-   cyl(marble,x,y,z,r,h,r,28)
-  for(const [y,r] of [[1.793,.346],[3.214,.33]])cyl(0x897969,x,y,z,r,.016,r,28)
-  cyl(marble,x,4.845,z,.313,.37,.467,28)
+  box(sawn,x,.092,z,.804,.124,.804)
+  box(marble,x,.224,z,.795,.142,.795)
+  obj(foot,marble,x,0,z,1,1,1)
+  obj(head,marble,x,0,z,1,1,1)
+  cyl(marble,x,2.519,z,.353,4.089,.311,28,z*.9)
+  for(const [y,r] of [[1.793,.341],[3.214,.327]])cyl(0x897969,x,y,z,r,.013,r,28,z*.9)
   for(let j=0;j<12;j++){
    const t=j*P/6
    orb(marble,x+.381*Math.sin(t),4.829,z+.381*Math.cos(t),.086,.16,.061,t,.31)
@@ -12421,17 +13334,18 @@ flush();S=ground
   return new T.TubeGeometry(curve,points.length*2,r,5,false)
  }
  const leg=bend([[0,.05,.22],[0,.17,.19],[0,.35,.215],[0,.43,.205]],.021)
- const crown=bend([[-.25,.941,0],[-.16,.948,0],[0,.993,0],[.16,.948,0],[.25,.941,0]],.03)
- const splat=bend([[0,.5,0],[.096,.685,0],[.045,.805,0],[.118,.957,0]],.018)
+ const crown=bend([[-.235,.932,0],[-.157,.923,0],[0,.996,0],[.157,.923,0],[.235,.932,0]],.031)
+ const splat=bend([[.026,.488,0],[.046,.615,0],[.095,.726,0],[.036,.805,0],[.114,.946,0],[.009,.875,0]],.019)
+ const cushion=new T.MeshStandardMaterial({color:0x155454,roughness:.48})
  function seat(x,z,dir){
   box(honey,x,.412,z,.526,.063,.46)
-  box(leather,x,.473,z,.515,.085,.45)
+  box(cushion,x,.473,z,.515,.085,.45)
   obj(crown,honey,x,0,z+dir*.266,1,1,1)
   box(honey,x,.73,z+dir*.24,.046,.48,.032,0,dir*.12)
-  for(let a of [-1,1]){
+  for(const a of [-1,1]){
    obj(leg,honey,x+a*.225,0,z,1,1,1)
    obj(leg,honey,x+a*.225,0,z,1,1,1,P)
-   obj(splat,honey,x,0,z+dir*.15,1,1,1,a<0?P:0,a*dir*.12)
+   obj(splat,honey,x,0,z+dir*.155,1,1,1,a<0?P:0,a*dir*.12)
    box(honey,x+a*.226,.687,z+dir*.235,.037,.532,.04,0,dir*.12)
   }
   shadow(x,z,1.14,1.03,.037)
@@ -12609,8 +13523,34 @@ flush();S=ground
 
 const visitor=new T.Scene()
 visitor.position.y=2.4
-visitor.add(new T.HemisphereLight(0xfffaf0,0xffdbbb,1.81))
-const vlight=new T.DirectionalLight(0xffeee1,1.73);vlight.position.set(-5,12,-9);visitor.add(vlight,vlight.target)
+{
+// Daylight from the west casements; keep the pendant light warm in the shadows.
+visitor.add(new T.HemisphereLight(0xfffaf3,0xe9c9ad,1.56))
+const vlight=new T.DirectionalLight(0xfff8ef,1.91)
+vlight.position.set(-9,12,-6);visitor.add(vlight,vlight.target)
+// Quartered grain for the posts and panels, turned along the handrail.
+const grain=paint(192,256,c=>{
+ c.fillStyle='#eddac2';c.fillRect(0,0,192,256)
+ for(let i=0;i<384;i++){
+  c.strokeStyle=i%4?'#753d1424':'#ffffef69'
+  c.lineWidth=.35+.7*Math.sin(13*i)**2
+  c.beginPath()
+  for(let y=0;y<=256;y+=4)
+   c.lineTo(i/2+1.6*Math.sin(P*y/128+.093*i)+.35*Math.cos(P*y/32+i),y)
+  c.stroke()
+ }
+})
+grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.anisotropy=4
+const longGrain=grain.clone();longGrain.rotation=P/2
+const honey=new T.MeshStandardMaterial({map:grain,color:0xb27946,roughness:.43})
+const cap=new T.MeshStandardMaterial({map:longGrain,color:0xb07a4d,roughness:.32})
+const field=new T.MeshStandardMaterial({map:grain,color:0x89532f,roughness:.54})
+// Contact falloff: the top edge of the plane sits against a projecting lip.
+const falloff=new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:paint(4,64,c=>{
+ const g=c.createLinearGradient(0,0,0,64)
+ g.addColorStop(0,'#2c180e83');g.addColorStop(.32,'#321f141f');g.addColorStop(1,'#36261c00')
+ c.fillStyle=g;c.fillRect(0,0,4,64)
+})})
 S=visitor
 // In the stair group, (run, height, cross) maps to (cross, height+2.4, -run).
 const visitorFlights=new T.Group()
@@ -12618,9 +13558,39 @@ visitorFlights.rotation.y=P/2
 visitor.add(visitorFlights)
 S=visitorFlights
 {
-const tread=surface('marble_01',1,.26,0x787777),border=surface('marble_01',1,.35,0x37383a)
-tread.roughness=.54;tread.normalScale.setScalar(.24)
-const honey=surface('wood_table',1,1,0xd19356),lip=0xa46939,deep=0x66371c
+// The broad Vandrehallen stair informs the stone and joinery, not this route.
+// Cut stone across the run, with fine joints and a worn centre. Bake the
+// contact at the back and the two dark margins into one shared step profile.
+const granite=paint(512,128,c=>{
+ const pixels=c.createImageData(512,128)
+ let seed=315
+ for(let j=0;j<128;j++)for(let i=0;i<512;i++){
+  seed=seed*16807%2147483647
+  const v=126+Math.floor(25*(seed/2147483647-.5)+3*Math.sin(i*.27+j*.51))
+  const k=4*(512*j+i),p=pixels.data
+  p[k]=v;p[k+1]=v-2;p[k+2]=v-6;p[k+3]=255
+ }
+ c.putImageData(pixels,0,0)
+ for(const i of [167,344]){
+  c.fillStyle='#201e1c68';c.fillRect(i,0,1,128)
+  c.fillStyle='#fff9de42';c.fillRect(i+1,0,1,128)
+ }
+})
+granite.anisotropy=8
+const tread=new T.MeshStandardMaterial({map:granite,roughness:.48,vertexColors:true})
+const border=new T.MeshStandardMaterial({map:granite,color:0x666569,roughness:.46})
+const line=new T.MeshStandardMaterial({color:0xb59a71,metalness:.34,roughness:.36})
+const step=new T.BoxGeometry(1,1,1,4,3,4)
+const {position,normal,uv}=step.attributes,tones=[]
+for(let i=0;i<position.count;i++){
+ const u=position.getZ(i)+.5,top=normal.getY(i)>.5
+ const v=top?position.getX(i)+.5:position.getY(i)+.5
+ uv.setXY(i,u,v)
+ const shade=(top?1-.67*v**7:.65-.42*v**6-.17*(1-v)**6)*(1-.32*(2*u-1)**6)
+ tones.push(shade,shade,shade)
+}
+step.setAttribute('color',new T.Float32BufferAttribute(tones,3))
+const lip=0xa46939,deep=0x472714
 function deck(x0,x1,z0,z1,y,m){
  box(m,(x0+x1)/2,y-.14,(z0+z1)/2,x1-x0,.28,z1-z0)
 }
@@ -12629,12 +13599,13 @@ deck(25.5,26,46.65,49.35,.03,marble)
 deck(26,30,44.15,52.35,.03,marble)
 deck(30,43.45,44.15,49.55,.03,marble)
 for(let a of [-1,1]){
- box(0x875142,27.75,.03,48+a*1.07,4.5,.003,.106)
- box(brass,27.75,.03,48+a*.99,4.5,.003,.014)
+ box(0x875142,27.75,.033,48+a*1.07,4.5,.003,.106)
+ box(brass,27.75,.033,48+a*.99,4.5,.003,.014)
 }
 deck(41,43.45,44.15,49.55,6.03,border)
-for(let z of [45.45,48])deck(41,43.02,z-.92,z+.92,6.033,tread)
-deck(41.55,43.02,46.37,47.08,6.033,tread)
+const landing=new T.MeshStandardMaterial({map:granite,roughness:.5})
+for(let z of [45.45,48])deck(41,43.02,z-.92,z+.92,6.033,landing)
+deck(41.55,43.02,46.37,47.08,6.033,landing)
 deck(26,30,44.15,52.35,13.13,marble)
 // Shared turned oak spindle.
 const spindle=new T.LatheGeometry([
@@ -12642,9 +13613,11 @@ const spindle=new T.LatheGeometry([
  [.036,.17],[.026,.22],[.024,.29],[.036,.36],[.059,.44],[.061,.49],
  [.055,.54],[.033,.59],[.032,.62],[.045,.64],[.045,.67],[.025,.69],
  [.022,.76],[.033,.84],[.051,.88],[.051,.91],[.043,.93],[.043,1]
-].map(([r,h])=>new T.Vector2(r,h)),12)
+].map(([r,h])=>new T.Vector2(r,h)),10)
 function post(x,y,z){
  box(honey,x,y+.47,z,.254,1.14,.254)
+ box(deep,x,y+.286,z,.26,.018,.26)
+ box(cap,x,y+1.073,z,.278,.026,.278)
  for(let [h,w,d,m] of [[.06,.30,.24,edge],[.2,.29,.045,lip],[.24,.276,.035,deep],[.918,.28,.044,deep],[.96,.307,.045,edge],[1.01,.332,.063,honey],[1.053,.30,.023,lip]])
   box(m,x,y+h,z,w,d,w)
  for(let a of [-1,1]){
@@ -12657,7 +13630,7 @@ function post(x,y,z){
 function rail(x,y,z,X,Y,Z){
  let run=Math.hypot(X-x,Z-z),len=Math.hypot(run,Y-y)
  let yaw=Math.atan2(z-Z,X-x),pitch=Math.atan2(Y-y,run)
- for(let [h,w,d,m] of [[.024,.158,.205,edge],[.14,.181,.045,honey],[.17,.155,.026,lip],[.896,.119,.047,deep],[.94,.152,.05,edge],[.982,.174,.059,honey],[1.018,.143,.021,lip]])
+ for(let [h,w,d,m] of [[.024,.158,.205,edge],[.14,.181,.045,honey],[.17,.155,.026,lip],[.896,.119,.047,deep],[.94,.152,.05,edge],[.982,.174,.059,cap],[1.014,.156,.025,cap],[1.03,.113,.013,cap]])
   box(m,(x+X)/2,(y+Y)/2+h,(z+Z)/2,len,d,w,yaw,0,pitch)
  let n=Math.round(run/.215)
  for(let i=1;i<n;i++){
@@ -12674,17 +13647,25 @@ function flight(x0,z,base,dir,rise,n){
  for(let i=0;i<n;i++){
   const x=x0+dir*(i+.5)*dx,y=base+(i+1)*dy
   box(border,x,y-(dy+.05)/2,z,dx,dy+.05,2.55)
-  box(tread,x,y-(dy+.044)/2,z,dx+.002,dy+.05,1.84)
-  box(deep,x-dir*(dx/2+.003),y-.049,z,.009,.014,2.53)
-  box(border,x-dir*dx/2,y-.019,z,.036,.038,2.54)
-  box(brass,x-dir*dx/2,y-.006,z,.038,.019,1.84)
+  obj(step,tread,x,y-(dy+.044)/2,z,dx+.002,dy+.05,1.84,dir>0?0:P)
+  const front=x-dir*dx/2
+  box(border,front,y-.015,z,.031,.034,2.54)
+  box(line,front-dir*.009,y-.001,z,.021,.009,1.84)
+  face(falloff,front-dir*.002,y-.064,z,2.54,.075,-dir*P/2)
  }
+ // The exposed edge of each slab faces the other flight. Tie the
+ // plaster soffit to a recessed oak string, with a fillet at each edge.
+ const mid=x0+dir*run/2,slope=Math.atan(dir*rise/run),length=Math.hypot(run,rise)
+ const inner=z-dir*1.275
+ for(const [h,w,d,m] of [[-.132,.245,.023,field],[-.021,.038,.041,edge],[-.256,.046,.048,deep],[-.294,.037,.055,cream]])
+  box(m,mid,base+rise/2+h,inner,length,w,d,0,0,slope)
  for(let side of [-1,1]){
   const v=z+side*1.03
   for(let i=0;i<=3;i++){
    const toe=base<1?dx:0,t=i?run*i/3:toe,prev=i===1?toe:run*(i-1)/3
    const x=x0+dir*t,y=base+rise*t/run
    post(x,y,v)
+   if(i===3||(!i&&base>1))shadow(x,v,.66,.59,y+.008)
    if(i)rail(x0+dir*prev,base+rise*prev/run,v,x,y,v)
   }
  }
@@ -12697,6 +13678,7 @@ for(let z of [44.42,49.03]){
  rail(43.12,6.03,z,43.12,6.03,46.725)
 }
 post(43.12,6.03,46.725)
+for(const v of [44.42,46.725,49.03])shadow(43.12,v,.68,.68,6.038)
 rail(41,6.03,46.48,41,6.03,46.97)
 // Guard the open edge over the lower flight, leaving the upper passage clear.
 rail(30,13.13,46.48,30,13.13,49.55)
@@ -12705,15 +13687,18 @@ post(30,13.13,49.55)
 flush()
 S=visitor
 {
-// Entrance at (48,-25.5). The tall south bay ends under the foyer edge;
-// the lower north ceiling fits beneath the rear gallery.
+// Match the generic wall's plaster envelope exactly. Carry the low
+// wainscot through the corners instead of burying it in taller stock trim.
+function shell(x,z,w,h,side=false){
+ box(cream,x,h/2,z,w,h,.28,side?P/2:0)
+}
 box(cream,44.11,9.4,-31.25,.12,18.8,10.5)
-wall(49.55,-36.725,13.45,12.5,true)
-wall(46.85,-43.45,5.4,12.5)
-wall(52.35,-28,4,18.8,true)
-wall(51,-30,2.9,12.87)
-wall(45.4,-26,2.5,18.8)
-wall(50.85,-26,3,18.8)
+shell(49.55,-36.725,13.45,12.5,true)
+shell(46.85,-43.45,5.4,12.5)
+shell(52.35,-28,4,18.8,true)
+shell(51,-30,2.9,12.87)
+shell(45.4,-26,2.5,18.8)
+shell(50.85,-26,3,18.8)
 box(cream,48,11.2,-26,2.7,15.2,.28)
 for(let a of [-1,1])box(oak,48+a*1.35,1.8,-25.75,.18,3.6,.5)
 box(oak,48,3.63,-25.75,2.88,.18,.5)
@@ -12722,23 +13707,85 @@ box(cream,44.11,6.25,-39.975,.12,12.5,6.95)
 box(cream,49.55,15.65,-33.25,.28,6.3,6.5)
 box(cream,46.85,15.65,-36.36,5.4,6.3,.28)
 box(cream,48.25,18.92,-31.25,8.2,.24,10.5)
+// A shaded reveal beneath a projecting plaster archivolt. Scale only
+// the radius; the return to the sash has the same depth in each opening.
+const revealPath=new T.Shape()
+revealPath.absarc(0,0,1.018,0,P,false)
+revealPath.absarc(0,0,.967,P,0,true)
+revealPath.closePath()
+const reveal=new T.ExtrudeGeometry(revealPath,{depth:.083,bevelEnabled:false,curveSegments:18})
+function opening(x,y,z,a,r,h,blind=false){
+ visitorBay(x,y,z,a,r,h,blind)
+ const s=Math.sin(a),c=Math.cos(a)
+ const B=(m,u,v,d,w,b,t)=>box(m,x+u*c+d*s,y+v,z-u*s+d*c,w,b,t,a)
+ obj(reveal,cream,x+.019*s,y+h,z+.019*c,r,r,1,a)
+ for(const sign of [-1,1]){
+  B(cream,sign*.9925*r,h/2,.061,.051*r,h,.082)
+  B(visitorStone,sign*1.065*r,h-.018,.076,.24*r,.132,.107)
+  B(white,sign*1.065*r,h+.062,.088,.264*r,.045,.128)
+ }
+ B(white,0,-.047,.081,2.32*r,.067,.123)
+ face(falloff,x+.008*s,y-.148,z+.008*c,2.31*r,.135,a)
+}
 // Recessed west casements stop below the change in soffit height.
 // A high central fanlight terminates the view up the first flight.
 for(const z of [-28.06,-32.19,-36.34,-40.63])
- visitorBay(44.17,1.56,z,P/2,1.23,1.94)
+ opening(44.17,1.56,z,P/2,1.23,1.94)
 for(const [z,y,r,h] of [[-28.06,7.1,1.25,2.15],[-32.32,6.72,1.18,1.96],
- [-40.16,8.85,1.03,1.94],[-28.06,14.58,1.3,1.98],[-33.27,13.59,1.54,2.24]])
- visitorBay(44.17,y,z,P/2,r,h)
-visitorBay(46.85,7.36,-43.31,0,1.93,2.18)
+ [-40.16,8.92,1.03,1.94],[-28.06,14.58,1.3,1.98],[-33.27,13.76,1.54,2.24]])
+ opening(44.17,y,z,P/2,r,h)
+opening(46.85,7.56,-43.31,0,1.93,2.18)
 // End return and taller wall over the entrance. Set the trim clear of
 // the two flights and the right-hand door to the gallery passage.
 for(const x of [45.57,48.25,50.96])
- visitorBay(x,14.65,-26.14,P,1.03,1.94)
-visitorBay(52.21,14.63,-28.02,-P/2,1.18,1.94)
-visitorPanels(48.21,13.13,-26.14,P,8.02)
-visitorPanels(52.21,13.13,-28.07,-P/2,3.86)
-visitorPanels(44.17,13.13,-28.02,P/2,3.74)
-visitorPanels(44.17,.03,-34.68,P/2,17.1)
+ opening(x,14.65,-26.14,P,1.03,1.94)
+opening(52.21,14.63,-28.02,-P/2,1.18,1.94)
+// Oak fields, a low projecting plinth and the pale frieze below the
+// windows. Use the same section at the landings and on both grades.
+function dado(x,y,z,a,w){
+ const c=Math.cos(a),s=Math.sin(a),n=Math.max(1,Math.round(w/1.04)),l=w/n
+ const B=(m,u,v,d,b,h,t)=>box(m,x+u*c+d*s,y+v,z-u*s+d*c,b,h,t,a)
+ B(walnut,0,.612,.018,w,1.256,.041)
+ for(let i=0;i<n;i++){
+  const u=(i+.5)*l-w/2
+  B(edge,u,.684,.045,l-.073,.918,.021)
+  B(walnut,u,.684,.058,l-.12,.857,.014)
+  B(field,u,.684,.07,l-.18,.793,.02)
+ }
+ for(const [m,v,b,d] of [[walnut,.071,.202,.095],[edge,.182,.035,.109],
+   [edge,1.174,.043,.082],[field,1.245,.11,.095],[edge,1.31,.04,.125],
+   [visitorStone,1.379,.097,.022],[cream,1.432,.021,.036]])
+  B(m,0,v,d/2,w,b,d)
+ face(falloff,x+.082*s,y+1.119,z+.082*c,w,.117,a)
+ if(S===visitor)face(falloff,x+.207*s,y+.006,z+.207*c,w,.226,a,-P/2)
+}
+dado(48.21,13.13,-26.14,P,8.02)
+dado(52.21,13.13,-28.07,-P/2,3.86)
+dado(44.17,13.13,-28.02,P/2,3.74)
+dado(44.17,.03,-34.68,P/2,17.1)
+dado(45.4,.03,-26.14,P,2.46)
+dado(50.85,.03,-26.14,P,2.87)
+dado(52.21,.03,-28,-P/2,3.72)
+dado(50.92,.03,-29.86,0,2.81)
+dado(46.85,.03,-43.31,0,5.32)
+dado(46.85,6.03,-43.31,0,5.32)
+dado(44.17,6.03,-42.155,P/2,2.31)
+// Continuous bedding and shadow under the ceiling steps. Short returns
+// meet the beam across the throat of the gallery link.
+function cornice(x,z,a,w,y){
+ const c=Math.cos(a),s=Math.sin(a)
+ for(const [v,h,d,m] of [[-.327,.057,.091,visitorStone],[-.26,.084,.122,white],[-.147,.151,.158,cream],[-.05,.1,.215,white]])
+  box(m,x+s*d/2,y+v,z+c*d/2,w,h,d,a)
+ face(falloff,x+s*.006,y-.465,z+c*.006,w,.22,a)
+}
+cornice(44.17,-31.25,P/2,10.28,18.8)
+cornice(48.21,-26.14,P,8.01,18.8)
+cornice(52.21,-28.07,-P/2,3.86,18.8)
+cornice(49.41,-33.11,-P/2,6.22,18.8)
+cornice(46.8,-36.22,0,5.27,18.8)
+cornice(44.17,-39.91,P/2,6.8,12.5)
+cornice(49.41,-39.91,-P/2,6.8,12.5)
+cornice(46.8,-43.31,0,5.27,12.5)
 for(const [z,w,top] of [[-30.04,8.2,18.8],[-36.48,5.39,12.5],[-40.27,5.39,12.5]]){
  const x=w>6?48.25:46.85
  box(cream,x,top-.119,z,w,.24,.355)
@@ -12753,25 +13800,29 @@ soffit.applyMatrix4(new T.Matrix4().makeShear(-7.1/11,0,0,0,0,0))
 obj(soffit,cream,45.45,9.258,-35.5,1,1,1,P/2)
 box(cream,46.85,5.697,-42.225,5.4,.11,2.45)
 box(white,48.08,5.736,-41,2.72,.133,.16)
-// Shear rather than tilt the rising panels so their ends meet the
-// vertical stops at the two landings all the way down to the string.
-for(const [v,h,m,x] of [[.62,1.38,oak,49.39],[1.276,.098,walnut,49.35],[1.354,.063,edge,49.33]]){
- const panel=new T.BoxGeometry(11,h,.055)
- panel.applyMatrix4(new T.Matrix4().makeShear(6/11,0,0,0,0,0))
- obj(panel,m,x,3.03+v,-35.5,1,1,1,P/2)
+// Return the string courses around the landing edges.
+for(const [x,y,z,w] of [[46.82,5.75,-41,5.28],[48.27,12.85,-30,8.12]]){
+ box(field,x,y+.134,z,w,.263,.052)
+ box(walnut,x,y+.043,z,w,.055,.092)
+ box(edge,x,y+.239,z,w,.041,.087)
+ box(white,x,y-.016,z,w,.068,.142)
 }
 for(let i=0;i<3;i++){
  const z=-30-(i+.5)*11/3,y=.03+(i+.5)*2
  for(const s of [-1,1]){
   box(white,49.37,y+3.46,z+s*.59,.086,1.18,1.17)
   face(glass,49.32,y+3.46,z+s*.59,1.04,1.06,-P/2)
+  face(falloff,49.316,y+3.885,z+s*.59,1.04,.21,-P/2)
+  box(cream,49.304,y+3.46,z+s*1.156,.116,1.11,.092)
   box(visitorStone,49.32,y+3.46+s*.595,z,.128,.097,2.65)
  }
  box(visitorStone,49.314,y+3.46,z,.132,1.11,.132)
+ box(white,49.306,y+2.787,z,.19,.061,2.74)
+ face(falloff,49.404,y+2.618,z,2.74,.28,-P/2)
  for(const s of [-1,1])box(white,49.31,y+3.46+s*.467,z,.15,.097,.238)
 }
 // Level returns at the half landing, capped to meet the sloping dado.
-visitorPanels(49.41,6.03,-42.155,-P/2,2.31)
+dado(49.41,6.03,-42.155,-P/2,2.31)
 for(const z of [-30.07,-41.03]){
  const y=z< -40?6.03:.03
  box(walnut,49.34,y+.667,z,.144,1.34,.174)
@@ -12785,6 +13836,8 @@ for(const sign of [-1,1]){
 }
 box(oak,48,3.69,-26.16,3.01,.26,.236)
 box(edge,48,3.86,-26.16,3.2,.084,.323)
+// Ground the foot in the same fine mosaic as the upper return.
+visitorPaving(48.25,.03,-28.002,8.2,3.996)
 chandelier(48,-27.92,4.36,12.85)
 chandelier(46.84,-33,16.78,18.8)
 chandelier(46.84,-40.7,10.67,12.5)
@@ -12799,10 +13852,10 @@ box(0x743c32,50.081,13.134,-29.764,.085,.003,.472)
 for(const a of [-1,1]){
  box(cream,51+a*1.28,15.84,-33.25,.19,5.94,6.5)
  const x=51+a*1.185,r=-a*P/2
- visitorPanels(x,13.13,-30.75,r,1.5)
- visitorPanels(x,13.81,-35,r,3)
- for(let i=0;i<4;i++)visitorPanels(x,13.13+.17*(i+1),-31.75-i*.5,r,.5)
- for(const z of [-31.54,-34.78])visitorBay(x,15.36,z,r,1.09,1.59,true)
+ dado(x,13.13,-30.75,r,1.5)
+ dado(x,13.81,-35,r,3)
+ for(let i=0;i<4;i++)dado(x,13.13+.17*(i+1),-31.75-i*.5,r,.5)
+ for(const z of [-31.54,-34.78])opening(x,15.36,z,r,1.09,1.59,true)
  box(visitorStone,51+a*1.13,18.452,-33.25,.13,.125,6.5)
  box(white,51+a*1.1,18.607,-33.25,.182,.194,6.5)
  // Full-depth oak lining overlaps both architraves at the scene boundary.
@@ -12834,8 +13887,20 @@ box(oak,51,17.069,-36.505,2.12,.154,.53)
 for(const [y,h,w,m] of [[17.057,.147,2.36,walnut],[17.31,.38,2.35,oak],[17.539,.08,2.44,edge]])
  box(m,51,y,-36.26,w,h,.19)
 plaque('TILHØRERLOGEN',51,17.31,-36.154,2.14)
+// Shear each whole run so the fields meet the level stops vertically.
+// Local z=0 is mid-flight. Only these batches inherit the wall grade.
+for(const [x,base,grade,a] of [[49.41,3.03,-6/11,-P/2],[44.17,9.58,7.1/11,P/2]]){
+ flush()
+ const run=new T.Group()
+ run.matrixAutoUpdate=false
+ run.matrix.makeShear(0,0,0,0,0,grade).setPosition(0,base,-35.5)
+ visitor.add(run);S=run
+ dado(x,0,0,a,11)
 }
 flush()
+S=visitor
+}
+}
 const walkers=[]
 
 function person(scene,x,z,t,range=0){
