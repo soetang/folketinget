@@ -1,10 +1,34 @@
 import js from '@eslint/js'
 import three from '@noctcore/eslint-plugin-three'
+import { builtinRules } from 'eslint/use-at-your-own-risk'
 import globals from 'globals'
+
+// Keep ESLint's complexity calculation and add guidance to its diagnostic.
+const complexity = builtinRules.get('complexity')
+const readability = {
+  rules: {
+    complexity: {
+      ...complexity,
+      meta: {
+        ...complexity.meta,
+        messages: {
+          complex: complexity.meta.messages.complex +
+            ' Consider to split the function for readability.' +
+            ' Name so that a reader that does not know the implementation get a good grasp of what it does.' +
+            ' Not how it is implemented.',
+        },
+      },
+    },
+  },
+}
 
 export default [
   { ignores: ['docs/bundle.js'] },
   js.configs.recommended,
+  {
+    plugins: { readability },
+    rules: { 'readability/complexity': ['warn', 9] },
+  },
   { files: ['build.js', 'test/**/*.mjs'], languageOptions: { globals: globals.nodeBuiltin } },
   { files: ['src/**/*.js', 'test/walk-browser.mjs'], languageOptions: { globals: globals.browser } },
   {
