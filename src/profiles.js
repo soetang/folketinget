@@ -1,18 +1,11 @@
+import { paintThorning } from './thorning.js'
+
 // Catalogue order. Years of service refer to the sitter; art holds illustrative choices.
 export const profiles = [
   {
     order: 1, name: 'Helle Thorning-Schmidt', years: '2011–2015',
     caption: 'I 2011 blev Helle Thorning-Schmidt Danmarks første kvindelige statsminister.',
-    art: {
-      age: 49, female: true, skin: '#dda58e', iris: '#364f60',
-      style: 'long', hair: '#ceb395', hairline: 0.3, volume: 1.04,
-      width: 0.93, length: 1.02, jaw: 0.93, chin: 1.02, cheeks: 1.09, ears: 0.8,
-      nose: 0.96, nostril: 0.85, eyes: 1.08, spacing: 1.04, lid: 1.12, brow: 0.72, arch: 0.53,
-      mouth: 1.06, lips: 1.21, smile: 0.36,
-      turn: 0.08, tilt: -1, pose: -0.8, scale: 0.96,
-      suit: '#241f25', shirt: '#d4d7dd', collar: 'open',
-      bg: '#aa9591', setting: 'window', light: -0.55
-    },
+    art: { paint: paintThorning },
   },
   {
     order: 2, name: 'Anders Fogh Rasmussen', years: '2001–2009',

@@ -86,6 +86,16 @@ export function portrait(person = {}) {
     c.restore()
   }
   const dab = (x, y, rx, ry, color, a, angle) => spot(x, y, rx, ry, color, a, angle, false)
+  c.lineCap = 'round'
+  c.lineJoin = 'round'
+
+  // A wider composition needs a finer brush to keep the smaller features legible.
+  if (p.paint) {
+    p.paint({ c, grad, fill, wash, line, spot, dab, rnd })
+    finish(.55)
+    return canvas
+  }
+
   const {
     female, age, width, length, jaw, chin, cheeks, ears, nose, nostril, eyes, spacing, lid, brow,
     arch, mouth, lips, smile, style, hairline, volume, beard, beardSize, glasses, rim, collar,
@@ -100,8 +110,6 @@ export function portrait(person = {}) {
   const ash = mix(face, '#40404c', .48)
   const hairD = dark(hair, .72), hairL = pale(hair, .5)
   const silkPattern = Math.floor(rnd() * 3)
-  c.lineCap = 'round'
-  c.lineJoin = 'round'
   if (side < 0) { c.translate(400, 0); c.scale(-1, 1) }
 
   // Coloured ground, scumbled over the darker corners of the room.
@@ -140,6 +148,7 @@ export function portrait(person = {}) {
 
   // The cut of the coat and the shirt turn independently of the face.
   function costume() {
+    c.transform(female ? .94 : 1.06, -.091 * pose, -.06 * pose, 1, 0, -3)
     const a = 31 * pose, b = 64 * pose
     const lightWool = mix(suit, '#abb7bd', .32), seam = dark(suit, .72)
     const linen = mix(shirt, '#414152', .46)
@@ -627,7 +636,6 @@ export function portrait(person = {}) {
   c.translate(200 - t * 9, 181)
   c.scale(scale, scale)
   c.save()
-  c.transform(female ? .94 : 1.06, -.091 * pose, -.06 * pose, 1, 0, -3)
   costume()
   c.restore()
   c.rotate(tilt * side * rad)
@@ -645,7 +653,8 @@ export function portrait(person = {}) {
 
   // Broken colour. Across the weave, clusters of parallel bristle marks
   // carry a little pigment from a neighbouring stroke into the wet paint.
-  function finish() {
+  function finish(brushScale = 1) {
+    const falloff = .158 * brushScale * brushScale
     const image = c.getImageData(0, 0, 400, 500)
     const out = image.data, src = out.slice()
     const brush = new Float32Array(65536)
@@ -660,14 +669,14 @@ export function portrait(person = {}) {
         const n = (((x + (y >> 1)) >> 1) + ((y - (x >> 1)) >> 3) * 257) & 65535
         const b = brush[n] + .64 * brush[coarse], r = brush[(n + 1779) & 65535] + .6 * brush[(coarse + 713) & 65535]
         const i = (x + y * 400) * 4
-        const reach = 2.3 + relief * 4
+        const reach = (2.3 + relief * 4) * brushScale
         const dx = Math.min(399, Math.max(0, x + Math.round(reach * b)))
         const dy = Math.min(499, Math.max(0, y + Math.round(reach * r)))
         const j = (dx + dy * 400) * 4
         const grain = (brush[(i * 13 + y) & 65535] + .02) * 13 + ((x ^ y) & 1) * 3 - 1.5 + b * 9 + r * 5 + brush[coarse] * 5
-        const value = 1.035 - edge * edge * .158
+        const value = 1.035 - edge * edge * falloff
         const amount = .33 + relief * .16
-        for (let k = 0; k < 3; k++) out[i + k] = (src[i + k] + (src[j + k] - src[i + k]) * amount) * value + grain
+        for (let k = 0; k < 3; k++) out[i + k] = (src[i + k] + (src[j + k] - src[i + k]) * amount) * value + grain * brushScale
       }
     }
     c.putImageData(image, 0, 0)
