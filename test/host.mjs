@@ -1,5 +1,5 @@
 // In-memory host for the modular walk. No network, DOM library, graphics or clocks.
-import { buildSync } from 'esbuild'
+import { build } from 'esbuild'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -8,27 +8,36 @@ import assert from 'node:assert/strict'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const dir = join(root, 'src')
-const entry = join(dir, 'world.js')
 const html = readFileSync(join(root, 'docs/index.html'), 'utf8')
 
 // Keep the actual scene construction (including every block(), member bound,
 // lift cabin and lamp), controls, frame loop, and scene dispatch. Skip only
 // visual work. Leave imports referenced so esbuild checks the module graph.
-let source = readFileSync(entry, 'utf8')
-function intercept(pattern, replacement) {
-  assert.equal(source.match(pattern)?.length, 1, `Expected one world.js hook: ${pattern}`)
-  source = source.replace(pattern, replacement)
+const sources = new Map()
+let file
+function instrument(name) {
+  file = join(dir,name)
+  sources.set(file,readFileSync(file,'utf8'))
 }
-intercept(/new T\.WebGLRenderer\(\{[^}]*\}\)/g, 'host.renderer')
-intercept(/document\.body\.append\(canvas\)/g, `$&
-GLTFLoader.prototype.load = url => { T.DefaultLoadingManager.itemStart(url); host.pending.push(url) }`)
+function intercept(pattern, replacement) {
+  const source = sources.get(file)
+  assert.equal(source.match(pattern)?.length, 1, `Expected one hook in ${file}: ${pattern}`)
+  sources.set(file,source.replace(pattern, replacement))
+}
+instrument('exterior/christian-ix.js')
+intercept(/new GLTFLoader\(\)\.load/g, `
+GLTFLoader.prototype.load = url => { T.DefaultLoadingManager.itemStart(url); host.pending.push(url) }
+$&`)
+instrument('render/geometry.js')
 intercept(/draw\(el\.getContext\(['"]2d['"]\)\)/g, 'if (!host.fast) $&')
 intercept(/\bskyCanvas\(\)/g, 'host.fast ? host.blank : $&')
 intercept(/\btextureCanvas\(n\)/g, 'host.fast ? host.blank : $&')
+instrument('world.js')
+intercept(/new T\.WebGLRenderer\(\{[^}]*\}\)/g, 'host.renderer')
 intercept(/\blandscape\(i\)/g, 'host.fast ? host.blank : $&')
 intercept(/\bpmPortrait\(pmItems\[i\]\)/g, '(host.fast ? host.blank : $&)')
-source = source.replace(/\bcullRoom\(C,/g, 'if (!host.fast) $&')
-  .replace(/^updateOutdoorRounds\(p\)/gm, 'if (!host.fast) $&')
+intercept(/^updateOutdoorRounds\(p\)/gm, 'if (!host.fast) $&')
+sources.set(file,sources.get(file).replace(/\bcullRoom\(C,/g, 'if (!host.fast) $&'))
 intercept(/for\(const root of movingRoots\.get\(scene\)\)/g, 'if (!host.fast) $&')
 intercept(/walkers\.forEach\(/g, 'if (!host.fast) $&')
 // The desk top is one indexed sweep: each strip of the profile contributes
@@ -40,7 +49,7 @@ intercept(/deskRun\.submit\(\)/g, `$&
 host.furniture={T,hall,cushion,deskDisplay,deskTop:host.deskTop,facesPerPlace:host.facesPerPlace,
   officerPad:host.officerPad,metal:mat(iron),oak:chamberFinish.oak.map}`)
 
-source += `
+sources.set(file,sources.get(file) + `
 host.app = {
   doors: { T, camera: C, hall, visitor, ground, out },
   resize(width,height) {
@@ -67,7 +76,7 @@ host.app = {
   entranceStoneX(slope) {
     const origin = new T.Vector3(54.6,4.07,-18.5)
     const ray = new T.Raycaster(origin,new T.Vector3(-1,0,slope).normalize())
-    const backing = out.children.filter(o => o.material===stone)
+    const backing = out.children.filter(o => o.material===geometry.stone)
     return ray.intersectObjects(backing,false)[0]?.point.x
   },
   seed(x,z) { visit(0); C.position.set(x,1.67,z) },
@@ -87,12 +96,20 @@ host.app = {
       outside:scenes.has(out),interior:scenes.has(interior),gallery:publicGallery.visible,
       gate:courtLeaf.rotation.y}
   }
-}`
-const bundle = buildSync({
-  stdin: { contents: source, resolveDir: dir, sourcefile: entry },
+}`)
+const bundle = (await build({
+  entryPoints: [join(dir,'world.js')],
+  plugins: [{
+    name: 'simulation',
+    setup(builder) {
+      builder.onLoad({filter: /\.js$/}, ({path}) => {
+        if (sources.has(path)) return {contents:sources.get(path)}
+      })
+    },
+  }],
   nodePaths: [join(root, 'node_modules')],
   bundle: true, platform: 'browser', format: 'iife', write: false,
-}).outputFiles[0].text
+})).outputFiles[0].text
 console.log("world.js", 'probe bundle', createHash('sha256').update(bundle).digest('hex').slice(0, 12))
 const program = `
   let {innerWidth,innerHeight}=window

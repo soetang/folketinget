@@ -1,0 +1,263 @@
+import * as T from 'three'
+
+const P=Math.PI
+
+export function buildPaving(geometry,{out}){
+const {batch,surface,obj,face,paint}=geometry
+
+function paving(x,z,w,d){
+face(surface('cobblestone_floor_01',w/4.5,d/4.5,0xe9e5e2),x,0,z,w,d,0,-P/2)}
+paving(0,181.5,350,33)
+for(let sign of [-1,1])paving(106.5*sign,112.5,137,105)
+{
+// Rigsdagsgården. Replace the two cobble rectangles from Slotspladsen to the
+// riding ground with one continuous field, leaving the court flush at y=0.
+batch.scene=out
+const west=54.5,east=92,north=-67.75,south=40,portal=-18.5,arch=73
+const width=east-west,depth=south-north
+const field=new T.Shape()
+field.moveTo(-175,-60);field.lineTo(-175,200)
+field.lineTo(175,200);field.lineTo(175,-60);field.closePath()
+const court=new T.Path()
+court.moveTo(west,-south);court.lineTo(east,-south)
+court.lineTo(east,-north);court.lineTo(west,-north);court.closePath()
+field.holes.push(court)
+{
+ const flags=new T.Path()
+ flags.moveTo(-92.5,-41);flags.lineTo(-54.5,-41)
+ flags.lineTo(-54.5,61);flags.lineTo(-92.5,61);flags.closePath()
+ field.holes.push(flags)
+}
+{
+ // Indre Slotsgård, P-01/02/18 and R-court4-11. The new pieces meet
+ // edge to edge at y=0, recessed around the Kongeporten passage.
+ const outline=new T.Path()
+ outline.moveTo(-18,-25)
+ for(const [x,z] of [[18,25],[18,9],[31,9],[31,-50],[8,-50],
+                     [8,-42],[-8,-42],[-8,-50],[-31,-50],[-31,9],[-18,9]])
+  outline.lineTo(x,-z)
+ outline.closePath()
+ field.holes.push(outline)
+ let state=4289
+ const rnd=()=> (state=state*16807%2147483647)/2147483647
+ function finish(kind){
+  const n=1024
+  const map=paint(n,n,c=>{
+   c.fillStyle='#504f50'
+   c.fillRect(0,0,n,n)
+   function course(x,z,w,h,cols,rows,base,stagger=false){
+    const dx=w/cols,dy=h/rows,flag=dx>80
+    for(let j=0;j<rows;j++){
+     const shift=stagger&&j%2?.5:0
+     for(let i=0;i<cols+shift;i++){
+      const left=x+Math.max(0,i-shift)*dx,right=x+Math.min(cols,i+1-shift)*dx
+      const a=left+.45+rnd()*.55,b=z+j*dy+.55+rnd()*.45
+      const u=right-.55,v=z+(j+1)*dy-.55
+      const chip=flag?.5:1+rnd()*2.2
+      const t=(rnd()+rnd()-1)*(flag?10:29),warm=(rnd()-.5)*17
+      c.fillStyle=`rgb(${base[0]+t+warm},${base[1]+t},${base[2]+t-warm*.55})`
+      c.beginPath()
+      c.moveTo(a+chip,b);c.lineTo(u-1,b);c.lineTo(u,b+chip)
+      c.lineTo(u,v-1);c.lineTo(u-chip,v);c.lineTo(a+1,v)
+      c.lineTo(a,v-chip);c.lineTo(a,b+1);c.closePath();c.fill()
+      c.fillStyle='#fff9ed42'
+      c.fillRect(a+2,b,u-a-4,1.15)
+     }
+    }
+   }
+   const blue=[91,99,110],grey=[146,147,150],rose=[157,128,124],pale=[170,167,163]
+   if(kind==='axis'){
+    // 4.24 m worn carriageway, dressed margins and three dark courses.
+    course(0,0,n,n,48,48,blue)
+    course(35,0,954,n,2,5,[152,149,147])
+    course(95,0,834,n,24,40,[135,131,132],true)
+   }else if(kind==='walk'){
+    course(0,0,n,n,60,48,[153,147,142])
+    c.strokeStyle='#52535ba8';c.lineWidth=12
+    c.beginPath()
+    for(let i=-4;i<=4;i++)for(const d of [-1,1]){
+     c.moveTo(0,i*256);c.lineTo(n,(i+4*d)*256)
+    }
+    c.stroke()
+    course(0,0,32,n,2,48,blue)
+    course(32,0,224,n,2,5,pale,true)
+    course(256,0,192,n,11,48,blue)
+    course(274,22,156,980,9,46,rose)
+   }else{
+    // One bay, including half the surrounding band and light square keys.
+    course(0,0,n,n,48,48,blue)
+    course(32,32,960,960,45,45,grey)
+    course(96,96,832,832,39,39,[111,115,123])
+    course(117,117,790,790,37,37,[151,149,148])
+    course(352,352,320,320,15,15,blue)
+    course(374,374,276,276,13,13,grey)
+    for(const x of [0,992])for(const z of [0,992])course(x,z,32,32,1,1,pale)
+   }
+   const grain=document.createElement('canvas')
+   for(const size of [256,n]){
+    grain.width=grain.height=size
+    const ctx=grain.getContext('2d'),im=ctx.createImageData(size,size)
+    for(let i=0;i<im.data.length;i+=4){
+     im.data[i]=im.data[i+1]=im.data[i+2]=rnd()*255
+     im.data[i+3]=255
+    }
+    ctx.putImageData(im,0,0)
+    c.globalAlpha=size===n?.17:.09
+    c.drawImage(grain,0,0,n,n)
+   }
+  })
+  map.wrapS=map.wrapT=T.RepeatWrapping
+  map.anisotropy=8
+  return new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.011,roughness:.91})
+ }
+ const panels=finish('panels'),walk=finish('walk'),axis=finish('axis')
+ function strip(m,x0,x1,z0,z1,origin,period){
+  const g=new T.PlaneGeometry(x1-x0,z1-z0)
+  const {uv,position}=g.attributes
+  const x=(x0+x1)/2,z=(z0+z1)/2
+  for(let i=0;i<4;i++)uv.setXY(i,(x+position.getX(i)-origin)/period,
+                              (position.getY(i)-z+24)/5)
+  obj(g,m,x,0,z,1,1,1,0,-P/2)
+ }
+ strip(axis,-2.6,2.6,-42,25,-2.6,5.2)
+ for(const side of [-1,1]){
+  function run(m,a,b,from,to,origin=a){
+   strip(m,side<0?-b:a,side<0?-a:b,from,to,side*origin,side*(m===walk?7.2:5.3))
+  }
+  run(panels,2.6,8,-42,25)
+  run(panels,8,13.2,-50,25,2.6)
+  run(panels,13.2,23.8,-50,-1)
+  run(walk,23.8,31,-50,-1)
+  run(walk,13.2,18,-1,25)
+  run(walk,18,31,-1,9,13.2)
+ }
+}
+{
+ const square=new T.Path()
+ // Include the bend past Slotskirken, its bridge and the Vindebrogade quay.
+ square.moveTo(-94,78.5)
+ for(const [x,z] of [[94,-78.5],[94,-135.84],[-48,-135.84],[-48,-136],[-74,-136],[-74,-135.84],[-174,-135.84],[-174,-78.5],
+                     [-155,-78.5],[-155,55],[-129,55],[-129,-16],[-121,-39],[-121,-78.5]])
+  square.lineTo(x,-z)
+ square.closePath()
+ field.holes.push(square)
+}
+// ShapeGeometry uses metre UVs. Both the diffuse and normal maps repeat every 4.5 m.
+obj(new T.ShapeGeometry(field),surface('cobblestone_floor_01',1/4.5,1/4.5,0xe9e5e2),0,0,0,1,1,1,0,-P/2)
+let state=3721
+const random=()=> (state=state*16807%2147483647)/2147483647
+const scale=36,w=width*scale,h=depth*scale
+const ground=paint(w,h,c=>{
+ c.scale(scale,scale)
+ c.translate(-west,-north)
+ c.fillStyle='#77777a'
+ c.fillRect(west,north,width,depth)
+ // Slightly different runs of asphalt, patches and worn wheel paths.
+ for(let x=57.5;x<90;x+=3.6){
+  c.fillStyle=random()<.5?'#2321230a':'#eee7dd09'
+  c.fillRect(x,north,3.6,depth)
+  c.fillStyle='#302c2b12'
+  c.fillRect(x,north,.044,depth)
+ }
+ for(let i=0;i<48;i++){
+  c.fillStyle=i%3?'#29262a10':'#ebdfce0d'
+  c.fillRect(57.5+random()*30,north+random()*(depth-4),.45+random()*2,.4+random()*4)
+ }
+ // Wheel tracks converge into the 5.2 m gate.
+ for(let side of [-1,1])for(let wheel of [-.8,.8]){
+  const x=arch+wheel
+  c.beginPath()
+  c.moveTo(x,north)
+  c.bezierCurveTo(x,north+11,x+side*5,-55,x+side*5,-44)
+  c.lineTo(x+side*5,31)
+  c.lineCap='round'
+  for(let i=1;i<=6;i++){
+   c.strokeStyle='#29262905'
+   c.lineWidth=i*.19
+   c.stroke()
+  }
+ }
+ // The 5 × 2.5 m bays run from the end of the projecting gable to the arcade approach.
+ const bays=37
+ for(let j=0;j<=bays;j++){
+  const z=-59+j*2.5
+  for(let k=0;k<14;k++){
+   c.fillStyle=random()<.3?'#bbb9ae':'#d7d4c7'
+   c.fillRect(84.6+k*.36,z-.045,.16,.09)
+  }
+  c.fillStyle='#d2cfc3'
+  c.fillRect(84.6,z-(j?.26:0),.09,j===0||j===bays?.26:.52)
+ }
+ // One unbroken kerb around the court. The apron fits the fan steps and
+ // both planters, returning to the wall walk between the two bicycle stands.
+ c.save()
+ c.beginPath()
+ c.moveTo(arch-2.6,north-1)
+ c.lineTo(arch-2.6,north)
+ c.quadraticCurveTo(arch-2.6,north+2.6,arch-5.2,north+2.6)
+ c.lineTo(59.5,north+2.6)
+ c.quadraticCurveTo(57.5,north+2.6,57.5,north+4.6)
+ c.lineTo(57.5,portal-11.6)
+ c.bezierCurveTo(57.5,portal-9.95,59.4,portal-9.8,61.7,portal-9.28)
+ c.bezierCurveTo(64.6,portal-8.63,65.65,portal-8.78,65.65,portal-6.5)
+ c.lineTo(65.65,portal+6.5)
+ c.bezierCurveTo(65.65,portal+8.78,64.6,portal+8.63,61.7,portal+9.28)
+ c.bezierCurveTo(59.4,portal+9.8,57.5,portal+9.95,57.5,portal+11.6)
+ c.lineTo(57.5,34.4)
+ c.quadraticCurveTo(57.5,36.4,59.5,36.4)
+ c.lineTo(87.6,36.4)
+ c.quadraticCurveTo(89.6,36.4,89.6,34.4)
+ c.lineTo(89.6,north+4.6)
+ c.quadraticCurveTo(89.6,north+2.6,87.6,north+2.6)
+ c.lineTo(arch+5.2,north+2.6)
+ c.quadraticCurveTo(arch+2.6,north+2.6,arch+2.6,north)
+ c.lineTo(arch+2.6,north-1)
+ c.lineTo(east+1,north-1)
+ c.lineTo(east+1,south+1)
+ c.lineTo(west-1,south+1)
+ c.lineTo(west-1,north-1)
+ c.closePath()
+ // Cut granite flags, staggered joints and a continuous pale kerb.
+ c.strokeStyle='#39373766'
+ c.lineWidth=.48
+ c.stroke()
+ c.clip()
+ c.fillStyle='#737372'
+ c.fillRect(west,north,width,depth)
+ for(let j=0;north+j*.76<south;j++){
+  for(let x=west-(j%2)*.57;x<east;x+=1.14){
+   const l=156+Math.floor(random()*18)
+   c.fillStyle=`rgb(${l+3},${l+2},${l})`
+   c.fillRect(x,north+j*.76,1.114,.735)
+   c.fillStyle='#eeeae45c'
+   c.fillRect(x,north+j*.76,1.114,.024)
+  }
+ }
+ c.strokeStyle='#686866'
+ c.lineWidth=.39
+ c.stroke()
+ c.strokeStyle='#cac6bc'
+ c.lineWidth=.34
+ c.setLineDash([1.18,.026])
+ c.stroke()
+ c.restore()
+ // Blend coarse weathering and fine aggregate over the paint and stone alike.
+ c.setTransform(1,0,0,1,0,0)
+ const noise=document.createElement('canvas')
+ for(let [size,alpha] of [[85,.072],[16,.066],[4,.084],[1,.21]]){
+  noise.width=w/size
+  noise.height=h/size
+  const ctx=noise.getContext('2d'),im=ctx.createImageData(noise.width,noise.height)
+  for(let i=0;i<im.data.length;i+=4){
+   im.data[i]=im.data[i+1]=im.data[i+2]=random()*255
+   im.data[i+3]=255
+  }
+  ctx.putImageData(im,0,0)
+  c.globalAlpha=alpha
+  c.drawImage(noise,0,0,w,h)
+ }
+})
+ground.anisotropy=8
+face(new T.MeshStandardMaterial({map:ground,roughness:.93}),(west+east)/2,0,(north+south)/2,width,depth,0,-P/2)
+}
+}
