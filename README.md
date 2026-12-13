@@ -1,0 +1,13 @@
+# En gåtur på Christiansborg
+
+[Start på Ridebanen](https://soetang.github.io/folketinget/) · [Gå direkte til Folketingssalen](https://soetang.github.io/folketinget/#folketingssalen)
+
+Træk med fingeren eller musen for at se dig omkring. Hold pilene nede på telefonen, eller brug W/A/S/D på computeren. Vælg **Kort** for at hoppe til et andet sted. Følg skiltene ved elevatoren, grundloven og tilhørerpladserne.
+
+Dette er en uofficiel 3D-fortolkning. Historiske planer fra Rigsarkivet (Christiansborg Slots Byggeudvalg, *Rentegnede planer af søndre del*) og bygningsmål fra Trap Danmark har hjulpet med proportionerne. Rumforbindelser, indretning, udsmykning og adgangsveje er delvist skønnet. Modellen er ikke en vejviser til den virkelige bygning.
+
+## Lokal kørsel
+
+Brug Node.js, `npm ci` og `npm start`. Åbn http://127.0.0.1:8220/ i en browser med WebGL 2. `npm run build` gendanner `docs/bundle.js`. GitHub Pages serverer `docs/` fra `main`.
+
+Himlen, overfladerne, landskaberne og kortet tegnes i browseren. Se [kreditering og licenser](docs/CREDITS.txt) for Three.js og hestemodellen.
