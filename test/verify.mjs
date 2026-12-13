@@ -394,6 +394,13 @@ const foyer = [...entrance,[41,-18.5,'ground',2.43,9]]
 const north = [[41,-26.5,'ground',2.43,10],[41,-35,'stairs',5.43,10],[41,-43,'upper',8.43]]
 const south = [[41,-10.5,'ground',2.43,10],[41,-2,'stairs',5.43,10],[41,6,'upper',8.43]]
 const aisle = [...foyer,...north,[45.2,-43,'upper',8.43],[45.2,-36,'upper',8.43,3]]
+test('east entrance / exterior stone clears both stairs and the west passage',()=>{
+  // From just outside the open doors, the first exterior backing along
+  // these eye-level rays should be the far wall, not a cut through the hall.
+  for (const slope of [-1,-.43,-.30,.50,1]) {
+    near(app.entranceStoneX(slope),31.08,.1,`east wing backing at slope ${slope}`)
+  }
+})
 trip('entrance',foyer)
 trip('north stairs / lobby / chamber', [...foyer,...north,
   [41,-54,'upper',8.43,'lobby'],[41,-63,'upper',8.43,5],[41,-73,'upper',8.43,5]])

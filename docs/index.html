@@ -186,6 +186,13 @@ body.hide :is(header, aside, footer, #pad, #portraitPrompt), [hidden], #atlas:no
     body :is(#enter,#lawPrompt,#artPrompt,#portraitPrompt) { bottom: calc(164px + env(safe-area-inset-bottom)) }
   }
 }
+@media (min-width: 360px) and (max-width: 530px) and (orientation: portrait) {
+  /* Use the free space between the stick and the sound button. */
+  body #portraitPrompt {
+    left: auto; right: calc(76px + env(safe-area-inset-right)); transform: none;
+    bottom: max(24px, env(safe-area-inset-bottom));
+  }
+}
 </style>
 </head>
 <body>

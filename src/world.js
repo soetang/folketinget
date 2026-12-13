@@ -644,7 +644,12 @@ obj(maskKey,stones[9],x+.46*si,hi+.18,z+.46*co,1.04,.97,.49,t)
 obj(masks[type],maskStone,x+.71*si,hi+.18,z+.71*co,1,1,1,t)
 for(let a of [-1,1])B(mould,a*.89,lo-.44,.34,.26,.38,.48)
 }}
-for(let [y,h,d,m] of [[.28,.56,.63,mould],[.61,.12,.74,granite],[7.54,.26,.62,mould],[7.87,.4,.8,granite],[8.19,.21,1.14,mould],[8.37,.19,1.27,granite],[24.4,.32,.82,mould],[24.8,.33,1.03,granite],[25.16,.19,1.22,dark]])if(!door||y>7.7)B(m,0,y,.21,w,h,d)
+for(let [y,h,d,m] of [[.28,.56,.63,mould],[.61,.12,.74,granite],[7.54,.26,.62,mould],[7.87,.4,.8,granite],[8.19,.21,1.14,mould],[8.37,.19,1.27,granite],[24.4,.32,.82,mould],[24.8,.33,1.03,granite],[25.16,.19,1.22,dark]])if(!door||y>7.7){
+  // At the north corridor keep the granite face at x=30.39, but stop
+  // its buried edge at x=31.07, behind the plaster at x=31.11.
+  const cut=courtyard&&x===31&&z> -45&&z< -21.5&&y===7.87 ? .12 : 0
+  B(m,0,y,.21+cut/2,w,h,d-cut)
+}
 if(grand){
 B(stones[8],-w/2+.24,16.35,.48,.47,15.8,.37)
 for(let y of [8.78,9.12,23.58,23.94,24.21])B(granite,-w/2+.24,y,.59,.78,.26,.54)
@@ -1152,14 +1157,16 @@ for(const k of [-1,1]){
   box(stone,k*31,12.5,-64.25,47,25,28.5)
   facade(k*31,-78.5,47,9,P)
   facade(k*19.25,-50,23.5,5)
-  // Keep the full ground5 vestibule visible through the open east doors.
   if(k<0)box(stone,-42.25,12.5,-20.5,22.5,25,59)
   else{
-    box(stone,32.5,12.5,-20.5,3,25,59)
-    box(stone,43.75,12.5,-37.75,19.5,25,24.5)
-    box(stone,43.75,12.5,-1.25,19.5,25,20.5)
-    box(stone,43.75,16.7,-18.5,19.5,16.6,14)
-    box(stone,43.75,1.19,-18.5,19.5,2.38,14)
+    // Wrap the outside of the east wing. Solid infill would put granite
+    // across the staircase mouths (z=-25.5/-11.5) and west passage (x=34)
+    // when looking in through the open doors. The east facade below and
+    // the entrance jambs, transom and terrace close the courtyard side.
+    box(stone,31.04,12.5,-20.5,.08,25,59)
+    for(const z of [-49.96,8.96])box(stone,42.29,12.5,z,22.42,25,.08)
+    box(stone,42.29,24.95,-20.5,22.42,.1,58.84)
+    box(stone,42.29,1.19,-20.5,22.42,2.38,58.84)
   }
   box(stone,k*54,12.5,-37.75,1,25,24.5)
   box(stone,k*54,12.5,-1.25,1,25,20.5)
@@ -12999,24 +13006,31 @@ for(let [z,x,w] of [[14.94,-6.55,10.9],[14.94,6.55,10.9],[18.06,11.38,.36],[18.0
 for(let s of [-1,1])box(0x743c32,s*11.56,base+.002,16.5,.085,.003,3.2)
 
 // Wall runs measured along the inside face, local depth pointing into the room.
-function run(x,z,w,a){
+function run(x,z,w,a,n=Math.max(1,Math.round(w/1.24))){
  const strip=(m,u,y,v,l,h,d)=>box(m,x+u*Math.cos(a)+v*Math.sin(a),base+y,z-u*Math.sin(a)+v*Math.cos(a),l,h,d,a)
  strip(cream,0,2.495,0,w,4.99,.1)
  strip(walnut,0,.61,.07,w,1.22,.05)
  for(let [y,h,v,m] of [[.09,.18,.1,walnut],[.21,.06,.11,edge],[1.18,.11,.11,edge],[1.27,.065,.13,walnut],[1.33,.036,.105,edge],[4.62,.05,.07,white],[4.78,.16,.09,cream],[4.92,.14,.15,white]])
   strip(m,0,y,v,w,h,v)
- const n=Math.max(1,Math.round(w/1.24)),step=w/n
+ const step=w/n
  for(let i=0;i<n;i++){
   const u=(i+.5)*step-w/2
   strip(chamberFinish.oak,u,.68,.098,step-.2,.73,.027)
   for(let s of [-1,1]){
-   strip(edge,u+s*(step/2-.078),.68,.105,.044,.78,.035)
+   strip(edge,u+s*(step/2-.078),.68,.105,.044,.736,.035)
    strip(edge,u,.68+s*.39,.105,step-.112,.044,.035)
   }
  }
 }
+// A 40 mm rebate around each 2.20 × 3 m opening. Stop the entire
+// wall section (plaster, dado and rails) behind the walnut lining.
+const clearHead=base+3,roughHead=clearHead+.04,roughHalf=1.1+.04
+const wing=(12+roughHalf)/2,span=12-roughHalf
+function galleryInfill(m,z,h){
+ box(m,0,(roughHead+h)/2,z,2*roughHalf,h-roughHead,.1)
+}
 for(let s of [-1,1]){
- run(s*6.55,14.55,10.9,0)
+ run(s*wing,14.55,span,0)
  run(s*11.95,16.5,3.8,-s*P/2)
 }
 run(11.6,18.45,.8,P)
@@ -13031,7 +13045,7 @@ for(const s of [-1,1]){
  // Opposite end lights line up with the long axis of the foyer.
  visitorBay(s*11.9,9.29,16.5,-s*P/2,1.19,1.72)
 }
-for(const [m,y,h,w] of [[walnut,11.078,.17,2.84],[oak,11.253,.19,2.74],[edge,11.39,.085,2.98]])
+for(const [m,y,h,w] of [[walnut,11.078,.17,2.84],[oak,11.2555,.185,2.74],[edge,11.39,.084,2.98]])
  box(m,10,y,18.322,w,h,.28)
 // Stepped imposts echo the lower foyer. The lamp wash and recess shadow
 // share one painted arch, independent of the scene lights.
@@ -13159,12 +13173,12 @@ function casing(z,head,reverse=false){
  waymark(reverse?'UDGANG':'TILHØRERLOGEN',0,head+.46,z,reverse?1.64:2.16,reverse?P:0)
 }
 // Open double doors folded back onto the foyer wall.
-box(cream,0,11.805,14.55,2.2,1.99,.1)
+galleryInfill(cream,14.55,top)
 box(joinery.walnut,0,10.95,14.59,2.72,.28,.32)
 box(joinery.oak,0,11.27,14.59,2.74,.36,.32)
 box(walnut,0,11.535,14.59,2.83,.17,.32)
-casing(14.75,10.81)
-casing(14.43,10.81,true)
+casing(14.75,clearHead)
+casing(14.43,clearHead,true)
 for(const s of [-1,1]){
  box(joinery.walnut,s*1.23,9.31,14.59,.26,3,.32)
  const x=s*1.915
@@ -13175,9 +13189,9 @@ for(const s of [-1,1]){
   box(joinery.oak,x,y,14.854,.716,h-.108,.022)
   for(const k of [-1,1]){
    box(edge,x+k*.425,y,14.86,.046,h+.08,.042)
-   box(edge,x,y+k*(h/2+.02),14.86,.85,.046,.042)
+   box(edge,x,y+k*(h/2+.02),14.86,.804,.046,.042)
    box(joinery.oak,x+k*.388,y,14.859,.02,h-.03,.021)
-   box(joinery.oak,x,y+k*(h/2-.022),14.859,.78,.02,.021)
+   box(joinery.oak,x,y+k*(h/2-.022),14.859,.756,.02,.021)
   }
  }
  for(const y of [8.14,9.43,10.43]){
@@ -13216,37 +13230,39 @@ tiles.map.repeat.set(3.4/4,18/4)
 tiles.map.needsUpdate=true
 face(tiles,0,base,5.5,3.4,18,0,-P/2)
 for(const side of [-1,1]){
- run(side*1.65,5.5,18,-side*P/2)
+ // Butt the passage walls against the gallery partition at z=-3.40.
+ run(side*1.65,5.55,17.9,-side*P/2,15)
  box(0x743c32,side*1.19,base+.002,5.5,.085,.003,18)
  // Returned brass brackets and the continuous oak grip.
  box(walnut,side*1.34,base+.96,5.5,.077,.072,17.74)
  for(let i=0;i<=12;i++){
-  const z=5.5+(i-6)*1.47
+  const z=5.55+(i-6)*17.5/12 // End brackets 20 cm from the partitions.
   box(brass,side*1.44,base+.89,z,.23,.04,.04)
   cyl(brass,side*1.34,base+.925,z,.028,.072)
  }
  // Back wall closes the full width of the gallery on either side.
- box(0xa6a198,side*6.55,10.26,-3.45,10.9,5.12,.1)
+ box(0xa6a198,side*wing,10.26,-3.45,span,5.12,.1)
  // Recessed plaster fields and a shadow line beneath the high soffit.
  for(const x of [3.2,9.6]){
   box(cream,side*x,10.37,-3.517,.34,2.56,.034)
   box(white,side*x,11.67,-3.52,.46,.075,.04)
  }
- box(0x625a53,side*6.55,11.737,-3.521,10.9,.063,.043)
- box(cream,side*6.55,11.849,-3.53,10.9,.162,.062)
- box(oak,side*6.55,8.38,-3.52,10.9,1.22,.04)
- box(edge,side*6.55,9.02,-3.53,10.9,.095,.07)
+ box(0x625a53,side*wing,11.7365,-3.521,span,.063,.043)
+ box(cream,side*wing,11.849,-3.53,span,.162,.062)
+ box(oak,side*wing,8.38,-3.52,span,1.22,.04)
+ box(edge,side*wing,9.02,-3.53,span,.095,.07)
  for(let i=1;i<=9;i++)box(walnut,side*(1.1+1.18*i),8.38,-3.55,.055,1.22,.03)
- box(walnut,side*1.205,9.31,-3.41,.21,3.06,.3)
- box(edge,side*1.22,9.33,-3.24,.26,3.04,.06)
+ // Return past the gallery chair rail to the passage-side face trim.
+ box(walnut,side*1.205,9.295,-3.42,.21,3.03,.3)
+ box(edge,side*1.225,9.31,-3.24,.25,3,.06)
 }
-box(0xa6a198,0,11.82,-3.45,2.2,2,.1)
-box(walnut,0,10.93,-3.41,2.65,.24,.32)
-box(edge,0,11.06,-3.38,2.82,.07,.34)
-box(walnut,0,10.965,-3.23,2.65,.27,.04)
+galleryInfill(0xa6a198,-3.45,12.82)
+// One continuous soffit from the gallery face through to the casing.
+box(walnut,0,10.9175,-3.39,2.65,.215,.36)
+box(edge,0,11.0625,-3.38,2.82,.075,.34)
 box(joinery.oak,0,11.28,-3.305,2.74,.36,.19)
 box(walnut,0,11.545,-3.305,2.83,.17,.19)
-casing(-3.21,10.82)
+casing(-3.21,clearHead)
 box(oak,0,base-.024,-3.47,2.2,.048,.12)
 for(let i=0;i<6;i++){
  const z=-2+i*3
@@ -13415,6 +13431,13 @@ box(cream,x,h/2,z,w,h,.28,t)
 box(oak,x,.84,z,w,1.68,.37,t)
 for(let y of [.14,1.63,1.75,h-.33,h-.15])box(y<2?edge:white,x,y,z,w,.135,.5,t)
 for(let j=-w/2+.24;j<w/2;j+=1.3)box(edge,x+(side?0:j),.84,z+(side?j:0),.09,1.59,.43,t)}
+// Leave 40 mm behind the finished 3.40 × 4 m reveals. The wall,
+// dado and cap stop inside the jambs; only the lintel forms the soffit.
+const roughHalf=1.74,roughHead=4.04
+function portalWall(x,span,h){
+  for(const a of [-1,1])wall(x,a*(span+roughHalf)/2,span-roughHalf,h,true)
+  box(cream,x,(roughHead+h)/2,0,.28,h-roughHead,2*roughHalf)
+}
 function arch(x,z,width,height,side=false){
 let r=width/2,t=side?P/2:0
 for(let a of [-1,1])pillar(x+(side?0:a*r),z+(side?a*r:0),height)
@@ -13541,9 +13564,12 @@ for(const y of [.14,1.63,1.75]){
 // in the ground scene reaches y=5.88 here, below the moving cars' return.
 box(cream,-11.11,7.92,5.5,.22,4.16,4.2)
 wall(-11.96,3.44,1.92,10)
+// End the exposed oak courses against a single upright beside the lift.
+box(oak,-10.984,.92,3.44,.032,1.84,.5)
 box(cream,-11.96,5,7.46,1.92,10,.16)
 box(cream,-11.12,1.46,7.335,.2,2.92,.33)
-box(cream,-11.11,4.4,7.25,.22,2.96,.5)
+// The white lift head in ground already lines the front 174 mm.
+box(cream,-11.197,4.4,7.25,.046,2.96,.5)
 box(cream,-11.96,10.1,7.25,1.92,.2,.6)
 for(const [y,h] of [[5.84,.17],[9.67,.135],[9.85,.135]])
   box(white,-10.98,y,5.28,.32,h,4.17)
@@ -13561,14 +13587,15 @@ box(fillet,4.3,10.1,0,44.4,.2,14)
 box(ashlar,-17.84,8.31,0,.12,3.38,14)
 for(const a of [-1,1]){
   const x=a<0?-26.5:32.5
+  portalWall(x,7,a<0?7.1:10)
   for(const b of [-1,1]){
-    wall(x,b*4.35,5.3,a<0?7.1:10,true)
     box(walnut,x,2,b*1.82,.57,4,.24)
     box(oak,x-a*.29,2,b*1.83,.08,4,.18)
     box(brass,x-a*.34,2,b*1.76,.03,4,.028)
   }
-  box(cream,x,a<0?5.55:7,0,.28,a<0?3.1:6,3.4)
-  box(walnut,x,4.08,0,.62,.16,4.04)
+  // At the chamber end the lobby lintel meets this one on the wall axis.
+  const depth=a<0?.31:.62
+  box(walnut,x+.31-depth/2,4.08,0,depth,.16,4.04)
   for(const [y,w,d] of [[4.19,4.18,.69],[4.99,4.38,.66],[5.12,4.54,.8]])
     box(marble,x,y,0,d,.12,w)
 }
@@ -13897,10 +13924,9 @@ slab(end,start,-7,7)
 for(const a of [-1,1]){
   wall(-34.5,a*7,16,6.53)
   for(const [x,w] of [[-30,7],[-38,9]])face(mosaic,x,.035,a*5.28,w,.172,0,-P/2)
-  wall(end,a*4.35,5.3,6.53,true)
 }
+portalWall(end,7,6.53)
 for(const x of [-27.28,cross,-41.72])face(mosaic,x,.036,0,10.39,.172,P/2,-P/2)
-box(cream,end,5.265,0,.28,2.53,3.4)
 box(cream,-34.5,6.59,0,16,.16,14)
 
 // A plaster vault and transverse arch mark the change from hall to lobby.
@@ -13959,7 +13985,8 @@ for(const [x,y,pitch] of [[start-.29,.03,0],[-43,.016,.03]]){
 for(const [x,inward] of [[start,-1],[end,1]]){
   const u=x+inward*1.14
   for(const a of [-1,1]){
-    box(walnut,x+inward*.24,2,a*1.85,.32,4,.32)
+    // Carry the return to the deep oak lining at the chamber end.
+    box(walnut,x+inward*.2,2,a*1.85,.4,4,.32)
     box(edge,x+inward*.41,2,a*1.85,.065,4,.23)
     box(brass,x+inward*.45,2,a*1.765,.023,4,.026)
     // Stop the flutes at a stepped foot and a diamond-cut corner block.
@@ -14246,10 +14273,10 @@ face(mosaic,31.7,.036,0,10.39,.172,P/2,-P/2)
 {
  const mid=37.5,plaster=0xe6e1d7
  slab(32.5,42.5,-4.8,4.8)
+ portalWall(42.49,4.8,6.48)
  box(plaster,mid,6.6,0,10,.24,9.6)
  for(const a of [-1,1]){
   wall(mid,a*4.8,10,6.48)
-  wall(42.49,a*3.25,3.1,6.48,true)
   box(walnut,42.49,2,a*1.825,.54,4,.25)
   box(oak,42.18,2,a*1.83,.1,4,.22)
   box(brass,42.115,2,a*1.76,.033,4,.026)
@@ -14300,7 +14327,6 @@ face(mosaic,31.7,.036,0,10.39,.172,P/2,-P/2)
   }
   box(lime,mid,3.46,a*4.383,3.32,.133,.485)
  }
- box(cream,42.49,5.25,0,.28,2.5,3.4)
  box(walnut,42.44,4.09,0,.56,.18,4.12)
  for(const y of [4.23,4.99,5.12])box(marble,42.35,y,0,.62,.125,4.4)
  plaque('LANDSTINGSSALEN',42.12,4.61,0,3.45,-P/2)
@@ -14366,7 +14392,8 @@ face(mosaic,31.7,.036,0,10.39,.172,P/2,-P/2)
    face(plasterwork,u+s*.272,3.496,v+c*.272,w,4.608,r)
    for(const [m,y,h,d] of [[panelOak,1.166,.074,.309],[edge,1.218,.026,.325],
     [lime,1.512,.035,.311],[ashlar,1.538,.016,.29]]){
-    box(m,u+s*(d-.065),y,v+c*(d-.065),w,h,.13,r)
+    // Stop the applied courses 10 mm inside each plaster return.
+    box(m,u+s*(d-.065),y,v+c*(d-.065),w-.02,h,.13,r)
    }
   }
   for(const a of [-1,1]){
@@ -15048,8 +15075,10 @@ for(const [x,z,r,L] of [[0,5,P,15],[0,-10.73,0,15],[-7.5,-3,P/2,16],[7.5,-3,-P/2
  }
  if(door){
   for(const s of [-1,1]){
-   b(pearl,s*4.6,4.8,-.091,5.8,9.6,.2)
-   b(chalk,s*1.87,2,.07,.34,4,.46)
+   // The lobby walnut ends at hall x=42.76 (jamb) and 42.72 (head).
+   // Butt the pale returns to it, measured from this wall at x=42.77.
+   b(pearl,s*(7.5+roughHalf)/2,4.8,-.091,7.5-roughHalf,9.6,.2)
+   b(chalk,s*1.87,2,.145,.34,4,.31)
    b(recess,s*1.9,2,.305,.145,3.92,.025)
    b(chalk,s*1.9,2,.32,.115,3.88,.025)
    for(const u of [3.15,5.93]){
@@ -15057,8 +15086,8 @@ for(const [x,z,r,L] of [[0,5,P,15],[0,-10.73,0,15],[-7.5,-3,P/2,16],[7.5,-3,-P/2
     panel(s*u,6.95,2.11,1.91)
    }
   }
-  b(pearl,0,6.8,-.093,3.4,5.6,.205)
-  b(chalk,0,4.18,.08,3.8,.36,.48)
+  b(pearl,0,(9.6+roughHead)/2,-.093,2*roughHalf,9.6-roughHead,.205)
+  b(chalk,0,4.18,.135,3.8,.36,.37)
   b(chalk,0,4.4,.15,4.1,.12,.57)
   b(chalk,0,4.924,.106,4.65,.564,.265)
   b(relief,0,5.206,.135,4.8,.109,.325)
@@ -16323,17 +16352,20 @@ west(34,-21.5,-11.5)
   B(field,u,.574,.794,.719,.023,.416)
   B(glass,u,2.047,.913,1.755,.016,.379)
   for(let i=-1;i<=1;i++)B(walnut,u+i*.228,2.047,.034,1.78,.036,.399)
-  for(let i=-2;i<=2;i++)B(walnut,u,2.047+i*.291,.934,.032,.036,.399)
+  for(let i=-2;i<=2;i++)B(walnut,u,2.047+i*.291,.934,.032,.032,.399)
   B(brass,a*.098,1.166,.066,.329,.024,.389)
   orb(brass,34.438,1.17,z+a*.098,.055,.05,.05)
  }
- for(const [m,w,h,y] of [[field,2.92,.133,3.123],[umber,2.97,.047,3.212],[bevel,3.03,.073,3.27]])
+ for(const [m,w,h,y] of [[field,2.92,.133,3.123],[umber,2.97,.046,3.2125],[bevel,3.03,.071,3.271]])
   B(m,0,y,w,h,.256,.298)
 }
 
 east(54.5,-25.5,-20.1);east(54.5,-16.9,-11.5)
+// Cut the plaster and all dado courses 40 mm back from each finished
+// jamb. The plaster over the lintel fills the same rough opening.
+const gateHalf=1.4+.04
 for(const [wall,z] of [[north,-25.5],[south,-11.5]]){
- wall(43,46.6,z);wall(49.4,54.5,z)
+ wall(43,48-gateHalf,z);wall(48+gateHalf,54.5,z)
 }
 south(34,39,-11.5)
 south(31,34,-21.5)
@@ -16345,6 +16377,9 @@ east(34.6,-41,-31.5)
 south(33.35,34.6,-31.5)
 east(33.35,-31.5,-29.47)
 north(37.66,39,-29.62)
+// Close the cut ends of the landing walls, including the projecting rails.
+box(cream,33.255,2.92,-29.454,.404,5.84,.032)
+box(cream,37.644,2.92,-29.532,.032,5.84,.416)
 function tablet(label,x,y,z,w,r=0){
  const B=(m,d,b,h,t)=>box(m,x+d*Math.sin(r),y,z+d*Math.cos(r),b,h,t,r)
  B(walnut,0,w+.135,.458,.106);B(bevel,.05,w+.085,.402,.036);B(brass,.078,w+.032,.351,.024)
@@ -16357,9 +16392,9 @@ function tablet(label,x,y,z,w,r=0){
  face(new T.MeshStandardMaterial({map,roughness:.72}),x+.092*Math.sin(r),y,z+.092*Math.cos(r),w,.32,r)
  for(let a of [-1,1])orb(brass,x+.1*Math.sin(r)+a*(w/2-.055)*Math.cos(r),y,z+.1*Math.cos(r)-a*(w/2-.055)*Math.sin(r),.014,.014,.014)
 }
-function gate(x,z,r,w,label){
+function gate(x,z,r,w,label,rough=w+.01){
  const B=(m,u,y,v,b,h,t)=>box(m,x+u*Math.cos(r)+v*Math.sin(r),y,z-u*Math.sin(r)+v*Math.cos(r),b,h,t,r)
- B(cream,0,4.665,0,w+.01,2.35,.22)
+ B(cream,0,4.665,0,rough,2.35,.22)
  for(let a of [-1,1]){
   const u=a*(w/2+.134)
   B(stave,u,1.79,0,.265,3.54,.59)
@@ -16373,9 +16408,9 @@ function gate(x,z,r,w,label){
  tablet(label,x+.35*Math.sin(r),3.939,z+.35*Math.cos(r),w-.09,r)
 }
 gate(54.5,-18.5,-P/2,3.2,'RIGSDAGSGÅRDEN')
-gate(48,-25.5,0,2.8,'TILHØRERLOGEN')
-gate(48,-11.5,P,2.8,'GRUPPEVÆRELSER')
-gate(41,-61,0,2.8,'FÆLLESSALEN')
+gate(48,-25.5,0,2.8,'TILHØRERLOGEN',2*gateHalf)
+gate(48,-11.5,P,2.8,'GRUPPEVÆRELSER',2*gateHalf)
+gate(41,-61,0,2.8,'FÆLLESSALEN',2*gateHalf)
 tablet('FÆLLESSALEN  →',31.22,2.64,-23.48,2.78,P/2)
 tablet('FÆLLESSALEN  →',32.94,2.74,-44.8,2.76)
 tablet('P A T E R N O S T E R',35.5,3.89,-29.29,3.12)
@@ -16534,7 +16569,7 @@ for(const [a,b] of [[31,34.6],[34.6,39.5],[39.5,42.5],[42.5,45]])vault(a,b,-45,-
 {
  stone(37,45,-61,-45)
  west(37,-61,-45);east(45,-61,-45)
- north(30,39.6,-61);north(42.4,52,-61)
+ north(30,41-gateHalf,-61);north(41+gateHalf,52,-61)
  vault(37,45,-52.25,-45)
  for(const a of [-1,1]){
   const x=41+a*1.5
@@ -16543,17 +16578,19 @@ for(const [a,b] of [[31,34.6],[34.6,39.5],[39.5,42.5],[42.5,45]])vault(a,b,-45,-
       [limestone,4.17,.1,.7],[cream,4.31,.2,.79],[white,4.46,.1,.93]])
    box(m,x,y,-45,w,h,w+.12)
  }
- // Panel both sides of the partition and line the opening.
- for(const [a,b] of [[37,40.1],[41.9,45]]){
+ // The two cap rails reach .13+.286 m from the partition centre.
+ // Return the lining past both, keeping the 1.80 m clear width.
+ const half=.9+.04
+ for(const [a,b] of [[37,41-half],[41+half,45]]){
   north(a,b,-52.12);south(a,b,-52.38)
  }
- box(cream,41,4.55,-52.25,1.8,2.58,.48)
+ box(cream,41,4.55,-52.25,2*half,2.58,.48)
  for(const a of [-1,1]){
-  box(stave,41+a*.96,1.66,-52.25,.12,3.28,.79)
+  box(stave,41+a*.96,1.66,-52.25,.12,3.28,.85)
   box(limestone,41+a*1.07,1.69,-52.25,.17,3.33,.68)
   box(white,41+a*1.07,.18,-52.25,.22,.31,.76)
  }
- for(const [m,y,h,w,t] of [[field,3.27,.13,2.14,.79],[limestone,3.4,.15,2.33,.68],
+ for(const [m,y,h,w,t] of [[field,3.27,.13,2.14,.85],[limestone,3.4,.15,2.33,.68],
     [white,3.522,.1,2.48,.78],[cream,3.618,.1,2.59,.88]])
   box(m,41,y,-52.25,w,h,t)
  tablet('UDGANG',41,3.94,-52.52,1.63,P)
@@ -17573,8 +17610,8 @@ function wall(x,z,r){
    F(border,v,1.407,base+.006,b,.303)
   }
   for(const [m,y,h,d] of [[umber,.103,.15,.149],[bead,.193,.032,.159],
-       [bead,1.075,.046,.138],[boards[0],1.143,.096,.156],
-       [umber,1.202,.031,.174],[bead,1.236,.038,.186],[cream,1.571,.036,.042]])
+       [bead,1.0745,.045,.138],[boards[0],1.142,.09,.156],
+       [umber,1.202,.03,.174],[bead,1.236,.038,.186],[cream,1.571,.036,.042]])
    B(m,u,y,base+d/2,w,h,d)
  }
  return {B,F,post,panel,dado,X,Z}
@@ -17874,8 +17911,8 @@ flush();S=ground
     put(field,u,y,.096,b-.24,h-.107,.026)
    }
   }
-  for(const [m,y,h,d] of [[shadeOak,.113,.165,.14],[honey,.21,.03,.127],[shadeOak,1.56,.064,.13],
-     [sawn,1.625,.078,.152],[white,1.69,.06,.19],[white,1.74,.052,.23]])
+  for(const [m,y,h,d] of [[shadeOak,.113,.165,.14],[honey,.21025,.0295,.127],[shadeOak,1.56,.064,.13],
+     [sawn,1.626,.068,.152],[white,1.687,.054,.19],[white,1.74,.052,.23]])
    put(m,0,y,d/2,w,h,d)
   if(!panel)return
   put(panel,0,3.456,.01,w-.24,3.17,.036)
@@ -18882,8 +18919,9 @@ shell(51,-30,2.9,12.87)
 shell(45.4,-26,2.5,18.8)
 shell(50.85,-26,3,18.8)
 box(cream,48,11.2,-26,2.7,15.2,.28)
-for(let a of [-1,1])box(oak,48+a*1.35,1.8,-25.75,.18,3.6,.5)
-box(oak,48,3.63,-25.75,2.88,.18,.5)
+// Line the return from the vestibule gate to the stair-side architrave.
+for(let a of [-1,1])box(oak,48+a*1.35,1.77,-25.78,.18,3.54,.56)
+box(oak,48,3.63,-25.78,2.88,.18,.56)
 box(cream,46.85,12.62,-39.975,5.4,.24,6.95)
 box(cream,44.11,6.25,-39.975,.12,12.5,6.95)
 box(cream,49.55,15.65,-33.25,.28,6.3,6.5)
@@ -18906,7 +18944,7 @@ function opening(x,y,z,a,r,h,blind=false){
   B(visitorStone,sign*1.065*r,h-.018,.076,.24*r,.132,.107)
   B(white,sign*1.065*r,h+.062,.088,.264*r,.045,.128)
  }
- B(white,0,-.047,.081,2.32*r,.067,.123)
+ B(white,0,-.047,.081,2.32*r-.04,.067,.123)
  face(falloff,x+.008*s,y-.148,z+.008*c,2.31*r,.135,a)
 }
 // Recessed west casements stop below the change in soffit height.
@@ -18945,8 +18983,9 @@ dado(48.21,13.13,-26.14,P,8.02)
 dado(52.21,13.13,-28.07,-P/2,3.86)
 dado(44.17,13.13,-28.02,P/2,3.74)
 dado(44.17,.03,-34.68,P/2,17.1)
-dado(45.4,.03,-26.14,P,2.46)
-dado(50.85,.03,-26.14,P,2.87)
+// Stop both panels at the outside edge of the walnut architrave.
+dado(45.3625,.03,-26.14,P,2.385)
+dado(50.865,.03,-26.14,P,2.84)
 dado(52.21,.03,-28,-P/2,3.72)
 dado(50.92,.03,-29.86,0,2.81)
 dado(46.85,.03,-43.31,0,5.32)
@@ -19066,7 +19105,7 @@ for(let z of [-28,-31.5,-35]){
 }
 box(cream,51,17.9,-36.4,2.65,1.8,.18)
 box(oak,51,17.069,-36.505,2.12,.154,.53)
-for(const [y,h,w,m] of [[17.057,.147,2.36,walnut],[17.31,.38,2.35,oak],[17.539,.08,2.44,edge]])
+for(const [y,h,w,m] of [[17.057,.146,2.36,walnut],[17.315,.37,2.35,oak],[17.54,.08,2.44,edge]])
  box(m,51,y,-36.26,w,h,.19)
 plaque('TILHØRERLOGEN',51,17.31,-36.154,2.14)
 // Shear each whole run so the fields meet the level stops vertically.
@@ -19972,6 +20011,8 @@ walk=0
 let [name,x,z,t,p]=stops[i];stair=false;upper=[2,3,4,5,11,14,23].includes(i);mode=upper||[9,10,12,13,15].includes(i)?'inside':'outside'
 if(i===20||i===22){visitorLayer="gallery";mode="visitor"}
 if(i===21){visitorLayer='lower';mode='visitor'}
+// Leave room below the inscription for the thumb controls on narrow screens.
+if(i===23 && innerWidth<=530 && innerHeight>innerWidth)p=.13
 C.position.set(x,1.67,z);C.position.y+=height(C.position);yaw=t;pitch=p
 setMapOpen(false);focusView();resize()
 }

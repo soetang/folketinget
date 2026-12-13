@@ -44,6 +44,12 @@ source += `
 host.app = {
   furniture: host.furniture,
   visit, valid, stops, movingObstacles,
+  entranceStoneX(slope) {
+    const origin = new T.Vector3(54.6,4.07,-18.5)
+    const ray = new T.Raycaster(origin,new T.Vector3(-1,0,slope).normalize())
+    const backing = out.children.filter(o => o.material===stone)
+    return ray.intersectObjects(backing,false)[0]?.point.x
+  },
   seed(x,z) { visit(0); C.position.set(x,1.67,z) },
   face(angle, tilt=0) { yaw=angle; pitch=tilt },
   finish() {
