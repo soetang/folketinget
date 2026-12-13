@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {royalLining} from './royal-box.js'
 
 const P=Math.PI
 
@@ -57,20 +58,7 @@ for(let z=-5;z<=11;z+=2)box(chamberFinish.white,0,12.77,z,26,.2,.17)
 for(let side=0;side<4;side++){
 let a=side*P/2,w=side%2?16:26,d=side%2?13:8
 function panel(m,u,y,v,l,h,b){
-// Trim only the centre of the left lining, behind the existing oak rail.
-// The sides, soffit, floor and back of the recess are closed below.
-if(side===1&&Math.abs(u)<2.5+l/2&&y+h/2>4.3&&y-h/2<8.2){
- const left=u-l/2,right=u+l/2,low=y-h/2,high=y+h/2
- const strip=(x0,x1,y0,y1)=>{
-  if(x1>x0&&y1>y0)box(m,v-13,(y0+y1)/2,3-(x0+x1)/2,x1-x0,y1-y0,b,a)
- }
- strip(left,right,low,4.3)
- strip(left,right,8.2,high)
- const bottom=Math.max(low,4.3),top=Math.min(high,8.2)
- strip(left,-2.5,bottom,top)
- strip(2.5,right,bottom,top)
- return
-}
+if(side===1)return royalLining(box,m,u,y,v,l,h,b)
 if(side===3&&v>=0){
  if(y<4.2)return
  // The old four-metre posts continue up behind the balustrade.
@@ -78,28 +66,34 @@ if(side===3&&v>=0){
 }
 // The front joinery follows the three actual sash openings below.
 if(side===0&&y<=6.18)return
-if(side===2){
+if(side===2)return rearPanel()
+board()
+function board(){
+ box(m,u*Math.cos(a)+(v-d)*Math.sin(a),y,3-u*Math.sin(a)+(v-d)*Math.cos(a),l,h,b,a)
+}
+function rearPanel(){
  // Stop the rear panelling at the baluster bed. The three recessed
  // boxes have their own lining between this rail and the upper deck.
  const bottom=y-h/2
  if(bottom>=4.29)return
  h=Math.min(h,4.29-bottom)
  y=bottom+h/2
-}
-if(side===2&&y<4.2){
- if(Math.abs(u)<2){
-  if(l>6)for(let sign of [-1,1])box(m,sign*(l/4+1),y,11-v,l/2-2,h,b,a)
-  return
+ if(y<4.2){
+  if(Math.abs(u)<2){
+   if(l>6)for(let sign of [-1,1])box(m,sign*(l/4+1),y,11-v,l/2-2,h,b,a)
+   return
+  }
+  // Terminate the lining 4 cm behind the 1.76 m jamb face. Keep the
+  // outer edge of each board and its mouldings fixed at the next stile.
+  const cut=1.8-(Math.abs(u)-l/2)
+  if(cut>0){
+   u+=Math.sign(u)*cut/2
+   l-=cut
+  }
  }
- // Terminate the lining 4 cm behind the 1.76 m jamb face. Keep the
- // outer edge of each board and its mouldings fixed at the next stile.
- const cut=1.8-(Math.abs(u)-l/2)
- if(cut>0){
-  u+=Math.sign(u)*cut/2
-  l-=cut
- }
+ board()
 }
-box(m,u*Math.cos(a)+(v-d)*Math.sin(a),y,3-u*Math.sin(a)+(v-d)*Math.cos(a),l,h,b,a)}
+}
 panel(chamberFinish.cream,0,8.5,-.21,w,9,.4)
 for(let j=0;j<w/2;j++){
 let x=j*2-w/2+1

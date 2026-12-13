@@ -158,7 +158,7 @@ function indoorMap(layer,projection){
      <rect x="4.08" y="15" width="4.8" height="8" rx=".7" fill="#518073" stroke="none"/>
      <path d="M-1 36V40H1V36" fill="#f3cf86"/>
      <path d="M0 36V39M-.55 38.45L0 39L.55 38.45" stroke="#863143" stroke-width=".4" fill="none"/>`
-    labels=[[19,33,'Til Logetrappen',29,1,39],[82,33,'Den Røde Gang',30,2,9],
+    labels=[[19,33,'Til Logetrappen',29,1,39],[89,33,'Den Røde Gang',30,2,9],
             [56.4,51,'Gruppeværelse',29,10.48,19]]
    }else if(layer==='upper'){
     // Door reveals at both ends of Vandrehallen, two tables in

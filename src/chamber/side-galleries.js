@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {buildRoyalBays} from './royal-box.js'
 
 const P=Math.PI
 
@@ -428,20 +429,23 @@ for(let side=0;side<4;side++){
   }
   rail(edge,0,.052,.426,16,.104,.752)
  }
- for(let u=1-w/2;u<w/2;u+=2){
- if(side===2&&Math.abs(u)<3)continue
- if(side){
- if(side!==3){
- // Stop the raised panel stiles between the two 50 mm rails.
- for(let s of [-1,1])rail(chamberFinish.edge,u+s*.77,1.37,.17,.047,2.03,.045)
- for(let y of [.33,2.41])rail(chamberFinish.edge,u,y,.17,1.58,.05,.045)
- }
- }
- if(!side)continue
- if(side===2)continue
- for(let j=-3;j<=3;j++)rail(chamberFinish.white,u+j*.26,12.1,.29,.135,.099,.125)
- }
+ finishWall(side,w,rail,paint,chamberFinish)
 }
 }
 return balconyCarving
+}
+
+function finishWall(side,w,rail,paint,finish){
+ if(!side)return
+ if(side===1)buildRoyalBays(rail,paint,finish)
+ for(let u=1-w/2;u<w/2;u+=2){
+  if(side===2){
+   if(Math.abs(u)<3)continue
+   // Stop the raised panel stiles between the two 50 mm rails.
+   for(const s of [-1,1])rail(finish.edge,u+s*.77,1.37,.17,.047,2.03,.045)
+   for(const y of [.33,2.41])rail(finish.edge,u,y,.17,1.58,.05,.045)
+  }else{
+   for(let j=-3;j<=3;j++)rail(finish.white,u+j*.26,12.1,.29,.135,.099,.125)
+  }
+ }
 }

@@ -453,6 +453,8 @@ function reader(kind) {
   if (law) {
     const numbers = dialog.querySelector('article').querySelectorAll('strong').map(n=>Number(n.textContent.match(/\d+/)?.[0]))
     assert.deepEqual(numbers,Array.from({length:17},(_,i)=>23+i),'section numbers')
+  } else {
+    assert.match(dialog.querySelector('canvas').getAttribute('aria-label'), /bøge/, 'painting needs a description')
   }
   down('KeyW')
   const after = step()

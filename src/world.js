@@ -57,8 +57,13 @@ import {createLayerRenderer} from './render/layers.js'
 import {createAudio} from './audio.js'
 
 const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<768
-const works=['Morgendis','Engen','Skovbrynet','Ved vandet','Kystlys'].map((title,i)=>
-  ['Digitale landskaber',title,2026,'Nr. '+(i+1)])
+const works=[
+ ['Morgendis','En bleg sol skinner gennem disen over vandet. Et mørkt skær står foran de fjerne bakker.'],
+ ['Engen','To hjulspor og et hegn fører gennem engen mod en lys gård med rødt tag.'],
+ ['Skovbrynet','En snoet sti fører ind mellem høje bøge. Gyldent lys falder gennem en åbning i skoven.'],
+ ['Ved vandet','En lille jolle ligger ved en slidt træbro i det orange aftenlys.'],
+ ['Kystlys','En sejlbåd passerer lyse klinter. Vandet skifter fra dybblåt til grønt inde ved kysten.']
+].map(([title,description],i)=>['Digitale landskaber',title,2026,'Nr. '+(i+1),description])
 const paintings=new Map()
 function painting(i){
  if(!paintings.has(i))paintings.set(i,landscape(i))
@@ -842,11 +847,11 @@ const updateArtView = (() => {
 
   function showPainting() {
     if (selected < 0 || viewer.open || !$('atlas').hidden) return
-    const [artist,title,year] = works[selected]
+    const [artist,title,year,,description] = works[selected]
     const art = painting(selected)
     image.width = art.width
     image.height = art.height
-    image.setAttribute('aria-label',title)
+    image.setAttribute('aria-label',description)
     image.getContext('2d').drawImage(art,0,0)
     viewer.querySelector('h2').textContent = title
     viewer.querySelector('span').textContent = artist+' · '+year
