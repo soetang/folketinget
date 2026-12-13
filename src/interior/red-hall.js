@@ -1,12 +1,14 @@
 import * as T from 'three'
+import {redX,redZ,redYaw,redFloor} from '../navigation/red-route.js'
 
 const P=Math.PI
 
-export function buildRedHall(geometry){
+export function buildRedHall(geometry,{plaque}){
 const {batch,mat,surface,obj,flush,box,face,cyl,paint,shadow}=geometry
 
+// An illustrative gruppeværelse. The perimeter tables, pressed shell seats,
 // pale panelling and ring fixtures draw on several rooms, not one tenancy.
-function furnishRedRoom(Y=15.5){
+function furnishRedRoom(Y){
  const X=6.48,Z=19,sage=0x84978e,white=0xfaf7ec,cream=0xe6e1d7,ink=0x363434
  const steel=new T.MeshStandardMaterial({color:0xb8b3a5,metalness:.37,roughness:.36})
  const lamp=new T.MeshBasicMaterial({color:0xffefbf,toneMapped:false})
@@ -226,14 +228,20 @@ function furnishRedRoom(Y=15.5){
 
 // Den Røde Gang, 2. sal. The red plaster, low arches, runners and
 // bowl lights follow published views. Bay count, dimensions and the
-// example room's position are illustrative, independent of the stair.
+// example room's position are illustrative.
 const redHall=new T.Scene()
 {
- const previous=batch.scene,Y=15.5,H=4.2
- batch.scene=redHall
+ const previous=batch.scene,Y=redFloor,H=4.2
+ const corridor=new T.Group()
+ corridor.position.set(redX,0,redZ)
+ corridor.rotation.y=redYaw
+ // Keep the hemisphere vertical. Both directional lights and their
+ // targets rotate with the room so their local directions stay fixed.
+ redHall.add(corridor,new T.HemisphereLight(0xfffaf4,0xffe0c3,1.8))
+ batch.scene=corridor
  const key=new T.DirectionalLight(0xe4f1ff,1.35),fill=new T.DirectionalLight(0xffe6c6,.55)
  key.position.set(8,10,-5);fill.position.set(-6,4,3)
- batch.scene.add(new T.HemisphereLight(0xfffaf4,0xffe0c3,1.8),key,fill)
+ corridor.add(key,key.target,fill,fill.target)
  const ivory=0xf5ebdf,white=0xfff8ec,putty=0xcfc1ae,edge=0xa59380
  const bronze=0x805930,brass=0xc99955,walnut=0x734424,both=[-1,1]
  // Light rises towards the cornice. A darker fillet follows the
@@ -424,7 +432,8 @@ const redHall=new T.Scene()
  for(const s of both)box(ivory,2.137,Y+1.425,19+s*.992,.041,2.85,.035)
 
  const ret=wall(0,36,P)
- bay(ret,4);cornice(ret,4)
+ bay(ret,4,true);cornice(ret,4)
+ plaque('LOGETRAPPEN',0,Y+3.33,35.98,2.14,P)
  const end=wall(0,4,0)
  end(red,0,H/2,-.15,4,H,.3)
  cornice(end,4)

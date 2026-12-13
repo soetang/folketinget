@@ -8,7 +8,7 @@ Brug venstre tommelfinger til at gå i alle retninger. Jo længere du trækker f
 
 Gå gennem Vandrehallen mod Landstingssalen, eller vælg [Statsministerportrætter](https://soetang.github.io/folketinget/#statsministerportraetter) på kortet. I foyeren på 1. sal hænger 16 portrætter. Gå tæt på et portræt, kig på det, og tryk på **Se portræt** eller **F**. Bladr med **Forrige** og **Næste** eller piletasterne. Vælg **Luk** eller tryk på **Esc** for at gå videre. Portrætterne er frie fortolkninger, og ophængningen er skønnet.
 
-Gå op ad Logetrappen fra Forhallen. På den øverste repos kan du trykke på **Virtuelt hop** eller **E** for at besøge [Den Røde Gang](https://soetang.github.io/folketinget/#den-roede-gang) på 2. sal. Gå ind i gruppeværelset gennem den åbne dør til højre. Ved dobbeltdøren bag dit startpunkt kan du hoppe tilbage til trappen. Hoppet er en genvej i modellen. Gangens forløb, dørenes placering og gruppeværelsets indretning er fortolkninger.
+Gå op ad Logetrappen fra Forhallen. På den øverste repos kan du gå ligeud gennem den åbne dør til [Den Røde Gang](https://soetang.github.io/folketinget/#den-roede-gang) på 2. sal. Gruppeværelset ligger på højre hånd. Gå tilbage gennem døren med skiltet **Logetrappen**. Forbindelsen fra trappen, gangens forløb og gruppeværelset er fortolkninger i modellen.
 
 De fleste partier har deres gruppeværelse langs Den Røde Gang. Her mødes folketingsgrupperne for at drøfte politik. Socialdemokratiets gruppeværelse ligger i stueetagen ved Fællessalen. Fordelingen kan ændre sig efter et valg, så modellen viser et eksempel uden partinavn. Se [DR om fordelingen i marts 2026](https://www.dr.dk/nyheder/politik/folketingsvalg/de-fineste-vaerelser-til-de-stoerste-partier-kampen-om-christiansborgs-kvadratmeter-er-i-gang) og [omtalen af gruppeværelset ved Fællessalen](https://noah.dk/nyheder/debatmoede-om-europaeisk-og-dansk-energipolitik).
 
@@ -32,7 +32,7 @@ HTML-filer må ikke indeholde indlejret JavaScript. Brug eksterne scriptfiler og
 
 ### Find koden
 
-- `src/world.js` samler scenerne og styrer bevægelse, betjening og genveje. Kortets etager og stednavne ligger i `src/navigation/map.js`.
+- `src/world.js` samler scenerne og styrer bevægelse, betjening og genveje. Kortets etager og stednavne ligger i `src/navigation/map.js`. `src/navigation/red-route.js` knytter Den Røde Gangs lokale koordinater til Logetrappen.
 - `src/exterior/`, `src/ridebanen/` og `src/city/` indeholder henholdsvis slottets ydre, rideanlægget og byen omkring slottet.
 - `src/chamber/` indeholder Folketingssalen og logerne. `src/vandrehallen/` indeholder Vandrehallen og Grundloven. Øvrige rum, trapper og elevatorer ligger i `src/interior/`.
 - `src/actors/` indeholder de gående personer. `src/render/` har de fælles geometrifunktioner og tegner scenelagene.
@@ -58,7 +58,7 @@ npm run test:walk -- --help
 npm run test:walk -- --suite doors --device both --out /tmp/gaatur --timeout 2400
 ```
 
-`npm run test:doors` bruger kun CPU'en. Den tester for huller og overlappende flader ved tilhørerlogens udgang og for blokeret udsyn fra østindgangen til forhallen.
+`npm run test:doors` bruger kun CPU'en. Den tester for huller og overlappende flader ved tilhørerlogens udgang og for blokeret udsyn fra østindgangen til forhallen. Den kontrollerer også gulv, loft og udsyn i begge retninger gennem døren mellem Logetrappen og Den Røde Gang.
 
 `npm run test:walk` kører `npm test` og `npm run build`, før Playwright åbner den lokale side i Chromium. `--skip-unit` springer kun `npm test` over.
 

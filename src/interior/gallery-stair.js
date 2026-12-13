@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {redX,redDoorZ} from '../navigation/red-route.js'
 
 const P=Math.PI
 
@@ -183,7 +184,23 @@ shell(49.55,-36.725,13.45,12.5,true)
 shell(46.85,-43.45,5.4,12.5)
 shell(52.35,-28,4,18.8,true)
 shell(51,-30,2.9,12.87)
-shell(45.4,-26,2.5,18.8)
+// Keep the full wall behind the lower flight. Above the landing, turn
+// the plaster into a 2 m opening with oak returns and a moulded header.
+box(cream,45.4,6.565,redDoorZ,2.5,13.13,.28)
+box(cream,44.3,15.965,redDoorZ,.3,5.67,.28)
+box(cream,46.55,15.965,redDoorZ,.2,5.67,.28)
+box(cream,redX,17.39,redDoorZ,2,2.82,.28)
+for(const s of [-1,1]){
+ box(oak,redX+s,14.555,redDoorZ,.04,2.85,.29)
+ box(walnut,redX+s*1.08,14.635,-26.18,.16,3.01,.115)
+ box(edge,redX+s*1.036,14.555,-26.245,.047,2.85,.036)
+}
+box(oak,redX,15.99,redDoorZ,2,.04,.29)
+box(walnut,redX,16.06,-26.18,2,.16,.115)
+box(edge,redX,16.17,-26.201,2.42,.06,.154)
+plaque('DEN RØDE GANG',redX,16.48,-26.154,2.14,P)
+box(oak,redX,13.111,-25.69,2,.048,.62)
+for(const z of [-25.98,-25.4])box(brass,redX,13.138,z,2,.006,.02)
 shell(50.85,-26,3,18.8)
 box(cream,48,11.2,-26,2.7,15.2,.28)
 // Line the return from the vestibule gate to the stair-side architrave.
@@ -224,7 +241,7 @@ for(const [z,y,r,h] of [[-28.06,7.1,1.25,2.15],[-32.32,6.72,1.18,1.96],
 opening(46.85,7.56,-43.31,0,1.93,2.18)
 // End return and taller wall over the entrance. Set the trim clear of
 // the two flights and the right-hand door to the gallery passage.
-for(const x of [45.57,48.25,50.96])
+for(const x of [48.25,50.96])
  opening(x,14.65,-26.14,P,1.03,1.94)
 opening(52.21,14.63,-28.02,-P/2,1.18,1.94)
 // Oak fields, a low projecting plinth and the pale frieze below the
@@ -246,7 +263,7 @@ function dado(x,y,z,a,w){
  face(falloff,x+.082*s,y+1.119,z+.082*c,w,.117,a)
  if(batch.scene===visitor)face(falloff,x+.207*s,y+.006,z+.207*c,w,.226,a,-P/2)
 }
-dado(48.21,13.13,-26.14,P,8.02)
+dado(49.415,13.13,-26.14,P,5.61)
 dado(52.21,13.13,-28.07,-P/2,3.86)
 dado(44.17,13.13,-28.02,P/2,3.74)
 dado(44.17,.03,-34.68,P/2,17.1)
@@ -471,6 +488,5 @@ flush()
 batch.scene=visitor
 }
 }
-// An illustrative gruppeværelse. The perimeter tables, pressed shell seats,
 return visitor
 }

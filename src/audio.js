@@ -1,4 +1,9 @@
 import * as T from 'three'
+import {redX,redZ,inGroupRoom} from './navigation/red-route.js'
+
+function redCarpet(x,z){
+  return inGroupRoom(x) || Math.abs(redX-x)<.9 && z>redZ-35.63
+}
 
 export function createAudio(walkState,{C,height}){
 ;const updateAudio = (() => {
@@ -147,7 +152,7 @@ export function createAudio(walkState,{C,height}){
     // Bleed a little street air through the east doorway on both sides.
     const door = Math.hypot(x-54.5, z+18.5)
     const open = outside ? .5 + .5*smooth(door, 0, 4)
-      : !walkState.upper && !walkState.visitorLayer ? .5 * (1-smooth(door, 0, 7)) : 0
+      : walkState.mode==='inside' && !walkState.upper ? .5 * (1-smooth(door, 0, 7)) : 0
     const road = smooth(-z, 85, 140)
     const room = carpet ? .74 : 1
     rumble(time, .032*room + open*(.031 + .026*road - .019*stone), reset)
@@ -186,7 +191,7 @@ export function createAudio(walkState,{C,height}){
 
   function footfall(time, x, z, outside, stone, carpet, steps) {
     const timber = outside ? Math.abs(x)<2.23 && z> -78.5 && z< -42
-      : !walkState.visitorLayer && (walkState.upper ? z>24 : z< -61.6 || x>45 && z> -11.5)
+      : walkState.mode==='inside' && (walkState.upper ? z>24 : z< -61.6 || x>45 && z> -11.5)
     const sand = outside && z>74 && Math.abs(x)<(z<98 ? 35 : 37.7)
       && (x/37.7)**2 + (Math.max(0,z-149)/15)**2 < 1
     const pitch = vary(.91, 1.09), weight = vary(.88, 1.09)
@@ -212,7 +217,7 @@ export function createAudio(walkState,{C,height}){
     if (!enabled || document.hidden || ctx.state !== 'running') return
     const {x,z} = C.position, time = ctx.currentTime, outside = walkState.mode==='outside'
     const stone = outside ? vault(x,z) : 0
-    const carpet = walkState.mode==='red' ? x>2.48 || Math.abs(x)<.9 : walkState.mode==='inside' && !walkState.stair && !walkState.riding &&
+    const carpet = walkState.mode==='red' ? redCarpet(x,z) : walkState.mode==='inside' && !walkState.stair && !walkState.riding &&
       (walkState.upper ? z< -62 : Math.abs(x-49)<1.84 && z> -10.62 && z< -7.88)
     ambience(time, x, z, outside, stone, carpet, prevWalk===undefined)
 

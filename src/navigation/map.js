@@ -1,4 +1,5 @@
 import {outsideMap} from '../map.js'
+import {redX,redZ,redYaw,inGroupRoom} from './red-route.js'
 
 export function createWalkMap(rooms,walkState,{$}){
 const {portalZ}=rooms
@@ -15,7 +16,7 @@ const walkPlans={
  red:{
   label:'2. sal – Den Røde Gang og et gruppeværelse (skitse)',projection:[0,2.4,-2.4,0,102,18],
   areaPrefix:'2. sal · ',selectedStop:15,
-  placeAt:x=>x>2.48?'Gruppeværelse':15
+  placeAt:x=>inGroupRoom(x)?'Gruppeværelse':15
  },
  visitor:{
   label:'Logetrappen og tilhørerlogen',projection:[1.1,0,0,1.1,8.9,77],
@@ -93,6 +94,9 @@ function vandrehallenPlace(x,z){
  return 2
 }
 function drawWalkMap(x,z,layer=walkLayer()){
+ // The red drawing is in corridor metres. Rotate the heading with the dot.
+ let heading=walkState.yaw
+ if(layer==='red'){x=redX-x;z=redZ-z;heading-=redYaw}
  const {projection,label}=walkPlans[layer]
  const [a,b,c,d,e,f]=projection
  const outside=layer==='grounds'
@@ -110,7 +114,7 @@ function drawWalkMap(x,z,layer=walkLayer()){
   chart.dataset.plan=layer
  }
  // Project the camera's forward vector with the same basis as the plan.
- const dx=-Math.sin(walkState.yaw),dz=-Math.cos(walkState.yaw)
+ const dx=-Math.sin(heading),dz=-Math.cos(heading)
  dot.style.rotate=Math.atan2(a*dx+c*dz,-b*dx-d*dz)+'rad'
  dot.style.left=`clamp(8px, ${100*(a*x+c*z+e)/w}%, calc(100% - 8px))`
  dot.style.top=`clamp(8px, ${100*(b*x+d*z+f)/h}%, calc(100% - 8px))`
@@ -141,9 +145,10 @@ function indoorMap(layer,projection){
      <path stroke="#006758" stroke-width=".65" stroke-dasharray=".65 .7" d="M48 -26.3V-29.5M48 -36.8V-40.3M45.45 -36.8V-40.3"/>
      <path fill="none" stroke="#006758" stroke-width=".92" d="M51 -36.5V-38.5H41V-61.98"/>
      <path fill="#006758" stroke="none" d="M39.4 -50L41 -53L42.6 -50Z M49.5 -32L51 -35L52.5 -32Z"/>
+     <path stroke="#863143" stroke-width="1.6" d="M${redX} -28V-23"/>
      <circle cx="48" cy="-25.5" r="1.25" fill="#006758" stroke="white"/>`
     labels=[[87,11,'Tilhørerlogen',27,53,-60.8],[22,36,'Logens foyer',26,29,-38.5],
-            [86,43,'Logetrappen',25,52,-31],[29,51,'Forhallen',19,48,-25.5]]
+            [86,43,'Logetrappen',25,52,-31],[29,51,'Den Røde Gang',30,redX,-23],[86,51,'Forhallen',19,48,-25.5]]
    }else if(layer==='red'){
     drawing=`
      <path d="M-2 4H2V36H-2Z" fill="#edc0b9"/>
@@ -151,8 +156,9 @@ function indoorMap(layer,projection){
      <path d="M2.48 13H10.48V25H2.48Z" fill="#d1e6dd"/>
      <path d="M2 19H2.48" stroke="#fffdf7" stroke-width="2.1" stroke-linecap="square"/>
      <rect x="4.08" y="15" width="4.8" height="8" rx=".7" fill="#518073" stroke="none"/>
-     <path d="M-.95 34H.95M-.55 33.65L0 34.2L.55 33.65" stroke="#863143" stroke-width=".4" fill="none"/>`
-    labels=[[19,33,'Til Logetrappen',29,2,34],[82,33,'Den Røde Gang',30,2,9],
+     <path d="M-1 36V40H1V36" fill="#f3cf86"/>
+     <path d="M0 36V39M-.55 38.45L0 39L.55 38.45" stroke="#863143" stroke-width=".4" fill="none"/>`
+    labels=[[19,33,'Til Logetrappen',29,1,39],[82,33,'Den Røde Gang',30,2,9],
             [56.4,51,'Gruppeværelse',29,10.48,19]]
    }else if(layer==='upper'){
     // Door reveals at both ends of Vandrehallen, two tables in

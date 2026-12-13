@@ -1,6 +1,7 @@
 import {clipped,cullRoom} from '../visibility.js'
 import {contactLighting} from '../lighting.js'
 import * as T from 'three'
+import {redX,redInnerZ,redFloor,redDoorZ} from '../navigation/red-route.js'
 
 const P=Math.PI
 
@@ -155,11 +156,28 @@ out.onAfterRender=()=>{
  for(const mesh of hiddenExterior)mesh.visible=true
  hiddenExterior.length=0
 }
+// The two spaces keep their own lighting and share the depth buffer.
+// Include the full thickness of the reveal, even while crossing it.
+const redDoor=new T.Box3(
+ new T.Vector3(redX-1,redFloor,redDoorZ-.15),
+ new T.Vector3(redX+1,redFloor+2.85,redInnerZ+.01)
+)
+function seesRedDoor(){
+ C.updateMatrixWorld()
+ actorMatrix.multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse)
+ return actorView.setFromProjectionMatrix(actorMatrix).intersectsBox(redDoor)
+}
+function drawStairAndCorridor(showHall){
+ const showRed=walkState.visitorLayer!=='gallery'&&seesRedDoor()
+ drawLayer(visitor,!showHall&&!showRed)
+ if(showRed)drawLayer(redHall,!showHall)
+}
 function render(p){
 location(p)
 if(walkState.mode==='red'){
  publicGallery.visible=false
  R.clear()
+ if(seesRedDoor())drawLayer(visitor,false)
  drawLayer(redHall,true)
  return
 }
@@ -214,7 +232,7 @@ if(walkState.visitorLayer){
  const showHall=walkState.visitorLayer==='gallery'||walkState.visitorLayer==='link'||walkState.visitorLayer==='return'&&z> -31
  if(walkState.visitorLayer==='lower'&&z> -29)drawLayer(out,false,courtyardClip)
  if(walkState.visitorLayer==='lower'||walkState.visitorLayer==='return')drawLayer(ground,false)
- drawLayer(visitor,!showHall)
+ drawStairAndCorridor(showHall)
  if(showHall)drawLayer(hall,true)
  return
 }

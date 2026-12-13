@@ -75,4 +75,31 @@ for (const x of [54.6, 55.36]) {
 }
 console.log(`East foyer: ${views} rays, ${blocked} blocked or missing`)
 assert.equal(views, 12)
+// Through the physical opening, see the far fanlight and, in reverse,
+// the landing and stair. The actual frame must submit both sets of solids.
+app.visit(15)
+const {redHall}=app.doors
+for(const z of [-21.38,-28,-30.5]){
+  camera.position.set(45.45,17.2,z)
+  app.face(z < -26 ? Math.PI : 0)
+  const frame=app.step()
+  assert(frame.red && frame.visitor && app.valid(45.45,z))
+  const meshes=solids(visitor,redHall,...(frame.ground?[ground]:[]),...(frame.hall?[hall]:[]))
+  for(const x of [45,45.45,45.9]){
+    const target=new T.Vector3(x,camera.position.y,-26)
+    const [hit]=cast(target.sub(camera.position),meshes,60)
+    assert(hit,`open sky through sill at ${x}, ${z}`)
+    if(z===-21.38)assert(hit.point.z < -29,'missing reverse view down the stair')
+    else if(x===45.45)assert(hit.point.z>6,'obstructed corridor axis')
+    else assert(hit.point.z> -23,'obstructed doorway')
+  }
+}
+const threshold=solids(visitor,redHall)
+for(const x of [44.8,45.45,46.1])for(const z of [-26.35,-26.02,-25.99,-25.7,-25.39,-25.36,-25.1]){
+  camera.position.set(x,17.2,z)
+  const [floor]=cast(new T.Vector3(0,-1,0),threshold,2)
+  const [ceiling]=cast(new T.Vector3(0,1,0),threshold,5)
+  assert(floor && Math.abs(floor.point.y-15.53)<.02 && ceiling, `open threshold at ${x},${z}`)
+}
+console.log('Logetrappen: 9 reciprocal doorway rays, 21 floor and ceiling pairs')
 assert.equal(failures.length, 0, failures.join('\n'))

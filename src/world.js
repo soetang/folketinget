@@ -51,6 +51,7 @@ import {buildGalleryStair} from './interior/gallery-stair.js'
 import {buildRedHall} from './interior/red-hall.js'
 import {populateScenes} from './actors/people.js'
 import {createWalkMap} from './navigation/map.js'
+import {redX,redZ,redYaw,redFloor,redDoorZ,redInnerZ} from './navigation/red-route.js'
 import {createLayerRenderer} from './render/layers.js'
 import {createAudio} from './audio.js'
 
@@ -199,61 +200,90 @@ const {lifts,liftX,liftFront}=buildLifts(geometry,timber,rooms,{ground})
 let upper=false,stair=false,riding=null,liftAction=null
 function useLift(){const action=liftAction;liftAction=null;if(action)action()}
 let rideTime=0,waiting=null,entryX=0,entryZ=0,entryYaw=0,rideHeight=0
+
+function advanceLiftCars(){
+ for(const car of lifts){
+  const {x,cabin,idx,dir}=car
+  car.height=((tm*.83+idx*3+1.5)%18-4.5)*dir+(dir===1?0:6)
+  cabin.position.set(x,car.height,liftFront-.92)
+ }
+}
+
+function atLift(p){
+ return !stair&&mode==='inside'&&Math.abs(p.x-liftX)<2.1&&
+   p.z<liftFront+(upper?3.14:3.45)&&p.z>liftFront-.5
+}
+
+function offerLift(p,towards){
+ const dir=upper?-1:1,level=upper?6:0
+ liftAction=()=>{
+  // Allow enough time to walk sideways to the selected cabin.
+  const lateral=Math.abs(p.x-(liftX+dir*.91))
+  const lead=lateral<.26?.1:.45+.83*Math.log(lateral/.26)/5
+  waiting=lifts.filter(c=>c.dir===dir&&(level-c.height)*dir>lead)
+   .sort((a,b)=>(b.height-a.height)*dir)[0]
+ }
+ if(towards&&p.z<liftFront+1.35&&Math.abs(p.x-liftX)<1.86)liftAction()
+ return upper?'Gå frem eller tryk E · Ned til stuen':'Gå frem eller tryk E · Op til Vandrehallen'
+}
+
+function boardWhenReady(p,dt){
+ // Stay on the landing until boarding: the down car sits beyond the west mouldings.
+ const nextX=T.MathUtils.damp(p.x,waiting.x,5,dt)
+ if(!upper||!hallFurniture(nextX,p.z))p.x=nextX
+ const diff=((upper?6:0)-waiting.height)*waiting.dir
+ if(diff>=.45||diff<=-.1)return
+ // A held stick can still back out until the car arrives.
+ clearControls()
+ riding=waiting
+ waiting=null
+ rideTime=tm
+ entryX=p.x
+ entryZ=p.z
+ entryYaw=yaw
+}
+
+function rideLift(p){
+ const elapsed=tm-rideTime
+ const board=T.MathUtils.smoothstep(elapsed,0,.91)
+ const target=riding.dir===1?6:0
+ const remaining=(target-riding.height)*riding.dir
+ const leave=T.MathUtils.smoothstep(.86-remaining,0,.86)
+ const lerp=T.MathUtils.lerp
+ p.x=lerp(lerp(entryX,riding.x,board),liftX,leave)
+ p.z=lerp(lerp(entryZ,liftFront-.92,board),liftFront+1.56,leave)
+ rideHeight=lerp(lerp(6-target,riding.height,board),target,leave)
+ if(elapsed<2.1){
+  const turn=T.MathUtils.smoothstep(elapsed,.42,2.1)
+  yaw=entryYaw+T.MathUtils.euclideanModulo(P-entryYaw+P,2*P)*turn-P*turn
+ }
+ if(remaining>0)return riding.dir>0?'På vej op · 1. sal':'På vej ned · Stuen'
+ upper=target>0
+ riding=null
+ p.x=liftX
+ p.z=liftFront+1.56
+ clearControls()
+ return ''
+}
+
 function updateLifts(dt,towards){
-const p=C.position,btn=$('enter')
-let label=''
-liftAction=null
-for(let car of lifts){
-let {x,cabin,idx,dir}=car
-car.height=((tm*.83+idx*3+1.5)%18-4.5)*dir+(dir===1?0:6)
-cabin.position.set(x,car.height,liftFront-.92)
+ const p=C.position,btn=$('enter')
+ advanceLiftCars()
+ liftAction=null
+ if(waiting)boardWhenReady(p,dt)
+ let label=''
+ if(riding)label=rideLift(p)
+ else if(waiting)label='Venter på elevatoren…'
+ else if(atLift(p))label=offerLift(p,towards)
+ btn.hidden=!label
+ btn.textContent=label
 }
-if(waiting){
-let diff=((upper?6:0)-waiting.height)*waiting.dir
-// Stay on the landing until boarding: the down car sits beyond the west mouldings.
-const nextX=T.MathUtils.damp(p.x,waiting.x,5,dt)
-if(!upper||!hallFurniture(nextX,p.z))p.x=nextX
-label='Venter på elevatoren…'
-if(diff<.45&&diff>-.1){
-// A held stick can still back out until the car arrives.
-clearControls()
-riding=waiting;waiting=null;rideTime=tm;entryX=p.x;entryZ=p.z;entryYaw=yaw
-}}
-if(riding){
-let t=T.MathUtils.smoothstep(tm-rideTime,0,.91)
-p.x=T.MathUtils.lerp(entryX,riding.x,t);p.z=T.MathUtils.lerp(entryZ,liftFront-.92,t)
-let target=riding.dir===1?6:0
-let rem=(target-riding.height)*riding.dir
-let leave=T.MathUtils.smoothstep(.86-rem,0,.86)
-p.x=T.MathUtils.lerp(p.x,liftX,leave);p.z=T.MathUtils.lerp(p.z,liftFront+1.56,leave)
-rideHeight=T.MathUtils.lerp(T.MathUtils.lerp(6-target,riding.height,t),target,leave)
-if(tm-rideTime<2.1)yaw=entryYaw+T.MathUtils.euclideanModulo(P-entryYaw+P,2*P)*T.MathUtils.smoothstep(tm-rideTime,.42,2.1)-P*T.MathUtils.smoothstep(tm-rideTime,.42,2.1)
-if(rem<=0){upper=target>0;riding=null;p.x=liftX;p.z=liftFront+1.56;clearControls()}
-else label=riding.dir>0?'På vej op · 1. sal':'På vej ned · Stuen'
-}else if(!waiting&&!stair&&mode==='inside'&&Math.abs(p.x-liftX)<2.1&&p.z<liftFront+(upper?3.14:3.45)&&p.z> liftFront-.5){
-let dir=upper?-1:1,level=upper?6:0
-label=upper?'Gå frem eller tryk E · Ned til stuen':'Gå frem eller tryk E · Op til Vandrehallen'
-liftAction=()=>{
-const lateral=Math.abs(p.x-(liftX+dir*.91))
-const lead=lateral<.26 ? .1 : .45+.83*Math.log(lateral/.26)/5
-waiting=lifts.filter(c=>c.dir===dir&&(level-c.height)*dir>lead).sort((a,b)=>(b.height-a.height)*dir)[0]
-}
-if(towards&&p.z< liftFront+1.35&&Math.abs(p.x-liftX)<1.86)liftAction()
-}else if(visitorLayer==='return'&&p.z> -29.52){
- // An explicit scene change at the public landing, not a physical corridor.
- label='E · Virtuelt hop til Den Røde Gang · 2. sal'
- liftAction=()=>visit(15)
-}else if(mode==='red'&&p.z>33){
- label='E · Virtuelt hop til Logetrappen'
- liftAction=()=>visit(21,true)
-}
-btn.hidden=!label;btn.textContent=label
-}
+
 buildSideWing(geometry,{ground})
 buildAssembly(geometry,timber,{windowFloor,wellPlaster,windowReturn,ground})
 buildFurniture(geometry,timber,{ground})
 const visitor=buildGalleryStair(geometry,timber,rooms,{glass,visitorStone,visitorBay,visitorPaving})
-const redHall=buildRedHall(geometry)
+const redHall=buildRedHall(geometry,rooms)
 const actors=populateScenes(geometry,rooms,{out,hall,pmPreview,ground,lifts,visitor,redHall})
 const {walkers}=actors
 let keys={},yaw=0,pitch=0,drag=null,tm=0,last=0,walk=0
@@ -469,7 +499,8 @@ function visitorValid(x,z){
   return turn||(Math.abs(x-48)<.68&&z> -42.77)
  }
  if(visitorLayer==='return'){
-  return turn||(Math.abs(x-45.45)<.68&&z> -42.77&&z< -26.55)||
+  // Continue the flight's clear lane through the open reveal.
+  return turn||(Math.abs(x-redX)<.68&&z> -42.77&&z<redInnerZ)||
    (z> -29.52&&z< -26.55&&x>44.77&&x<51.77)||
    (passage&&z> -30.4&&z< -29)
  }
@@ -493,6 +524,7 @@ function updateVisitorRoute(p){
  }else if(visitorLayer==='return'){
   if(z< -41.46&&x>=46.725)visitorLayer='lower'
   else if(Math.abs(x-51)<.77&&z< -30)visitorLayer='link'
+  else if(z>=redDoorZ){visitorLayer='';mode='red'}
  }else if(visitorLayer==='link'){
   if(z>=-30)visitorLayer='return'
   else if(z< -36.95)visitorLayer='gallery'
@@ -500,8 +532,8 @@ function updateVisitorRoute(p){
 }
 function visitorFloor(p){
  if(visitorLayer==='lower')return 2.43+T.MathUtils.clamp((-p.z-30)*6/11,0,6)
- if(visitorLayer==='return')return p.x>50?15.53:8.43+T.MathUtils.clamp((p.z+41)*7.1/11,0,7.1)
- if(visitorLayer==='link')return 15.53+T.MathUtils.clamp((-p.z-31.5)*.34,0,.68)
+ if(visitorLayer==='return')return p.x>50?redFloor:8.43+T.MathUtils.clamp((p.z+41)*7.1/11,0,7.1)
+ if(visitorLayer==='link')return redFloor+T.MathUtils.clamp((-p.z-31.5)*.34,0,.68)
  const v=p.z+73,u=Math.abs(p.x-41)
  if(v>=14.5)return 16.21
  if(u>=.9&&u<=9.6)return 15.5+[11.42,12.67].filter(t=>t<=v).length*.34
@@ -529,12 +561,18 @@ function seatControl(p){
   clearControls()
  }
 }
-// The second-floor study has its own local plan. Keep a shoulder clear
-// of the transverse arches, the open door leaves and the conference chairs.
-function redValid(x,z){
+// The legal strips overlap across the sill: a step can cross from either
+// side without changing the walker position, heading or held controls.
+function redValid(worldX,worldZ){
+ const x=redX-worldX,z=redZ-worldZ
+ if(z>=35.6)return Math.abs(x)<.68&&worldZ> -26.55
+ if(x<1.46)return x> -1.46&&z>4.4
  const gap=Math.abs(z-19)
- if(x<1.46)return x> -1.46&&z>4.4&&z<35.6
  if(x<=3.02&&gap<.74)return true
+ return groupRoomClear(x,gap)
+}
+// Keep a shoulder clear of the open leaves and conference chairs.
+function groupRoomClear(x,gap){
  if(x<2.84||x>10.12||gap>5.64)return false
  if(x<=3.02&&gap<2.29)return false
  return x<3.85||x>9.11||gap>4.23
@@ -572,7 +610,10 @@ function slideAlongEdge(p,dx,dz){
  return false
 }
 function moveLayer(p){
-if(mode==='red')return
+if(mode==='red'){
+ if(p.z<redDoorZ){mode='visitor';visitorLayer='return'}
+ return
+}
 if(visitorLayer){updateVisitorRoute(p);return}
 const {x,z}=p
 if(mode==='outside'){
@@ -587,7 +628,7 @@ if(stair){
 }else if(Math.abs(x-41)<1.42&&run>0&&run<14)stair=true
 }
 function height(p){
-if(mode==='red')return 15.53
+if(mode==='red')return redFloor
 if(visitorLayer)return visitorFloor(p)
 const {x,z}=p,clamp=T.MathUtils.clamp
 if(mode==='outside'){
@@ -620,7 +661,7 @@ const stops=[
 ['Rigsdagsgården',80,-18.5,P/2,.154],['Forhallen',51,-18.5,P/2,.025],
 ['Hovedtrappen',41,-24.9,0,.3],['Landstingssalen',41,25.5,P,-.016],
 ['Fællessalen',41,-62.23,0,.11],['Paternoster',35.5,-26.63,0,.025],
-['Grundloven',45.61,-24.37,-P/2,-.735],['Den Røde Gang',0,32,0,.041],
+['Grundloven',45.61,-24.37,-P/2,-.735],['Den Røde Gang',redX,redZ-32,redYaw,.041],
 ['Kongeporten',0,-52,0,.18],['Rytterstatuen',-7,55,-2.279,.37],
 ['Rideskolen',0,104,-.54,-.055],['Gårdporten',73,-66,0,.09],
 ['Tilhørerlogen',41.52,-62.59,.012,-.645],['Logetrappen',48,-27,0,.17],
@@ -638,7 +679,7 @@ function followLink(){
  const i=stopIds.indexOf(hash==='partigangen'?'den-roede-gang':hash)
  visit(i<0?0:i)
 }
-function visit(i,landing=false){
+function visit(i){
 portraitViewer.close()
 portraitPrompt.hidden=true
 riding=waiting=liftAction=seatView=null;visitorLayer=''
@@ -647,11 +688,7 @@ walk=0
 let [,x,z,t,p]=stops[i];stair=false;upper=[2,3,4,5,11,14,23].includes(i);mode=upper||[9,10,12,13].includes(i)?'inside':'outside'
 if(i===15)mode='red'
 if(i===20||i===22){visitorLayer="gallery";mode="visitor"}
-if(i===21){
- mode='visitor'
- visitorLayer=landing?'return':'lower'
- if(landing){x=45.45;z=-28;t=0;p=-.36}
-}
+if(i===21){visitorLayer='lower';mode='visitor'}
 // Leave room below the inscription for the thumb controls on narrow screens.
 if(i===23 && innerWidth<=530 && innerHeight>innerWidth)p=.13
 C.position.set(x,1.67,z);C.position.y+=height(C.position);yaw=t;pitch=p
@@ -811,6 +848,14 @@ const updateArtView = (() => {
 })();
 const updateAudio=createAudio(walkState,{C,height})
 
+function tryStep(p,dx,dz){
+ const x=p.x,z=p.z
+ if(dx&&valid(x+dx,z,p))p.x+=dx
+ if(dz&&valid(p.x,z+dz,p))p.z+=dz
+ const stopped=Math.abs(p.x-x)+Math.abs(p.z-z)<1e-9
+ return !stopped||slideAlongEdge(p,dx,dz)
+}
+
 // Sample steps at most 3 cm apart. Move along a clear axis or follow the
 // tangent of an angled obstacle, checking layer transitions at every step.
 function walkBy(p,dx,dz){
@@ -819,16 +864,12 @@ function walkBy(p,dx,dz){
  dx/=steps
  dz/=steps
  for(let i=0;i<steps;i++){
-  const x=p.x,z=p.z
-  if(dx&&valid(x+dx,z,p))p.x+=dx
-  if(dz&&valid(p.x,z+dz,p))p.z+=dz
-  const stopped=Math.abs(p.x-x)+Math.abs(p.z-z)<1e-9
-  if(stopped&&!slideAlongEdge(p,dx,dz)){
+  const moved=tryStep(p,dx,dz)
+  moveLayer(p)
+  if(!moved){
    auto=0
-   moveLayer(p)
    break
   }
-  moveLayer(p)
  }
 }
 

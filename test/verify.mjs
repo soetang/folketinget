@@ -29,7 +29,7 @@ const assertHall = s => assert(s.hall, 'missing hall')
 const assertSceneForLayer = {
   gallery: assertHall,
   link: assertHall,
-  red: s => assert(s.red && s.sceneCount===1 && !s.gallery, 'red scene dispatch'),
+  red: s => assert(s.red && !s.gallery && !s.interior && !s.outside, 'red scene dispatch'),
   outside: s => assert(s.outside, 'missing exterior'),
   upper: s => assert((s.interior || s.place===5) && s.hall, 'upper scene dispatch'),
   ground: s => assert(s.ground, 'ground scene dispatch'),
@@ -588,7 +588,7 @@ test('red corridor / canonical and legacy links / second-floor plan',()=>{
     const s=step()
     at(s,'red',15.53,15)
     selection(15)
-    assert(!s.action && !s.portrait)
+    assert(!s.action && !s.portrait && s.sceneCount===1)
     tap('KeyM')
     const plan=$('chart').querySelector('svg').innerHTML
     assert.match(plan,/2\. sal/)
@@ -602,36 +602,86 @@ test('red corridor / canonical and legacy links / second-floor plan',()=>{
   selection(23)
 })
 
-trip('public stairs / virtual jump / meeting room circuit / return',galleryFoyer.slice(0,-4),()=>{
-  assert(state().action)
-  assert.match($('enter').textContent,/Den Røde Gang/)
-  tap('KeyM');tap('KeyE')
-  at(step(),'return',15.53,21)
+function checkDoorStep(direction) {
+  const prev=state(),s=step()
+  near(s.z-prev.z,direction*2.95*.025,1e-8,'threshold travel')
+  near(s.x,prev.x,1e-8,'threshold alignment')
+  near(s.y,17.2,.019,'flat sill')
+  const view=app.doors.camera.rotation
+  assert.equal(view.y,Math.PI)
+  assert.equal(view.x,.12)
+  assert(!s.action && app.valid(s.x,s.z))
+  return s
+}
+
+trip('public stairs / open door / meeting room circuit / return',galleryFoyer.slice(0,-4),()=>{
+  assert(!state().action)
+  tap('KeyM')
+  assert.match($('chart').querySelector('svg').innerHTML,/Den Røde Gang/)
   tap('Escape')
-  down('KeyW');tap('KeyE');down('KeyW',true)
-  const start=step()
+  // Straight ahead from the flight. Keep a single held key through the
+  // reveal; even a small snap, turn, or input reset would change this trace.
+  app.face(Math.PI,.12)
+  down('KeyW')
+  for(let i=0;i<80;i++){
+    if(i===27)tap('KeyE')
+    assert(checkDoorStep(1).red)
+  }
   up('KeyW')
-  at(start,'red',15.53,15)
-  assert.equal(start.z,32,'held motion survived jump')
-  assert(!start.action)
-  walk([0,5,'red',15.53,15],{sprint:true})
-  push(0,'z',4.4)
-  walk([0,16,'red'])
-  push(-Math.PI/2,'x',1.46)
-  walk([0,19,'red'])
-  const room=walk([3.4,19,'red',15.53,'Gruppeværelse'])
+  at(state(),'red',15.53,15)
+  walk([45.45,5.62,'red',15.53,15],{sprint:true})
+  push(Math.PI,'z',6.22)
+  walk([45.45,-5.38,'red'])
+  push(Math.PI/2,'x',43.99)
+  walk([45.45,-8.38,'red'])
+  const room=walk([42.05,-8.38,'red',15.53,'Gruppeværelse'])
   assert(!room.action)
-  push(-Math.PI/2,'x',3.85)
-  for(const [x,z] of [[3.4,14],[9.6,14],[9.6,24],[3.4,24],[3.4,19],[0,19]])walk([x,z,'red',15.53])
-  walk([0,35,'red',15.53,15])
-  push(Math.PI,'z',35.6)
-  assert.match($('enter').textContent,/Logetrappen/)
-  $('pad').querySelectorAll('button')[0].click()
-  $('enter').click()
-  const back=step()
-  at(back,'return',15.53,21)
-  assert.equal(back.z,-28,'pad motion survived return')
-  assert(!back.red && back.action)
+  push(Math.PI/2,'x',41.6)
+  for(const [x,z] of [[42.05,-3.38],[35.85,-3.38],[35.85,-13.38],[42.05,-13.38],[42.05,-8.38],[45.45,-8.38]])
+    walk([x,z,'red',15.53])
+  walk([45.45,-24.38,'red',15.53,15])
+  // Back through the door with one held thumb gesture, keeping the view fixed.
+  const stick=$('stick')
+  stick.getBoundingClientRect=()=>({left:0,top:0,width:140,height:140})
+  stick.setPointerCapture=()=>{}
+  app.face(Math.PI,.12)
+  stick.onpointerdown({button:0,pointerType:'touch',pointerId:1,clientX:70,clientY:130})
+  for(let i=0;i<49;i++)checkDoorStep(-1)
+  stick.onpointerup({pointerId:1})
+  at(step(),'return',15.53,21)
+})
+
+test('upper door / solid jambs / lower gate stays separate',()=>{
+  app.visit(15)
+  const s=step()
+  assert.equal(s.x,45.45)
+  near(s.z,-21.38,1e-8,'red stop')
+  assert.equal(app.doors.camera.rotation.y,Math.PI)
+  tap('KeyM')
+  near(parseFloat($('dot').style.rotate),Math.PI/2,1e-8,'red plan heading')
+  assert.match($('chart').querySelector('svg').innerHTML,/Til Logetrappen/)
+  app.face(0)
+  step()
+  near(parseFloat($('dot').style.rotate),-Math.PI/2,1e-8,'reverse plan heading')
+  tap('Escape')
+  for(const x of [44.4,46.5]){
+    walk([x,-24.5,'red'])
+    push(0,'z',-24.98)
+    walk([45.45,-24.5,'red'])
+  }
+  for(const x of [44.8,46.1]){
+    walk([x,-24.5,'red'])
+    walk([x,-28,'return',15.53,21],{sprint:true})
+    walk([x,-24.5,'red'],{sprint:true})
+  }
+  walk([45.45,-24.5,'red'])
+  walk([45.45,-28,'return',15.53,21],{sprint:true})
+  assert(!app.valid(48,-26),'passed through upper wall at lower gate')
+  walk([51,-28,'return',15.53])
+  walk([51,-35,'link',16.21])
+  walk([51,-28,'return',15.53])
+  walk([45.45,-28,'return',15.53])
+  walk([45.45,-22,'red',15.53,15],{sprint:true})
 })
 for (const [row,z] of [-62.58,-60.73,-59.48].entries()) {
   trip(`visitor switchback / gallery / row ${row+1}`, [...galleryFoyer,[41,z,'gallery',15.5+row*.34,20]],
