@@ -26,7 +26,16 @@ Brug Node.js, `npm ci` og `npm start`. Åbn http://127.0.0.1:8220/ i en browser 
 
 Kør `npm run lint` med Node 24 efter `npm ci`. ESLint kontrollerer JavaScript og Three.js, bl.a. allokeringer i tegneløkken, kameraopdateringer og instansdata. Oxlint viser mulige ydelsesproblemer i appen og byggescriptet. Vurdér advarslerne i forhold til, hvor ofte koden kører. Mål ændringer på samme rute med samme kamera før og efter.
 
-ESLint advarer, når en funktions cyklomatiske kompleksitet overstiger 9. Overvej at dele funktionen op, og vælg navne, der fortæller læseren, hvad hver del gør, uden at læseren behøver at kende implementeringen.
+ESLint tillader højst 2.000 linjer pr. JavaScript-fil, inklusive kommentarer og tomme linjer. Den genererede `docs/bundle.js` er undtaget. ESLint advarer, når en funktions cyklomatiske kompleksitet overstiger 9. Overvej at dele funktionen op, og vælg navne, der fortæller læseren, hvad hver del gør, uden at læseren behøver at kende implementeringen.
+
+### Find koden
+
+- `src/world.js` samler scenerne og styrer bevægelse, betjening og genveje. Kortets etager og stednavne ligger i `src/navigation/map.js`.
+- `src/exterior/`, `src/ridebanen/` og `src/city/` indeholder henholdsvis slottets ydre, rideanlægget og byen omkring slottet.
+- `src/chamber/` indeholder Folketingssalen og logerne. `src/vandrehallen/` indeholder Vandrehallen og Grundloven. Øvrige rum, trapper og elevatorer ligger i `src/interior/`.
+- `src/actors/` indeholder de gående personer. `src/render/` har de fælles geometrifunktioner og tegner scenelagene.
+
+Læg ændringer i det modul, der ejer stedet. Flyt kun fælles funktioner til et delt modul. Byggerækkefølgen i `world.js` er vigtig: modulerne deler en deterministisk talfølge og samler geometri i grupper. Kald `flush()`, før en gruppe skal afsluttes i den aktuelle scene.
 
 Kør `npm run duplicates` for at finde gentaget kode med jscpd. Værktøjet sammenligner også kode med omdøbte variabler og funktioner med lignende struktur. Gennemgå fundene manuelt: ens beregninger kan ofte deles, mens to bygningsdele kan have forskellige mål og formål.
 

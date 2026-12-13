@@ -1,0 +1,394 @@
+import * as T from 'three'
+
+const P=Math.PI
+
+export function buildGalleryStair(geometry,timber,rooms,{glass,visitorStone,visitorBay,visitorPaving}){
+const {batch,obj,flush,box,orb,face,cyl,paint,shadow}=geometry
+const {glow,edge,walnut,cream,white,brass,oak}=timber
+const {marble,blackMarble,plaque,chandelier}=rooms
+
+const visitor=new T.Scene()
+visitor.position.y=2.4
+{
+// Daylight from the west casements; keep the pendant light warm in the shadows.
+visitor.add(new T.HemisphereLight(0xfffaf3,0xe9c9ad,1.56))
+const vlight=new T.DirectionalLight(0xfff8ef,1.91)
+vlight.position.set(-9,12,-6);visitor.add(vlight,vlight.target)
+// Quartered grain for the posts and panels, turned along the handrail.
+const grain=paint(192,256,c=>{
+ c.fillStyle='#eddac2';c.fillRect(0,0,192,256)
+ for(let i=0;i<384;i++){
+  c.strokeStyle=i%4?'#753d1424':'#ffffef69'
+  c.lineWidth=.35+.7*Math.sin(13*i)**2
+  c.beginPath()
+  for(let y=0;y<=256;y+=4)
+   c.lineTo(i/2+1.6*Math.sin(P*y/128+.093*i)+.35*Math.cos(P*y/32+i),y)
+  c.stroke()
+ }
+})
+grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.anisotropy=4
+const longGrain=grain.clone();longGrain.rotation=P/2
+const honey=new T.MeshStandardMaterial({map:grain,color:0xb27946,roughness:.43})
+const cap=new T.MeshStandardMaterial({map:longGrain,color:0xb07a4d,roughness:.32})
+const field=new T.MeshStandardMaterial({map:grain,color:0x89532f,roughness:.54})
+// Contact falloff: the top edge of the plane sits against a projecting lip.
+const falloff=new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:paint(4,64,c=>{
+ const g=c.createLinearGradient(0,0,0,64)
+ g.addColorStop(0,'#2c180e83');g.addColorStop(.32,'#321f141f');g.addColorStop(1,'#36261c00')
+ c.fillStyle=g;c.fillRect(0,0,4,64)
+})})
+batch.scene=visitor
+// In the stair group, (run, height, cross) maps to (cross, height+2.4, -run).
+const visitorFlights=new T.Group()
+visitorFlights.rotation.y=P/2
+visitor.add(visitorFlights)
+batch.scene=visitorFlights
+{
+// The broad Vandrehallen stair informs the stone and joinery, not this route.
+// Cut stone across the run, with fine joints and a worn centre. Bake the
+// contact at the back and the two dark margins into one shared step profile.
+const granite=paint(512,128,c=>{
+ const pixels=c.createImageData(512,128)
+ let seed=315
+ for(let j=0;j<128;j++)for(let i=0;i<512;i++){
+  seed=seed*16807%2147483647
+  const v=126+Math.floor(25*(seed/2147483647-.5)+3*Math.sin(i*.27+j*.51))
+  const k=4*(512*j+i),p=pixels.data
+  p[k]=v;p[k+1]=v-2;p[k+2]=v-6;p[k+3]=255
+ }
+ c.putImageData(pixels,0,0)
+ for(const i of [167,344]){
+  c.fillStyle='#201e1c68';c.fillRect(i,0,1,128)
+  c.fillStyle='#fff9de42';c.fillRect(i+1,0,1,128)
+ }
+})
+granite.anisotropy=8
+const tread=new T.MeshStandardMaterial({map:granite,roughness:.48,vertexColors:true})
+const border=new T.MeshStandardMaterial({map:granite,color:0x666569,roughness:.46})
+const line=new T.MeshStandardMaterial({color:0xb59a71,metalness:.34,roughness:.36})
+const step=new T.BoxGeometry(1,1,1,4,3,4)
+const {position,normal,uv}=step.attributes,tones=[]
+for(let i=0;i<position.count;i++){
+ const u=position.getZ(i)+.5,top=normal.getY(i)>.5
+ const v=top?position.getX(i)+.5:position.getY(i)+.5
+ uv.setXY(i,u,v)
+ const shade=(top?1-.67*v**7:.65-.42*v**6-.17*(1-v)**6)*(1-.32*(2*u-1)**6)
+ tones.push(shade,shade,shade)
+}
+step.setAttribute('color',new T.Float32BufferAttribute(tones,3))
+const lip=0xa46939,deep=0x472714
+function deck(x0,x1,z0,z1,y,m){
+ box(m,(x0+x1)/2,y-.14,(z0+z1)/2,x1-x0,.28,z1-z0)
+}
+// Continuous stone under the well; the two upper landings span both lanes.
+deck(25.5,26,46.65,49.35,.03,marble)
+deck(26,30,44.15,52.35,.03,marble)
+deck(30,43.45,44.15,49.55,.03,marble)
+for(let a of [-1,1]){
+ box(0x875142,27.75,.033,48+a*1.07,4.5,.003,.106)
+ box(brass,27.75,.033,48+a*.99,4.5,.003,.014)
+}
+deck(41,43.45,44.15,49.55,6.03,border)
+const landing=new T.MeshStandardMaterial({map:granite,roughness:.5})
+for(let z of [45.45,48])deck(41,43.02,z-.92,z+.92,6.033,landing)
+deck(41.55,43.02,46.37,47.08,6.033,landing)
+deck(26,30,44.15,52.35,13.13,marble)
+// Shared turned oak spindle.
+const spindle=new T.LatheGeometry([
+ [.054,0],[.054,.05],[.043,.065],[.043,.10],[.055,.12],[.054,.15],
+ [.036,.17],[.026,.22],[.024,.29],[.036,.36],[.059,.44],[.061,.49],
+ [.055,.54],[.033,.59],[.032,.62],[.045,.64],[.045,.67],[.025,.69],
+ [.022,.76],[.033,.84],[.051,.88],[.051,.91],[.043,.93],[.043,1]
+].map(([r,h])=>new T.Vector2(r,h)),10)
+function post(x,y,z){
+ box(honey,x,y+.47,z,.254,1.14,.254)
+ box(deep,x,y+.286,z,.26,.018,.26)
+ box(cap,x,y+1.073,z,.278,.026,.278)
+ for(let [h,w,d,m] of [[.06,.30,.24,edge],[.2,.29,.045,lip],[.24,.276,.035,deep],[.918,.28,.044,deep],[.96,.307,.045,edge],[1.01,.332,.063,honey],[1.053,.30,.023,lip]])
+  box(m,x,y+h,z,w,d,w)
+ for(let a of [-1,1]){
+  box(edge,x+a*.129,y+.58,z,.01,.552,.179)
+  box(edge,x,y+.58,z+a*.129,.179,.552,.01)
+  box(honey,x+a*.136,y+.58,z,.01,.49,.136)
+  box(honey,x,y+.58,z+a*.136,.136,.49,.01)
+ }
+}
+function rail(x,y,z,X,Y,Z){
+ let run=Math.hypot(X-x,Z-z),len=Math.hypot(run,Y-y)
+ let yaw=Math.atan2(z-Z,X-x),pitch=Math.atan2(Y-y,run)
+ for(let [h,w,d,m] of [[.024,.158,.205,edge],[.14,.181,.045,honey],[.17,.155,.026,lip],[.896,.119,.047,deep],[.94,.152,.05,edge],[.982,.174,.059,cap],[1.014,.156,.025,cap],[1.03,.113,.013,cap]])
+  box(m,(x+X)/2,(y+Y)/2+h,(z+Z)/2,len,d,w,yaw,0,pitch)
+ let n=Math.round(run/.215)
+ for(let i=1;i<n;i++){
+  let t=i/n
+  obj(spindle,honey,x+t*(X-x),y+t*(Y-y)+.157,z+t*(Z-z),1,.75,1)
+ }
+}
+function flight(x0,z,base,dir,rise,n){
+ const run=11,dx=run/n,dy=rise/n
+ // Shear the soffit to keep its ends vertical at the landings.
+ const slab=new T.BoxGeometry(run,.29,2.55)
+ slab.applyMatrix4(new T.Matrix4().makeShear(dir*rise/run,0,0,0,0,0))
+ obj(slab,border,x0+dir*run/2,base+rise/2-.145,z,1,1,1)
+ for(let i=0;i<n;i++){
+  const x=x0+dir*(i+.5)*dx,y=base+(i+1)*dy
+  box(border,x,y-(dy+.05)/2,z,dx,dy+.05,2.55)
+  obj(step,tread,x,y-(dy+.044)/2,z,dx+.002,dy+.05,1.84,dir>0?0:P)
+  const front=x-dir*dx/2
+  box(border,front,y-.015,z,.031,.034,2.54)
+  box(line,front-dir*.009,y-.001,z,.021,.009,1.84)
+  face(falloff,front-dir*.002,y-.064,z,2.54,.075,-dir*P/2)
+ }
+ // The exposed edge of each slab faces the other flight. Tie the
+ // plaster soffit to a recessed oak string, with a fillet at each edge.
+ const mid=x0+dir*run/2,slope=Math.atan(dir*rise/run),length=Math.hypot(run,rise)
+ const inner=z-dir*1.275
+ for(const [h,w,d,m] of [[-.132,.245,.023,field],[-.021,.038,.041,edge],[-.256,.046,.048,deep],[-.294,.037,.055,cream]])
+  box(m,mid,base+rise/2+h,inner,length,w,d,0,0,slope)
+ for(let side of [-1,1]){
+  const v=z+side*1.03
+  for(let i=0;i<=3;i++){
+   const toe=base<1?dx:0,t=i?run*i/3:toe,prev=i===1?toe:run*(i-1)/3
+   const x=x0+dir*t,y=base+rise*t/run
+   post(x,y,v)
+   if(i===3||(!i&&base>1))shadow(x,v,.66,.59,y+.008)
+   if(i)rail(x0+dir*prev,base+rise*prev/run,v,x,y,v)
+  }
+ }
+}
+flight(30,48,.03,1,6,36)
+flight(41,45.45,6.03,-1,7.1,42)
+for(let z of [44.42,49.03]){
+ rail(41,6.03,z,43.12,6.03,z)
+ post(43.12,6.03,z)
+ rail(43.12,6.03,z,43.12,6.03,46.725)
+}
+post(43.12,6.03,46.725)
+for(const v of [44.42,46.725,49.03])shadow(43.12,v,.68,.68,6.038)
+rail(41,6.03,46.48,41,6.03,46.97)
+// Guard the open edge over the lower flight, leaving the upper passage clear.
+rail(30,13.13,46.48,30,13.13,49.55)
+post(30,13.13,49.55)
+}
+flush()
+batch.scene=visitor
+{
+// Match the generic wall's plaster envelope exactly. Carry the low
+// wainscot through the corners instead of burying it in taller stock trim.
+function shell(x,z,w,h,side=false){
+ box(cream,x,h/2,z,w,h,.28,side?P/2:0)
+}
+box(cream,44.11,9.4,-31.25,.12,18.8,10.5)
+shell(49.55,-36.725,13.45,12.5,true)
+shell(46.85,-43.45,5.4,12.5)
+shell(52.35,-28,4,18.8,true)
+shell(51,-30,2.9,12.87)
+shell(45.4,-26,2.5,18.8)
+shell(50.85,-26,3,18.8)
+box(cream,48,11.2,-26,2.7,15.2,.28)
+// Line the return from the vestibule gate to the stair-side architrave.
+for(let a of [-1,1])box(oak,48+a*1.35,1.77,-25.78,.18,3.54,.56)
+box(oak,48,3.63,-25.78,2.88,.18,.56)
+box(cream,46.85,12.62,-39.975,5.4,.24,6.95)
+box(cream,44.11,6.25,-39.975,.12,12.5,6.95)
+box(cream,49.55,15.65,-33.25,.28,6.3,6.5)
+box(cream,46.85,15.65,-36.36,5.4,6.3,.28)
+box(cream,48.25,18.92,-31.25,8.2,.24,10.5)
+// A shaded reveal beneath a projecting plaster archivolt. Scale only
+// the radius; the return to the sash has the same depth in each opening.
+const revealPath=new T.Shape()
+revealPath.absarc(0,0,1.018,0,P,false)
+revealPath.absarc(0,0,.967,P,0,true)
+revealPath.closePath()
+const reveal=new T.ExtrudeGeometry(revealPath,{depth:.083,bevelEnabled:false,curveSegments:18})
+function opening(x,y,z,a,r,h,blind=false){
+ visitorBay(x,y,z,a,r,h,blind)
+ const s=Math.sin(a),c=Math.cos(a)
+ const B=(m,u,v,d,w,b,t)=>box(m,x+u*c+d*s,y+v,z-u*s+d*c,w,b,t,a)
+ obj(reveal,cream,x+.019*s,y+h,z+.019*c,r,r,1,a)
+ for(const sign of [-1,1]){
+  B(cream,sign*.9925*r,h/2,.061,.051*r,h,.082)
+  B(visitorStone,sign*1.065*r,h-.018,.076,.24*r,.132,.107)
+  B(white,sign*1.065*r,h+.062,.088,.264*r,.045,.128)
+ }
+ B(white,0,-.047,.081,2.32*r-.04,.067,.123)
+ face(falloff,x+.008*s,y-.148,z+.008*c,2.31*r,.135,a)
+}
+// Recessed west casements stop below the change in soffit height.
+// A high central fanlight terminates the view up the first flight.
+for(const z of [-28.06,-32.19,-36.34,-40.63])
+ opening(44.17,1.56,z,P/2,1.23,1.94)
+for(const [z,y,r,h] of [[-28.06,7.1,1.25,2.15],[-32.32,6.72,1.18,1.96],
+ [-40.16,8.92,1.03,1.94],[-28.06,14.58,1.3,1.98],[-33.27,13.76,1.54,2.24]])
+ opening(44.17,y,z,P/2,r,h)
+opening(46.85,7.56,-43.31,0,1.93,2.18)
+// End return and taller wall over the entrance. Set the trim clear of
+// the two flights and the right-hand door to the gallery passage.
+for(const x of [45.57,48.25,50.96])
+ opening(x,14.65,-26.14,P,1.03,1.94)
+opening(52.21,14.63,-28.02,-P/2,1.18,1.94)
+// Oak fields, a low projecting plinth and the pale frieze below the
+// windows. Use the same section at the landings and on both grades.
+function dado(x,y,z,a,w){
+ const c=Math.cos(a),s=Math.sin(a),n=Math.max(1,Math.round(w/1.04)),l=w/n
+ const B=(m,u,v,d,b,h,t)=>box(m,x+u*c+d*s,y+v,z-u*s+d*c,b,h,t,a)
+ B(walnut,0,.612,.018,w,1.256,.041)
+ for(let i=0;i<n;i++){
+  const u=(i+.5)*l-w/2
+  B(edge,u,.684,.045,l-.073,.918,.021)
+  B(walnut,u,.684,.058,l-.12,.857,.014)
+  B(field,u,.684,.07,l-.18,.793,.02)
+ }
+ for(const [m,v,b,d] of [[walnut,.071,.202,.095],[edge,.182,.035,.109],
+   [edge,1.174,.043,.082],[field,1.245,.11,.095],[edge,1.31,.04,.125],
+   [visitorStone,1.379,.097,.022],[cream,1.432,.021,.036]])
+  B(m,0,v,d/2,w,b,d)
+ face(falloff,x+.082*s,y+1.119,z+.082*c,w,.117,a)
+ if(batch.scene===visitor)face(falloff,x+.207*s,y+.006,z+.207*c,w,.226,a,-P/2)
+}
+dado(48.21,13.13,-26.14,P,8.02)
+dado(52.21,13.13,-28.07,-P/2,3.86)
+dado(44.17,13.13,-28.02,P/2,3.74)
+dado(44.17,.03,-34.68,P/2,17.1)
+// Stop both panels at the outside edge of the walnut architrave.
+dado(45.3625,.03,-26.14,P,2.385)
+dado(50.865,.03,-26.14,P,2.84)
+dado(52.21,.03,-28,-P/2,3.72)
+dado(50.92,.03,-29.86,0,2.81)
+dado(46.85,.03,-43.31,0,5.32)
+dado(46.85,6.03,-43.31,0,5.32)
+dado(44.17,6.03,-42.155,P/2,2.31)
+// Continuous bedding and shadow under the ceiling steps. Short returns
+// meet the beam across the throat of the gallery link.
+function cornice(x,z,a,w,y){
+ const c=Math.cos(a),s=Math.sin(a)
+ for(const [v,h,d,m] of [[-.327,.057,.091,visitorStone],[-.26,.084,.122,white],[-.147,.151,.158,cream],[-.05,.1,.215,white]])
+  box(m,x+s*d/2,y+v,z+c*d/2,w,h,d,a)
+ face(falloff,x+s*.006,y-.465,z+c*.006,w,.22,a)
+}
+cornice(44.17,-31.25,P/2,10.28,18.8)
+cornice(48.21,-26.14,P,8.01,18.8)
+cornice(52.21,-28.07,-P/2,3.86,18.8)
+cornice(49.41,-33.11,-P/2,6.22,18.8)
+cornice(46.8,-36.22,0,5.27,18.8)
+cornice(44.17,-39.91,P/2,6.8,12.5)
+cornice(49.41,-39.91,-P/2,6.8,12.5)
+cornice(46.8,-43.31,0,5.27,12.5)
+for(const [z,w,top] of [[-30.04,8.2,18.8],[-36.48,5.39,12.5],[-40.27,5.39,12.5]]){
+ const x=w>6?48.25:46.85
+ box(cream,x,top-.119,z,w,.24,.355)
+ box(white,x,top-.253,z,w,.057,.408)
+}
+for(const [y,h,d,m] of [[12.67,.27,.12,cream],[12.88,.14,.21,visitorStone],[13,.08,.28,white]])
+ box(m,46.86,y,-36.22,5.35,h,d)
+// Light-coloured stringer lining below the upper flight; narrow ashlar
+// bands and paired high openings break up the tall right-hand plaster.
+const soffit=new T.BoxGeometry(11,.089,2.55)
+soffit.applyMatrix4(new T.Matrix4().makeShear(-7.1/11,0,0,0,0,0))
+obj(soffit,cream,45.45,9.258,-35.5,1,1,1,P/2)
+box(cream,46.85,5.697,-42.225,5.4,.11,2.45)
+box(white,48.08,5.736,-41,2.72,.133,.16)
+// Return the string courses around the landing edges.
+for(const [x,y,z,w] of [[46.82,5.75,-41,5.28],[48.27,12.85,-30,8.12]]){
+ box(field,x,y+.134,z,w,.263,.052)
+ box(walnut,x,y+.043,z,w,.055,.092)
+ box(edge,x,y+.239,z,w,.041,.087)
+ box(white,x,y-.016,z,w,.068,.142)
+}
+for(let i=0;i<3;i++){
+ const z=-30-(i+.5)*11/3,y=.03+(i+.5)*2
+ for(const s of [-1,1]){
+  box(white,49.37,y+3.46,z+s*.59,.086,1.18,1.17)
+  face(glass,49.32,y+3.46,z+s*.59,1.04,1.06,-P/2)
+  face(falloff,49.316,y+3.885,z+s*.59,1.04,.21,-P/2)
+  box(cream,49.304,y+3.46,z+s*1.156,.116,1.11,.092)
+  box(visitorStone,49.32,y+3.46+s*.595,z,.128,.097,2.65)
+ }
+ box(visitorStone,49.314,y+3.46,z,.132,1.11,.132)
+ box(white,49.306,y+2.787,z,.19,.061,2.74)
+ face(falloff,49.404,y+2.618,z,2.74,.28,-P/2)
+ for(const s of [-1,1])box(white,49.31,y+3.46+s*.467,z,.15,.097,.238)
+}
+// Level returns at the half landing, capped to meet the sloping dado.
+dado(49.41,6.03,-42.155,-P/2,2.31)
+for(const z of [-30.07,-41.03]){
+ const y=z< -40?6.03:.03
+ box(walnut,49.34,y+.667,z,.144,1.34,.174)
+ box(edge,49.335,y+1.34,z,.176,.09,.221)
+}
+// Trim the inside jambs of the entrance; close the exposed panel corner.
+box(walnut,49.41,.917,-29.86,.24,1.794,.23)
+for(const sign of [-1,1]){
+ box(walnut,48+sign*1.335,1.79,-26.143,.22,3.58,.184)
+ box(edge,48+sign*1.336,1.79,-26.24,.146,3.58,.043)
+}
+box(oak,48,3.69,-26.16,3.01,.26,.236)
+box(edge,48,3.86,-26.16,3.2,.084,.323)
+// Ground the foot in the same fine mosaic as the upper return.
+visitorPaving(48.25,.03,-28.002,8.2,3.996)
+chandelier(48,-27.92,4.36,12.85)
+chandelier(46.84,-33,16.78,18.8)
+chandelier(46.84,-40.7,10.67,12.5)
+// The mosaic turns the corner, then resumes above the four marble risers.
+visitorPaving(48.25,13.13,-28,8.2,4)
+box(0x743c32,48.25,13.134,-26.57,7.416,.003,.085)
+for(const x of [44.584,51.916])
+ box(0x743c32,x,13.134,-28.306,.085,.003,3.388)
+box(0x743c32,48.233,13.134,-29.485,3.78,.003,.085)
+box(0x743c32,46.385,13.134,-29.764,.085,.003,.472)
+box(0x743c32,50.081,13.134,-29.764,.085,.003,.472)
+for(const a of [-1,1]){
+ box(cream,51+a*1.28,15.84,-33.25,.19,5.94,6.5)
+ const x=51+a*1.185,r=-a*P/2
+ dado(x,13.13,-30.75,r,1.5)
+ dado(x,13.81,-35,r,3)
+ for(let i=0;i<4;i++)dado(x,13.13+.17*(i+1),-31.75-i*.5,r,.5)
+ for(const z of [-31.54,-34.78])opening(x,15.36,z,r,1.09,1.59,true)
+ box(visitorStone,51+a*1.13,18.452,-33.25,.13,.125,6.5)
+ box(white,51+a*1.1,18.607,-33.25,.182,.194,6.5)
+ // Full-depth oak lining overlaps both architraves at the scene boundary.
+ box(walnut,51+a*1.136,15.401,-36.498,.194,3.182,.61)
+ box(edge,51+a*1.113,15.401,-36.19,.078,3.182,.052)
+ box(oak,51+a*1.036,15.401,-36.494,.022,3.182,.484)
+}
+box(marble,51,13,-30.75,2.7,.26,1.5)
+visitorPaving(51,13.13,-30.75,2.68,1.5)
+for(let k=0;k<4;k++){
+ const y=13.13+.17*(k+1),z=-31.75-k*.5
+ box(marble,51,y-.215,z,2.7,.43,.5)
+ box(blackMarble,51,y-.023,z+.232,2.38,.05,.058)
+ box(brass,51,y-.004,z+.233,1.84,.016,.018)
+}
+box(marble,51,13.68,-35,2.7,.26,3)
+visitorPaving(51,13.81,-35,2.66,3)
+for(const a of [-1,1])for(const [y,z,d] of [[13.134,-30.75,1.5],[13.814,-35,3]])
+ box(0x743c32,51+a*.917,y,z,.082,.003,d)
+for(let z of [-28,-31.5,-35]){
+ cyl(white,51,18.765,z,.28,.07,.372,24)
+ cyl(brass,51,18.4,z,.027,.82)
+ cyl(brass,51,18.151,z,.174,.14,.052)
+ orb(glow,51,17.9,z,.32,.27,.32)
+ cyl(brass,51,17.629,z,.034,.078,.115)
+}
+box(cream,51,17.9,-36.4,2.65,1.8,.18)
+box(oak,51,17.069,-36.505,2.12,.154,.53)
+for(const [y,h,w,m] of [[17.057,.146,2.36,walnut],[17.315,.37,2.35,oak],[17.54,.08,2.44,edge]])
+ box(m,51,y,-36.26,w,h,.19)
+plaque('TILHØRERLOGEN',51,17.31,-36.154,2.14)
+// Shear each whole run so the fields meet the level stops vertically.
+// Local z=0 is mid-flight. Only these batches inherit the wall grade.
+for(const [x,base,grade,a] of [[49.41,3.03,-6/11,-P/2],[44.17,9.58,7.1/11,P/2]]){
+ flush()
+ const run=new T.Group()
+ run.matrixAutoUpdate=false
+ run.matrix.makeShear(0,0,0,0,0,grade).setPosition(0,base,-35.5)
+ visitor.add(run);batch.scene=run
+ dado(x,0,0,a,11)
+}
+flush()
+batch.scene=visitor
+}
+}
+// An illustrative gruppeværelse. The perimeter tables, pressed shell seats,
+return visitor
+}

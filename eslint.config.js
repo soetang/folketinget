@@ -27,7 +27,10 @@ export default [
   js.configs.recommended,
   {
     plugins: { readability },
-    rules: { 'readability/complexity': ['warn', 9] },
+    rules: {
+      'readability/complexity': ['warn', 9],
+      'max-lines': ['error', 2000],
+    },
   },
   { files: ['build.js', 'test/**/*.mjs'], languageOptions: { globals: globals.nodeBuiltin } },
   { files: ['src/**/*.js', 'test/walk-browser.mjs'], languageOptions: { globals: globals.browser } },
@@ -41,7 +44,7 @@ export default [
     },
   },
   {
-    files: ['src/world.js', 'src/visibility.js'],
+    files: ['src/world.js', 'src/render/**/*.js', 'src/visibility.js'],
     // The animation-frame rule sees tick(), but not the helpers it calls.
     rules: {
       'no-restricted-syntax': ['error', {

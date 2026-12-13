@@ -1,0 +1,575 @@
+import * as T from 'three'
+
+const P=Math.PI
+
+export function buildAssembly(geometry,timber,{windowFloor,wellPlaster,windowReturn,ground}){
+const {batch,surface,obj,flush,box,orb,face,cyl,paint,shadow,sky,iron}=geometry
+const {brass,panelFinish}=timber
+
+{
+ // Fællessalen. R-plan-94618610 right end: paired four-column screens,
+ // nine ceiling fields and three splayed lights opposite the central door.
+ // Fit to the existing game footprint, not surveyed coordinates.
+ const assembly=new T.Group()
+ assembly.position.set(41,0,-69)
+ ground.add(assembly);batch.scene=assembly
+ // Cool reflected light on white stucco and silk; confined to this room.
+ const white=new T.MeshStandardMaterial({color:0xfff9f1,emissive:0x9ca7b7})
+ const cream=new T.MeshStandardMaterial({color:0xf2eee8,emissive:0x7f899a})
+ const gilt=new T.MeshStandardMaterial({color:0xe9a94f,metalness:.59,roughness:.29,envMap:sky,envMapIntensity:.74})
+ const honey=0xc58445,shadeOak=0x713919
+ const sawn=panelFinish(0xb9743f,.39)
+ const pearl=new T.MeshBasicMaterial({color:0xfff8e0,toneMapped:false})
+ const taupe=new T.MeshStandardMaterial({map:paint(128,192,c=>{
+  const g=c.createLinearGradient(0,0,0,192)
+  for(const [t,col] of [[0,'#766760'],[.065,'#a99690'],[.76,'#c0b0a7'],[1,'#a09189']])g.addColorStop(t,col)
+  c.fillStyle=g;c.fillRect(0,0,128,192)
+  c.fillStyle='#6049411b'
+  for(let i=0;i<5;i++)c.fillRect(3+i,0,1,192)
+ }),roughness:.96,emissive:0x484755})
+ // Broad broken reflections across the herringbone, baked in vertex colours.
+ const lights=[-5.26,0,5.26]
+ const parquet=surface('herringbone_parquet',7.4,5.4)
+ parquet.vertexColors=true;parquet.roughness=.35;parquet.normalScale.setScalar(.32)
+ // The linen throws a broad cool sheen across the open parquet. Break
+ // it at the four seat banks (the rows below face across the room).
+ const glassZ=-8.30
+ const boards=windowFloor(new T.PlaneGeometry(22,16,64,40),lights,glassZ,1.36,6.6,(x,z,d,pool)=>{
+  const a=Math.abs(x),b=Math.abs(z),smooth=T.MathUtils.smoothstep
+  const banks=smooth(a,.56,1.32)*(1-smooth(a,5.74,6.53))*
+   smooth(b,.46,1.11)*(1-smooth(b,5.28,5.97))
+  const base=(.42+.22*Math.min(1,(11-a)*.6,(8-z)*.5))*(1-.38*banks)
+  const sheen=pool*(1-.84*banks)*smooth(d,.8,2.35)
+  return [base+2.1*sheen,base+4.3*sheen,base+10.2*sheen]
+ })
+ obj(boards,parquet,0,.03,0,1,1,1,0,-P/2)
+ box(cream,0,5.91,0,22,.14,16)
+ box(cream,0,2.93,-8.46,22,5.86,.12)
+ box(cream,0,5.51,-8.17,22,.696,.52)
+ for(const a of [-1,1]){
+  box(cream,a*10.94,2.93,0,.12,5.86,16)
+  for(const [d,b,m] of [[.85,.22,sawn],[1.01,.024,shadeOak],[1.065,.038,honey]]){
+   box(m,0,.032,a*(8-d),22-2*d+b,.003,b)
+   box(m,a*(11-d),.032,0,b,.003,16-2*d-b)
+  }
+ }
+ // R-common1/2: honey raised fields, white dado cap, taut neutral
+ // panels between deep white reveals. No projecting bars over the lights.
+ const shadedSilk=taupe.clone()
+ shadedSilk.color.setScalar(.37);shadedSilk.emissive.set(0x211e21)
+ function bay(x,z,r,w,panel=taupe,field=sawn){
+  const put=(m,u,y,d,b,h,t)=>box(m,x+u*Math.cos(r)+d*Math.sin(r),y,z-u*Math.sin(r)+d*Math.cos(r),b,h,t,r)
+  put(cream,0,2.94,-.08,w,5.84,.16)
+  put(shadeOak,0,.84,.019,w,1.62,.038)
+  const n=Math.max(1,Math.round(w/1.16)),b=w/n
+  for(let i=0;i<n;i++){
+   const u=(i+.5)*b-w/2
+   put(sawn,u,.84,.046,b-.014,1.56,.036)
+   for(const [y,h] of [[.64,.86],[1.32,.37]]){
+    put(shadeOak,u,y,.07,b-.14,h,.025)
+    put(honey,u,y,.082,b-.18,h-.04,.019)
+    put(field,u,y,.096,b-.24,h-.107,.026)
+   }
+  }
+  for(const [m,y,h,d] of [[shadeOak,.113,.165,.14],[honey,.21025,.0295,.127],[shadeOak,1.56,.064,.13],
+     [sawn,1.626,.068,.152],[white,1.687,.054,.19],[white,1.74,.052,.23]])
+   put(m,0,y,d/2,w,h,d)
+  if(!panel)return
+  put(panel,0,3.456,.01,w-.24,3.17,.036)
+  for(const a of [-1,1]){
+   put(white,a*(w/2-.133),3.456,.043,.063,3.19,.052)
+   put(white,0,3.456+a*1.562,.043,w-.24,.063,.052)
+  }
+ }
+ for(const a of [-1,1]){
+  bay(a*8.77,-7.34,0,4.24,shadedSilk)
+  bay(a*2.63,-7.34,0,2.48,shadedSilk)
+  bay(10.85,a*7.14,-P/2,1.72)
+  bay(-10.85,a*4.477,P/2,6.746,false)
+  bay(a*9.74,7.77,P,2.24)
+  bay(a*2.52,7.77,P,1.74)
+  bay(a*7.23,7.77,P,2.78)
+  box(cream,a*1.54,2.58,7.79,.22,5.14,.18)
+ }
+ // Align the centre light with the entrance. Parquet and the passage
+ // meet flush here; the stepped thresholds belong to side recesses.
+ // Lowered shades glow at the centre, with a folded edge and a dim head.
+ const linen=new T.MeshBasicMaterial({color:new T.Color().setScalar(1.85),map:paint(256,256,c=>{
+  const g=c.createLinearGradient(0,0,0,256)
+  for(const [t,col] of [[0,'#b3b8c2'],[.08,'#e6e9ef'],[.4,'#fafcff'],[.89,'#fffcf4'],[1,'#dedede']])g.addColorStop(t,col)
+  c.fillStyle=g;c.fillRect(0,0,256,256)
+  for(const a of [0,256]){
+   const edge=c.createLinearGradient(a,0,a?228:28,0)
+   edge.addColorStop(0,'#7d849d66');edge.addColorStop(1,'#7d849d00')
+   c.fillStyle=edge;c.fillRect(0,0,256,256)
+  }
+  c.fillStyle='#acb0c033'
+  for(let j=0;j<8;j++)c.fillRect(6+j*2,0,1,256)
+ })})
+ const reveal=windowReturn(new T.BoxGeometry(),.5,-.5,.87,3.8,true)
+ const litOak=sawn.clone()
+ litOak.onBeforeCompile=sawn.onBeforeCompile
+ litOak.emissive.set(0x86552c)
+ for(const x of lights){
+  bay(x,glassZ-.05,0,2.96,false,litOak)
+  face(linen,x,3.512,glassZ,2.91,3.495)
+  obj(reveal,wellPlaster,x,1.77,-7.83,3.04,.088,1.14)
+  // Turn the same profile over so the lintel keeps its graded soffit.
+  obj(reveal,wellPlaster,x,5.205,-7.83,3.04,.12,1.14,0,0,P)
+  for(const a of [-1,1]){
+   obj(reveal,wellPlaster,x+a*1.39,3.51,-7.86,.19,3.44,1.12,a*.185)
+   box(litOak,x+a*1.39,.89,-7.86,.19,1.72,1.12,a*.185)
+  }
+  // Q-faelles-hall0: stepped bases inside the splays. Stop the lowest
+  // nosing behind the aisle and carry each tread into the side lining.
+  for(let i=0;i<3;i++){
+   const front=-7.15-i*.29,y=.033+i*.136
+   box(sawn,x,y+.068,(front+glassZ)/2,2.82-i*.09,.136,front-glassZ)
+   box(honey,x,y+.119,front,2.83-i*.09,.032,.054)
+  }
+ }
+ // Double oak leaves with two crossed ogees in each upper light.
+ const curve=new T.TubeGeometry(new T.CatmullRomCurve3([
+  [-.33,-.36,0],[-.256,-.11,0],[.195,.132,0],[.33,.36,0]
+ ].map(v=>new T.Vector3(...v))),16,.019,6,false)
+ for(const a of [-1,1]){
+  const x=a*4.615
+  box(cream,x,2.945,7.85,2.45,5.79,.134)
+  box(shadeOak,x,1.96,7.76,2.45,3.12,.117)
+  for(const b of [-1,1]){
+   const u=x+b*.536
+   box(sawn,u,1.96,7.657,1.04,3.04,.127)
+   box(shadeOak,u,.996,7.58,.804,.84,.048)
+   box(honey,u,.996,7.552,.742,.778,.024)
+   box(sawn,u,.996,7.534,.682,.711,.024)
+   box(0x302b27,u,2.401,7.57,.745,1.62,.04)
+   for(const y of [2.023,2.779])for(const rot of [0,P])obj(curve,gilt,u,y,7.532,1,1,1,rot)
+   box(brass,x+b*.112,1.54,7.49,.045,.255,.081)
+   box(sawn,x+b*1.152,1.948,7.582,.146,3.19,.235)
+   const v=x+b*1.033
+   for(const j of [0,1,2])box(iron,v,.53+j*.14,6.661+j*.315,.041,.991+j*.123,.041)
+   box(brass,v,1.255,6.976,.057,.063,.91,0,-.585)
+   box(brass,v,1.511,7.435,.057,.063,.262)
+  }
+  box(sawn,x,3.568,7.595,2.475,.141,.196)
+  for(let j=0;j<3;j++){
+   const d=1.16-j*.29
+   box(sawn,x,.097+j*.141,7.768-d/2,2.2,.144,d)
+   box(honey,x,.163+j*.141,7.768-d,2.23,.037,.063)
+  }
+ }
+ // Model the deep ribs. Draw the shallower plaster relief once per pattern.
+ function stucco(style){
+  return new T.MeshStandardMaterial({emissive:0x858ea0,roughness:.93,map:paint(512,384,c=>{
+   c.fillStyle='#eee6dd';c.fillRect(0,0,512,384)
+   c.translate(256,192)
+   // Broad shadow, fillet, white lip.
+   function cast(w){
+    for(const [offset,width,color] of [[3,w+3,'#b4a69e'],[0,w,'#fffdf9'],[-1,w*.42,'#e0d4c9']]){
+     c.shadowColor='#644f4355';c.shadowOffsetY=offset;c.lineWidth=width;c.strokeStyle=color;c.stroke()
+    }
+   }
+   function oval(x,y,u,v,r,w){
+    c.beginPath();c.ellipse(x,y,u,v,r,0,2*P);cast(w)
+   }
+   for(const a of [-1,1])for(const b of [-1,1]){
+    c.save();c.scale(a,b);c.translate(209,143)
+    for(let i=0;i<5;i++){
+     c.rotate(P/8)
+     oval(-21,0,17,4,0,3)
+    }
+    oval(0,0,6,6,0,4)
+    c.restore()
+   }
+   if(style==='lamp'){
+    for(const [u,v] of [[211,142],[197,128]]){
+     c.beginPath()
+     for(const [x,y] of [[-u+74,-v],[u-74,-v],[u,-v+62],[u,v-62],[u-74,v],[-u+74,v],[-u,v-62],[-u,-v+62]])c.lineTo(x,y)
+     c.closePath();cast(7)
+    }
+    oval(0,0,59,59,0,6)
+    return
+   }
+   for(const [u,v,w] of [[206,143,12],[193,130,4],[217,154,3]])oval(0,0,u,v,0,w)
+   for(let j=0;j<84;j++){
+    const t=j*P/42
+    oval(206*Math.cos(t),143*Math.sin(t),7,3,t,2)
+   }
+   if(style==='centre'){
+    for(let i=0;i<8;i++){
+     c.rotate(P/4)
+     oval(69,0,33,12,0,6)
+     oval(105,0,6,6,0,4)
+    }
+    oval(0,0,49,49,0,10)
+    oval(0,0,28,28,0,6)
+   }
+  })})
+ }
+ const lampField=stucco('lamp'),ovalField=stucco('oval'),rosette=stucco('centre')
+ // Shallow white coffers with a dentilled crown. R-plan-94618610
+ // puts two cross girders over the intervening marble shafts.
+ for(const a of [-1,1]){
+  for(const [y,h,d] of [[5.146,.079,.08],[5.234,.09,.157],[5.35,.151,.208],
+      [5.477,.084,.331],[5.579,.128,.455],[5.698,.12,.561]]){
+   box(white,0,y,a*(7.38-d/2),17.68,h,d)
+   box(white,a*(8.84-d/2),y,0,d,h,14.76)
+  }
+  box(cream,0,5.49,a*7.642,22,.716,.645)
+  box(cream,a*8.859,5.492,0,.598,.723,15.46)
+  for(let i=-34;i<=34;i++)box(white,i*.246,5.416,a*7.102,.128,.117,.13)
+  for(let i=-28;i<=28;i++)box(white,a*8.568,5.416,i*.246,.13,.117,.128)
+  box(cream,a*2.76,5.638,0,.383,.413,13.71)
+  box(cream,0,5.638,a*2.233,16.56,.413,.382)
+ }
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+  const x=i*5.52,z=j*4.466
+  for(const a of [-1,1])for(const [d,y,b] of [[.184,5.56,.116],[.278,5.64,.089],[.391,5.705,.152],[.522,5.786,.066]]){
+   box(white,x,y,z+a*(2.233-d),5.52-2*d+b,.13,b)
+   box(white,x+a*(2.76-d),y,z,b,.13,4.466-2*d-b)
+  }
+  face(i*j?lampField:i||j?ovalField:rosette,x,5.818,z,4.52,3.47,0,P/2)
+ }
+ function turned(profile,n=28){
+  return new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),n)
+ }
+ // Fluted opal shades held between spun bronze collars and a scalloped skirt.
+ const opal=new T.MeshStandardMaterial({color:0xe1dfd0,emissive:0xffe6bb,emissiveIntensity:.42,roughness:.27})
+ const glass=turned([[.63,3.98],[.44,4.13],[.274,4.39],[.208,4.57],[.166,4.7],[.115,4.98],[.08,5.34]])
+ const bowl=turned([[0,3.26],[.043,3.27],[.067,3.35],[.236,3.42],[.34,3.56],[.356,3.7],[.41,3.75],[.405,3.79],[.37,3.81],[.37,3.855],[.683,3.87],[.736,3.924],[.723,4.014],[.625,4.01],[0,3.988]],32)
+ const neck=turned([[.188,4.51],[.263,4.51],[.267,4.57],[.204,4.614],[.191,4.62]])
+ const rib=new T.TubeGeometry(new T.CatmullRomCurve3([
+  [0,5.36,.087],[0,4.86,.147],[0,4.49,.258],[0,4.19,.426],[0,4,.656]
+ ].map(v=>new T.Vector3(...v))),9,.019,5,false)
+ for(const x of [-5.52,5.52])for(const z of [-4.466,4.466]){
+  cyl(white,x,5.772,z,.293,.136,.469,32)
+  cyl(gilt,x,5.66,z,.06,.098,.146)
+  cyl(gilt,x,5.511,z,.016,.26)
+  cyl(gilt,x,5.327,z,.134,.125,.095)
+  obj(glass,opal,x,0,z,1,1,1)
+  for(const geo of [bowl,neck])obj(geo,gilt,x,0,z,1,1,1)
+  for(let j=0;j<16;j++){
+   const t=j*P/8,u=Math.sin(t),v=Math.cos(t)
+   if(j%2===0)obj(rib,gilt,x,0,z,1,1,1,t)
+   orb(gilt,x+u*.674,4.004,z+v*.674,.133,.079,.065,t)
+   cyl(brass,x+u*.597,3.829,z+v*.597,.058,.081,.085)
+   orb(pearl,x+u*.597,3.727,z+v*.597,.078,.105,.078)
+  }
+ }
+ // Original interpretation of Oscar Matthiesen's 1915 assembly.
+ const picture=new T.MeshBasicMaterial({map:paint(2048,512,c=>{
+  let seed=1915
+  const r=()=>((seed=seed*16807%2147483647)/2147483647)
+  function rect(color,x,y,w,h){c.fillStyle=color;c.fillRect(x,y,w,h)}
+  function oval(color,x,y,w,h){
+   c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,0,0,P*2);c.fill()
+  }
+  const sky=c.createLinearGradient(0,0,0,512)
+  sky.addColorStop(0,'#ac9272');sky.addColorStop(.5,'#786049');sky.addColorStop(1,'#392b26')
+  rect(sky,0,0,2048,512)
+  // The speaker's canopy, tall curtained windows and far gallery
+  // sit above a sloping crowd, not a row of equally spaced portraits.
+  rect('#c6b492',0,0,2048,20)
+  rect('#5b4135',0,21,2048,8)
+  for(const x of [423,1010,1657]){
+   rect('#873e29',x,48,263,247)
+   rect('#d6ad75',x+31,72,201,204)
+   for(let j=1;j<5;j++)rect('#97734d',x+31+40*j,72,6,204)
+   for(let j=1;j<6;j++)rect('#916649',x+31,72+34*j,201,6)
+  }
+  rect('#615343',739,77,182,222)
+  rect('#55372e',742,236,176,64)
+  oval('#ab8557',830,197,18,14)
+  rect('#60372e',0,30,276,150)
+  for(let i=0;i<6;i++)oval('#914c37',22+i*40,54,33,20+i*4)
+  rect('#473027',1350,81,698,96)
+  for(const x of [1376,1944]){
+   rect('#ba935f',x,184,39,174)
+   rect('#dfb877',x,184,9,174)
+   rect('#775038',x-11,164,61,23)
+  }
+  function portrait(x,y,s){
+   c.save();c.translate(x,y);c.scale(x>1024?-s:s,s);c.rotate((r()-.5)*.24)
+   const suit=['#242326','#423937','#343435','#282a30'][Math.floor(r()*4)]
+   const hair=r()<.45?'#bcb09a':'#473329'
+   oval(suit,0,46,29,39);oval(suit,1,77,24,43)
+   rect('#e2d6b8',-7,12,16,12);rect('#251e20',-1,18,6,26)
+   oval('#875538',0,0,12,17);oval('#d79968',3,-1,10,15)
+   oval('#ecc08c',6,-4,6,8);oval(hair,-2,-12,11,6);oval(hair,-9,-5,4,10)
+   rect('#4e3829',4,-4,4,2);rect('#eaba88',8,-1,6,4)
+   if(r()<.7)oval(hair,5,6,8,2+r()*6)
+   c.restore()
+  }
+  // Compensate for the narrower field of the full-height mural.
+  function sitter(x,y,s){
+   c.save();c.translate(x,y);c.scale(x>1024?-1.67:1.67,1)
+   portrait(0,0,s)
+   c.restore()
+  }
+  for(const [x,w,count] of [[0,312,6],[1350,698,16]]){
+   for(let j=0;j<count;j++)sitter(x+22+j*w/count,116+r()*15,.55)
+   rect('#75513b',x,148,w,52)
+   for(let j=0;j<w/17;j++)rect('#a7784d',x+17*j,150,6,48)
+   rect('#c79965',x,145,w,5)
+   rect('#442c24',x,200,w,9)
+  }
+  sitter(356,202,1.08)
+  rect('#673823',318,262,155,37)
+  rect('#b68352',317,260,162,5)
+  for(let row=0;row<5;row++){
+   const n=51-row*7
+   for(let i=0;i<n;i++){
+    const x=(i+.5)*2048/n+(r()-.5)*24
+    const aisle=row>1&&Math.abs(x-756)<row*53
+    if(!aisle)sitter(x,286+row*45+(r()-.5)*31-Math.abs(x-1024)*.03,.54+row*.18)
+   }
+  }
+  for(const x of [91,654,1003,1085,1905])sitter(x,339+r()*42,1.56)
+  const glaze=c.createLinearGradient(0,0,0,512)
+  glaze.addColorStop(0,'#ba9e7a38');glaze.addColorStop(.55,'#4828163b');glaze.addColorStop(1,'#29171266')
+  rect(glaze,0,0,2048,512)
+  for(let i=0;i<65000;i++)rect(r()<.5?'#ffde9620':'#311b1525',r()*2048,r()*512,1+r()*3,1+r()*4)
+ })})
+ // One unbroken painted wall behind the columns, not three pictures.
+ face(picture,10.812,2.994,0,12.69,4.76,-P/2)
+ box(sawn,10.805,.32,0,.11,.58,12.69)
+ box(shadeOak,10.755,.579,0,.14,.078,12.69)
+ // Opposite wall: a separate, brightly coloured frieze interrupted by a
+ // closed oak door. An original graphic study of the bands in the far bay.
+ const frieze=new T.MeshBasicMaterial({map:paint(1024,256,c=>{
+  const g=c.createLinearGradient(0,0,1024,0)
+  g.addColorStop(0,'#ae934c');g.addColorStop(.64,'#dfc976');g.addColorStop(1,'#ffecaf')
+  c.fillStyle=g;c.fillRect(0,0,1024,256)
+  function disk(x,y,r,col){
+   c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,2*P);c.fill()
+  }
+  for(const a of [-1,1]){
+   c.save();c.translate(305,0);c.transform(1,0,a*.6,1,0,0)
+   for(let j=-5;j<6;j++){
+    c.fillStyle=j%2?'#f8eabd':'#a47446'
+    c.fillRect(j*45,0,8,186)
+   }
+   c.restore()
+  }
+  for(let i=0;i<5;i++)disk(873,66,100-i*22,['#e68c43','#ffefcc','#c34b32','#f3e5d0','#566d92'][i])
+  for(let i=0;i<20;i++){
+   c.save();c.translate(23+40*i,41+19*Math.sin(i*3));c.rotate(.74)
+   disk(0,-14,7,'#c44925')
+   c.fillStyle='#c44925';c.fillRect(-6,-8,13,28);c.fillRect(-16,1,36,5);c.fillRect(-6,19,5,16);c.fillRect(5,18,5,21)
+   c.restore()
+  }
+  for(let i=0;i<26;i++){
+   const x=i*39+22,y=129+19*Math.sin(i*17),coat=['#384865','#58656e','#294043','#ece0cd','#775240'][i%5]
+   disk(x,y,11,'#cc8e54');disk(x,y-7,9,'#69473c')
+   c.fillStyle=coat;c.fillRect(x-16,y+11,32,63)
+   c.fillRect(x-13,y+70,9,47);c.fillRect(x+5,y+70,9,47)
+  }
+ })})
+ face(frieze,-10.821,3.124,0,12.69,2.68,P/2)
+ for(const a of [-1,1]){
+  const x=a*10.79,y=a<0?4.514:5.391
+  box(white,x,y,0,.24,.087,12.78)
+  box(cream,x,y+.139,0,.326,.195,12.81)
+  box(white,x,y+.279,0,.403,.084,12.85)
+ }
+ box(shadeOak,-10.79,1.724,0,.151,3.39,2.31)
+ for(const a of [-1,1]){
+  box(sawn,-10.691,1.724,a*1.056,.13,3.39,.133)
+  box(sawn,-10.686,1.652,a*.486,.083,3.23,.944)
+  for(const [y,h] of [[.703,.93],[2.181,1.763]]){
+   box(shadeOak,-10.639,y,a*.486,.03,h,.742)
+   box(sawn,-10.622,y,a*.486,.025,h-.083,.667)
+  }
+  box(brass,-10.578,1.192,a*.105,.078,.199,.037)
+ }
+ box(sawn,-10.679,3.387,0,.188,.163,2.393)
+ const marble=surface('marble_01',1,1.5)
+ marble.color.setRGB(.91,1.18,1.92);marble.roughness=.38;marble.normalScale.setScalar(.29)
+ // Separately turned plinths, shaft, necking and bell keep veining upright.
+ const foot=turned([[.341,.281],[.39,.29],[.404,.331],[.404,.37],[.365,.401],[.356,.422],[.392,.449],[.39,.47],[.35,.49]])
+ const head=turned([[.311,4.551],[.346,4.57],[.338,4.617],[.31,4.638],[.351,4.866],[.459,4.993],[.47,5.064]])
+ for(const a of [-1,1])for(const z of [-6.18,-2.06,2.06,6.18]){
+  const x=a*8.857
+  box(sawn,x,.092,z,.804,.124,.804)
+  box(marble,x,.224,z,.795,.142,.795)
+  obj(foot,marble,x,0,z,1,1,1)
+  obj(head,marble,x,0,z,1,1,1)
+  cyl(marble,x,2.519,z,.353,4.089,.311,28,z*.9)
+  for(const [y,r] of [[1.793,.341],[3.214,.327]])cyl(0x897969,x,y,z,r,.013,r,28,z*.9)
+  for(let j=0;j<12;j++){
+   const t=j*P/6
+   orb(marble,x+.381*Math.sin(t),4.829,z+.381*Math.cos(t),.086,.16,.061,t,.31)
+  }
+  box(marble,x,5.103,z,.951,.083,.951)
+  shadow(x,z,1.75,1.75)
+ }
+ // The seat helper faces local +Z; audience faces world -X.
+ flush()
+ const rows=new T.Group()
+ rows.rotation.y=-P/2;assembly.add(rows);batch.scene=rows
+ {
+ // In rows coordinates the three window bays are on the -X side.
+ // Bake soft projections once, including sharper contacts at floor level.
+ function footprint(w,h,draw){
+  const map=paint(w,h,c=>{
+   // Only the blurred shadow of each off-canvas stamp enters the map.
+   c.shadowOffsetX=w
+   draw((x,y,b,d,blur,alpha)=>{
+    c.shadowBlur=blur;c.shadowColor=`rgba(0,0,0,${alpha})`
+    c.fillRect(x-w,y,b,d)
+   })
+  })
+  map.anisotropy=4
+  return new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})
+ }
+ // 128 px/m. The projected apron falls a little beyond the feet.
+ const chairCast=footprint(192,160,stamp=>{
+  stamp(44,47,70,65,28,.46)
+  stamp(69,53,68,58,18,.48)
+  stamp(94,57,38,53,35,.23)
+  for(const x of [51,109])for(const y of [52,108]){
+   stamp(x-3,y-3,6,6,4,.85)
+   stamp(x,y-2,16,6,7,.54)
+  }
+ })
+ const deskCast=footprint(512,192,stamp=>{
+  stamp(64,65,410,70,30,.63)
+  stamp(32,63,405,66,21,.58)
+  stamp(40,66,399,11,11,.66)
+  for(const x of [39,431])stamp(x,67,9,57,4,.85)
+ })
+ const sawn=surface('wood_table',.68,.37)
+ sawn.color.setRGB(2.79,2.05,1.27);sawn.normalScale.setScalar(.23);sawn.roughness=.39
+ // Q-faelles-hall1 and R-common2: slim, polished, pierced frames.
+ // Run the grain along the piece, deepening it beneath the seat rail.
+ const beech=new T.MeshStandardMaterial({map:sawn.map,vertexColors:true,roughness:.31,envMap:sky,envMapIntensity:.12})
+ beech.color.setRGB(2.04,1.73,1.36)
+ function bend(points,radii,height=0){
+  const path=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)))
+  const n=radii.length-1,sides=5,geo=new T.TubeGeometry(path,n,1,sides,false)
+  const {position,normal,uv}=geo.attributes,colors=[]
+  for(let i=0;i<=n;i++){
+   const p=path.getPointAt(i/n)
+   for(let j=0;j<=sides;j++){
+    const k=(sides+1)*i+j,r=radii[i],ny=normal.getY(k)
+    const y=p.y+r*ny
+    position.setXYZ(k,p.x+r*normal.getX(k),y,p.z+r*normal.getZ(k))
+    uv.setXY(k,.24+.025*j,i/n)
+    const light=(.83+.39*ny)*(.51+.64*Math.min(1,height+y))
+    colors.push(light,light,light)
+   }
+  }
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  return geo
+ }
+ const leg=bend([[0,.033,.22],[0,.16,.193],[0,.336,.211],[0,.41,.202]],
+  [.014,.013,.015,.022,.035])
+ const crown=bend([[-.234,.508,0],[-.154,.497,0],[0,.56,0],[.154,.497,0],[.234,.508,0]],
+  [.019,.016,.018,.024,.033,.036,.033,.024,.018,.016,.019],.43)
+ const splat=bend([[.024,.012,0],[.043,.18,0],[.09,.296,0],[.033,.38,0],[.092,.515,0],[.007,.446,0]],
+  [.021,.012,.013,.015,.017,.014,.016,.012,.015,.018,.016],.43)
+ const stile=bend([[0,0,0],[.012,.107,0],[-.005,.34,0],[0,.506,0]],
+  [.023,.016,.014,.019],.43)
+ // A rolled, softly squared cushion. Profile colours model the recessed
+ // seam at the rail and the cool reflection across the window-side roll.
+ const padProfile=[[.89,.44,.28],[.993,.453,.53],[1,.475,.91],[.96,.497,1.36],[.8,.51,1.08],[0,.515,.94]]
+ const pad=turned(padProfile,16),nap=[]
+ for(let i=0;i<=16;i++){
+  const t=i*P/8,x=Math.sin(t),z=Math.cos(t)
+  const scale=1/Math.pow(x**8+z**8,1/8)
+  for(let j=0;j<padProfile.length;j++){
+   const [r,y,v]=padProfile[j],k=i*padProfile.length+j
+   const wash=Math.max(0,-x)*r*v
+   pad.attributes.position.setXYZ(k,.257*x*r*scale,y,.224*z*r*scale)
+   nap.push(v+.16*wash,v+.38*wash,v+.49*wash)
+  }
+ }
+ pad.computeVertexNormals()
+ pad.setAttribute('color',new T.Float32BufferAttribute(nap,3))
+ const cushion=new T.MeshStandardMaterial({color:0x206466,vertexColors:true,roughness:.56})
+ function seat(x,z,dir){
+  box(shadeOak,x,.406,z,.511,.061,.445)
+  box(sawn,x,.425,z,.522,.036,.45)
+  obj(pad,cushion,x,0,z,1,1,1)
+  const back=z+dir*.206
+  obj(crown,beech,x,.43,back,1,1,.67,0,dir*.106)
+  box(sawn,x,.704,z+dir*.235,.028,.525,.022,0,dir*.106)
+  for(const a of [-1,1]){
+   obj(leg,beech,x+a*.225,0,z,1,1,1)
+   obj(leg,beech,x+a*.225,0,z,1,1,1,P)
+   obj(splat,beech,x,.43,back,1,1,.77,a<0?P:0,a*dir*.106)
+   obj(stile,beech,x+a*.224,.43,back,1,1,1,a<0?P:0,a*dir*.106)
+  }
+  face(chairCast,x+.125,.035,z,1.5,1.25,0,-P/2)
+ }
+ // R-common1: pale joined tables, dark conference controls, gooseneck
+ // microphones and loose sheets. The writing surfaces face the speakers.
+ const writing=sawn.clone()
+ writing.map=sawn.map.clone();writing.map.rotation=P/2
+ writing.normalMap=null;writing.roughness=.38
+ writing.color.setRGB(3.21,3.04,2.52)
+ const baize=new T.MeshStandardMaterial({color:0x173e3d,roughness:.88})
+ const notes=new T.MeshStandardMaterial({map:paint(256,192,c=>{
+  c.fillStyle='#f9f4e9';c.fillRect(0,0,256,192)
+  c.fillStyle='#5e5651';c.fillRect(24,18,77,5)
+  for(let j=0;j<14;j++)if(j!==5&&j!==10)c.fillRect(24,36+j*10,j%5===4?104:199-12*(j%3),2)
+ })})
+ const stem=new T.TubeGeometry(new T.CatmullRomCurve3([
+  new T.Vector3(0,.026,0),new T.Vector3(0,.14,.012),
+  new T.Vector3(0,.24,.086),new T.Vector3(0,.304,.15)
+ ]),9,.006,6,false)
+ function mic(x,y,z){
+  shadow(x+.032,z,.31,.23,y+.002)
+  box(iron,x,y+.015,z,.185,.029,.116)
+  box(gilt,x+.058,y+.031,z+.023,.037,.005,.014)
+  obj(stem,iron,x,y,z,1,1,1)
+  orb(iron,x,y+.309,z+.155,.018,.019,.053,0,-.76)
+ }
+ for(const s of [-1,1]){
+  // Four loose banks (R-common2), split at the doorway for passage.
+  for(const half of [-1,1])for(let row=0;row<6;row++)for(let j=0;j<8;j++)
+   seat(s*(1.145+j*.6),half*(1.2+row*.93),-1)
+  const x=s*3.614
+  face(deskCast,x+.25,.036,7.337,6.53,2.45,0,-P/2)
+  // Recessed green fronts framed by the rails, as in Q-faelles-hall1/2.
+  for(const a of [-1,1]){
+   box(sawn,x+a*2.51,.413,7.337,.1,.76,.71)
+   box(shadeOak,x+a*2.51,.067,7.337,.109,.072,.71)
+  }
+  for(const [y,h] of [[.157,.063],[.743,.075]])box(sawn,x,y,7.007,5.17,h,.093)
+  for(let j=-2;j<=2;j++){
+   const u=x+j*1.046
+   const end=Math.abs(j)===2?Math.sign(j):0
+   box(writing,u+end*.01575,.819,7.337,1.043+Math.abs(end)*.0315,.082,.8)
+   box(baize,u-end*.047,.45,7.031,1.034-Math.abs(end)*.094,.55,.036)
+   box(iron,u-end*.047,.691,7.009,1.034-Math.abs(end)*.094,.034,.009)
+   if(j<2)box(sawn,u+.523,.448,7.007,.054,.54,.088)
+   if(s===-1&&j===2)continue
+   seat(u,8.094,1)
+   face(notes,u,.862,7.427,.33,.24,.07*j,-P/2)
+   mic(u-.32,.86,7.277)
+  }
+ }
+ // The speaker's place interrupts the last bay. A curved timber lip
+ // wraps the audience side, leaving the grey writing pad open behind.
+ const lectern=-1.52,z=7.367
+ shadow(lectern,z,1.43,1.43,.037)
+ shadow(lectern+.14,z,1.55,1.31,.038)
+ cyl(shadeOak,lectern,.09,z,.5,.12,.46,40)
+ cyl(sawn,lectern,.613,z,.442,1.046,.461,40)
+ cyl(shadeOak,lectern,1.131,z,.467,.031,.467,40)
+ cyl(0x474647,lectern,1.151,z,.458,.018,.458,40)
+ const lip=new T.LatheGeometry([
+  [.45,.86],[.479,.874],[.49,1.196],[.486,1.213],[.475,1.218],[.456,1.213],[.452,1.201],[.452,1.15]
+ ].map(([r,y])=>new T.Vector2(r,y)),36,P*.42,P*1.16)
+ obj(lip,writing,lectern,0,z,1,1,1)
+ for(const a of [-1,1]){
+  const t=a*P*.42
+  box(shadeOak,lectern+.467*Math.sin(t),1.04,z+.467*Math.cos(t),.012,.338,.036,t)
+ }
+ face(notes,lectern,1.162,z+.02,.32,.23,.04,-P/2)
+ mic(lectern-.26,1.16,7.237)
+ }
+ flush();batch.scene=ground
+}
+}

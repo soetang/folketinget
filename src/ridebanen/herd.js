@@ -2,8 +2,9 @@ import * as T from 'three'
 
 const P=Math.PI
 
-export function populateHerd(source,geometry,walkState,{C,out,movingObstacles,walkers,movingRoots}){
+export function populateHerd(source,geometry,actors,walkState,{C,out,movingObstacles}){
 const {paint,shade}=geometry
+const {walkers,movingRoots}=actors
 
  const herd=[[8.1,79.64,0,1,true],[-8.1,82.36,P,.96,true],[0,0,0,1.03,false],[0,0,0,.94,false],[0,0,0,1,false],[0,0,0,1.04,false]]
  const paths=[[21,86,9,7],[-21,86,9,7],[20,129,12,21],[-20,129,12,21]].map(

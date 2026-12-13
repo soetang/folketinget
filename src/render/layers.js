@@ -1,0 +1,244 @@
+import {clipped,cullRoom} from '../visibility.js'
+import {contactLighting} from '../lighting.js'
+import * as T from 'three'
+
+const P=Math.PI
+
+export function createLayerRenderer(geometry,facades,rooms,actors,walkState,{R,canvas,C,out,hall,courtLeaf,daylight,publicGallery,ground,lifts,visitor,redHall,location}){
+const {outdoorRoundLevels,sun}=geometry
+const {maskStone,masks,distantMasks,seamBox,palaceSeam}=facades
+const {interior}=rooms
+const {actorView,actorMatrix,bodyPose,movingRoots}=actors
+
+R.autoClear=false
+const contactPass=contactLighting(R,C)
+// Fog is blended in linear light when rendering to the HDR target.
+if(contactPass)out.fog.density=.00155
+interior.position.set(41,8.4,-18.5)
+interior.rotation.y=-P/2
+hall.position.set(41,8.4,-73)
+// All scene placements are final. Bake even hidden objects and manually
+// sheared stair runs; only animated roots need propagation on later draws.
+for(const scene of movingRoots.keys()){
+ scene.updateMatrixWorld(true)
+ scene.matrixWorldAutoUpdate=false
+}
+// Trim moves rigidly with its cabin. Keep its local matrices baked.
+for(const {cabin} of lifts)cabin.traverse(o=>{if(o!==cabin)o.matrixAutoUpdate=false})
+
+// The outdoor shell and the visitor route share space with the main rooms.
+const courtyardClip=[new T.Plane(new T.Vector3(1,0,0),-54.5)]
+const lowerClip=[new T.Plane(new T.Vector3(0,-1,0),8.4)]
+const westClip=[new T.Plane(new T.Vector3(-1,0,0),44.11)]
+let galleryShadowPending=false
+function drawLayer(scene,final,planes){
+ // The first hall bake may have skipped the hidden public gallery.
+ // Include its casters once when it first appears, even off camera.
+ let hiddenCasters
+ if(scene===hall){
+  if(galleryShadowPending&&publicGallery.visible){
+   daylight.shadow.needsUpdate=true
+   hiddenCasters=[]
+   hall.traverse(mesh=>{
+    if(mesh.isInstancedMesh&&mesh.userData.tower===false&&mesh.frustumCulled&&mesh.castShadow&&!mesh.visible){
+     hiddenCasters.push(mesh)
+     mesh.visible=true
+    }
+   })
+  }
+  if(daylight.shadow.needsUpdate)galleryShadowPending=!publicGallery.visible
+ }
+ contactPass?.setFinalLayer(final)
+ const previous=R.clippingPlanes
+ if(planes)R.clippingPlanes=planes
+ if(scene!==out&&(scene!==hall||!daylight.shadow.needsUpdate)){
+  cullRoom(C,scene,planes?.[0])
+ }
+ // Use the final projection for this layer. Poses are absolute in tm:
+ // on re-entry a walker resumes at the current phase before the first draw.
+ if(movingRoots.get(scene).length){
+  C.updateMatrixWorld()
+  actorMatrix.multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse)
+  actorView.setFromProjectionMatrix(actorMatrix)
+ }
+ for(const root of movingRoots.get(scene)){
+  if(bodyPose.get(root)?.(walkState.tm)===false)continue
+  root.updateMatrixWorld(true)
+ }
+ R.render(scene,C)
+ // Restore the visibility flags belonging to cullRoom's cached projection.
+ if(hiddenCasters)for(const mesh of hiddenCasters)mesh.visible=false
+ if(planes)R.clippingPlanes=previous
+}
+const walkNear=C.near
+const updateOutdoorRounds=(()=>{
+ const levels=[],instance=new T.Matrix4()
+ for(const mesh of out.children){
+  const full=mesh.geometry,level=outdoorRoundLevels.get(full)
+  if(!level||!mesh.isInstancedMesh||mesh.material.transparent||mesh.count*full.index.count/3<3000)continue
+  // Bound the entire draw, including transformed tower batches. Freeze the
+  // original local bounds before any swaps; only the distance box is world-space.
+  mesh.computeBoundingSphere()
+  mesh.computeBoundingBox()
+  mesh.updateMatrix()
+  const bounds=mesh.boundingBox.clone().applyMatrix4(mesh.matrix)
+  let scale=0
+  for(let i=0;i<mesh.count;i++){
+   mesh.getMatrixAt(i,instance)
+   scale=Math.max(scale,instance.getMaxScaleOnAxis())
+  }
+  levels.push({mesh,full,far:level.far,bounds,error:level.error*scale*mesh.matrix.getMaxScaleOnAxis()})
+ }
+ return p=>{
+  // Focal length in drawing-buffer pixels, including perspective stretch
+  // at the screen corners. Hysteresis keeps both thresholds below a pixel.
+  const e=C.projectionMatrix.elements
+  const pixels=canvas.height*.5*e[5]*(1+1/(e[0]*e[0])+1/(e[5]*e[5]))
+  for(const {mesh,full,far,bounds,error} of levels){
+   const budget=mesh.geometry===full ? .65 : .8
+   mesh.geometry=sun.shadow.needsUpdate||bounds.distanceToPoint(p)*budget<=error*pixels?full:far
+  }
+ }
+})()
+const raisedSeams=out.children.filter(o=>o.geometry===seamBox)
+const roofSeams=out.children.filter(o=>o.geometry===palaceSeam)
+for(const mesh of roofSeams){
+ mesh.computeBoundingBox()
+ // The sheet already carries the seam shadow. At distance, tiny raised
+ // ribs break up into a dotted line instead of a continuous metal fold.
+ mesh.castShadow=false
+}
+// Change the relief on whole static batches, keeping their original culling bounds.
+const maskBatches=out.children.filter(o=>o.material===maskStone).map(mesh=>{
+ const full=mesh.geometry,far=distantMasks[masks.indexOf(full)]
+ mesh.computeBoundingSphere()
+ mesh.computeBoundingBox()
+ return {mesh,full,far}
+})
+// Only direct flush() batches are fixed outdoors. The moving court leaf
+// has its own group; walkers and loaded models are independent as well.
+const exteriorBatches=out.children
+ .filter(mesh=>mesh.isInstancedMesh&&typeof mesh.userData.tower==='boolean')
+ .map(mesh=>({mesh,geometry:null,box:new T.Box3()}))
+const exteriorFrustum=new T.Frustum(),exteriorProjection=new T.Matrix4()
+const exteriorInstance=new T.Matrix4(),exteriorPart=new T.Box3(),hiddenExterior=[]
+function boundExterior(batch){
+ const {mesh,box}=batch,{geometry}=mesh
+ // Bound the active relief without changing mesh.boundingBox: its original
+ // full-detail bounds control the near/far transition.
+ if(!geometry.boundingBox)geometry.computeBoundingBox()
+ box.makeEmpty()
+ for(let i=0;i<mesh.count;i++){
+  mesh.getMatrixAt(i,exteriorInstance)
+  box.union(exteriorPart.copy(geometry.boundingBox).applyMatrix4(exteriorInstance))
+ }
+ box.applyMatrix4(mesh.matrixWorld).expandByScalar(.01)
+ batch.geometry=geometry
+}
+// Three has updated world matrices here, for both full and sliced views.
+// Off-camera casters must participate on the initial bake and any rebake.
+out.onBeforeRender=(renderer,_scene,camera)=>{
+ if(sun.shadow.needsUpdate||sun.shadow.autoUpdate)return
+ exteriorProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+ exteriorFrustum.setFromProjectionMatrix(exteriorProjection)
+ for(const batch of exteriorBatches){
+  const {mesh}=batch
+  if(!mesh.visible||!mesh.frustumCulled)continue
+  if(batch.geometry!==mesh.geometry)boundExterior(batch)
+  if(exteriorFrustum.intersectsBox(batch.box)&&
+     (mesh.material.isShaderMaterial||!clipped(batch.box,renderer.clippingPlanes[0])))continue
+  mesh.visible=false
+  hiddenExterior.push(mesh)
+ }
+}
+out.onAfterRender=()=>{
+ for(const mesh of hiddenExterior)mesh.visible=true
+ hiddenExterior.length=0
+}
+function render(p){
+location(p)
+if(walkState.mode==='red'){
+ publicGallery.visible=false
+ R.clear()
+ drawLayer(redHall,true)
+ return
+}
+updateOutdoorRounds(p)
+// Keep the original shadow bake. Use the nearest edge of each batch, with
+// a 2 m overlap so a small camera movement cannot toggle detail repeatedly.
+for(const {mesh,full,far} of maskBatches){
+ const limit=mesh.geometry===full?24:22
+ mesh.geometry=sun.shadow.needsUpdate||mesh.boundingBox.distanceToPoint(p)<limit?full:far
+}
+// Open from either approach, including a fast wheel or map arrival.
+const proximity=Math.hypot(p.x,p.z-courtLeaf.position.z)
+const angle=P/2-1.48*T.MathUtils.smoothstep(proximity,4.6,12)
+if(courtLeaf.rotation.y!==angle){
+ courtLeaf.rotation.y=angle
+ courtLeaf.updateMatrixWorld(true)
+}
+// At 300 m, near=.095 gives ~56 mm per 24-bit depth step. Above the
+// 104 m spire, fit even the near-plane corners inside the free headroom.
+let near=walkNear
+if(C.position.y>110){
+ const e=C.projectionMatrix.elements
+ const corner=Math.hypot(1,1/e[0],1/e[5])
+ near=Math.max(walkNear,Math.min(48,(C.position.y-110)/corner))
+}
+if(near!==C.near){
+ C.near=near
+ C.updateProjectionMatrix()
+ // The mansard sheets already carry mipmapped seams under the raised ribs.
+ for(const mesh of raisedSeams)mesh.visible=near===walkNear
+}
+R.clear()
+const seamRange=.034*canvas.height*.5*C.projectionMatrix.elements[5]
+for(const mesh of roofSeams)
+ mesh.visible=near===walkNear&&mesh.boundingBox.distanceToPoint(p)<seamRange*(mesh.visible?2.1:1.8)
+
+const {x,z}=p
+// The gallery and the visitor stairs overlap the upper hall in plan.
+const chamber=walkState.upper&&!walkState.stair&&z< -60
+publicGallery.visible=!!walkState.visitorLayer||chamber
+// The chamber opens only through the rear wall. If every corner ray goes
+// away from that wall, no other room is in view, even on a wide screen.
+if(chamber&&z< -63.2){
+ C.updateMatrix()
+ const m=C.matrix.elements,e=C.projectionMatrix.elements
+ if(m[10]>Math.abs(m[2]/e[0])+Math.abs(m[6]/e[5])){
+  drawLayer(hall,true)
+  return
+ }
+}
+if(walkState.visitorLayer){
+ const showHall=walkState.visitorLayer==='gallery'||walkState.visitorLayer==='link'||walkState.visitorLayer==='return'&&z> -31
+ if(walkState.visitorLayer==='lower'&&z> -29)drawLayer(out,false,courtyardClip)
+ if(walkState.visitorLayer==='lower'||walkState.visitorLayer==='return')drawLayer(ground,false)
+ drawLayer(visitor,!showHall)
+ if(showHall)drawLayer(hall,true)
+ return
+}
+const outside=walkState.mode==='outside'
+if(outside){
+ const exteriorOnly=x<=53.8||Math.abs(z+18.5)>=24
+ drawLayer(out,exteriorOnly)
+ if(exteriorOnly)return
+}
+const foyer=!walkState.upper&&!walkState.riding&&z> -32&&z< -7&&(!walkState.stair||z>=-10)
+if(!outside&&foyer)drawLayer(out,false,courtyardClip)
+drawLayer(ground,false)
+// A narrow view through both stair wells reaches the chamber on the first step.
+const showHall=walkState.upper||walkState.stair||walkState.riding||z> -15&&z<=-10&&Math.abs(x-41)<1.5
+// From the east vestibule the full visitor stair is visible. Its upper
+// flights overlap Vandrehallen; keep the main stair view west of the shaft.
+if(!walkState.upper&&!walkState.stair&&!walkState.riding&&x>43.5&&z> -26){
+ drawLayer(visitor,false)
+ drawLayer(interior,!showHall,westClip)
+}else{
+ if(foyer)drawLayer(visitor,false,lowerClip)
+ drawLayer(interior,!showHall)
+}
+if(showHall)drawLayer(hall,true)
+}
+return {contactPass,render}
+}

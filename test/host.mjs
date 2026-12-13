@@ -14,42 +14,46 @@ const html = readFileSync(join(root, 'docs/index.html'), 'utf8')
 // lift cabin and lamp), controls, frame loop, and scene dispatch. Skip only
 // visual work. Leave imports referenced so esbuild checks the module graph.
 const sources = new Map()
-let file
 function instrument(name) {
-  file = join(dir,name)
+  const file = join(dir,name)
   sources.set(file,readFileSync(file,'utf8'))
+  return (pattern, replacement) => {
+    const source = sources.get(file)
+    assert.equal(source.match(pattern)?.length, 1, `Expected one hook in ${name}: ${pattern}`)
+    sources.set(file,source.replace(pattern, replacement))
+  }
 }
-function intercept(pattern, replacement) {
-  const source = sources.get(file)
-  assert.equal(source.match(pattern)?.length, 1, `Expected one hook in ${file}: ${pattern}`)
-  sources.set(file,source.replace(pattern, replacement))
-}
-instrument('exterior/christian-ix.js')
-intercept(/new GLTFLoader\(\)\.load/g, `
+
+const statue = instrument('exterior/christian-ix.js')
+statue(/new GLTFLoader\(\)\.load/g, `
 GLTFLoader.prototype.load = url => { T.DefaultLoadingManager.itemStart(url); host.pending.push(url) }
 $&`)
-instrument('render/geometry.js')
-intercept(/draw\(el\.getContext\(['"]2d['"]\)\)/g, 'if (!host.fast) $&')
-intercept(/\bskyCanvas\(\)/g, 'host.fast ? host.blank : $&')
-intercept(/\btextureCanvas\(n\)/g, 'host.fast ? host.blank : $&')
-instrument('world.js')
-intercept(/new T\.WebGLRenderer\(\{[^}]*\}\)/g, 'host.renderer')
-intercept(/\blandscape\(i\)/g, 'host.fast ? host.blank : $&')
-intercept(/\bpmPortrait\(pmItems\[i\]\)/g, '(host.fast ? host.blank : $&)')
-intercept(/^updateOutdoorRounds\(p\)/gm, 'if (!host.fast) $&')
-sources.set(file,sources.get(file).replace(/\bcullRoom\(C,/g, 'if (!host.fast) $&'))
-intercept(/for\(const root of movingRoots\.get\(scene\)\)/g, 'if (!host.fast) $&')
-intercept(/walkers\.forEach\(/g, 'if (!host.fast) $&')
+const geometry = instrument('render/geometry.js')
+geometry(/draw\(el\.getContext\(['"]2d['"]\)\)/g, 'if (!host.fast) $&')
+geometry(/\bskyCanvas\(\)/g, 'host.fast ? host.blank : $&')
+geometry(/\btextureCanvas\(n\)/g, 'host.fast ? host.blank : $&')
+const layers = instrument('render/layers.js')
+layers(/^updateOutdoorRounds\(p\)/gm, 'if (!host.fast) $&')
+layers(/\bcullRoom\(C,/g, 'if (!host.fast) $&')
+layers(/for\(const root of movingRoots\.get\(scene\)\)/g, 'if (!host.fast) $&')
+
 // The desk top is one indexed sweep: each strip of the profile contributes
 // two triangles per writing place. The officers share one pad for seat and back.
-intercept(/pos\.length=uv\.length=color\.length=index\.length=0/g,
+const seating = instrument('chamber/seating.js')
+seating(/obj\(pad,leather,x,y\+\.512/g, 'host.officerPad=pad; $&')
+const desks = instrument('chamber/desks.js')
+desks(/pos\.length=uv\.length=color\.length=index\.length=0/g,
   'host.deskTop=g; host.facesPerPlace=2*(section.length-1); $&')
-intercept(/obj\(pad,leather,x,y\+\.512/g, 'host.officerPad=pad; $&')
-intercept(/deskRun\.submit\(\)/g, `$&
-host.furniture={T,hall,cushion,deskDisplay,deskTop:host.deskTop,facesPerPlace:host.facesPerPlace,
-  officerPad:host.officerPad,metal:mat(iron),oak:chamberFinish.oak.map}`)
+desks(/deskRun\.submit\(\)/g, `$&
+host.furniture={T,cushion,deskDisplay,deskTop:host.deskTop,facesPerPlace:host.facesPerPlace,
+  officerPad:host.officerPad,metal:geometry.mat(iron),oak:chamberFinish.oak.map}`)
 
-sources.set(file,sources.get(file) + `
+const world = instrument('world.js')
+world(/new T\.WebGLRenderer\(\{[^}]*\}\)/g, 'host.renderer')
+world(/\blandscape\(i\)/g, 'host.fast ? host.blank : $&')
+world(/\bpmPortrait\(pmItems\[i\]\)/g, '(host.fast ? host.blank : $&)')
+world(/walkers\.forEach\(/g, 'if (!host.fast) $&')
+world(/$/g, `
 host.app = {
   doors: { T, camera: C, hall, visitor, ground, out },
   resize(width,height) {
@@ -57,7 +61,7 @@ host.app = {
     innerHeight = window.innerHeight = height
     onresize()
   },
-  furniture: host.furniture,
+  furniture: {...host.furniture,hall},
   visit, valid, stops, movingObstacles,
   linkHit(origin,direction,limit) {
     const ray = new T.Raycaster(new T.Vector3(...origin),new T.Vector3(...direction).normalize(),0,limit)
@@ -68,7 +72,7 @@ host.app = {
     const origin = new T.Vector3(43.408,10.10,z)
     const ray = new T.Raycaster(origin,new T.Vector3(-1,-down,along).normalize(),0,18)
     const solids = []
-    for (const scene of [ground,interior]) scene.traverseVisible(o=>{
+    for (const scene of [ground,rooms.interior]) scene.traverseVisible(o=>{
       if (o.isMesh && !o.material.transparent && o.material.visible) solids.push(o)
     })
     return ray.intersectObjects(solids,false)[0]?.point.x
@@ -93,7 +97,7 @@ host.app = {
       loading:!$('loading').hidden,law:!$('lawPrompt').hidden,art:!$('artPrompt').hidden,
       red:scenes.has(redHall),sceneCount:scenes.size,
       hall:scenes.has(hall),visitor:scenes.has(visitor),ground:scenes.has(ground),
-      outside:scenes.has(out),interior:scenes.has(interior),gallery:publicGallery.visible,
+      outside:scenes.has(out),interior:scenes.has(rooms.interior),gallery:publicGallery.visible,
       gate:courtLeaf.rotation.y}
   }
 }`)
