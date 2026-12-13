@@ -13,11 +13,11 @@ function random(seed) {
   }
 }
 
-function context(w, h = w) {
+function context(w, h = w, options) {
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = h
-  return canvas.getContext('2d', {alpha: false})
+  return canvas.getContext('2d', {alpha: false, ...options})
 }
 
 // Interpolate periodic lattices a scanline at a time. Independent frequencies
@@ -42,7 +42,7 @@ function field(w, h, rand, ...layers) {
   return out
 }
 
-function pair(key, n, seed, paint) {
+function pair(key, n, seed, paint, variant) {
   const c = context(n), image = c.createImageData(n, n)
   const pixels = image.data, relief = new Float32Array(n*n)
   paint(n, random(seed), (i, r, g, b, z) => {
@@ -55,6 +55,9 @@ function pair(key, n, seed, paint) {
   })
   c.putImageData(image, 0, 0)
   cache.set(key+'diff', c.canvas)
+  // The bridge uses the same veins. Finish its stone while the marble
+  // pixels are still here, before reusing the buffer for normals.
+  variant?.(n, image)
 
   // Wrapped central differences. Canvas rows run opposite to texture V.
   for (let y = 0; y < n; y++) {
@@ -83,16 +86,26 @@ function ashlar(index) {
   const split = field(w,h,rand,[17,12,1],[43,28,.54],[96,71,.23])
   const mineral = field(w,h,rand,[68,49,1],[157,103,.92])
   const base = [225,205,216,212][index], slope = [.28,-.48,.61,-.19][index]
-  const height = new Float32Array(w*h)
-  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
-    // Shear the cleavage planes, breaking their edges with mineral grains.
-    const u = Math.floor(x + w + slope*y + 4*bloom[i] + mineral[i]) % w
-    height[i] = Math.abs(split[y*w+u]) + .13*mineral[i]
+  const height = cleavage()
+
+  function cleavage() {
+    const height = new Float32Array(w*h)
+    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+      // Shear the cleavage planes, breaking their edges with mineral grains.
+      const u = Math.floor(x + w + slope*y + 4*bloom[i] + mineral[i]) % w
+      height[i] = Math.abs(split[y*w+u]) + .13*mineral[i]
+    }
+    return height
   }
+
+  function reliefLight(i,x,y) {
+    return height[y ? i-w : i] - height[y+1<h ? i+w : i]
+      + .42*(height[x ? i-1 : i] - height[x+1<w ? i+1 : i])
+  }
+
   for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
     const grit = rand()-.5
-    const light = height[y ? i-w : i] - height[y+1<h ? i+w : i]
-      + .42*(height[x ? i-1 : i] - height[x+1<w ? i+1 : i])
+    const light = reliefLight(i,x,y)
     const chip = 2.8 + 3.2*height[i] + split[i]*2 + grit
     const edge = Math.min(x,w-1-x,y,h-1-y)
     const bevel = clamp((chip-edge)*.48)
@@ -127,8 +140,9 @@ function limewash() {
 }
 
 function masonry(n, rand, put) {
-  const setts = n === 512
-  const rows = setts ? 31 : 12, cols = setts ? 22 : 6
+  const [rows,cols,contrast,corner,depth,r,g,b] = n === 512
+    ? [31,22,30,1.17,1.36,153,140,120]
+    : [12,6,27,.62,2.45,119,100,78]
   const pitch = n/rows, step = n/cols
   const warp = field(n,n,rand,[9,8,1.3],[36,31,.85],[95,83,.51])
   const rock = field(n,n,rand,[10,13,9],[56,47,12],[144,153,16])
@@ -137,10 +151,14 @@ function masonry(n, rand, put) {
     const offset = (row%2*.5 + .21*rand())*step
     for (let j = 0; j < cols; j++) {
       cuts[j] = j ? (j + (rand()-.5)*.38)*step : 0
-      tone[j] = (rand()+rand()-1)*(setts ? 30 : 27)
+      tone[j] = (rand()+rand()-1)*contrast
       tint[j] = (rand()-.5)*19
     }
     cuts[cols] = n
+    paintCourse(row,offset)
+  }
+
+  function paintCourse(row,offset) {
     for (let y = Math.ceil(row*pitch); y < (row+1)*pitch; y++) {
       const v = y - row*pitch
       for (let x = 0, i = y*n; x < n; x++, i++) {
@@ -148,16 +166,16 @@ function masonry(n, rand, put) {
         let j = Math.min(cols-1, Math.floor(u/step))
         if (u < cuts[j]) j--
         else if (u >= cuts[j+1]) j++
-        const a = Math.min(u-cuts[j], cuts[j+1]-u), b = Math.min(v,pitch-v)
+        const side = Math.min(u-cuts[j], cuts[j+1]-u), end = Math.min(v,pitch-v)
         const grit = rand()-.5, chip = rock[i]*.024 + grit*.65
-        const d = Math.min(a,b,(a+b)*.71 - (setts ? 1.17 : .62)) + chip
+        const d = Math.min(side,end,(side+end)*.71 - corner) + chip
         const face = clamp((d-.27)/1.53)
         const rim = clamp((d-.15)/3)
-        const height = (setts ? 1.36 : 2.45) * rim*(2-rim)
+        const height = depth * rim*(2-rim)
         const light = rock[i] + grit*31 + face*tone[j] - (1-face)*44 + 5*(face-rim)
         const warm = tint[j]*face
-        put(i, (setts ? 153 : 119)+light+warm, (setts ? 140 : 100)+light,
-          (setts ? 120 : 78)+light-.76*warm, height + rock[i]*.012 + grit*.22)
+        put(i, r+light+warm, g+light,
+          b+light-.76*warm, height + rock[i]*.012 + grit*.22)
       }
     }
   }
@@ -195,6 +213,20 @@ function marble(n, rand, put) {
     const v = cloud[i] + 11*quartz - vein*15 + grit*10
     put(i,178+v,158+v,123+v+quartz*4,.035*grit-.018*vein)
   }
+}
+
+function bridgeMarble(n, image) {
+  const c = context(n), p = image.data
+  let seed = 7819
+  for (let i = 0; i < p.length; i += 4) {
+    const grit = (seed = seed*16807%2147483647)/2147483647
+    const v = p[i+1]+(grit-.5)*23-(grit<.018 ? 36 : 0)
+    p[i] = v+6
+    p[i+1] = v+2
+    p[i+2] = v-5
+  }
+  c.putImageData(image,0,0)
+  cache.set('bridge_marble', c.canvas)
 }
 
 function timber(n, rand, put) {
@@ -237,7 +269,9 @@ function facade(name) {
   const [w,h,seed] = {
     tower:[616,575,5283], bell:[459,403,6501], dorm:[192,252,3851], roof:[256,256,2813]
   }[name]
-  const c = context(w,h), rand = random(seed)
+  // Weathering reads every pixel after the vector work. Keep these four
+  // canvases CPU-readable instead of forcing a synchronous GPU readback.
+  const c = context(w,h,{willReadFrequently:true}), rand = random(seed)
   const rect = (color,x,y,a,b) => { c.fillStyle = color; c.fillRect(x,y,a,b) }
   const shade = '#20181c99', shine = '#ffe4c050'
   function blend(x,y,a,b,...colors) {
@@ -315,7 +349,17 @@ function facade(name) {
       rect(blend(0,y,0,length,'#291d233d','#231e2600'),u,y,1+rand()*5,length)
     }
   }
-  if (name === 'tower') {
+
+  if (name === 'tower') tower()
+  else if (name === 'bell') belfry()
+  else {
+    foldedMetal()
+    if (name === 'dorm') dormer()
+  }
+  weather()
+  return c.canvas
+
+  function tower() {
     courses(0,0,w,h,31,14)
     for (const [x,a] of [[0,65],[65,79],[470,78],[548,68]]) {
       courses(x,0,a,h,26,1)
@@ -339,6 +383,18 @@ function facade(name) {
     for (const [y,b] of [[0,47],[289,72],[354,40]]) runoff(0,y,w,b)
     for (const [y,b] of [[117,225],[432,145]])
       rect(blend(0,y,0,b,'#271f2600','#231e246c'),0,y,w,b)
+    fanlight()
+    for (const [y,b,a] of [[150,135,86],[418,131,70]]) {
+      rect('#352c2c',308-a/2-2,y-2,a+4,b+4)
+      ledge(293-a/2,y-24,a+30,9,'#675650')
+      runoff(281-a/2,y-15,a+54,37)
+      for (const s of [-1,1]) runoff(291+s*(a/2+20),y-13,34,b)
+    }
+    ledge(144,286,326,9,'#604f48')
+    rect(blend(0,510,0,65,'#35242300',shade),231,510,154,65)
+  }
+
+  function fanlight() {
     // Radial voussoirs follow the modelled fan above the upper sash.
     for (let j = 0; j < 13; j++) {
       c.save()
@@ -357,15 +413,29 @@ function facade(name) {
     }
     for (const [r,b,color] of [[76,4,shade],[73,2,shine],[46,5,shade]])
       hoop(308,119,r,b,color)
-    for (const [y,b,a] of [[150,135,86],[418,131,70]]) {
-      rect('#352c2c',308-a/2-2,y-2,a+4,b+4)
-      ledge(293-a/2,y-24,a+30,9,'#675650')
-      runoff(281-a/2,y-15,a+54,37)
-      for (const s of [-1,1]) runoff(291+s*(a/2+20),y-13,34,b)
+  }
+
+  function belfry() {
+    copperCladding()
+    for (const x of [48,102,315,369]) {
+      rect('#311e27bc',x,0,44,h)
+      for (let j = 0; j < 15; j++) {
+        const y = 64+j*21
+        rect(blend(0,y,0,21,'#c7a093','#966e69','#805d5b','#67464c'),x+2,y,40,21)
+        rect('#f5d6b850',x+2,y,40,1.4)
+        rect(rand()<.5 ? '#49303b26' : '#f7d8bb10',x+2,y,40,21)
+      }
+      rect(blend(x,0,44,0,'#ffe2ce54','#48343800','#361e2b43'),x,64,44,315)
+      capital(x+22,21,.94)
+      ledge(x-4,11,52,10,'#785150')
+      ledge(x-2,55,48,7,'#91655f')
+      runoff(x,62,44,40)
+      ledge(x-3,379,50,12,'#825651')
     }
-    ledge(144,286,326,9,'#604f48')
-    rect(blend(0,510,0,65,'#35242300',shade),231,510,154,65)
-  } else if (name === 'bell') {
+    bellOpening()
+  }
+
+  function copperCladding() {
     const copper = blend(0,0,w,0,'#493739','#966e66','#a27c70','#966e67','#473539')
     rect(copper,0,0,w,h)
     for (let j = 0; j < 19; j++) {
@@ -382,21 +452,9 @@ function facade(name) {
       const u = x ? x : x+46
       rect(blend(u,0,x ? 34 : -34,0,'#211624b3','#26132700'),u,0,x ? 34 : -34,h)
     }
-    for (const x of [48,102,315,369]) {
-      rect('#311e27bc',x,0,44,h)
-      for (let j = 0; j < 15; j++) {
-        const y = 64+j*21
-        rect(blend(0,y,0,21,'#c7a093','#966e69','#805d5b','#67464c'),x+2,y,40,21)
-        rect('#f5d6b850',x+2,y,40,1.4)
-        rect(rand()<.5 ? '#49303b26' : '#f7d8bb10',x+2,y,40,21)
-      }
-      rect(blend(x,0,44,0,'#ffe2ce54','#48343800','#361e2b43'),x,64,44,315)
-      capital(x+22,21,.94)
-      ledge(x-4,11,52,10,'#785150')
-      ledge(x-2,55,48,7,'#91655f')
-      runoff(x,62,44,40)
-      ledge(x-3,379,50,12,'#825651')
-    }
+  }
+
+  function bellOpening() {
     // The opening is cut by the mesh: 2.56 m wide, spring line at row 144.
     for (const [r,b,v] of [[68,5,shade],[65,2,shine],[61,6,'#513639'],[56,5,'#32262c']]) {
       hoop(229.5,144,r,b,v)
@@ -414,7 +472,9 @@ function facade(name) {
     capital(229.5,0,.91)
     runoff(0,0,w,49)
     ledge(0,391,w,10,'#916259')
-  } else {
+  }
+
+  function foldedMetal() {
     // Folded sheets: soft roll, pinched seam and a staggered transverse lap.
     const pitch = w/4
     for (let j = 0; j < 4; j++) {
@@ -425,54 +485,56 @@ function facade(name) {
       rect('#31222c59',x,y,pitch,1.4)
       rect('#eabda645',x,y+1.4,pitch,1)
     }
-    if (name === 'dorm') {
-      // Rolled metal hood; the dark blind fan sits above the glazed leaves.
-      c.beginPath()
-      c.arc(96,98,72,Math.PI,tau)
-      c.lineTo(168,237)
-      c.lineTo(24,237)
-      c.fillStyle = '#30342f'
-      c.fill()
-      for (const [r,b,v] of [[75,9,'#342527'],[69,8,'#82635b'],[63,5,'#383532'],[59,3,'#696756']])
-        hoop(96,98,r,b,v)
-      for (const x of [51,100]) ledge(x,72,41,5,'#414636')
-      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
-        const x = 44+i*27, y = 102+j*31
-        rect('#958e78',x-1,y-1,25,30)
-        rect(blend(x,y,6,28,rand()<.52 ? '#576569' : '#687171','#323940'),x,y,23,28)
-        rect('#17192283',x,y,23,3)
-        rect('#e6dfc141',x,y+27,23,1)
-      }
-      for (const x of [22,153]) {
-        ledge(x,95,17,134,'#515447')
-        for (let y = 102; y < 130; y += 7) ledge(x-1,y,19,5,'#454438')
-      }
-      ledge(92,39,8,190,'#424735')
-      ledge(13,89,166,10,'#524e3d')
-      runoff(22,99,148,19)
-      ledge(0,229,w,23,'#524543')
-    }
   }
 
-  // Broad stains survive minification. Narrow washes pick up cooler oxides
-  // on the folded metal and warm lime deposits on the dressed granite.
-  const image = c.getImageData(0,0,w,h), p = image.data
-  const stone = name === 'tower'
-  const scale = w/256
-  const stain = field(w,h,rand,[7,6,1],[27,19,.72],[Math.round(w*.4),Math.round(h*.4),stone ? .86 : .5])
-  const rain = field(w,h,rand,[Math.round(24*scale),5,1],[Math.round(88*scale),8,.74])
-  for (let i = 0; i < stain.length; i++) {
-    const k = i*4
-    const deposit = clamp((rain[i]+.5*stain[i]-.7)*1.6)
-    const f = 13*stain[i]+8*rain[i]+(rand()-.5)*(stone ? 29 : 15)
-    const tint = stone ? 3*stain[i]+7*deposit : -9*deposit
-    const gain = .4+.6*clamp(p[k+1]/95)
-    p[k] += gain*(f+tint)
-    p[k+1] += gain*(f+6*deposit)
-    p[k+2] += gain*(f-.6*tint)
+  function dormer() {
+    // Rolled metal hood; the dark blind fan sits above the glazed leaves.
+    c.beginPath()
+    c.arc(96,98,72,Math.PI,tau)
+    c.lineTo(168,237)
+    c.lineTo(24,237)
+    c.fillStyle = '#30342f'
+    c.fill()
+    for (const [r,b,v] of [[75,9,'#342527'],[69,8,'#82635b'],[63,5,'#383532'],[59,3,'#696756']])
+      hoop(96,98,r,b,v)
+    for (const x of [51,100]) ledge(x,72,41,5,'#414636')
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+      const x = 44+i*27, y = 102+j*31
+      rect('#958e78',x-1,y-1,25,30)
+      rect(blend(x,y,6,28,rand()<.52 ? '#576569' : '#687171','#323940'),x,y,23,28)
+      rect('#17192283',x,y,23,3)
+      rect('#e6dfc141',x,y+27,23,1)
+    }
+    for (const x of [22,153]) {
+      ledge(x,95,17,134,'#515447')
+      for (let y = 102; y < 130; y += 7) ledge(x-1,y,19,5,'#454438')
+    }
+    ledge(92,39,8,190,'#424735')
+    ledge(13,89,166,10,'#524e3d')
+    runoff(22,99,148,19)
+    ledge(0,229,w,23,'#524543')
   }
-  c.putImageData(image,0,0)
-  return c.canvas
+
+  function weather() {
+    // Broad stains survive minification. Narrow washes pick up cooler oxides
+    // on the folded metal and warm lime deposits on the dressed granite.
+    const image = c.getImageData(0,0,w,h), p = image.data
+    const stone = name === 'tower'
+    const scale = w/256
+    const stain = field(w,h,rand,[7,6,1],[27,19,.72],[Math.round(w*.4),Math.round(h*.4),stone ? .86 : .5])
+    const rain = field(w,h,rand,[Math.round(24*scale),5,1],[Math.round(88*scale),8,.74])
+    for (let i = 0; i < stain.length; i++) {
+      const k = i*4
+      const deposit = clamp((rain[i]+.5*stain[i]-.7)*1.6)
+      const f = 13*stain[i]+8*rain[i]+(rand()-.5)*(stone ? 29 : 15)
+      const tint = stone ? 3*stain[i]+7*deposit : -9*deposit
+      const gain = .4+.6*clamp(p[k+1]/95)
+      p[k] += gain*(f+tint)
+      p[k+1] += gain*(f+6*deposit)
+      p[k+2] += gain*(f-.6*tint)
+    }
+    c.putImageData(image,0,0)
+  }
 }
 
 const finishes = new Map([
@@ -480,7 +542,7 @@ const finishes = new Map([
   ['granite_tile', [256, 7103, granite]],
   ['cobblestone_floor_01', [512, 7187, masonry]],
   ['sandy_gravel', [384, 1307, gravel]],
-  ['marble_01', [384, 2221, marble]],
+  ['marble_01', [384, 2221, marble, bridgeMarble]],
   ['wood_table', [384, 3571, timber]],
   ['herringbone_parquet', [512, 1171, parquet]]
 ])
@@ -491,7 +553,7 @@ export function textureCanvas(name) {
     else if (/^ash[0-3]$/.test(name)) cache.set(name, ashlar(Number(name[3])))
     else if (/^(tower|bell|roof|dorm)$/.test(name)) cache.set(name, facade(name))
     else {
-      const base = name.replace(/(diff|nor_gl)$/, '')
+      const base = name === 'bridge_marble' ? 'marble_01' : name.replace(/(diff|nor_gl)$/, '')
       if (base === name || !finishes.has(base)) throw new RangeError(`Unknown surface: ${name}`)
       pair(base, ...finishes.get(base))
     }

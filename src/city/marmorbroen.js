@@ -1,5 +1,4 @@
 import {tintedSurface} from '../render/tinted-surface.js'
-import {textureCanvas} from '../surfaces.js'
 import * as T from 'three'
 
 const P=Math.PI
@@ -342,19 +341,7 @@ for(let i=0;i<100;i++)for(const s of [-1,1])
 // Marmorbroen. The light, veined stone is continuous across the open
 // lights and blind roundels. The rubbed coping is considerably darker.
 {
-const railMap=paint(384,384,c=>{
-  c.drawImage(textureCanvas('marble_01diff'),0,0)
-  const im=c.getImageData(0,0,384,384),p=im.data
-  let seed=7819
-  for(let i=0;i<p.length;i+=4){
-    const grit=(seed=seed*16807%2147483647)/2147483647
-    const v=p[i+1]+(grit-.5)*23-(grit<.018?36:0)
-    p[i]=v+6;p[i+1]=v+2;p[i+2]=v-5
-  }
-  c.putImageData(im,0,0)
-})
-railMap.wrapS=railMap.wrapT=T.RepeatWrapping
-railMap.anisotropy=8
+const railMap=geometry.tex('bridge_marble')
 const railStone=new T.MeshStandardMaterial({map:railMap,roughness:.88,vertexColors:true})
 const panelStone=new T.MeshStandardMaterial({map:railMap,roughness:.87})
 
