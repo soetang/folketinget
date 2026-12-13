@@ -28,6 +28,21 @@ return cache[c]??=new T.MeshStandardMaterial(typeof c==='number'?{color:c}:{map:
 function surface(n,x,y,color=0xffffff){return new T.MeshStandardMaterial({map:tex(n+'diff',x,y),normalMap:tex(n+'nor_gl',x,y),color,roughness:.79})}
 const cube=new T.BoxGeometry(),sphere=new T.SphereGeometry(1,12,9),plane=new T.PlaneGeometry(),shapes={},batches=new Map(),fixed=new T.Object3D()
 const beadSphere=new T.SphereGeometry(1,12,6)
+// Opt in only known, static outdoor shapes. Keep the original UV seams,
+// tube profiles and axes (the wheel disc is already rotated into XY).
+const outdoorRoundLevels=new Map()
+function outdoorBallLevel(full,w,h){
+ const {radius}=full.parameters
+ const error=radius*(1-Math.cos(P/w)*Math.cos(P/(2*h)))
+ outdoorRoundLevels.set(full,{far:new T.SphereGeometry(radius,w,h),error})
+}
+function outdoorRingLevel(full,n){
+ const {radius,tube,radialSegments,arc}=full.parameters
+ const error=(radius+tube)*(1-Math.cos(arc/(2*n)))
+ outdoorRoundLevels.set(full,{far:new T.TorusGeometry(radius,tube,radialSegments,n,arc),error})
+}
+outdoorBallLevel(sphere,8,6)
+outdoorRoundLevels.set(beadSphere,outdoorRoundLevels.get(sphere))
 function obj(geo,m,x,y,z,w,h,d,ry=0,rx=0,rz=0){
 // Keep all longitudes. Only simplify small beads at least 32 radii
 // above the highest outdoor eye level, including the entrance steps.
@@ -332,6 +347,8 @@ return m})
 const granite=stones[0],sandstone=stones[4],mould=stones[7],chalk=0xefe9de
 const panes=[0x343b43,0x454947,0x262a30,0x656359].map(c=>new T.MeshStandardMaterial({color:c,envMap:sky,envMapIntensity:.91,metalness:.46,roughness:.17}))
 const scroll=new T.TorusGeometry(.13,.027,6,14),archRing=new T.TorusGeometry(1,.049,7,30,Math.PI)
+outdoorRingLevel(scroll,10)
+outdoorRingLevel(archRing,16)
 // Continuous relief, with vertex shading in the undercuts. One instance per keystone.
 const maskStone=new T.MeshStandardMaterial({map:ashMaps[0],color:0xbcbab6,vertexColors:true,roughness:.94})
 function carveMask(style,nx,ny){
@@ -3962,6 +3979,7 @@ data[i]=v+4;data[i+1]=v+2;data[i+2]=v;data[i+3]=255
 c.putImageData(pixels,0,0)
 })})
 const ball=new T.SphereGeometry(.56,32,20),enamel=0x202327
+outdoorBallLevel(ball,16,12)
 for(let i=1;i<edge.length;i++){
  let [a,b]=edge[i-1],[c,d]=edge[i],n=Math.round(Math.hypot(c-a,d-b)/2.35)
  strip(a,b,c,d,.36)
@@ -5753,6 +5771,9 @@ orb(gold,85,60.6,292,.42,.42,.42)
 const tyre=new T.TorusGeometry(.33,.023,5,24)
 const rim=new T.TorusGeometry(.301,.01,3,24)
 const guard=new T.TorusGeometry(.365,.017,4,14,P*.96)
+outdoorRingLevel(tyre,16)
+outdoorRingLevel(rim,16)
+outdoorRingLevel(guard,9)
 const rubber=0x202021,steel=0x999e9b,wire=0x606666,red=0x992d27
 const colors=[iron,0x26394b,rubber,wire,iron,0x487068,steel,iron,red,rubber,0x26394b]
 const racks=[[60,-37.5,0],[60,.5,0],[66,25,P/2],[66,31,P/2]]
@@ -6650,6 +6671,8 @@ const lens=finish(0xdce9ef,.43,.14,1),tail=finish(0xb01018,.24,.18,.55)
 const black=0x141619,tyre=0x212123,trim=0x35383b
 const disc=new T.CylinderGeometry(1,1,1,24).rotateX(P/2)
 const tread=new T.TorusGeometry(.253,.067,8,28)
+outdoorRingLevel(tread,16)
+outdoorRoundLevels.set(disc,{far:new T.CylinderGeometry(1,1,1,12).rotateX(P/2),error:1-Math.cos(P/12)})
 // Local +X is the nose. Loft the wings over the wheel openings.
 function mesh(){
  const vertices=[]
@@ -6916,48 +6939,115 @@ S=hall
 const oak=surface('wood_table',1,1,0xffdbac),edge=0x875334,walnut=0x54321f,cream=0xede3d2,white=0xfffaf0,leather=0x245349,brass=0xb89053
 const chamberFinish=(()=>{
  const finish=(color,roughness,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness})
- // Fine, low-contrast grain: the original planks include deep saw marks and knots.
- // Keep the scene RNG untouched (it also chooses which desks are occupied).
- const grain=paint(256,256,c=>{
-  c.fillStyle='#eee2d6'
-  c.fillRect(0,0,256,256)
-  for(let i=0;i<256;i++){
-   c.strokeStyle=i%3?'#7a40141c':'#ffffef5c'
-   c.lineWidth=.4+Math.sin(i*31.7)**2
-   c.beginPath()
-   for(let j=0;j<=256;j+=8)c.lineTo(i+1.6*Math.sin(j*P/128+i*.062)+.6*Math.cos(i*13+j*P/64),j)
-   c.stroke()
+ // R-dais0: softly figured oak, a lighter lip to the rails and dark reveals.
+ // Periodic across both seams. The grain never draws from the seating RNG.
+ const grain=paint(512,512,c=>{
+  const image=c.createImageData(512,512),pixels=image.data
+  for(let y=0;y<512;y++){
+   const v=y*P/256
+   for(let x=0;x<512;x++){
+    const u=x*P/256
+    const cut=u+.04*Math.sin(v+2*u)+.009*Math.sin(3*v-7*u)
+    const ring=Math.sin(47*cut+1.6*Math.sin(9*cut)+.3*Math.sin(4*v))
+    const pore=Math.sin(183*cut+.8*Math.sin(21*v+11*u))
+    const figure=7*Math.sin(6*cut)+4*Math.cos(13*cut+v)+3*Math.sin(29*cut)
+    const tone=figure-13*Math.max(0,ring)**6+5*pore
+    const i=4*(y*512+x)
+    pixels[i]=235+tone;pixels[i+1]=226+tone;pixels[i+2]=216+tone;pixels[i+3]=255
+   }
   }
+  c.putImageData(image,0,0)
  })
  grain.wrapS=grain.wrapT=T.RepeatWrapping
- grain.anisotropy=8
- const top=grain.clone()
- top.rotation=P/2
- const oakPanel=new T.MeshStandardMaterial({map:grain,color:0x80522e,roughness:.48})
+ grain.anisotropy=4
+ function timber(color,roughness){
+  const m=finish(color,roughness)
+  m.map=grain
+  m.onBeforeCompile=shader=>{
+   const varyings='varying vec4 oakField;\nvarying vec2 oakYZ;\n'
+   shader.vertexShader=varyings+shader.vertexShader.replace('#include <uv_vertex>',`
+    #include <uv_vertex>
+    oakField=vec4(.5,.5,1.,1.);
+    oakYZ=position.yz;
+    #ifdef USE_INSTANCING
+     oakYZ=(instanceMatrix*vec4(position,1.)).yz;
+     // Unit boxes have eight corners at radius sqrt(.75). Leave the UVs
+     // of turned posts and carvings alone; run rails along their long axis.
+     if(abs(dot(position,position)-.75)<.00001){
+      vec3 extent=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+      vec2 span=mix(extent.xy,extent.zz,abs(normal.xy));
+      vec2 board=uv*span;
+      vec2 offset=fract(instanceMatrix[3].xz*.371+instanceMatrix[3].y*.217);
+      vMapUv=(span.x>span.y ? board.yx : board)*vec2(1.05,.48)+offset;
+      if(min(span.x,span.y)>.32) oakField=vec4(board,span);
+     }
+    #endif
+   `)
+   shader.fragmentShader=varyings+shader.fragmentShader.replace('#include <map_fragment>',`
+    #include <map_fragment>
+    // The recess falls off over a few centimetres, independent of panel size.
+    vec2 inset=min(oakField.xy,oakField.zw-oakField.xy);
+    float rim=smoothstep(0.,.085,min(inset.x,inset.y));
+    float foot=smoothstep(.04,.52,oakYZ.x);
+    float bounce=1.-smoothstep(-4.8,.4,oakYZ.y);
+    diffuseColor.rgb*=(.82+.18*rim)*(.87+.13*foot)*(1.+.18*bounce);
+   `)
+  }
+  return m
+ }
+ const oakPanel=timber(0xa36e46,.47)
  return {
-  oak:oakPanel,wood:oakPanel,top:new T.MeshStandardMaterial({map:top,color:0xaa7945,roughness:.37}),
-  edge:finish(0x81502c,.4),walnut:finish(0x623b25,.46),
-  cream:finish(0xdee0e1,.95),white:finish(0xf6f7f8,.92),
-  leather:finish(0x214d41,.54),brass:finish(0xd2a568,.33,.62)
+  oak:oakPanel,wood:oakPanel,top:timber(0xbf905c,.41),
+  edge:timber(0xb07b4f,.42),walnut:timber(0x794e34,.49),
+  cream:finish(0xe4e0d9,.95),white:finish(0xf8f5ef,.92),
+  leather:finish(0x24554a,.51),brass:finish(0xd2a568,.36,.56)
  }
 })()
-hall.add(new T.HemisphereLight(0xe3e6e9,0xd5e9ff,1.72))
-let daylight=new T.DirectionalLight(0xffe6c6,1.1);daylight.position.set(-3,4,-9);hall.add(daylight,daylight.target)
+// Cool casement light, warm reflected fill and the existing pendant banks.
+hall.add(new T.HemisphereLight(0xf1f6ff,0xf2e5d7,1.86))
+const daylight=new T.DirectionalLight(0xf8fbff,.92)
+daylight.position.set(-4,6,-9)
+hall.add(daylight,daylight.target)
 for(const x of [-9,-3,3,9])for(const z of [0,6]){
-let bulb=new T.PointLight(0xffdfbc,15,12);bulb.position.set(x,6.42,z)
-// Focus the central front light on the speaker rather than washing out the aisle.
-if(!x&&z<0){bulb.position.set(0,3.45,.16);bulb.intensity=19;bulb.distance=4.35}
-hall.add(bulb)
+ const bulb=new T.PointLight(0xffe6ca,15,12)
+ bulb.position.set(x,6.42,z)
+ hall.add(bulb)
 }
-const carpet=paint(512,512,c=>{for(let i=0;i<130000;i++){c.fillStyle='hsl(35 22% '+(58+rand()*19)+'%)';c.fillRect(rand()*512,rand()*512,3,3)}})
-carpet.wrapS=carpet.wrapT=T.RepeatWrapping;carpet.repeat.set(10,6)
-face(new T.MeshStandardMaterial({map:carpet,color:0xe4dbd0,roughness:1}),0,0,3,26,16,0,-P/2)
+// R-desks1: pale biscuit pile, with very little contrast between fibres.
+// Preserve all three RNG draws per tuft so the same members take their seats.
+const carpet=paint(512,512,c=>{
+ const pile=['#b2a292','#bdad9c','#c3b4a2','#c9baa9','#d0c0af']
+ c.fillStyle=pile[2];c.fillRect(0,0,512,512)
+ for(let i=0;i<130000;i++){
+  c.fillStyle=pile[Math.floor(rand()*pile.length)]
+  c.fillRect(Math.floor(rand()*512),Math.floor(rand()*512),2,2)
+ }
+})
+carpet.wrapS=carpet.wrapT=T.RepeatWrapping
+carpet.repeat.set(16,10);carpet.anisotropy=4
+const hallPile=new T.MeshStandardMaterial({map:carpet,color:0xeee7db,roughness:1})
+hallPile.onBeforeCompile=shader=>{
+ shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+  #include <map_fragment>
+  vec2 wall=(.5-abs(vMapUv/vec2(16.,10.)-.5))*vec2(26.,16.);
+  diffuseColor.rgb*=.79+.21*smoothstep(.0,1.15,min(wall.x,wall.y));
+ `)
+}
+face(hallPile,0,0,3,26,16,0,-P/2)
 box(chamberFinish.cream,0,13,3,27,.3,17)
 for(let i=-6;i<=6;i++)box(chamberFinish.white,i*2,12.77,3,.18,.2,16)
 for(let z=-5;z<=11;z+=2)box(chamberFinish.white,0,12.77,z,26,.2,.17)
 for(let side=0;side<4;side++){
 let a=side*P/2,w=side%2?16:26,d=side%2?13:8
 function panel(m,u,y,v,l,h,b){
+// The front wall's projecting timber rails stop at each sash reveal.
+if(side===0&&l===26&&y>1&&y<7&&v>0){
+ for(const sign of [-1,1]){
+  for(const [a,end] of [[1.82,5.18],[8.82,13]])
+   box(m,sign*(a+end)/2,y,v-d,end-a,h,b)
+ }
+ return
+}
 if(side===2&&y>6.48){
  if(l>20&&h>8)box(chamberFinish.cream,0,6.45,11.06,26,1.14,.42)
  return
@@ -6986,41 +7076,51 @@ for(let x=-w/2;x<w/2;x+=.31)panel(chamberFinish.brass,x,3.55,.8,.034,1.2,.06)
 for(let x=-w/2;x<w/2;x+=4)panel(chamberFinish.wood,x,4.55,.63,.54,3,.55)
 }}
 const glass=new T.MeshBasicMaterial({map:paint(256,512,c=>{let g=c.createLinearGradient(0,0,130,512);g.addColorStop(0,'#fffcf0');g.addColorStop(1,'#a4cded');c.fillStyle=g;c.fillRect(0,0,256,512);for(let i=0;i<90;i++){c.fillStyle='#61889b15';c.fillRect(rand()*256,rand()*512,29,100)}})})
-// R-desks1: the gallery looks down through the glass; from the floor
-// almost the whole opening is filled with overcast sky (R-dais0, R-desks0).
+// R-dais0 and R-desks1: pale daylight from the floor, a much bluer
+// view down into the court from the public gallery. One view across all bays.
 const chamberSash=(()=>{
+ const bottom=1.09,rail=4.61,head=7.42
  const view=paint(1024,512,c=>{
-  const sky=c.createLinearGradient(0,0,0,512)
-  for(const [p,col] of [[0,'#fbfeff'],[.36,'#effcff'],[.54,'#b9edff'],[1,'#90def8']])sky.addColorStop(p,col)
-  c.fillStyle=sky;c.fillRect(0,0,1024,512)
-  // Soft, overexposed view of the far wing and paving beyond the sash.
-  function band(y,h,col){c.fillStyle=col;c.fillRect(0,y,1024,h)}
-  band(210,52,'#94dae4');band(259,150,'#9bcee9')
+  function rect(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
+  function band(y,h,col){rect(0,y,1024,h,col)}
+  // Inferred opposite wing. Leave a break between the two runs of windows.
+  band(0,512,'#e1eef4')
+  band(108,96,'#adc9d5')
+  band(196,220,'#a4c7da')
   for(let i=0;i<16;i++){
    const x=i*64
-   c.fillStyle='#d3f0fb';c.fillRect(x+4,262,3,142)
-   c.fillStyle='#b8e3eb';c.fillRect(x+8,211,2,47)
+   rect(x+4,200,4,212,'#d0e3e9')
+   rect(x+6,108,2,79,'#c7dee5')
    if(i%3===0){
-    c.fillStyle='#c8e6ee';c.fillRect(x+12,197,10,26);c.fillRect(x+10,196,14,4)
+    rect(x+10,87,10,35,'#c6d9df');rect(x+8,85,14,6,'#a4bfcf')
    }
-   for(let y of [236,281,349]){
-    const h=y===236?16:42
-    c.fillStyle='#d2eff9';c.fillRect(x+20,y-3,24,h+7)
-    c.fillStyle=i%3?'#5eaacf':'#7abdda';c.fillRect(x+22,y,20,h)
-    c.fillStyle='#c4e7f7';c.fillRect(x+31,y,2,h);c.fillRect(x+22,y+h*.38,20,2)
+   for(const y of [145,217,291,363]){
+    const h=y===145?27:y===363?38:50
+    rect(x+17,y-5,30,h+10,'#d0e5eb')
+    rect(x+20,y,24,h,i%3?'#689db9':'#7daeca')
+    rect(x+31,y,2,h,'#bedfe9');rect(x+20,y+h*.38,24,3,'#c4e7ed')
+    rect(x+16,y+h+3,32,3,'#89b4c8')
    }
   }
-  for(const y of [258,265,330,396]){
-   band(y,5,'#c9e8f6');band(y+5,3,'#8dc1dc')
+  for(const y of [189,198,277,349,408]){
+   band(y,5,'#cce2ea');band(y+5,3,'#8fb4c9')
   }
-  for(let y=414;y<512;y+=14){
-   band(y,1,'#79c3e1')
-   for(let x=(y%4)*8;x<1024;x+=32)c.fillRect(x,y,1,14)
+  rect(448,81,128,335,'#daebf2')
+  rect(448,285,128,131,'#b3d2e1')
+  for(let x=454;x<576;x+=17)rect(x,289,3,121,'#95becf')
+  rect(448,342,128,57,'#a6c8d8')
+  rect(448,396,128,20,'#88b2c8')
+  // Bottom strip is sampled on a second plane, receding to the wing's foot.
+  band(416,96,'#a8cddd')
+  for(let y=416;y<512;y+=8){
+   band(y,1,'#93bacd')
+   for(let x=y%16;x<1024;x+=16)rect(x,y,1,8,'#94bed0')
   }
+  band(437,2,'#d5e8ed');band(455,2,'#d5e8ed')
  })
  view.wrapS=T.RepeatWrapping
  const pane=new T.ShaderMaterial({
-  uniforms:{outside:{value:view}},toneMapped:false,
+  uniforms:{outside:{value:view},levels:{value:new T.Vector3(bottom,rail,head)}},toneMapped:false,
   vertexShader:`varying vec3 point,ray;
    void main(){
     vec4 p=instanceMatrix*vec4(position,1.);
@@ -7030,99 +7130,189 @@ const chamberSash=(()=>{
     gl_Position=projectionMatrix*viewMatrix*world;
    }`,
   fragmentShader:`uniform sampler2D outside;
+   uniform vec3 levels;
    varying vec3 point,ray;
    void main(){
-    vec2 slope=ray.xy/max(.01,-ray.z);
-    vec2 hit=point.xy+29.*slope;
-    vec2 uv=vec2(.5,.46)+hit/vec2(56.,28.);
-    uv+=.0012*sin(point.xy*17.+point.yx*6.);
-    vec3 col=texture2D(outside,uv,1.25).rgb;
-    float wash=smoothstep(-.31,.06,slope.y);
-    float rim=smoothstep(1.05,1.57,abs(point.x-7.*floor(point.x/7.+.5)));
-    col=mix(col,vec3(.99,.993,1.),.035+.51*wash+.23*rim);
+    vec2 local=vec2(point.x-7.*floor(point.x/7.+.5),point.y-levels.z);
+    vec2 span=point.y<levels.y?levels.xy:levels.yz;
+    vec2 cell=vec2(local.x/.49,5.*(point.y-span.x)/(span.y-span.x));
+    // Slight differences in the old lights, without breaking the distant horizon.
+    float tint=sin(dot(floor(cell),vec2(4.27,8.52)));
+    float fan=step(0.,local.y);
+    tint=mix(tint,0.,fan);
+    vec2 slope=ray.xy/max(.01,-ray.z)+.002*tint+.0009*sin(13.*point.yx);
+    float depth=min(27.,(point.y+8.4)/max(.001,-slope.y));
+    vec2 hit=point.xy+depth*slope;
+    vec2 uv=vec2(.5+hit.x/56.,(416.-15.*(hit.y+8.4)+3.5*(27.-depth))/512.);
+    vec3 court=texture2D(outside,vec2(uv.x,1.-uv.y),.65).rgb;
+    // Keep detail above the horizon even when the ray clears the roof.
+    // These are linear colours; the shader writes directly to the sRGB canvas.
+    vec3 dir=normalize(ray);
+    float altitude=smoothstep(.12,.62,dir.y+.035*sin(11.*dir.x+8.*dir.y));
+    vec3 sky=mix(vec3(.91,.935,.925),vec3(.46,.69,.835),altitude);
+    float haze=smoothstep(-.30,.26,dir.y);
+    court=mix(court,vec3(.79,.895,.96),.11+.69*haze);
+    vec3 col=mix(court,sky,smoothstep(10.,15.,hit.y));
+    // Recess shadow at the curved soffit and the putty edges of each light.
+    float radius=length(vec2(local.x,max(0.,local.y)));
+    vec2 edge=abs(fract(cell)-.5);
+    float shade=.17*smoothstep(1.23,1.51,radius)
+               +.075*(1.-fan)*smoothstep(.37,.5,max(edge.x,edge.y))
+               +.08*(1.-smoothstep(.09,.24,abs(local.y)));
+    col*=1.-shade+.028*tint;
     gl_FragColor=vec4(col,1.);
     #include <colorspace_fragment>
    }`
  })
- const sash=new T.MeshStandardMaterial({color:0x958877,emissive:0x535762,roughness:.48})
- const bead=new T.MeshStandardMaterial({color:0xd9d3c6,emissive:0x77797c,roughness:.45})
- const lining=new T.MeshStandardMaterial({color:0xe4e2d9,emissive:0xb6c7d0,roughness:.78})
- const fan=new T.CircleGeometry(1,56,0,P)
- // Half-round sections continue the stepped jambs across the fanlight.
- function arch(inner,outer){
+ // Sweep the same stepped section up both jambs and over the fanlight.
+ // Baked skylight in the deep rebate, a rolled outer bead and a dark quirk.
+ const reveal=(()=>{
+  const profile=[
+   [1.50,-4.655,0x806f60],[1.50,-4.538,0xe3d8c6],[1.565,-4.538,0xc0ad98],
+   [1.575,-4.55,0x8c8276],[1.585,-4.51,0xf6f1e5],[1.614,-4.49,0xe3ded3],
+   [1.624,-4.495,0xa99f95],[1.64,-4.46,0xe6edf0],[1.68,-4.31,0xc7d1d6],
+   [1.71,-4.25,0xafa79e],[1.715,-4.22,0xf4eee2],[1.744,-4.212,0xd2c7ba],
+   [1.755,-4.245,0x776b5e],[1.77,-4.245,0x988b7e],[1.78,-4.20,0xd4cabc],
+   [1.799,-4.185,0xf3efe4],[1.823,-4.19,0xe4ddcf],[1.84,-4.215,0xb7ad9e],
+   [1.84,-4.67,0x766c61]
+  ]
+  const pos=[],rgb=[],idx=[],n=profile.length
+  const tones=profile.map(([,,color])=>new T.Color(color))
+  for(let j=-1;j<=65;j++){
+   const a=P*Math.max(0,Math.min(64,j))/64
+   const dx=Math.cos(a),dy=Math.sin(a),base=j<0||j>64?bottom-head:0
+   const light=.98-.29*dy+.045*dx
+   profile.forEach(([r,z],k)=>{
+    const i=pos.length/3
+    pos.push(r*dx,base+r*dy,z)
+    const color=tones[k]
+    rgb.push(color.r*light,color.g*light,color.b*light)
+    if(j>=0&&k)idx.push(i-n-1,i-n,i,i-n-1,i,i-1)
+   })
+  }
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+  geo.setIndex(idx)
+  return geo
+ })()
+ const enamel=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false})
+ const sash=new T.MeshStandardMaterial({color:0x907860,emissive:0x554d49,roughness:.5})
+ const bead=new T.MeshStandardMaterial({color:0xdecdb5,emissive:0x937f6e,roughness:.42})
+ const fan=new T.CircleGeometry(1,64,0,P)
+ const rings=[.55,1.05].map(r=>{
   const shape=new T.Shape()
-  shape.absarc(0,0,outer,0,P,false)
-  shape.absarc(0,0,inner,P,0,true)
+  shape.absarc(0,0,r+.021,0,P,false)
+  shape.absarc(0,0,r-.021,P,0,true)
   shape.closePath()
-  return new T.ExtrudeGeometry(shape,{depth:1,bevelEnabled:false,curveSegments:28})
- }
- const mouldings=[
-  [1.50,1.57,-4.57,-4.45,sash],[1.57,1.66,-4.57,-4.25,lining],
-  [1.66,1.70,-4.57,-4.22,bead],[1.70,1.74,-4.57,-4.26,sash],
-  [1.74,1.83,-4.63,-4.20,bead]
- ].map(([r,R,b,f,m])=>[r,R,b,f,m,arch(r,R)])
- const rings=[.55,1.05].map(r=>arch(r-.023,r+.023))
+  return new T.ExtrudeGeometry(shape,{depth:.062,bevelEnabled:false,curveSegments:26})
+ })
  return x=>{
-  const bottom=1.09,rail=4.61,head=7.42
-  face(pane,x,(head+bottom)/2,-4.556,3.05,head-bottom)
-  obj(fan,pane,x,head,-4.556,1.525,1.525,1)
-  for(const [r,R,b,f,m,g] of mouldings){
-   obj(g,m,x,head,b,1,1,f-b)
-   for(const a of [-1,1])box(m,x+a*(r+R)/2,(head+bottom)/2,(b+f)/2,R-r,head-bottom,f-b)
+  face(pane,x,(head+bottom)/2,-4.64,3.05,head-bottom)
+  obj(fan,pane,x,head,-4.64,1.525,1.525,1)
+  obj(reveal,enamel,x,head,0,1,1,1)
+  for(const g of rings)obj(g,sash,x,head,-4.636,1,1,1)
+  for(const j of [-2,-1,1,2]){
+   const a=j*P/6,u=x+.75*Math.sin(a),v=head+.75*Math.cos(a)
+   box(sash,u,v,-4.597,.042,1.51,.068,0,0,-a)
+   box(bead,u,v,-4.56,.017,1.5,.012,0,0,-a)
   }
-  for(const g of rings)obj(g,sash,x,head,-4.545,1,1,.054)
-  for(let j=-2;j<=2;j++){
-   const a=j*P/6
-   box(sash,x+.75*Math.sin(a),head+.75*Math.cos(a),-4.50,j?.042:.14,1.51,.072,0,0,-a)
-  }
-  // Five lights high in each casement, with narrow putty lines catching daylight.
-  for(const [lo,hi] of [[bottom,rail],[rail,head]]){
+  // Paired meeting stiles continue through the half-round head (F-q).
+  for(const [lo,hi] of [[bottom,rail],[rail,head],[head,head+1.5]]){
    const h=hi-lo,y=(hi+lo)/2
-   for(const j of [-2,-1,0,1,2]){
+   box(sash,x,y,-4.56,.186,h,.15)
+   for(const a of [-1,1])box(bead,x+a*.044,y,-4.473,.072,h,.035)
+   if(lo===head)continue
+   for(const j of [-2,-1,1,2]){
     const u=x+j*.49
-    box(sash,u,y,-4.51,j?.038:.17,h,.074)
-    box(bead,u,y,-4.47,j?.017:.119,h,.019)
+    box(sash,u,y,-4.592,.038,h,.074)
+    box(bead,u,y,-4.552,.017,h,.019)
    }
    for(let j=1;j<5;j++){
     const v=lo+j*h/5
-    box(sash,x,v,-4.51,3.01,.042,.062)
-    box(bead,x,v,-4.475,3.01,.018,.012)
+    box(sash,x,v,-4.598,3.01,.042,.062)
+    box(bead,x,v,-4.57,3.01,.018,.02)
    }
    for(const a of [-1,1]){
     const v=y+a*.32*h
-    box(0x67513a,x,v,-4.45,.086,.036,.023)
+    box(0x67513a,x,v,-4.447,.086,.036,.023)
     orb(0x67513a,x+.022,v-.03,-4.425,.012,.05,.014,0,0,.24)
    }
   }
   for(const y of [bottom,rail,head]){
-   box(sash,x,y,-4.465,3.16,.19,.175)
-   box(bead,x,y+.015,-4.365,3.2,.09,.055)
-   box(bead,x,y+.079,-4.355,3.24,.037,.086)
+   const h=y===head?.28:.19
+   box(sash,x,y,-4.53,3.16,h,.21)
+   box(bead,x,y,-4.417,3.2,h-.078,.048)
+   box(bead,x,y+h/2-.022,-4.392,3.24,.037,.086)
+   box(bead,x,y-h/2+.011,-4.421,3.19,.027,.059)
   }
+  box(bead,x,bottom-.1,-4.37,3.7,.092,.58)
  }
 })()
 for(let x of [-7,0,7]){
-if(!x)box(chamberFinish.oak,0,2.35,-4.19,3.58,4.6,.23)
+if(!x){
+ // Raised panels below the central casement, behind the president's chair.
+ const {oak,edge,walnut}=chamberFinish
+ box(walnut,0,2.35,-4.19,3.64,4.6,.23)
+ for(const u of [-1.17,0,1.17]){
+  box(edge,u,3.38,-4.069,1.114,2.38,.037)
+  box(walnut,u,3.38,-4.04,1.043,2.31,.024)
+  box(oak,u,3.38,-4.03,.96,2.22,.026)
+ }
+ for(const u of [-1.755,-.585,.585,1.755])box(oak,u,2.36,-4.052,.083,4.56,.092)
+ for(const y of [2.14,4.615])box(edge,0,y,-4.04,3.68,.083,.15)
+}
 chamberSash(x)
 for(let a of [-1,1]){cyl(chamberFinish.cream,x+2.01*a,8.82,-4.52,.23,5.51);cyl(chamberFinish.white,x+2.01*a,11.61,-4.52,.4,.32)}
 }
-const screen=new T.MeshBasicMaterial({map:paint(960,540,c=>{
- c.fillStyle='#105d71';c.fillRect(0,0,960,540)
- c.fillStyle='white'
- function row(y,size,text){
-  c.font='bold '+size+'px Arial, sans-serif'
-  c.fillText(text,24,y,912)
- }
- row(67,56,'1. møde')
- row(151,49,'Dagsorden pkt. 4')
- row(451,42,'Mundtlig redegørelse')
- row(510,42,'Taler: Statsministeren (Mette Frederiksen)')
-})})
 for(let x of [-7,0,7]){
 orb(chamberFinish.cream,x,9.56,-4.54,.48,.6,.23)
 for(let a of [-1,1])for(let i=0;i<8;i++)orb(chamberFinish.white,x+a*(.35+.117*i),9.33-.061*i,-4.47,.095,.16,.12,0,0,-a*.5)
 }
-for(let a of [-1,1]){box(0x282522,a*3.5,4.88,-4.23,3.21,1.87,.17);face(screen,a*3.5,4.88,-4.13,3.1,1.76)}
+{
+ // Dark glazed vessels on the deep outer window sills.
+ const vessel=new T.LatheGeometry([
+  [0,0],[.122,0],[.132,.026],[.105,.075],[.14,.161],[.216,.38],
+  [.225,.52],[.196,.609],[.125,.675],[.103,.711],[.118,.75],[.095,.75],[.09,.67],[0,.64]
+ ].map(v=>new T.Vector2(...v)),24)
+ const glaze=new T.MeshStandardMaterial({color:0x284747,roughness:.24,metalness:.18})
+ for(const x of [-7,7]){
+  obj(vessel,glaze,x,1.094,-4.213,1,1,1)
+  for(const [y,r] of [[1.121,.134],[1.75,.154],[1.84,.12]])
+   cyl(chamberFinish.brass,x,y,-4.213,r,.012)
+  shadow(x,-4.213,.56,.47,1.095)
+ }
+}
+{
+ // Both boards carry the same agenda, with the speaker at the foot (R-dais0).
+ // Enlarge the type for the aisle view; use an example rather than a dated sitting.
+ const agenda=paint(960,540,c=>{
+  const field=c.createLinearGradient(0,540,960,0)
+  field.addColorStop(0,'#104d50')
+  field.addColorStop(1,'#19666b')
+  c.fillStyle=field
+  c.fillRect(0,0,960,540)
+  c.fillStyle='#f8ffff'
+  function line(y,size,text){
+   c.font='bold '+size+'px Arial, sans-serif'
+   c.fillText(text,28,y)
+  }
+  line(74,64,'Eksempel på et møde')
+  line(163,54,'Dagsorden pkt. 1')
+  line(222,44,'1. behandling af et lovforslag')
+  line(446,44,'Forhandling')
+  line(506,48,'Taler: Ordføreren')
+ })
+ agenda.anisotropy=4
+ const screen=new T.MeshBasicMaterial({map:agenda,toneMapped:false})
+ for(const x of [-3.5,3.5]){
+  // Recessed mounting rails, exposed side return and a narrow lip around the glass.
+  for(const y of [4.5,5.26])box(iron,x,y,-4.62,1.84,.092,.7)
+  box(0x687074,x,4.88,-4.228,3.198,1.812,.118)
+  box(iron,x,4.88,-4.156,3.21,1.824,.036)
+  face(screen,x,4.88,-4.13,3.168,1.782)
+ }
+}
 flag(-9.92,4.3,-4.1,2.25,1.48)
 {
  box(chamberFinish.oak,0,.39,-3.3,6.68,.78,1.52)
@@ -12008,8 +12198,20 @@ person(out,9*a,-88,a<0?0:P,4)
 }
 let keys={},yaw=0,pitch=0,drag=null,tm=0,last=0,walk=0
 const $=id=>document.getElementById(id)
-function resize(){C.aspect=innerWidth/innerHeight;C.fov=mode==='outside'&&C.position.z>65?Math.max(53,Math.min(78,75/C.aspect)):68;C.updateProjectionMatrix();R.setPixelRatio(Math.min(devicePixelRatio,mobile?1.1:1.35));R.setSize(innerWidth,innerHeight)}
-function go(indoor){visit(indoor?5:0)}
+function walkFov(z){
+ // Keep both chamber displays in view on portrait screens.
+ if(mode==='outside'&&z>65)return Math.max(53,Math.min(78,75/C.aspect))
+ if((upper||visitorLayer==='gallery')&&z< -59)return T.MathUtils.clamp(49/C.aspect,68,86)
+ return 68
+}
+function resize(){
+ C.aspect=innerWidth/innerHeight
+ C.fov=walkFov(C.position.z)
+ C.updateProjectionMatrix()
+ R.setPixelRatio(Math.min(devicePixelRatio,mobile?1.1:1.35))
+ R.setSize(innerWidth,innerHeight)
+}
+function go(indoor){chooseStop(indoor?5:0)}
 $('outside').onclick=()=>go(false);$('inside').onclick=()=>go(true)
 if(!document.fullscreenEnabled)$('full').hidden=true
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>focusView())
@@ -12284,7 +12486,7 @@ const run=Math.abs(z+18.5)-8.5
 return 2.43+.5*(clamp(run,0,3)+clamp(run-5,0,9))
 }
 const stops=[
-['Ridebanen',0,119,0,.32],['Tårnporten',0,20,0,.12],['Vandrehallen',41,-18.5,0,.16],
+['Ridebanen',0,119,0,.32],['Tårnporten',0,9,0,.21],['Vandrehallen',41,-18.5,0,.16],
 ['Galleriet',45.35,-36,-P/2,.59],['Læsesalen',44.65,-1,-P/2,.17],
 ['Folketingssalen',41,-64.1,0,.008],['Slotspladsen',0,-94,P,.23],['Marmorbroen',0,219,0,.18],
 ['Rigsdagsgården',80,-18.5,P/2,.154],['Forhallen',51,-18.5,P/2,.025],
@@ -12293,8 +12495,20 @@ const stops=[
 ['Grundloven',45.61,-24.37,-P/2,-.735],['Partigangen',48,-9.5,P,.041],
 ['Kongeporten',0,-52,0,.18],['Rytterstatuen',-7,55,-2.279,.37],
 ['Rideskolen',0,104,-.54,-.055],['Gårdporten',73,-66,0,.09],
-['Tilhørerlogen',41,-61.98,0,-.478],['Logetrappen',48,-27,0,.17],
+['Tilhørerlogen',41.52,-61.98,.034,-.478],['Logetrappen',48,-27,0,.17],
 ['Logens foyer',41,-38.5,0,-.11]]
+// Links describe the last chosen starting point, not every step.
+const stopIds=stops.map(([name])=>name.toLowerCase().replaceAll('æ','ae').replaceAll('ø','oe').replaceAll('å','aa').replaceAll(' ','-'))
+function chooseStop(i){
+ visit(i)
+ const url=new URL(window.location.href)
+ url.hash=i===0?'':stopIds[i]
+ if(url.href!==window.location.href)history.replaceState(null,'',url)
+}
+function followLink(){
+ const i=stopIds.indexOf(globalThis.location?.hash.slice(1).toLowerCase())
+ visit(i<0?0:i)
+}
 function visit(i){
 riding=waiting=liftAction=seatView=null;visitorLayer=''
 $('enter').hidden=true;$('enter').textContent=''
@@ -12305,14 +12519,18 @@ if(i===21){visitorLayer='lower';mode='visitor'}
 C.position.set(x,1.67,z);C.position.y+=height(C.position);yaw=t;pitch=p;keys={};auto=0;pulses={}
 setMapOpen(false);focusView();resize()
 }
-stops.forEach(([name],i)=>{let b=document.createElement('button');b.textContent=name;b.onclick=()=>visit(i);$('destinations').append(b)})
+stops.forEach(([name],i)=>{let b=document.createElement('button');b.textContent=name;b.onclick=()=>chooseStop(i);$('destinations').append(b)})
 function setMapOpen(show){
 $('atlas').hidden=!show;$('maptoggle').classList.toggle('active',show)
 $('maptoggle').setAttribute('aria-expanded',show)
 keys={};pulses={};auto=0
 drag=null
 $('pad').inert=canvas.inert=show
-if(show)$('dismiss').focus();else focusView()
+if(show){
+ drawWalkMap(C.position.x,C.position.z)
+ $('atlas').scrollTop=0
+ $('dismiss').focus()
+}else focusView()
 }
 $('maptoggle').onclick=()=>setMapOpen($('atlas').hidden)
 $('dismiss').onclick=()=>setMapOpen(false)
@@ -12358,7 +12576,7 @@ function drawWalkMap(x,z){
     drawing=`<path d="M34 -45H48V14H34Z M36.2 14H45.8V24H36.2Z M33.5 24H48.5V40H33.5Z M34 -45H48V-62H34Z M28 -62V-78H54V-62Z"/>
      <path d="M31 -74Q41 -58 51 -74M33 -74Q41 -62 49 -74M35 -74Q41 -66 47 -74" fill="none" stroke="#a27c49"/>
      <path d="M35 26H39V38H35Z M43 26H47V38H43Z" fill="#e1cba8"/>${flights}`
-    labels=[[16,15,'Landstingssalen'],[54,15,'Vandrehallen'],[96,12,'Folketingssalen'],[22,45,'Foyer'],[40,41,'Læsesalen'],[69,41,'Galleriet']]
+    labels=[[16,15,'Landstingssalen'],[54,15,'Vandrehallen'],[93,12,'Folketingssalen'],[22,45,'Foyer'],[40,41,'Læsesalen'],[69,41,'Galleriet']]
    }else{
     drawing=`<path d="M34 -11.5V-21.5H31V-45H37V-61H45V-41H34.6V-31.5H39V-27H43V-25.5H54.5V-11.5Z"/>
      <path d="M30 -77H52V-61H30Z M44 -11.5H54V27H44Z M39 -11.5H43V-10H39Z"/>
@@ -12375,6 +12593,9 @@ function drawWalkMap(x,z){
    <g text-anchor="middle" fill="#443932" stroke="none" font-family="Arial,sans-serif" font-size="3.55">${labels.map(([x,y,name])=>`<text x="${x}" y="${y}">${name}</text>`).join('')}</g>`
   chart.dataset.plan=layer
  }
+ // Project the camera's forward vector with the same basis as the plan.
+ const dx=-Math.sin(yaw),dz=-Math.cos(yaw)
+ dot.style.rotate=Math.atan2(a*dx+c*dz,-b*dx-d*dz)+'rad'
  dot.style.left=`clamp(8px, ${100*(a*x+c*z+e)/w}%, calc(100% - 8px))`
  dot.style.top=`clamp(8px, ${100*(b*x+d*z+f)/h}%, calc(100% - 8px))`
 }
@@ -12422,7 +12643,7 @@ $('area').textContent='Du er her: '+(typeof n==='string'?n:stops[n][0])
 Array.from($('destinations').children).forEach((el,i)=>el.setAttribute('aria-current',n===i?'location':'false'))
 }
 if(!$('atlas').hidden)drawWalkMap(p.x,p.z)
-let target=mode==='outside'&&z>65?Math.max(53,Math.min(78,75/C.aspect)):68
+const target=walkFov(z)
 if(Math.abs(C.fov-target)>.04){C.fov+=(target-C.fov)*.1;C.updateProjectionMatrix()}
 }
 R.autoClear=false
@@ -12440,6 +12661,35 @@ function renderSlice(scene,planes){
  R.clippingPlanes=previous
 }
 const walkNear=C.near
+const updateOutdoorRounds=(()=>{
+ const levels=[],instance=new T.Matrix4()
+ for(const mesh of out.children){
+  const full=mesh.geometry,level=outdoorRoundLevels.get(full)
+  if(!level||!mesh.isInstancedMesh||mesh.material.transparent||mesh.count*full.index.count/3<3000)continue
+  // Bound the entire draw, including transformed tower batches. Freeze the
+  // original local bounds before any swaps; only the distance box is world-space.
+  mesh.computeBoundingSphere()
+  mesh.computeBoundingBox()
+  mesh.updateMatrix()
+  const bounds=mesh.boundingBox.clone().applyMatrix4(mesh.matrix)
+  let scale=0
+  for(let i=0;i<mesh.count;i++){
+   mesh.getMatrixAt(i,instance)
+   scale=Math.max(scale,instance.getMaxScaleOnAxis())
+  }
+  levels.push({mesh,full,far:level.far,bounds,error:level.error*scale*mesh.matrix.getMaxScaleOnAxis()})
+ }
+ return p=>{
+  // Focal length in drawing-buffer pixels, including perspective stretch
+  // at the screen corners. Hysteresis keeps both thresholds below a pixel.
+  const e=C.projectionMatrix.elements
+  const pixels=canvas.height*.5*e[5]*(1+1/(e[0]*e[0])+1/(e[5]*e[5]))
+  for(const {mesh,full,far,bounds,error} of levels){
+   const budget=mesh.geometry===full ? .65 : .8
+   mesh.geometry=sun.shadow.needsUpdate||bounds.distanceToPoint(p)*budget<=error*pixels?full:far
+  }
+ }
+})()
 const raisedSeams=out.children.filter(o=>o.geometry===seamBox)
 // Change the relief on whole static batches, keeping their original culling bounds.
 const maskBatches=out.children.filter(o=>o.material===maskStone).map(mesh=>{
@@ -12448,8 +12698,48 @@ const maskBatches=out.children.filter(o=>o.material===maskStone).map(mesh=>{
  mesh.computeBoundingBox()
  return {mesh,full,far}
 })
+// Only direct flush() batches are fixed outdoors. The moving court leaf
+// has its own group; walkers and loaded models are independent as well.
+const exteriorBatches=out.children
+ .filter(mesh=>mesh.isInstancedMesh&&typeof mesh.userData.tower==='boolean')
+ .map(mesh=>({mesh,geometry:null,box:new T.Box3()}))
+const exteriorFrustum=new T.Frustum(),exteriorProjection=new T.Matrix4()
+const exteriorInstance=new T.Matrix4(),exteriorPart=new T.Box3(),hiddenExterior=[]
+function boundExterior(batch){
+ const {mesh,box}=batch,{geometry}=mesh
+ // Bound the active relief without changing mesh.boundingBox: its original
+ // full-detail bounds control the near/far transition.
+ if(!geometry.boundingBox)geometry.computeBoundingBox()
+ box.makeEmpty()
+ for(let i=0;i<mesh.count;i++){
+  mesh.getMatrixAt(i,exteriorInstance)
+  box.union(exteriorPart.copy(geometry.boundingBox).applyMatrix4(exteriorInstance))
+ }
+ box.applyMatrix4(mesh.matrixWorld).expandByScalar(.01)
+ batch.geometry=geometry
+}
+// Three has updated world matrices here, for both full and sliced views.
+// Off-camera casters must participate on the initial bake and any rebake.
+out.onBeforeRender=(_renderer,_scene,camera)=>{
+ if(sun.shadow.needsUpdate||sun.shadow.autoUpdate)return
+ exteriorProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+ exteriorFrustum.setFromProjectionMatrix(exteriorProjection)
+ for(const batch of exteriorBatches){
+  const {mesh}=batch
+  if(!mesh.visible||!mesh.frustumCulled)continue
+  if(batch.geometry!==mesh.geometry)boundExterior(batch)
+  if(exteriorFrustum.intersectsBox(batch.box))continue
+  mesh.visible=false
+  hiddenExterior.push(mesh)
+ }
+}
+out.onAfterRender=()=>{
+ for(const mesh of hiddenExterior)mesh.visible=true
+ hiddenExterior.length=0
+}
 function render(p){
 location(p)
+updateOutdoorRounds(p)
 // Keep the original shadow bake. Use the nearest edge of each batch, with
 // a 2 m overlap so a small camera movement cannot toggle detail repeatedly.
 for(const {mesh,full,far} of maskBatches){
@@ -12474,11 +12764,23 @@ if(near!==C.near){
  for(const mesh of raisedSeams)mesh.visible=near===walkNear
 }
 R.clear()
-if(mode!=='outside'||p.x>53.8&&Math.abs(p.z+18.5)<24)cullRooms(C,[ground,interior,hall,visitor])
+
 const {x,z}=p
 // The gallery and the visitor stairs overlap the upper hall in plan.
 const chamber=upper&&!stair&&z< -60
 publicGallery.visible=!!visitorLayer||chamber
+// The chamber opens only through the rear wall. If every corner ray goes
+// away from that wall, no other room is in view, even on a wide screen.
+if(chamber&&z< -63.2){
+ C.updateMatrix()
+ const m=C.matrix.elements,e=C.projectionMatrix.elements
+ if(m[10]>Math.abs(m[2]/e[0])+Math.abs(m[6]/e[5])){
+  cullRooms(C,[hall])
+  R.render(hall,C)
+  return
+ }
+}
+if(mode!=='outside'||x>53.8&&Math.abs(z+18.5)<24)cullRooms(C,[ground,interior,hall,visitor])
 if(visitorLayer){
  if(visitorLayer==='lower'&&z> -29)renderSlice(out,courtyardClip)
  if(visitorLayer==='lower'||visitorLayer==='return')R.render(ground,C)
@@ -12733,7 +13035,7 @@ walkers.forEach(fn=>fn(tm));updateGrundlov();updateArtView();updateAudio();rende
 if(!$('loading').hidden)$('loading').hidden=true
 requestAnimationFrame(tick)
 }
-if(globalThis.location?.hash==='#folketingssalen')visit(5)
-else go(false)
+addEventListener('hashchange',followLink)
+followLink()
 T.DefaultLoadingManager.onLoad=()=>{sun.shadow.needsUpdate=true}
 requestAnimationFrame(tick)

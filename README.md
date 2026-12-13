@@ -4,6 +4,8 @@
 
 Træk med fingeren eller musen for at se dig omkring. Hold pilene nede på telefonen, eller brug W/A/S/D på computeren. Vælg **Kort** for at hoppe til et andet sted. Følg skiltene ved elevatoren, grundloven og tilhørerpladserne.
 
+Vælg et sted på kortet og del adressen fra browseren. Linket åbner ved det valgte sted, fx [Tilhørerlogen](https://soetang.github.io/folketinget/#tilhoererlogen), [Vandrehallen](https://soetang.github.io/folketinget/#vandrehallen) eller [Kongeporten](https://soetang.github.io/folketinget/#kongeporten). Pilen på kortet viser, hvilken vej du kigger.
+
 Dette er en uofficiel 3D-fortolkning. Historiske planer fra Rigsarkivet (Christiansborg Slots Byggeudvalg, *Rentegnede planer af søndre del*) og bygningsmål fra Trap Danmark har hjulpet med proportionerne. Rumforbindelser, indretning, udsmykning og adgangsveje er delvist skønnet. Modellen er ikke en vejviser til den virkelige bygning.
 
 ## Lokal kørsel

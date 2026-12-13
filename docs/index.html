@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
 <title>Christiansborg • En virtuel gåtur</title>
+<link rel="preload" href="bundle.js" as="script">
 <style>
 * { box-sizing: border-box }
 body {
@@ -82,14 +83,30 @@ i { height: 16px; border-left: var(--edge); margin: 0 6px }
 #dot {
   position: absolute; height: 15px; width: 15px; background: #aa112c;
   border: 3px solid white; box-shadow: 0 0 0 7px #aa112c42;
-  border-radius: 50%; transform: translate(-50%, -50%);
+  border-radius: 50%; translate: -50% -50%; pointer-events: none;
+}
+#dot::before {
+  content: ""; position: absolute; left: 50%; top: -13px; translate: -50% 0;
+  border: 5px solid transparent; border-top: 0; border-bottom: 8px solid #aa112c;
+  filter: drop-shadow(0 1px 1px #fff);
 }
 #atlas p { text-align: center; margin: 0; color: #d3dae0; font-size: 12px }
 #atlas a { color: #ffebc1; text-underline-offset: 3px }
 #destinations { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; gap: 6px }
 #destinations button { border: 1px solid #fff3; font-size: 13px; padding: 4px 6px; overflow-wrap: anywhere }
 #destinations button:hover, #destinations button[aria-current="location"] { background: #942032 }
-#loading { position: fixed; inset: 0; z-index: 10; background: #1a2531; display: grid; place-items: center; letter-spacing: 3px; text-align: center }
+#loading {
+  position: fixed; inset: 0; z-index: 10; display: grid; place-content: center;
+  padding: 28px; text-align: center; color: #fffaf0;
+  background: radial-gradient(ellipse at 50% 38%, #31485b, #142230 75%);
+}
+#loading h1 { font: 38px Georgia, serif; margin: 0 0 12px; letter-spacing: -.5px }
+#loading p { margin: 0 auto; max-width: 316px; line-height: 1.65; color: #f1e7d4 }
+#loading span { margin: 24px auto; width: 184px; height: 2px; overflow: hidden; background: #fff2 }
+#loading span::after { content: ""; display: block; height: 100%; width: 50%; background: #e7bd7d; animation: travel 1.6s ease-in-out infinite alternate }
+@keyframes travel { to { transform: translateX(100%) } }
+@media (prefers-reduced-motion: reduce) { #loading span::after { animation: none; width: 100% } }
+#loading a { color: white; text-underline-offset: 4px }
 body.hide :is(header, aside, footer, #pad), [hidden], #atlas:not([hidden]) ~ :is(#enter, #pad, footer, #walk-sound) { display: none !important }
 
 @media (pointer: coarse), (max-width: 940px) {
@@ -148,7 +165,22 @@ body.hide :is(header, aside, footer, #pad), [hidden], #atlas:not([hidden]) ~ :is
 <footer><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span> Gå / rul<i></i><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6V10"/></svg> Træk for at se dig omkring<i></i><kbd>Shift</kbd> Løb<i></i><span><kbd>H</kbd> &nbsp;Skjul knapper</span></footer>
 <button hidden id="enter"></button>
 <div id="pad" role="group" aria-label="Bevægelse"><div></div><button aria-label="Gå frem">↑</button><div></div><button aria-label="Gå til venstre">←</button><button aria-label="Gå tilbage">↓</button><button aria-label="Gå til højre">→</button></div>
-<div id="loading" role="status">INDLÆSER CHRISTIANSBORG</div>
-<script src="bundle.js"></script>
+<div id="loading" role="status">
+  <h1>Christiansborg</h1>
+  <small>INDLÆSER 3D-MODELLEN</small><span></span>
+  <p>Træk for at se dig omkring. Hold en pil nede for at gå, eller vælg et sted på kortet.</p>
+  <noscript>Slå JavaScript til for at besøge Christiansborg.</noscript>
+</div>
+<script>
+  function showLoadError(event) {
+    const loading = document.getElementById('loading')
+    if (loading.hidden || (event.target !== window && event.target.id !== 'walk')) return
+    loading.querySelector('small').textContent = '3D-MODELLEN KUNNE IKKE ÅBNES'
+    loading.querySelector('span').hidden = true
+    loading.querySelector('p').innerHTML = 'Åbn siden i en browser med WebGL 2.<br><a href="">Prøv igen</a>'
+  }
+  window.addEventListener('error', showLoadError, true)
+</script>
+<script id="walk" defer src="bundle.js"></script>
 </body>
 </html>
