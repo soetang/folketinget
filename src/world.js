@@ -20932,15 +20932,10 @@ person(out,9*a,-88,a<0?0:P,4)
 }
 let keys={},yaw=0,pitch=0,drag=null,tm=0,last=0,walk=0
 const $=id=>document.getElementById(id)
-function walkFov(z){
- // Keep both chamber displays in view on portrait screens.
- if(mode==='outside'&&z>65)return Math.max(53,Math.min(78,75/C.aspect))
- if((upper||visitorLayer==='gallery')&&z< -59)return T.MathUtils.clamp(49/C.aspect,68,86)
- return 68
-}
 function resize(){
  C.aspect=innerWidth/innerHeight
- C.fov=walkFov(C.position.z)
+ // Fit both chamber displays on portrait screens without zooming as we walk.
+ C.fov=T.MathUtils.clamp(49/C.aspect,68,86)
  C.updateProjectionMatrix()
  // Extra samples for lettering and turned profiles on high-DPI phones.
  const maxPixels=mobile?1200000:3600000
@@ -21636,8 +21631,6 @@ Array.from($('destinations').children).forEach((el,i)=>el.setAttribute('aria-cur
 }
 if(n===23||!portraitPrompt.hidden)updatePortraitPrompt()
 if(!$('atlas').hidden)drawWalkMap(p.x,p.z)
-const target=walkFov(z)
-if(Math.abs(C.fov-target)>.04){C.fov+=(target-C.fov)*.1;C.updateProjectionMatrix()}
 }
 R.autoClear=false
 const contactPass=contactLighting(R,C)

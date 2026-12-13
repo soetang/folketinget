@@ -132,6 +132,39 @@ test('default start / chamber button before first frame / late assets', () => {
   app.finish()
   chamber(step())
 })
+test('walking keeps the lens fixed across Ridebanen and the portrait chamber doorway',()=>{
+  const {camera} = app.doors
+  function cross(yaw, endZ, fov) {
+    app.face(yaw)
+    step()
+    const projection = camera.projectionMatrix.clone()
+    assert.equal(camera.fov,fov)
+    down('KeyW')
+    try {
+      for (let i=0; i<100 && (state().z-endZ)*Math.cos(yaw)>0; i++) {
+        step()
+        assert(camera.projectionMatrix.equals(projection),'zoom while walking')
+      }
+    } finally { up('KeyW') }
+    near(state().z,endZ,.15,'crossed doorway or hedge lane')
+    for (let i=0; i<10; i++) {
+      step()
+      assert(camera.projectionMatrix.equals(projection),'zoom after stopping')
+    }
+  }
+  try {
+    app.resize(1716,961)
+    app.seed(19,67.2)
+    cross(-Math.atan2(3,1),64.9,68)
+    app.resize(390,844)
+    assert.equal(camera.fov,86)
+    app.visit(5)
+    cross(Math.PI,-58.5,86)
+    cross(0,-64,86)
+    app.resize(844,390)
+    assert.equal(camera.fov,68)
+  } finally { app.resize(1200,800) }
+})
 test('chamber spawn faces the aisle / key and touch pad',()=>{
   for (const touch of [false,true]) {
     $('inside').click()

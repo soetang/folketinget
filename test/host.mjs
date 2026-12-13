@@ -43,6 +43,11 @@ host.furniture={T,hall,cushion,deskDisplay,deskTop:host.deskTop,facesPerPlace:ho
 source += `
 host.app = {
   doors: { T, camera: C, hall, visitor, ground, out },
+  resize(width,height) {
+    innerWidth = window.innerWidth = width
+    innerHeight = window.innerHeight = height
+    onresize()
+  },
   furniture: host.furniture,
   visit, valid, stops, movingObstacles,
   linkHit(origin,direction,limit) {
@@ -90,7 +95,8 @@ const bundle = buildSync({
 }).outputFiles[0].text
 console.log("world.js", 'probe bundle', createHash('sha256').update(bundle).digest('hex').slice(0, 12))
 const program = `
-  const {history,innerWidth,innerHeight,devicePixelRatio,matchMedia,addEventListener,requestAnimationFrame}=window
+  let {innerWidth,innerHeight}=window
+  const {history,devicePixelRatio,matchMedia,addEventListener,requestAnimationFrame}=window
   let onblur,onresize
   ${bundle}
 `
