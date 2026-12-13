@@ -16132,9 +16132,13 @@ cabin.position.set(x,car.height,liftFront-.92)
 }
 if(waiting){
 let diff=((upper?6:0)-waiting.height)*waiting.dir
-p.x=T.MathUtils.damp(p.x,waiting.x,5,dt)
+// Stay on the landing until boarding: the down car sits beyond the west mouldings.
+const nextX=T.MathUtils.damp(p.x,waiting.x,5,dt)
+if(!upper||!hallFurniture(nextX,p.z))p.x=nextX
 label='Venter på elevatoren…'
 if(diff<.45&&diff>-.1){
+// A held stick can still back out until the car arrives.
+clearControls()
 riding=waiting;waiting=null;rideTime=tm;entryX=p.x;entryZ=p.z;entryYaw=yaw
 }}
 if(riding){
@@ -16155,7 +16159,6 @@ liftAction=()=>{
 const lateral=Math.abs(p.x-(liftX+dir*.91))
 const lead=lateral<.26 ? .1 : .45+.83*Math.log(lateral/.26)/5
 waiting=lifts.filter(c=>c.dir===dir&&(level-c.height)*dir>lead).sort((a,b)=>(b.height-a.height)*dir)[0]
-clearControls()
 }
 if(towards&&p.z< liftFront+1.35&&Math.abs(p.x-liftX)<1.86)liftAction()
 }
@@ -18367,7 +18370,11 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)clearContro
 addEventListener('keydown',e=>{
 if(e.altKey||e.ctrlKey||e.metaKey||inputBlocked())return
 let code=codeOf(e)
-if(/^(Key[WASD]|Arrow|Shift|Page)/.test(code)){e.preventDefault();press(code)}
+if(/^(Key[WASD]|Arrow|Shift|Page)/.test(code)){
+ e.preventDefault()
+ // A repeat must not revive a hold cleared on dismount or blur.
+ if(!e.repeat)press(code)
+}
 if(!e.repeat){
  if(code==='KeyH'){document.body.classList.toggle('hide');keys.pad?.clear();stick.reset()}
  if(code==='KeyR')go(false)

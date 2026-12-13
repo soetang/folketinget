@@ -403,6 +403,52 @@ test('glancing contact slides past a Vandrehallen column and allows reversal',()
   assert(reverse.z>s.z+.1,'could not step away')
 })
 
+test('same thumb can leave the queue; stale holds cannot reboard the lift',()=>{
+  app.visit(13); step()
+  const ring=$('stick')
+  ring.getBoundingClientRect=()=>({left:0,top:0,width:117,height:117})
+  ring.setPointerCapture=()=>{}
+  const touch=(type,id,dy)=>ring['onpointer'+type]({
+    pointerId:id,pointerType:'touch',button:0,clientX:58.5,clientY:58.5+dy
+  })
+  const queue=()=>{
+    for(let i=0;i<30&&!state().waiting;i++)step(30)
+    assert(state().waiting,'stick did not reach lift queue')
+    return state()
+  }
+  touch('down',1,-40)
+  const start=queue()
+  touch('move',1,40)
+  const back=step(30)
+  assert(!back.waiting&&!back.riding&&back.z>start.z,'same thumb could not back out')
+
+  touch('move',1,-40)
+  queue()
+  for(let i=0;i<200&&state().waiting;i++)step(30)
+  assert(state().riding&&!ring.classList.contains('held'),'boarding kept the stick')
+  touch('up',1,0)
+  touch('down',2,40)
+  down('KeyS')
+  for(let i=0;i<350&&state().riding;i++)step(30)
+  const exit=state()
+  assert(exit.upper&&!exit.riding,'failed to dismount')
+  touch('move',2,40)
+  down('KeyS',true)
+  for(let i=0;i<5;i++)step(30)
+  up('KeyS'); touch('up',2,0)
+  assert(!state().waiting&&!state().riding&&state().z===exit.z,'stale hold moved off landing')
+
+  // Facing out after the ride. Allow the down queue to align with the west cabin.
+  $('enter').click()
+  for(let i=0;i<16;i++)step(30)
+  assert(state().waiting)
+  touch('down',3,-40)
+  const away=step(30)
+  touch('up',3,0)
+  assert(!away.waiting&&!away.riding&&away.z>exit.z&&app.valid(away.x,away.z),
+    'cancelling the down queue trapped the walker against the wall')
+})
+
 test('backing out of a lift queue cancels waiting',()=>{
   app.visit(13);step();tap('KeyE')
   const start=state()
