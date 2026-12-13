@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { MathUtils } from 'three'
+import { bindStick } from '../src/stick.js'
 
 const world = readFileSync(new URL('../src/world.js',import.meta.url),'utf8')
 function section(start,end){
@@ -18,11 +19,14 @@ const makeButton=(x,y)=>({
 })
 const buttons=[makeButton(0,0),makeButton(-1,1),makeButton(0,1),makeButton(1,1)]
 const [up,left,back,right]=buttons
+const knob={style:{}}
+const ring={...makeButton(0,0),classList:{toggle(){}},querySelector:()=>knob,
+  getBoundingClientRect:()=>({left:30,top:630,width:140,height:140})}
 const document={
   addEventListener:listen,querySelector:()=>dialog,querySelectorAll:()=>buttons,
   body:{classList:{toggle(){}}}
 }
-const app=new Function('canvas','document','addEventListener','$','T',`
+const app=new Function('canvas','document','addEventListener','$','T','bindStick',`
   let onblur,onresize,resize,keys={},yaw=0,pitch=0,drag=null,tm=0,last=0,mode='inside'
   const C={position:{}}
   ${section('let pulses={},auto=0',"\nlet mode='outside'")}
@@ -31,11 +35,11 @@ const app=new Function('canvas','document','addEventListener','$','T',`
   }
   return {
     step:()=>tick(last+25),view:()=>[yaw,pitch],blur:onblur,
-    modalReset(){keys={};drag=null;auto=0;pulses={}}
+    modalReset:clearControls
   }
-`)(canvas,document,listen,id=>{assert.equal(id,'atlas');return atlas},{MathUtils})
+`)(canvas,document,listen,id=>id==='stick'?ring:atlas,{MathUtils},bindStick)
 function send(el,type,id,x=0,y=0,t=0,pointerType='touch',buttons=1){
-  el['on'+type]({type,pointerId:id,clientX:x,clientY:y,timeStamp:t,pointerType,buttons})
+  el['on'+type]({type,pointerId:id,clientX:x,clientY:y,timeStamp:t,pointerType,buttons,button:0})
 }
 const start=(el,id,x=100,y=700)=>send(el,'pointerdown',id,x,y)
 const slide=(el,id,x,y,t=16)=>send(el,'pointermove',id,x,y,t)
@@ -123,3 +127,27 @@ for(const reading of [true,false]){
 }
 start(up,1);key('KeyH');movement()
 console.log('PASS resets, stale events, map/reading movement and focus lock, hidden controls')
+
+start(ring,12); movement()
+slide(ring,12,100,696); movement()
+slide(ring,12,100,674)
+const slow=app.step()
+assert(slow.f>0&&slow.f<.6)
+near(slow.distance,slow.f*2.95*.025)
+slide(ring,12,100,560); movement(1)
+start(canvas,13,310,350)
+const angle=app.view()[0]
+slide(canvas,13,285,355,25);assert.notEqual(app.view()[0],angle);movement(1)
+start(ring,14,100,800);end(ring,14);movement(1)
+slide(ring,12,100,800);movement(-1)
+slide(ring,12,160,640)
+const diagonal=app.step()
+near(diagonal.f,Math.SQRT1_2);near(diagonal.s,Math.SQRT1_2)
+near(diagonal.distance,2.95*.025)
+end(ring,12);movement();assert.equal(knob.style.transform,'')
+end(canvas,13)
+for(const cancel of [()=>end(ring,15,'pointercancel'),()=>end(ring,15,'lostpointercapture'),events.pagehide,app.blur]){
+  start(ring,15);slide(ring,15,20,700);movement(0,-1)
+  cancel();slide(ring,15,180,700);movement()
+}
+console.log('PASS analog stick, fine speed, simultaneous look, reversal, diagonal, cancellation')

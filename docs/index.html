@@ -102,10 +102,10 @@ i { height: 16px; border-left: var(--edge); margin: 0 6px }
 }
 #loading h1 { font: 38px Georgia, serif; margin: 0 0 12px; letter-spacing: -.5px }
 #loading p { margin: 0 auto; max-width: 316px; line-height: 1.65; color: #f1e7d4 }
-#loading span { margin: 24px auto; width: 184px; height: 2px; overflow: hidden; background: #fff2 }
-#loading span::after { content: ""; display: block; height: 100%; width: 50%; background: #e7bd7d; animation: travel 1.6s ease-in-out infinite alternate }
+#loading > span { margin: 24px auto; width: 184px; height: 2px; overflow: hidden; background: #fff2 }
+#loading > span::after { content: ""; display: block; height: 100%; width: 50%; background: #e7bd7d; animation: travel 1.6s ease-in-out infinite alternate }
 @keyframes travel { to { transform: translateX(100%) } }
-@media (prefers-reduced-motion: reduce) { #loading span::after { animation: none; width: 100% } }
+@media (prefers-reduced-motion: reduce) { #loading > span::after { animation: none; width: 100% } }
 #loading a { color: white; text-underline-offset: 4px }
 body.hide :is(header, aside, footer, #pad), [hidden], #atlas:not([hidden]) ~ :is(#enter, #pad, footer, #walk-sound) { display: none !important }
 
@@ -142,6 +142,44 @@ body.hide :is(header, aside, footer, #pad), [hidden], #atlas:not([hidden]) ~ :is
 @media (max-height: 480px) and (min-width: 600px) {
   #enter { bottom: 24px; max-width: calc(100vw - 360px) }
 }
+#stick,.touch-hint { display: none }
+@media (any-pointer: coarse), (max-width: 740px) {
+  .key-hint { display: none }
+  .touch-hint { display: inline }
+  /* Leave the labelled step buttons available to assistive technology. */
+  #pad:not(:focus-within) { width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
+  body:not(.hide) #atlas[hidden] ~ #pad:not(:focus-within) + #stick {
+    display: grid; place-items: center;
+  }
+  #stick {
+    --size: clamp(110px, 30vmin, 138px);
+    position: fixed; z-index: 2; width: var(--size); height: var(--size);
+    left: max(20px, env(safe-area-inset-left)); bottom: max(24px, env(safe-area-inset-bottom));
+    border: 1px solid #fff9; border-radius: 50%; touch-action: none;
+    background: radial-gradient(circle, #14223040 22%, #1422308c 76%);
+    box-shadow: inset 0 0 0 5px #14223024, 0 2px 12px #0002;
+    -webkit-touch-callout: none; user-select: none;
+  }
+  #stick::before {
+    content: ""; position: absolute; inset: 9%; border-radius: 50%;
+    border: 1px solid #fff5;
+    background: repeating-conic-gradient(from -1.5deg, #fff9 0deg 3deg, transparent 3deg 90deg);
+    mask: radial-gradient(circle, transparent 58%, black 60%);
+  }
+  #stick span {
+    width: 38%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
+    background: #fffaf0ea; border: 2px solid #fff9;
+    box-shadow: inset 0 -3px 4px #522a181d, 0 3px 9px #0e162840;
+  }
+  #stick.held { background-color: #14223055; border-color: #fff }
+  #stick.held span { background: #fffaf0 }
+  @media (prefers-reduced-motion: no-preference) {
+    #stick:not(.held) span { transition: transform .12s ease-out }
+  }
+  @media (max-width: 600px) {
+    body :is(#enter,#lawPrompt,#artPrompt) { bottom: calc(164px + env(safe-area-inset-bottom)) }
+  }
+}
 </style>
 </head>
 <body>
@@ -165,10 +203,11 @@ body.hide :is(header, aside, footer, #pad), [hidden], #atlas:not([hidden]) ~ :is
 <footer><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span> Gå / rul<i></i><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6V10"/></svg> Træk for at se dig omkring<i></i><kbd>Shift</kbd> Løb<i></i><span><kbd>H</kbd> &nbsp;Skjul knapper</span></footer>
 <button hidden id="enter"></button>
 <div id="pad" role="group" aria-label="Bevægelse"><div></div><button aria-label="Gå frem">↑</button><div></div><button aria-label="Gå til venstre">←</button><button aria-label="Gå tilbage">↓</button><button aria-label="Gå til højre">→</button></div>
+<div id="stick" aria-hidden="true"><span></span></div>
 <div id="loading" role="status">
   <h1>Christiansborg</h1>
   <small>INDLÆSER 3D-MODELLEN</small><span></span>
-  <p>Træk for at se dig omkring. Hold en pil nede for at gå, eller vælg et sted på kortet.</p>
+  <p><span class="touch-hint">Træk i cirklen for at gå. Brug den anden tommelfinger til at se dig omkring.</span><span class="key-hint">Gå med W A S D. Træk for at se dig omkring, eller vælg et sted på kortet.</span></p>
   <noscript>Slå JavaScript til for at besøge Christiansborg.</noscript>
 </div>
 <script>
@@ -176,7 +215,7 @@ body.hide :is(header, aside, footer, #pad), [hidden], #atlas:not([hidden]) ~ :is
     const loading = document.getElementById('loading')
     if (loading.hidden || (event.target !== window && event.target.id !== 'walk')) return
     loading.querySelector('small').textContent = '3D-MODELLEN KUNNE IKKE ÅBNES'
-    loading.querySelector('span').hidden = true
+    loading.querySelector(':scope > span').hidden = true
     loading.querySelector('p').innerHTML = 'Åbn siden i en browser med WebGL 2.<br><a href="">Prøv igen</a>'
   }
   window.addEventListener('error', showLoadError, true)

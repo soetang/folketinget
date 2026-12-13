@@ -1,3 +1,4 @@
+import {bindStick} from './stick.js'
 import {skyCanvas} from './sky.js'
 import {addLamps} from './lamp.js'
 import {textureCanvas} from './surfaces.js'
@@ -2477,7 +2478,7 @@ block(brass,0,324,59,13,3,4)
 }
 
 // Riding grounds
-let obstacles=[]
+const obstacles=[],movingObstacles=[]
 function block(x,z,w,d){obstacles.push([x,z,w/2+.3,d/2+.3])}
 // Kongeporten — from Slotspladsen towards the court.
 const courtLeaf=new T.Group()
@@ -4641,7 +4642,7 @@ new GLTFLoader().load('assets/horse.glb',g=>{
    fade.setXYZW(id*4+j,1,1,1,opacity)
   }
  }
- let obstruction=[0,0,.8,1.3];obstacles.push(obstruction)
+ let obstruction=[0,0,.8,1.3];movingObstacles.push(obstruction)
  function update(t){
  const phase=(t*1.14+i*.38)%1*frames.length,idx=Math.floor(phase),f=phase-idx
  if(!drink){
@@ -14230,7 +14231,7 @@ for(const line of text.split('\n')){
 }
 prompt.onclick=()=>{
  if(!prompt.hidden&&!book.open&&$('atlas').hidden){
-  keys={};drag=null;auto=0;pulses={}
+  clearControls()
   prompt.hidden=true;book.showModal();book.scrollTop=0
  }
 }
@@ -15620,7 +15621,7 @@ let leave=T.MathUtils.smoothstep(.86-rem,0,.86)
 p.x=T.MathUtils.lerp(p.x,liftX,leave);p.z=T.MathUtils.lerp(p.z,liftFront+1.56,leave)
 rideHeight=T.MathUtils.lerp(T.MathUtils.lerp(6-target,riding.height,t),target,leave)
 if(tm-rideTime<2.1)yaw=entryYaw+T.MathUtils.euclideanModulo(P-entryYaw+P,2*P)*T.MathUtils.smoothstep(tm-rideTime,.42,2.1)-P*T.MathUtils.smoothstep(tm-rideTime,.42,2.1)
-if(rem<=0){upper=target>0;riding=null;p.x=liftX;p.z=liftFront+1.56;keys={};pulses={};auto=0}
+if(rem<=0){upper=target>0;riding=null;p.x=liftX;p.z=liftFront+1.56;clearControls()}
 else label=riding.dir>0?'På vej op · 1. sal':'På vej ned · Stuen'
 }else if(!waiting&&!stair&&mode==='inside'&&Math.abs(p.x-liftX)<2.1&&p.z<liftFront+(upper?3.14:3.45)&&p.z> liftFront-.5){
 let dir=upper?-1:1,level=upper?6:0
@@ -15629,7 +15630,7 @@ liftAction=()=>{
 const lateral=Math.abs(p.x-(liftX+dir*.91))
 const lead=lateral<.26 ? .1 : .45+.83*Math.log(lateral/.26)/5
 waiting=lifts.filter(c=>c.dir===dir&&(level-c.height)*dir>lead).sort((a,b)=>(b.height-a.height)*dir)[0]
-keys={};pulses={};auto=0
+clearControls()
 }
 if(towards&&p.z< liftFront+1.35&&Math.abs(p.x-liftX)<1.86)liftAction()
 }
@@ -17833,8 +17834,9 @@ function focusView(){canvas.focus({preventScroll:true})}
 function press(code){if(!keys[code])pulses[code]=.075;keys[code]=1;auto=0}
 function codeOf(e){return /^([wasd])$/i.test(e.key)?'Key'+e.key.toUpperCase():e.code||e.key}
 function inputBlocked(){return !$('atlas').hidden||document.querySelector('dialog[open]')}
-function clearControls(){keys={};pulses={};drag=null;auto=0}
-onresize=resize;onblur=clearControls
+const stick=bindStick($('stick'),inputBlocked,()=>{auto=0})
+function clearControls(){keys={};pulses={};drag=null;auto=0;stick.reset()}
+onresize=()=>{stick.reset();resize()};onblur=clearControls
 addEventListener('pagehide',clearControls)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearControls()})
 addEventListener('keydown',e=>{
@@ -17842,7 +17844,7 @@ if(e.altKey||e.ctrlKey||e.metaKey||inputBlocked())return
 let code=codeOf(e)
 if(/^(Key[WASD]|Arrow|Shift|Page)/.test(code)){e.preventDefault();press(code)}
 if(!e.repeat){
- if(code==='KeyH'){document.body.classList.toggle('hide');keys.pad?.clear()}
+ if(code==='KeyH'){document.body.classList.toggle('hide');keys.pad?.clear();stick.reset()}
  if(code==='KeyR')go(false)
 }
 },true)
@@ -18042,10 +18044,10 @@ function seatControl(p){
    p.x=41+1.19*a;p.z=seatView.z-.13-.14*row
    yaw=0;pitch=-.315
   }
-  keys={};auto=0;pulses={}
+  clearControls()
  }
 }
-function valid(x,z){
+function valid(x,z,from){
 if(visitorLayer)return visitorValid(x,z)
 let u=Math.abs(x)
 if(riding||waiting)return false
@@ -18075,6 +18077,13 @@ if(mode==='outside'){
  if(x>=54.5&&x<61.175){
   if(x<56.6&&offset>=1.14&&offset<10.25)return false
   if(offset>2.54&&offset<(x<58.8?10.25:6.285))return false
+ }
+ // A passing horse can move over a stationary walker. Let the walker
+ // increase separation until clear, without opening any fixed barriers.
+ for(const [a,b,w,d] of movingObstacles){
+  const u=Math.abs(x-a),v=Math.abs(z-b)
+  if(u>=w||v>=d)continue
+  if(!from||u<Math.abs(from.x-a)||v<Math.abs(from.z-b))return false
  }
  return !obstacles.some(([a,b,w,d])=>Math.abs(x-a)<w&&Math.abs(z-b)<d)
 }
@@ -18133,6 +18142,29 @@ if([3,9,15,21].some(t=>Math.hypot(a-t,d-2.72)<.78))return false
 if(Math.abs(a-9.6)<.61&&Math.abs(x-46.72)<.61)return false
 // Carry the Grundloven exclusion through to the wall behind the case.
 return !(Math.abs(z+24.5)<1.74&&x>=45.75)
+}
+// When both axes point into an angled surface, neither single-axis step
+// works. Look for an open tangent on the side the walker is pushing toward.
+// Probe beyond one substep so a head-on stop never picks a random side.
+const slideDirections=[15,30,45,60,75].map(deg=>{
+ const a=deg*P/180
+ return [Math.cos(a),Math.sin(a)]
+})
+function slideAlongEdge(p,dx,dz){
+ const length=Math.hypot(dx,dz)
+ if(length<1e-8||waiting||riding||seatView)return false
+ const probe=.12/length
+ for(const [c,s] of slideDirections){
+  const ax=c*dx-s*dz,az=c*dz+s*dx,bx=c*dx+s*dz,bz=c*dz-s*dx
+  const a=valid(p.x+ax*probe,p.z+az*probe)
+  const b=valid(p.x+bx*probe,p.z+bz*probe)
+  if(a===b)continue
+  const x=p.x+(a?ax:bx)*c,z=p.z+(a?az:bz)*c
+  if(!valid(x,z))continue
+  p.x=x;p.z=z
+  return true
+ }
+ return false
 }
 function moveLayer(p){
 if(visitorLayer){updateVisitorRoute(p);return}
@@ -18201,19 +18233,18 @@ function followLink(){
 function visit(i){
 riding=waiting=liftAction=seatView=null;visitorLayer=''
 $('enter').hidden=true;$('enter').textContent=''
-walk=0;drag=null
+walk=0
 let [name,x,z,t,p]=stops[i];stair=false;upper=[2,3,4,5,11,14].includes(i);mode=upper||[9,10,12,13,15].includes(i)?'inside':'outside'
 if(i===20||i===22){visitorLayer="gallery";mode="visitor"}
 if(i===21){visitorLayer='lower';mode='visitor'}
-C.position.set(x,1.67,z);C.position.y+=height(C.position);yaw=t;pitch=p;keys={};auto=0;pulses={}
+C.position.set(x,1.67,z);C.position.y+=height(C.position);yaw=t;pitch=p
 setMapOpen(false);focusView();resize()
 }
 stops.forEach(([name],i)=>{let b=document.createElement('button');b.textContent=name;b.onclick=()=>chooseStop(i);$('destinations').append(b)})
 function setMapOpen(show){
 $('atlas').hidden=!show;$('maptoggle').classList.toggle('active',show)
 $('maptoggle').setAttribute('aria-expanded',show)
-keys={};pulses={};auto=0
-drag=null
+clearControls()
 $('pad').inert=canvas.inert=show
 if(show){
  drawWalkMap(C.position.x,C.position.z)
@@ -18663,7 +18694,7 @@ const updateArtView = (() => {
     image.getContext('2d').drawImage(art,0,0)
     viewer.querySelector('h2').textContent = title
     viewer.querySelector('span').textContent = artist+' · '+year
-    keys={};drag=null;auto=0;pulses={}
+    clearControls()
     viewer.showModal()
     updateArtView()
   }
@@ -18923,12 +18954,27 @@ let dt=Math.min(.09,(now-last)/1000);last=now;tm+=dt
 let down=(...k)=>+k.some(v=>keys[v]||pulses[v]>0||padHeld(v))
 yaw+=(down('ArrowLeft')-down('ArrowRight'))*dt*1.55
 pitch=T.MathUtils.clamp(pitch+(down('PageUp')-down('PageDown'))*dt,-1.45,1.48)
-let f=down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),s=down('KeyD')-down('KeyA'),l=Math.hypot(f,s),k=dt*(mode==='outside'?5.8:2.95)*(down('ShiftLeft','ShiftRight')?2.45:1)/Math.max(1,l)
+let f=down('KeyW','ArrowUp')-down('KeyS','ArrowDown')+stick.forward
+let s=down('KeyD')-down('KeyA')+stick.side
+let l=Math.hypot(f,s),k=dt*(mode==='outside'?5.8:2.95)*(down('ShiftLeft','ShiftRight')?2.45:1)/Math.max(1,l)
 for(let c in pulses)pulses[c]-=dt
-if(l)auto=0;if(auto){let delta=T.MathUtils.clamp(auto,-dt*9,dt*9);auto-=delta;f=delta/k;l=Math.abs(f);if(Math.abs(auto)<.005)auto=0}
+if(l)auto=0;if(auto&&dt>0){let delta=T.MathUtils.clamp(auto,-dt*9,dt*9);auto-=delta;f=delta/k;l=Math.abs(f);if(Math.abs(auto)<.005)auto=0}
 let p=C.position,bx=p.x,bz=p.z,dx=(s*Math.cos(yaw)-f*Math.sin(yaw))*k,dz=(-s*Math.sin(yaw)-f*Math.cos(yaw))*k
-let steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.03));dx/=steps;dz/=steps;for(let i=0;i<steps;i++){if(valid(p.x+dx,p.z))p.x+=dx
-if(valid(p.x,p.z+dz))p.z+=dz;moveLayer(p)}
+let steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.03))
+if(waiting&&dz>1e-6)waiting=null
+dx/=steps;dz/=steps
+for(let i=0;i<steps;i++){
+ const x=p.x,z=p.z
+ if(dx&&valid(x+dx,z,p))p.x+=dx
+ if(dz&&valid(p.x,z+dz,p))p.z+=dz
+ const stopped=Math.abs(p.x-x)+Math.abs(p.z-z)<1e-9
+ if(stopped&&!slideAlongEdge(p,dx,dz)){
+  auto=0
+  moveLayer(p)
+  break
+ }
+ moveLayer(p)
+}
 updateLifts(dt,dz<0);seatControl(p);walk+=Math.hypot(p.x-bx,p.z-bz);p.y=height(p)+(seatView?1.24+.10*seatView.row:1.67)+.018*Math.sin(walk*3.4)
 canvas.dataset.position=[p.x,p.z].map(v=>v.toFixed(2)).join(',')
 C.rotation.set(pitch,yaw,0,'YXZ')

@@ -2,9 +2,9 @@
 
 [Start på Ridebanen](https://soetang.github.io/folketinget/) · [Gå direkte til Folketingssalen](https://soetang.github.io/folketinget/#folketingssalen)
 
-Træk med fingeren eller musen for at se dig omkring. Hold pilene nede på telefonen, eller brug W/A/S/D på computeren. Vælg **Kort** for at hoppe til et andet sted. Følg skiltene ved elevatoren, grundloven og tilhørerpladserne.
+Træk med fingeren eller musen for at se dig omkring. Træk i cirklen nederst til venstre på telefonen, eller brug W/A/S/D på computeren. Vælg **Kort** for at hoppe til et andet sted. Følg skiltene ved elevatoren, grundloven og tilhørerpladserne.
 
-På telefonen kan du holde en pil nede med den ene finger og dreje med den anden. Glid fra en pil til den næste for at skifte retning. Højttalerknappen slår trin og rummets lyd til. Prøv at gå fra [Marmorbroen](https://soetang.github.io/folketinget/#marmorbroen) over Ridebanen og ind gennem Kongeporten.
+Brug venstre tommelfinger til at gå i alle retninger. Jo længere du trækker fra midten, desto hurtigere går du. Slip for at stoppe, og træk med den anden tommelfinger for at dreje. Højttalerknappen slår trin og rummets lyd til. Prøv at gå fra [Marmorbroen](https://soetang.github.io/folketinget/#marmorbroen) over Ridebanen og ind gennem Kongeporten.
 
 Vælg et sted på kortet og del adressen fra browseren. Linket åbner ved det valgte sted, fx [Tilhørerlogen](https://soetang.github.io/folketinget/#tilhoererlogen), [Vandrehallen](https://soetang.github.io/folketinget/#vandrehallen) eller [Kongeporten](https://soetang.github.io/folketinget/#kongeporten). Pilen på kortet viser, hvilken vej du kigger.
 

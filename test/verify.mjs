@@ -385,4 +385,51 @@ for (const side of [-1,1]) {
   trip(`Kongeporten raised aisle ${side}`,[[side*4,-74,null,.145],[side*4,-46,null,.145]].map(outside))
   trip(`Kongeporten edge ${side}`,[[side*1.6,-85],[side*1.6,-35]].map(outside))
 }
+test('glancing contact slides past a Vandrehallen column and allows reversal',()=>{
+  app.visit(2)
+  app.face(-.61)
+  down('KeyW')
+  let s
+  for(let i=0;i<22;i++){
+    s=step(90)
+    assert(Math.hypot(s.x-43.72,s.z+21.5)>=.78,'cut through the column')
+    assert(app.valid(s.x,s.z))
+  }
+  up('KeyW')
+  assert(s.z< -22.25, 'stuck on the diagonal face of the column')
+  down('KeyS')
+  const reverse=step(90)
+  up('KeyS')
+  assert(reverse.z>s.z+.1,'could not step away')
+})
+
+test('backing out of a lift queue cancels waiting',()=>{
+  app.visit(13);step();tap('KeyE')
+  const start=state()
+  assert(start.waiting)
+  down('KeyS')
+  const s=step(80)
+  up('KeyS')
+  assert(!s.riding&&!s.waiting&&s.z>start.z,'unable to back away from the lift')
+})
+
+test('a moving horse cannot pin the walker or be walked through',()=>{
+  app.visit(0)
+  const horse=[0,118.7,.76,1.3]
+  app.movingObstacles.push(horse)
+  try {
+    down('KeyW')
+    near(step(90).z,119,.001,'moved into the horse')
+    up('KeyW')
+    down('KeyS')
+    for(let i=0;i<3;i++)step(90)
+    up('KeyS')
+    assert(state().z>120&&app.valid(state().x,state().z),'unable to step out of overlap')
+    down('KeyW')
+    for(let i=0;i<5;i++)step(90)
+    up('KeyW')
+    assert(state().z>=120,'reentered occupied space')
+  }finally{app.movingObstacles.pop()}
+})
+
 console.log(`${passed}/${total} passed; ${frames} simulated frames`)

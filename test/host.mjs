@@ -32,7 +32,7 @@ intercept(/for\(const root of movingRoots\.get\(scene\)\)/g, 'if (!host.fast) $&
 intercept(/walkers\.forEach\(/g, 'if (!host.fast) $&')
 source += `
 host.app = {
-  visit, valid, stops,
+  visit, valid, stops, movingObstacles,
   seed(x,z) { visit(0); C.position.set(x,1.67,z) },
   face(angle, tilt=0) { yaw=angle; pitch=tilt },
   finish() {
