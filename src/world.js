@@ -13999,6 +13999,8 @@ flush()
 
 // Hall-local distance from the entrance axis to each cross-guard pier.
 const guardPier=7.58,hearthPier=3
+// The chamber portal uses hall-local X; the walk and labels use world Z.
+const chamberPortal=-33.5,portalZ=chamberPortal-18.5
 const interior=new T.Scene()
 S=interior
 interior.add(new T.HemisphereLight(0xfffaf0,0xffdbbb,1.67))
@@ -14162,17 +14164,30 @@ const mosaic=new T.MeshStandardMaterial({map:borderMap,roughness:.42})
     for(const [a,b] of z<0?[[-26.5,26.5]]:[[-26.5,-13.18],[-10.99,26.5]])
       inlay((a+b)/2,z,b-a)
   }
-  for(const x of [-25.7,-8,8,25.7])inlay(x,0,10.39,P/2)
+  for(const x of [-8,8,25.7])inlay(x,0,10.39,P/2)
   strips.setAttribute('position',new T.Float32BufferAttribute(points,3))
   strips.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   strips.setIndex(faces);strips.computeVertexNormals()
   obj(strips,mosaic,0,0,0,1,1,1)
 }
-// Leave the west-wall recess open to the two paternoster cabins.
+// The gallery wall stands inside the shell. At the top post the dado is
+// 1.93 m clear; the step gap is 3.33 m (R-landing2 and F-vand).
+// Return both ends and recess the bust rather than blocking the passage.
 wall(-10.45,-7,14.9,10)
+wall(-18.56,-4.35,15.88,6.65)
+wall(-8.29,-4.35,.58,6.65)
+wall(-9.6,-4.98,2.04,6.65)
+for(const u of [-10.62,-8.58])wall(u,-4.665,.63,6.65,true)
+box(cream,-9.6,5.32,-4.35,2.04,2.66,.28)
+for(const u of [-26.37,-8.13])wall(u,-5.61,2.78,6.65,true)
+// Terminate the exposed ends of the dado and rails inside oak stiles.
+for(const u of [-26.37,-10.62])box(oak,u,.93,-4.35,.52,1.82,.52)
+box(oak,-8.355,.93,-4.35,.97,1.82,.52)
+face(mosaic,-17.25,.04,-4.02,18.48,.172,0,-P/2)
 wall(14.75,-7,23.5,10)
 box(cream,0,5,-7,6,10,.28)
 for(const y of [9.67,9.85])box(white,0,y,-7,6,.135,.5)
+// Leave the west-wall recess open to the two paternoster cabins.
 wall(-15.4,7,5,10)
 for(const side of [-1,1])wall(-22.2,side*7,8.6,7.1)
 wall(8.35,7,36.3,10)
@@ -14214,8 +14229,8 @@ const lime=0xf2eee6, ashlar=0xaba395, fillet=0x827a6e
 box(fillet,4.3,10.1,0,44.4,.2,14)
 box(ashlar,-17.84,8.31,0,.12,3.38,14)
 for(const a of [-1,1]){
-  const x=a<0?-26.5:32.5
-  portalWall(x,7,a<0?7.1:10)
+  const x=a<0?chamberPortal:32.5
+  portalWall(x,7,a<0?6.53:10)
   for(const b of [-1,1]){
     box(walnut,x,2,b*1.82,.57,4,.24)
     box(oak,x-a*.29,2,b*1.83,.08,4,.18)
@@ -14225,10 +14240,13 @@ for(const a of [-1,1]){
   const depth=a<0?.31:.62
   box(walnut,x+.31-depth/2,4.08,0,depth,.16,4.04)
   for(const [y,w,d] of [[4.19,4.18,.69],[4.99,4.38,.66],[5.12,4.54,.8]])
-    box(marble,x,y,0,d,.12,w)
+    box(marble,x+(a<0?d/4:0),y,0,a<0?d/2:d,.12,w)
 }
+// Back the inscription and name board on the hall side of the lintel.
+box(cream,chamberPortal+.24,4.59,0,.22,.69,3.34)
+box(walnut,chamberPortal+.24,5.62,0,.22,.51,3.48)
 plaque('LANDSTINGSSALEN',32.14,4.59,0,3.45,-P/2)
-plaque('FOLKETINGSSALEN',-26.14,5.62,0,3.45,P/2)
+plaque('FOLKETINGSSALEN',chamberPortal+.36,5.62,0,3.45,P/2)
 
 // Groined plaster vaults over both side aisles. The longitudinal and
 // transverse half-ellipses share an arris running out to each impost.
@@ -14397,7 +14415,8 @@ for(const [a,b,side] of [[-26.49,-13.02,1],[-9.8,26.49,1],[-10.8,-3,-1],[3,10.8,
       // Stop the groin at the mouth, then turn the arch all the
       // way back to the window. No shafts in the walk beside the well.
       const recess=a>0&&windowPlaces.some(([u])=>u===x)
-      const jamb=recess?revealFront:outside
+      const art=a<0&&right<=-9
+      const jamb=art?3.92:recess?revealFront:outside
       if(open){
         obj(halfVault,groins,x,4.73,a*2.72,r,1.88,jamb-2.72,a>0?0:P)
       }else{
@@ -14408,15 +14427,15 @@ for(const [a,b,side] of [[-26.49,-13.02,1],[-9.8,26.49,1],[-10.8,-3,-1],[3,10.8,
       // Return the arch to the wall; its crown meets the vault rather
       // than leaving a horizontal strip of sky behind the springers.
       const front=recess?jamb-.015:6.37
-      obj(arch,bayPlaster,x,4.73,a>0?front:-6.86,1,1,(a>0?6.86-front:.475)/.54)
+      obj(arch,bayPlaster,x,4.73,art?-4.21:a>0?front:-6.86,1,1,(art?.31:a>0?6.86-front:.475)/.54)
     }
   }
   function pier(x,z,raised=false){
-    // The freestanding drum beside the hearth sits on a tall, square
-    // reddish-grey marble die. Keep its abacus level with the stair arches.
+    // Raised square dies at the hearth and high landing. Keep both
+    // abaci at the same spring line as the guard piers.
     const lift=raised?.62:0
     if(raised){
-      const die=surface('marble_01',1,1,0x8e7168)
+      const die=surface('marble_01',1,1,x<0?0x5d5148:0x8e7168)
       box(die,x,.453,z,.788,.746,.788)
       box(fillet,x,.062,z,.82,.078,.82)
       box(carved,x,.832,z,.816,.072,.816)
@@ -14468,6 +14487,15 @@ for(const [a,b,side] of [[-26.49,-13.02,1],[-9.8,26.49,1],[-10.8,-3,-1],[3,10.8,
   obj(transverse,bayPlaster,hearthPier-.31,4.73,0,1,1,1,P/2)
   box(ashlar,hearthPier,6.76,0,.68,.17,5.74)
   box(lime,hearthPier,6.86,0,.75,.06,5.74)
+  // R-landing2, Q-pict-stair-oblique: a raised die and twin arches on
+  // the transverse floor band, separate from the far guard support.
+  pier(-26.5,0,true)
+  for(const a of [-1,1]){
+    const reach=a<0?4.21:6.86
+    obj(head(reach/2-.31,1.64,.31,.62,2),bayPlaster,-26.81,4.73,a*reach/2,1,1,1,P/2)
+    for(const [h,w,d,y,m] of [[.08,.82,.39,4.38,fillet],[.24,.88,.47,4.54,ashlar],[.11,1,.62,4.71,carved]])
+      box(m,-26.5,y,a*(reach-.12),w,h,d)
+  }
   obj(returnArch,bayPlaster,26.5-.27,4.73,0,1,1,1,P/2)
   for(const x of imposts.slice(1,-1)){
     for(const a of [-1,1]){
@@ -14475,7 +14503,7 @@ for(const [a,b,side] of [[-26.49,-13.02,1],[-9.8,26.49,1],[-10.8,-3,-1],[3,10.8,
       if(a>0&&windowResponds.some(([u])=>u===x))continue
       for(const [y,h,w,d,m] of [[4.32,.052,.79,.43,fillet],[4.381,.07,.87,.55,ashlar],
         [4.54,.254,.87,.5,carved],[4.55,.21,.71,.575,ashlar],[4.691,.058,.94,.58,fillet],
-        [4.748,.068,1,.64,carved]])box(m,x,y,a*6.71,w,h,d)
+        [4.748,.068,1,.64,carved]])box(m,x,y,a<0&&x<=-9?-4.16:a*6.71,w,h,d)
     }
   }
 }
@@ -14953,26 +14981,22 @@ const niche=head(1.02,1.01,.22,.21,1.38)
 // R-plan-94618610: a last hall bay to z=-52, then a separate square
 // ceiling field before the chamber. The shared doorway axis and finishes
 // are inferred from R-landing2, F-vand and R-audience3.
-const start=-26.5, cross=-33.5, end=-42.5
+const start=-26.5, cross=chamberPortal, end=-42.5
 slab(end,start,-7,7)
 for(const a of [-1,1]){
   wall(-34.5,a*7,16,6.53)
   for(const [x,w] of [[-30,7],[-38,9]])face(mosaic,x,.035,a*5.28,w,.172,0,-P/2)
 }
 portalWall(end,7,6.53)
-for(const x of [-27.28,cross,-41.72])face(mosaic,x,.036,0,10.39,.172,P/2,-P/2)
+face(mosaic,-41.72,.036,0,10.39,.172,P/2,-P/2)
 box(cream,-34.5,6.59,0,16,.16,14)
 
-// A plaster vault and transverse arch mark the change from hall to lobby.
-// Keep the full width clear at floor level; the gallery passes overhead.
+// The last vaulted bay belongs to the hall. The portal is one bay
+// behind the shaft, leaving four metres of level floor to the stair.
 obj(vault,vaultPlaster,-30,4.76,0,3.5,1.71,7)
-obj(head(6.64,1.58,.36,.52,1.84),lime,cross-.26,4.7,0,1,1,1,P/2)
-for(const a of [-1,1]){
-  box(marble,cross,3.2,a*6.76,.58,2.98,.31)
-  for(const [y,h,d,m] of [[1.82,.11,.41,ashlar],[4.42,.09,.39,fillet],
-    [4.57,.22,.45,ashlar],[4.71,.075,.53,lime]])
-    box(m,cross,y,a*6.77,.35+d,h,d)
-}
+// Grey transverse band and dark checked borders at the high landing.
+box(0x696759,-26.5,.034,0,1.1,.004,7.8)
+for(const u of [-27.05,-25.95])face(mosaic,u,.038,0,7.95,.172,P/2,-P/2)
 
 // Stepped coving, framed plaster panels and a pendant rose.
 for(const a of [-1,1]){
@@ -15006,7 +15030,7 @@ const lobbyHood=new T.LatheGeometry([
 
 // Inset borders follow the floor and the existing slope into the chamber.
 // Keep below the height of the adjacent terrazzo bands / sill caps.
-for(const [x,y,pitch] of [[start-.29,.03,0],[-43,.016,.03]]){
+for(const [x,y,pitch] of [[cross-.29,.03,0],[-43,.016,.03]]){
   for(const a of [-1,1]){
     const dx=a*.15, h=y+dx*Math.tan(pitch)
     box(blackMarble,x+dx,h,0,.059,.006,3.24,0,0,pitch)
@@ -15016,7 +15040,7 @@ for(const [x,y,pitch] of [[start-.29,.03,0],[-43,.016,.03]]){
 }
 
 // Matching pairs of folded-back oak leaves, brass pulls and raised panels.
-for(const [x,inward] of [[start,-1],[end,1]]){
+for(const [x,inward] of [[cross,-1],[end,1]]){
   const u=x+inward*1.14
   for(const a of [-1,1]){
     // Carry the return to the deep oak lining at the chamber end.
@@ -15085,7 +15109,7 @@ for(const [x,inward] of [[start,-1],[end,1]]){
     box(m,x+inward*d/2,y,0,d,h,w)
 }
 plaque('FOLKETINGSSALEN',end+.35,4.54,0,3.36,P/2)
-plaque('VANDREHALLEN',start-.35,4.54,0,3.36,-P/2)
+plaque('VANDREHALLEN',cross-.35,4.54,0,3.36,-P/2)
 
 // The chamber's rear lining is at z=-62. Finish the deep reveal to its
 // carpet with a gently falling sill, clear of the chamber's own jambs.
@@ -15100,12 +15124,13 @@ for(const x of [-43.46,-42.54])box(brass,x,.018+.03*(x+43),0,.05,.005,3.39)
 box(walnut,-44,-.06,0,1,.1,3.5)
 }
 for(const x of [-38,-30,-9.6,9.6,-6,29.5]){
+  const dz=x===-9.6?2.02:0 // back of the recessed gallery niche
   const portrait=Math.abs(x)===9.6
-  obj(niche,lime,x,2.7,-6.84,1,1,1)
-  for(const a of [-1,1])box(lime,x+a*1.13,1.36,-6.735,.22,2.69,.21)
+  obj(niche,lime,x,2.7,-6.84+dz,1,1,1)
+  for(const a of [-1,1])box(lime,x+a*1.13,1.36,-6.735+dz,.22,2.69,.21)
   if(portrait){
-    face(relief,x,1.95,-6.74,2.06,1.51)
-    obj(fan,relief,x,2.7,-6.74,1.026,1.026,1)
+    face(relief,x,1.95,-6.74+dz,2.06,1.5)
+    obj(fan,relief,x,2.7,-6.74+dz,1.026,1.026,1)
     continue
   }
   box(walnut,x,1.484,-6.755,2.08,2.91,.145)
@@ -15124,10 +15149,10 @@ for(const x of [-38,-30,-9.6,9.6,-6,29.5]){
 }
 for(let j=-2;j<=2;j++){
   const x=-17.5+j*2.52
-  box(brass,x,3.34,-6.7,2.29,2.69,.2)
-  face('art'+(j+2),x,3.34,-6.58,2.09,2.48)
+  box(brass,x,3.34,-4.05,2.29,2.69,.2)
+  face('art'+(j+2),x,3.34,-3.93,2.09,2.48)
 }
-plaque('GALLERI',-17.5,5.85,-6.7,2.73)
+plaque('GALLERI',-17.5,5.85,-4.05,2.73)
 // Læsesalen is an interpretation within the existing hall bays. Narrow
 // cases of matched bindings, with the oak and blue seats of the hall.
 const readingPaper=(()=>{
@@ -16444,7 +16469,7 @@ S=interior
 {
 const parts={},cast=new T.MeshStandardMaterial({vertexColors:true,metalness:.43,roughness:.48})
 for(const X of [-9.6,9.6]){
-const Z=-5.72,elder=X<0
+const Z=X<0?-4.15:-5.72,elder=X<0
 shadow(X,Z,1.58,1.58,.034)
 shadow(X,Z,1.13,1.13,.036)
 box(blackMarble,X,.065,Z,.72,.07,.72)
@@ -17085,7 +17110,7 @@ const overdoor=fresco(1536,320,(c,oval,leaf,flower)=>{
  c.fillStyle='#534d40';c.font='90px Georgia, serif';c.textAlign='center'
  c.fillText('MED LOV SKAL MAN LAND BYGGE',768,214,1400)
 })
-face(overdoor,-26.14,4.59,0,3.3,.6875,P/2)
+face(overdoor,chamberPortal+.36,4.59,0,3.3,.6875,P/2)
 }
 
 {
@@ -17099,7 +17124,7 @@ face(overdoor,-26.14,4.59,0,3.3,.6875,P/2)
       c.fillRect(0,0,128,128)
     }),blending:T.AdditiveBlending,opacity:.38,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1
   })
-  box(iron,-17.5,5.25,-6.39,11.3,.062,.07)
+  box(iron,-17.5,5.25,-3.74,11.3,.062,.07)
   for(const [i,[artist,title,year,id]] of works.entries()){
     const x=-17.5+(i-2)*2.52
     const map=paint(1024,256,c=>{
@@ -17141,17 +17166,17 @@ face(overdoor,-26.14,4.59,0,3.3,.6875,P/2)
       c.fillText(id,954,218)
     })
     map.anisotropy=8
-    box(dark,x,1.81,-6.64,1.29,.336,.21)
-    box(brass,x,1.81,-6.535,1.27,.326,.022)
-    face(new T.MeshBasicMaterial({map}),x,1.81,-6.52,1.25,.3125)
+    box(dark,x,1.81,-3.99,1.29,.336,.21)
+    box(brass,x,1.81,-3.885,1.27,.326,.022)
+    face(new T.MeshBasicMaterial({map}),x,1.81,-3.87,1.25,.3125)
 
-    box(iron,x,5.25,-6.61,.064,.06,.49)
-    box(iron,x,5.18,-6.28,.045,.16,.25)
-    box(iron,x,5.04,-6.19,.25,.23,.17,0,.49)
-    box(brass,x,4.94,-6.244,.256,.025,.174,0,.49)
-    box(glow,x,4.924,-6.252,.218,.014,.14,0,.49)
+    box(iron,x,5.25,-3.96,.064,.06,.49)
+    box(iron,x,5.18,-3.63,.045,.16,.25)
+    box(iron,x,5.04,-3.54,.25,.23,.17,0,.49)
+    box(brass,x,4.94,-3.594,.256,.025,.174,0,.49)
+    box(glow,x,4.924,-3.602,.218,.014,.14,0,.49)
     const light=new T.Sprite(halo)
-    light.position.set(x,4.90,-6.15)
+    light.position.set(x,4.90,-3.5)
     light.scale.set(.74,.49,1)
     S.add(light)
   }
@@ -17613,10 +17638,8 @@ vault(31,33.35,-31.5,-29.47)
 for(let j=0;j<2;j++){
  for(const z of [-41+j*4.75,-5.5+j*4.75]){
   vault(31,34.6,z,z+4.75)
-  vault(34.6,38.72,z,z+4.75)
  }
 }
-vault(36.16,38.72,-10,-5.5)
 box(marble,37.44,.007,-7.75,2.56,.046,4.5)
 for(const z of [-36.25,-.75]){
  box(marble,36.66,.007,z,4.12,.046,9.5)
@@ -17938,6 +17961,23 @@ arcadeShape.lineTo(-1.75,2.14);arcadeShape.closePath()
 const arcadeDepth=.86
 const arcadeWeb=shadeReveal(new T.ExtrudeGeometry(arcadeShape,
  {depth:arcadeDepth,bevelEnabled:false,curveSegments:18}),arcadeDepth)
+// The two arcades have different pitches. Half groins spring at each
+// row and meet on a straight crown; the last crown dies into the straight
+// underside of the guard cornice. Local x=0 at crown, x=1 at arch.
+const halfGroin=relief()
+for(const sign of [-1,1]){
+ const face=(...p)=>halfGroin.quad(...(sign<0?p.reverse():p))
+ const ring=i=>{
+  const angle=i*P/48,a=Math.sin(angle),h=Math.cos(angle)
+  const pt=(x,z)=>[x,4.18+1.3185*h,sign*z,x,z,.68+.28*h]
+  return [pt(a,a),pt(1,a),pt(a,1)]
+ }
+ for(let i=0;i<24;i++){
+  const [a,b,c]=ring(i),[d,e,f]=ring(i+1)
+  face(a,b,e,d);face(a,d,f,c)
+ }
+}
+const returnVault=halfGroin.finish()
 function courtReturn(dir,Z){
  const brick=0x6a3431
  // Close the narrow strip between the first respond and the lift shaft.
@@ -17973,6 +18013,16 @@ function courtReturn(dir,Z){
     box(m,x,y,z,d,h,w+d-.84)
    if(i<n)obj(arcadeWeb,plaster,x-arcadeDepth/2,3.73,Z(start+pitch*(i+.5)),k,1,1,P/2)
   }
+ }
+ // Tuck the springing into the arch faces. On the south, continue the
+ // same rhythm over the recessed first screen alongside the flight.
+ const span=(14-startBay)/3
+ for(let i=0;i<2;i++)
+  obj(returnVault,plaster,35.87,0,Z(6.875+4.75*i),.52,1,2.375,P)
+ for(let i=dir<0?0:-1;i<3;i++){
+  const z=Z(startBay+(i+.5)*span)
+  if(i>=0)obj(returnVault,plaster,35.87,0,z,.52,1,span/2)
+  obj(returnVault,plaster,38.72,0,z,1.91,1,span/2,P)
  }
  // Low oak rail on the passage side, below the cross-stair sightline.
  box(quarter,34.92,.454,Z(9.25),.34,.86,9.5)
@@ -18094,8 +18144,11 @@ function wells(dir,Z){
   }
   // Pale projecting fascia and a shadow line below the oak guard.
   obj(eggCourse,plaster,41+side*2.049,5.647,Z(7),1,1,1,yaw)
-  for(const [y,h,w,m] of [[5.536,.075,.504,sandstone],[5.647,.151,.60,frame],[5.765,.093,.69,alabaster],[5.894,.139,.715,frame],[5.988,.051,.747,alabaster]])
-   box(m,41+side*(2.65-w/2),y,Z(7),w,h,14)
+  for(const [y,h,w,m] of [[5.536,.075,.504,sandstone],[5.647,.151,.60,frame],[5.765,.093,.69,alabaster],[5.894,.139,.715,frame],[5.988,.051,.747,alabaster]]){
+   // Cut back the buried side of the lowest course to meet the crown.
+   const inset=glazed&&y===5.536?.37:0
+   box(m,41+side*(2.65-w/2)+inset/2,y,Z(7),w-inset,h,14)
+  }
  }
 }
 // One shared stone flight mesh. Run increases along local +z. Above the
@@ -18123,14 +18176,32 @@ function course(s,top,depth,step){
   [.486,.98],[.49,.57],[.494,1],[1.24,1],[1.47,.81]])
  band([[1.47,.24],[1.57,.21],[1.69,.13],[2,.11]])
 }
-for(const [start,base,count] of [[0,.03,9],[5,1.53,27]]){
- const run=count/3
- const slab=new T.BoxGeometry(run,.24,3.994)
- slab.applyMatrix4(new T.Matrix4().makeShear(.5,0,0,0,0,0))
+for(const [start,base,count] of [[0,.03,9],[5,1.53,27]])
  for(let i=0;i<count;i++)course(start+i/3,base+(i+1)/6,1/3,true)
- for(const dir of [-1,1])
-  obj(slab,border,41,base+run/4-.12,-18.5+dir*(8.5+start+run/2),1,1,1,-dir*P/2)
+// One folded soffit through both flights and the intermediate landing.
+// The pale plaster finish and moulded string are inferred. Keep the
+// 24 cm section and the original stair line beneath the dark stone steps.
+const lining=relief()
+const profile=[
+ [0,-.24,1],[1.73,-.24,.92],[1.89,-.24,.72],[1.935,-.24,.56],
+ [1.948,-.256,.88],[1.998,-.256,.85],[2.012,-.24,1],
+ [2.012,-.212,.93],[2.004,-.204,.64],[2.004,-.066,.96],
+ [2.017,-.061,.61],[2.017,-.032,1],[1.997,-.032,.94],
+ [1.997,-.003,.86],[0,-.003,.86]
+]
+const folds=[[0,.03],[3,1.53],[5,1.53],[14,6.03]]
+for(let i=1;i<folds.length;i++){
+ const [s,y]=folds[i-1],[t,h]=folds[i]
+ for(const sign of [-1,1]){
+  const pt=(a,b,[x,v,l])=>[sign*x,b+v,a,x,a,l]
+  for(let j=1;j<profile.length;j++){
+   const a=profile[j-1],b=profile[j]
+   const quad=[pt(s,y,a),pt(s,y,b),pt(t,h,b),pt(t,h,a)]
+   lining.quad(...(sign<0?quad.reverse():quad))
+  }
+ }
 }
+const soffit=lining.finish()
 for(const s of [3,4])course(s,1.53,1,false)
 const flight=steps.finish()
 for(const dir of [-1,1]){
@@ -18143,7 +18214,7 @@ for(const dir of [-1,1]){
    box(strip,41,top-.0025,Z(s+.009),2.94,.008,.017)
   }
  }
- box(border,41,1.407,Z(4),4,.234,2)
+ obj(soffit,plaster,41,0,Z(0),1,1,1,dir===1?0:P)
  shadow(41,Z(0),4.56,.51,.035)
 
  wells(dir,Z)
@@ -20486,12 +20557,18 @@ const redHall=new T.Scene()
   for(const [y,h,d,m] of [[4.037,.028,.052,putty],[4.074,.046,.078,white],[4.116,.046,.119,ivory],[4.17,.064,.186,white]])
    B(m,0,y,d/2,w,h,d)
  }
- function casing(B){
+ function casing(B,wallFace=0){
+  // Stack each moulding on the last so each strip of the reveal has
+  // one finish. The plinth takes the full depth below the jamb.
+  const plinth=.23
+  let back=wallFace
   for(const [w,d,m] of [[.173,.024,edge],[.162,.041,ivory],[.128,.056,white],[.105,.06,putty],[.082,.078,ivory],[.026,.082,white]]){
-   for(const s of both)B(m,s*(1+w/2),(2.85+w)/2,d/2,w,2.85+w,d)
-   B(m,0,2.85+w/2,d/2,2,w,d)
+   const v=(back+d)/2,depth=d-back
+   for(const s of both)B(m,s*(1+w/2),(plinth+2.85+w)/2,v,w,2.85+w-plinth,depth)
+   B(m,0,2.85+w/2,v,2,w,depth)
+   back=d
   }
-  for(const s of both)B(ivory,1.09*s,.115,.056,.18,.23,.112)
+  for(const s of both)B(ivory,1.09*s,plinth/2,(wallFace+.112)/2,.18,plinth,.112-wallFace)
  }
  // Each open leaf folds back over the dado inside the meeting room.
  function leaves(B,open=false){
@@ -20626,7 +20703,7 @@ const redHall=new T.Scene()
  }
  room(0x84978e,0,3.525,.006,2,1.35,.014)
  cornice(room,12)
- casing(room);leaves(room,true)
+ casing(room,.013);leaves(room,true)
  box(0xb78a58,2.24,Y-.005,19,.49,.032,2)
  for(const x of [2.023,2.457])box(brass,x,Y+.013,19,.023,.007,2)
  for(const s of both)box(ivory,2.137,Y+1.425,19+s*.992,.041,2.85,.035)
@@ -21143,7 +21220,7 @@ person(hall,4*a,9.7,a*1.57,2)
 }
 person(hall,1.74,-3,0,0,true)
 for(let a of [-1,1]){
-person(interior,7*a,-4.12,1.57,5)
+person(interior,7*a,a<0?-3.12:-4.12,1.57,5)
 person(ground,45+a*4,-22.8,1.57,2)
 person(ground,49+a*1.1,5,0,9)
 // Cross the apron behind the approach lanes, inside the arc of granite balls.
@@ -21511,9 +21588,9 @@ if(!upper){
  return !(x>49.95&&z> -12.43)
 }
 if(z< -63)return chamberOpen(x-41,z+73)
-if(z< -44.42){
+if(z<portalZ+.62){
  // Two deep door reveals and their projecting leaves bound the lobby.
- return d<(z> -47.25||z< -58.75 ? 1.10 : 6.10)
+ return d<(z>portalZ-2.25||z< -58.75 ? 1.10 : 6.10)
 }
 if(z>23.33){
  if(z<24.88)return d<1.36
@@ -21521,6 +21598,8 @@ if(z>23.33){
 }
 if(z>14.63)return d<(Math.abs(Math.abs(z-19)-3)<1.53?3.34:3.78)
 if(z>13.37)return d<1.36
+// Upper landing only. Neither the ground passage nor the stair is blocked.
+if(Math.hypot(z+45,d)<.81)return false
 if(z>7.12&&d>6.03)return false
 if(Math.abs(z-8)<.74&&Math.abs(d-2.72)<.74)return false
 if(d>6.43||hallFurniture(x,z))return false
@@ -21529,7 +21608,11 @@ if(run>-.58&&run<14.4&&d<2.4)return run>13.94&&d<1.42
 if(Math.abs(x-liftX)<2.48&&z<liftFront+.46&&z>liftFront-2.16)return false
 const a=Math.abs(z+18.5)
 if(Math.hypot(a-guardPier,d)<.78)return false
-if(Math.abs(a-9.6)<.61&&Math.abs(x-46.72)<.61)return false
+// Allow for the picture labels, both end returns and the inset bust.
+if(z< -45&&x>47.10)return false // closed door and handles in the last bay
+if(z< -26.10&&z> -45.4&&x>44.59)return false
+if(Math.abs(z+28.1)<.61&&x>44.54)return false
+if(Math.abs(z+8.9)<.61&&Math.abs(x-46.72)<.61)return false
 // Carry the Grundloven exclusion through to the wall behind the case.
 return !(Math.abs(z+24.5)<1.74&&x>=45.75)
 }
@@ -21600,7 +21683,7 @@ return 2.43+.5*(clamp(run,0,3)+clamp(run-5,0,9))
 }
 const stops=[
 ['Ridebanen',0,119,0,.32],['Tårnporten',0,9,0,.21],['Vandrehallen',41,-18.5,0,.16],
-['Galleriet',45.35,-36,-P/2,.59],['Læsesalen',44.65,-1,-P/2,.17],
+['Galleriet',43.81,-36,-P/2,.85],['Læsesalen',44.65,-1,-P/2,.17],
 ['Folketingssalen',41,-64.1,0,.008],['Slotspladsen',0,-94,P,.23],['Marmorbroen',0,219,0,.18],
 ['Rigsdagsgården',80,-18.5,P/2,.154],['Forhallen',51,-18.5,P/2,.025],
 ['Hovedtrappen',41,-24.9,0,.3],['Landstingssalen',41,25.5,P,-.016],
@@ -21726,21 +21809,22 @@ function drawWalkMap(x,z){
     // Door reveals at both ends of Vandrehallen, two tables in
     // Landstingssalen and the centre aisle facing the dais.
     drawing=`
-     <path d="M34 -44.8H48V14H34Z"/>
-     <path fill="#efdcc2" d="M39.5 -44.8V-47H34.4V-59H39.5V-63H42.5V-59H47.6V-47H42.5V-44.8Z
+     <path d="M34 -51.8H48V-45H45.21V-26.5H48V14H34Z"/>
+     <path fill="#efdcc2" d="M39.5 -51.8V-54H34.4V-59H39.5V-63H42.5V-59H47.6V-54H42.5V-51.8Z
       M39.4 14V15H36.8V23H39.4V24H42.6V23H45.2V15H42.6V14Z"/>
      <path fill="#d1e6dd" d="M33.5 24H48.5V40H33.5Z M28.6 -63V-77.5H53.4V-63Z"/>
-     <path stroke="#fffdf7" stroke-width=".9" d="M39.6 -63H42.4M39.6 -44.8H42.4M39.5 14H42.5M39.5 24H42.5"/>
+     <path stroke="#fffdf7" stroke-width=".9" d="M39.6 -63H42.4M39.6 -51.8H42.4M39.5 14H42.5M39.5 24H42.5"/>
      <path fill="#518073" stroke="none" d="M35 26H39V38H35Z M43 26H47V38H43Z M37.6 -77H44.4V-74H37.6Z"/>
      <path d="M30.6 -75Q31 -65 40 -64 M51.4 -75Q51 -65 42 -64
       M33 -75Q33 -67.7 40 -66.5 M49 -75Q49 -67.7 42 -66.5
       M35.4 -75Q35.4 -70 40 -69 M46.6 -75Q46.6 -70 42 -69" fill="none" stroke="#36685d" stroke-width="1.1"/>
      <path fill="#92623e" stroke="none" d="M45.8 -26H48V-23H45.8Z M46.5 -7H48V5H46.5Z"/>
+     <circle cx="41" cy="-45" r=".48" fill="#70655a"/>
      ${lift}${stairs}`
     labels=[[18,14,'Landstingssalen',31.6,33.5,32],[50,14,'Vandrehallen',25,34,-18.5],
             [90,14,'Folketingssalen',30.2,28.6,-71],[67,18.5,'Paternoster',21,33.3,-30.5],
             [17,43,'Portrætter',20,45.2,19],[40,43,'Læsesalen',20.5,48,-1],
-            [55,51.5,'Grundloven',22.4,48,-24.4],[70,43,'Galleriet',16,48,-36],[85,43,'Foyer',10.6,47.6,-53]]
+            [55,51.5,'Grundloven',22.4,48,-24.4],[70,43,'Galleriet',16,45.21,-36],[85,43,'Foyer',10.6,47.6,-53]]
    }else{
     // Behind the paternoster the corridor turns twice to pass the landing.
     drawing=`
@@ -21832,7 +21916,7 @@ if(mode==='red'){
  n=z< -61?12:z< -52.25?'Foyeren ved Fællessalen':x>44&&z> -11.5?'Sidegang':Math.abs(x-48)<1.5&&z< -23.5?21:9
 }else if(z< -62||z>24){
  n=z< -62?5:11
-}else if(z< -45){
+}else if(z<portalZ){
  n='Foyeren ved Folketingssalen'
 }else if(z>14){
  n=23
@@ -21841,7 +21925,7 @@ if(mode==='red'){
 }else if(x>43&&Math.abs(z+24.5)<2){
  n=14
 }else{
- n=x>43&&z< -30?3:Math.abs(x-41)>2&&z> -6?4:2
+ n=x>43&&z>=-45&&z< -30?3:Math.abs(x-41)>2&&z> -6?4:2
 }
 if(n!==place){
 place=n
@@ -22151,7 +22235,7 @@ const updateArtView = (() => {
 
   function updateArtView() {
     const {x,y,z} = C.position
-    const dx = 47.58-x, dy = 11.74-y
+    const dx = 44.93-x, dy = 11.74-y
     let next = -1, best = .85
     if (!viewer.open && $('atlas').hidden && mode==='inside' && upper && !stair && !riding && dx > 0 && dx <= 3.2 && Math.abs(dy) <= 3.2) {
       C.getWorldDirection(direction)

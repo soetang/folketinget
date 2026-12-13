@@ -427,7 +427,7 @@ const entrance = [[66,-18.5,'outside',0,8],[54.5,-18.5],[52,-18.5,'ground',2.43,
 const foyer = [...entrance,[41,-18.5,'ground',2.43,9]]
 const north = [[41,-26.5,'ground',2.43,10],[41,-35,'stairs',5.43,10],[41,-43,'upper',8.43]]
 const south = [[41,-10.5,'ground',2.43,10],[41,-2,'stairs',5.43,10],[41,6,'upper',8.43]]
-const aisle = [...foyer,...north,[45.2,-43,'upper',8.43],[45.2,-36,'upper',8.43,3]]
+const aisle = [...foyer,...north,[44,-43,'upper',8.43],[44,-36,'upper',8.43,3]]
 test('east entrance / exterior stone clears both stairs and the west passage',()=>{
   // From just outside the open doors, the first exterior backing along
   // these eye-level rays should be the far wall, not a cut through the hall.
@@ -436,8 +436,26 @@ test('east entrance / exterior stone clears both stairs and the west passage',()
   }
 })
 trip('entrance',foyer)
-trip('north stairs / lobby / chamber', [...foyer,...north,
+for(const side of [-1,1])trip('north stairs / lobby / chamber '+side, [...foyer,...north,
+  [41+side*1.12,-43,'upper',8.43],[41+side*1.12,-47,'upper',8.43],[41,-49,'upper',8.43,2],
+  [41,-51.8,'upper',8.43,2],[41,-52.2,'upper',8.43,'lobby'],
   [41,-54,'upper',8.43,'lobby'],[41,-63,'upper',8.43,5],[41,-73,'upper',8.43,5]])
+test('Vandrehallen / north landing pier and gallery equipment',()=>{
+  app.visit(3)
+  at(step(),'upper',8.43,3)
+  assert(!app.valid(41,-45),'walked through landing pier')
+  for(const side of [-1,1]){
+    assert(app.valid(41+side*3,-49),'old lobby restriction in the last hall bay')
+    assert(!app.valid(41+side*3,-52),'walked through the relocated portal wall')
+    assert(!app.valid(41+side*1.5,-53),'walked through folded door leaf')
+  }
+  assert(!app.valid(47.4,-48.5),'walked against the side door handle')
+  assert(!app.valid(45.2,-36),'walked through gallery wall')
+  assert(!app.valid(44.8,-28.1),'walked through bust pedestal')
+  walk([43.81,-47,'upper',8.43,2])
+  for(const z of [-40.84,-36,-28.1])for(const x of [43.5,44.5])
+    assert(app.valid(x,z),`gallery pinched at ${x}, ${z}`)
+})
 trip('south stairs / portraits / Landstingssalen', [...foyer,...south,
   [41,13,'upper',8.43,2],[41,16,'upper',8.43,23],[41,23,'upper',8.43,23],[41,28,'upper',8.43,11]])
 trip('ground corridor / Fællessalen', [...foyer,
@@ -459,10 +477,10 @@ trip('ground side landing / private doors / partition', [...entrance,[48,-18.5,'
   walk([48,-9.25,'ground',2.43,'Sidegang'])
 })
 // Pass between the chairs and the centreline plinth, then rejoin the aisle.
-const pastHearth = [[45.2,-22],[42.2,-22],[42.2,-15],[45.2,-15]].map(([x,z])=>[x,z,'upper',8.43])
-trip('upper hall between landings', [...foyer,...north,[45.2,-43,'upper',8.43],
+const pastHearth = [[44,-26],[45.2,-25.4],[45.2,-22],[42.2,-22],[42.2,-15],[45.2,-15]].map(([x,z])=>[x,z,'upper',8.43])
+trip('upper hall between landings', [...foyer,...north,[44,-43,'upper',8.43],
   ...pastHearth,[45.2,6,'upper',8.43],[41,6,'upper',8.43]])
-trip('gallery / Grundloven reader', [...aisle,[45.2,-24.5,'upper',8.43,14]],()=>reader('law'))
+trip('gallery / Grundloven reader', [...aisle,[44,-26,'upper',8.43],[45.2,-24.5,'upper',8.43,14]],()=>reader('law'))
 test('Vandrehallen / views below both opposite stair balustrades',()=>{
   app.visit(2)
   at(step(),'upper',8.43,2)
@@ -479,9 +497,9 @@ test('Vandrehallen / views below both opposite stair balustrades',()=>{
     assert(deep>0,`no view into the court-side passage at z=${z}`)
   }
 })
-trip('Vandrehallen / reading room', [...aisle,...pastHearth.slice(0,2),
+trip('Vandrehallen / reading room', [...aisle,...pastHearth.slice(0,4),
   [41,-18.5,'upper',8.43,2],[42.2,-18.5,'upper',8.43],
-  ...pastHearth.slice(2),[45.2,-1,'upper',8.43,4]])
+  ...pastHearth.slice(4),[45.2,-1,'upper',8.43,4]])
 
 function ride(ascending) {
   if (ascending) walk([35.5,-29.5],{boarding:true})
