@@ -1,3 +1,4 @@
+import {pendantX,pendantZ} from './ceiling.js'
 import * as T from 'three'
 
 const P=Math.PI
@@ -78,7 +79,7 @@ export function buildChamberPendants(geometry,{hall}){
   [.101,9.351,bright],[.073,9.364,dark],[.076,9.413,bright],[.055,9.451,aged],
   [.023,9.464,bright],[.023,10.72,bright],[.041,10.735,aged],[.046,10.78,gilt],
   [.068,10.819,bright],[.069,10.86,aged],[.05,10.895,bright],[.023,10.914,aged],
-  [.023,12.27,bright],[.044,12.289,aged],[.046,12.342,bright]])
+  [.023,11.937,bright],[.044,11.956,aged],[.046,12.009,bright]])
  const collar=turned(8,[[.022,-.025,aged],[.032,-.017,bright],[.032,.013,gilt],[.022,.025,aged]])
  // Local +Y runs from the seat on the drum to the underside of the hub.
  const rise=9.25-7.7,inset=.54-.091,length=Math.hypot(rise,inset)
@@ -88,15 +89,15 @@ export function buildChamberPendants(geometry,{hall}){
   [.041,.792,gilt],[.022,.813,aged],[.013,.843,bright],[.013,1.207,bright],
   [.023,1.23,gilt],[.013,1.253,aged],[.013,length-.063,bright],
   [.026,length-.041,gilt],[.027,length,aged]])
- // Recessed plaster behind the surrounding wreath; the rib ends tuck under
- // alternate leaves. The back of the rose meets the inset coffer panel.
+ // Set the fluted rose into the beam crossing (F-aa6a), with the
+ // shortened pipe entering its centre at 11.98.
  const plaster=new T.MeshStandardMaterial({vertexColors:true,roughness:.93})
  const ivory=0xf8f5ef,shade=0xb6aea1,cream=0xe4ded3
  const rose=turned(32,[[0,12.313,shade],[.067,12.313,cream],[.097,12.34,ivory],
   [.096,12.37,shade],[.154,12.382,cream],[.17,12.407,ivory],[.16,12.431,shade],
   [.205,12.446,cream],[.272,12.533,shade],[.405,12.579,shade],[.64,12.613,cream],
   [.673,12.587,ivory],[.752,12.591,cream],[.803,12.605,ivory],[.818,12.643,cream],
-  [.855,12.653,shade],[.868,12.677,ivory],[.77,12.713,cream],[.749,12.79,shade]])
+  [.855,12.653,shade],[.868,12.677,ivory],[.77,12.713,cream],[.749,12.79,shade]]).translate(0,-12.313,0)
  const rib=turned(6,[[.03,0,shade],[.045,.04,ivory],[.034,.062,cream],
   [.052,.099,ivory],[.042,.125,shade],[.062,.168,ivory],[.05,.198,cream],
   [.073,.248,ivory],[.068,.278,cream],[.032,.308,shade]])
@@ -105,13 +106,13 @@ export function buildChamberPendants(geometry,{hall}){
 
  function hangPendant(x,z){
   const y=7.49
-  obj(rose,plaster,x,0,z,1,1,1)
+  obj(rose,plaster,x,11.98,z,.67,.67,.67)
   for(let i=0;i<8;i++){
    const a=i*P/4
-   obj(rib,plaster,x+.127*Math.sin(a),12.395,z+.127*Math.cos(a),1,1,1,a,1.14)
+   obj(rib,plaster,x+.085*Math.sin(a),12.035,z+.085*Math.cos(a),.67,.67,.67,a,1.14)
   }
   obj(drop,bronze,x,0,z,1,1,1)
-  for(const h of [9.78,10.13,10.47,11.38,11.79,12.16])obj(collar,bronze,x,h,z,1,1,1)
+  for(const h of [9.78,10.13,10.47,11.38,11.79])obj(collar,bronze,x,h,z,1,1,1)
   obj(bowl,opal,x,y,z,1,1,1)
   obj(button,bronze,x,y,z,1,1,1)
   obj(drum,bronze,x,y,z,1,1,1)
@@ -131,5 +132,5 @@ export function buildChamberPendants(geometry,{hall}){
   const halo=new T.Sprite(bloom)
   halo.position.set(x,y-.18,z);halo.scale.set(2.7,2.1,1);hall.add(halo)
  }
- for(const x of [-9,-3,3,9])for(const z of [0,6])hangPendant(x,z)
+ for(const x of pendantX)for(const z of pendantZ)hangPendant(x,z)
 }

@@ -1,3 +1,4 @@
+import {buildSoffit,pendantX,pendantZ} from './ceiling.js'
 import * as T from 'three'
 import {royalLining} from './royal-box.js'
 
@@ -8,7 +9,7 @@ export function buildHall(geometry,timber,{mobile,hall}){
  const {chamberFinish}=timber
  const daylight=hallLights(hall,mobile)
  carpetFloor(geometry)
- cofferedCeiling(box,chamberFinish)
+ buildSoffit(geometry,chamberFinish)
  for(let side=0;side<4;side++)wallLining(box,chamberFinish,side)
  const glass=galleryGlass(geometry)
  chamberWindows(geometry,chamberFinish)
@@ -38,8 +39,8 @@ function hallLights(hall,mobile){
  daylight.shadow.normalBias=.012
  daylight.shadow.bias=-.00015
  hall.add(daylight,daylight.target)
- for(const x of [-9,-3,3,9])for(const z of [0,6]){
-  const bulb=new T.PointLight(0xffead9,z===0?20:14,12)
+ for(const x of pendantX)for(const z of pendantZ){
+  const bulb=new T.PointLight(0xffead9,z===pendantZ[0]?20:14,12)
   bulb.position.set(x,6.42,z)
   hall.add(bulb)
  }
@@ -70,12 +71,6 @@ function carpetFloor({paint,rand,face}){
  `)
 }
  face(hallPile,0,0,3,26,16,0,-P/2)
-}
-
-function cofferedCeiling(box,chamberFinish){
- box(chamberFinish.cream,0,13,3,27,.3,17)
- for(let i=-6;i<=6;i++)box(chamberFinish.white,i*2,12.77,3,.18,.2,16)
- for(let z=-5;z<=11;z+=2)box(chamberFinish.white,0,12.77,z,26,.2,.17)
 }
 
 function wallLining(box,chamberFinish,side){

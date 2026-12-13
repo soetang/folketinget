@@ -9,7 +9,6 @@ export function buildRearGallery(geometry,timber,{hall,balconyCarving}){
  buildGalleryPiers(geometry,chamberFinish)
  buildLawTablet(geometry,chamberFinish)
  buildSkejten(geometry,chamberFinish)
- buildSoffit(geometry,chamberFinish)
  buildClocks(geometry,chamberFinish,balconyCarving)
  geometry.batch.scene=hall
  buildFlags(geometry,chamberFinish)
@@ -95,49 +94,6 @@ const law=paint(1536,256,c=>{
  c.fillText('MED LOV SKAL MAN LAND BYGGE',768,191,1430)
 })
 face(new T.MeshStandardMaterial({map:law}),0,4.62,9.973,4.16,.693,P)
-}
-
-function buildSoffit({obj,box,orb},chamberFinish){
-// Modelled plaster soffit: stepped coffers, laurel wreaths, corner
-// palmettes and the deeper pendant roses at the eight suspension points.
-const rope=new T.TorusGeometry(1,.052,6,36),leaf=new T.SphereGeometry(1,6,4)
-for(let x=-11;x<=11;x+=2)for(let z=-4;z<=10;z+=2){
- coffer(x,z)
-}
-function coffer(x,z){
- const pendant=[3,9].includes(Math.abs(x))&&(z===0||z===6)
- box(chamberFinish.cream,x,12.832,z,1.61,.101,1.61)
- for(let s of [-1,1]){
- box(chamberFinish.white,x+.819*s,12.795,z,.058,.146,1.42)
- box(chamberFinish.white,x,12.795,z+.819*s,1.42,.146,.058)
- for(let t of [-1,1]){
- box(chamberFinish.white,x+.764*s,12.795,z+.764*t,.19,.146,.059,-s*t*P/4)
- for(let i=-1;i<=1;i++){
- let a=s*t*P/4+i*.49
- obj(leaf,chamberFinish.white,x+s*.511+t*.106*Math.sin(a),12.752,z+t*.511+t*.106*Math.cos(a),.046,.072,.143,a)
- }
- }}
- if(!pendant)rosette(x,z)
-}
-function rosette(x,z){
- for(let r of [.49,.642])obj(rope,chamberFinish.white,x,12.75,z,r,r,1.75,0,P/2)
- for(let j=0;j<20;j++){
- let a=j*P/10
- obj(leaf,chamberFinish.white,x+.565*Math.sin(a),12.755,z+.565*Math.cos(a),.057,.096,.112,a+(j%2?1.12:2.02))
- }
- for(let j=0;j<8;j++){
- let a=j*P/4
- obj(leaf,chamberFinish.white,x+.183*Math.sin(a),12.782,z+.183*Math.cos(a),.081,.11,.182,a)
- }
- orb(chamberFinish.white,x,12.742,z,.11,.116,.11)
-}
-for(const x of [-9,-3,3,9])for(const z of [0,6]){
- obj(rope,chamberFinish.white,x,12.58,z,.725,.725,1.6,0,P/2)
- for(let i=0;i<16;i++){
- let a=i*P/8
- obj(leaf,chamberFinish.white,x+.489*Math.sin(a),12.526,z+.489*Math.cos(a),.094,.109,.225,a,.21)
- }
-}
 }
 
 function buildClocks({obj,cube,sphere,cyl,paint},chamberFinish,balconyCarving){
