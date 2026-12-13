@@ -1,6 +1,6 @@
 // Ridebanen, metres above the paving. Share one casting and one set of panes
 // across both rows of lamps so obj() can instance them at flush time.
-export function addLamps({T,box,cyl,orb,obj,block}){
+export function addLamps({T,obj,block}){
   const iron=0x293734,edge=0x48605a,black=0x18211f,bronze=0xad874f,
         copper=0x426e64,seam=0x628a79
 

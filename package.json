@@ -9,13 +9,19 @@
     "test": "node test/gestures.mjs && node test/verify.mjs",
     "qa": "exec python3 test/run.py",
     "test:walk": "exec python3 test/walk-cli.py",
-    "test:doors": "exec python3 test/run.py --timeout 120 -- node test/doors.mjs"
+    "test:doors": "exec python3 test/run.py --timeout 120 -- node test/doors.mjs",
+    "lint": "eslint src test build.js eslint.config.js && oxlint -A all -W perf src build.js"
   },
   "dependencies": {
     "three": "0.174.0"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@noctcore/eslint-plugin-three": "0.1.1",
     "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "globals": "17.15.0",
+    "oxlint": "1.97.0",
     "playwright": "1.58.2"
   }
 }

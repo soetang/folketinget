@@ -24,6 +24,8 @@ Dette er en uofficiel 3D-fortolkning. Historiske planer fra Rigsarkivet (Christi
 
 Brug Node.js, `npm ci` og `npm start`. Åbn http://127.0.0.1:8220/ i en browser med WebGL 2. `npm run build` gendanner `docs/bundle.js`. GitHub Pages serverer `docs/` fra `main`.
 
+Kør `npm run lint` med Node 24 efter `npm ci`. ESLint kontrollerer JavaScript og Three.js, bl.a. allokeringer i tegneløkken, kameraopdateringer og instansdata. Oxlint viser mulige ydelsesproblemer i appen og byggescriptet. Vurdér advarslerne i forhold til, hvor ofte koden kører. Mål ændringer på samme rute med samme kamera før og efter.
+
 Kør `npm test` for at afprøve ruter, niveauskift, genveje, læsevisning, tilhørerpladser og elevator. Testene bruger modellens egne bevægelsesregler uden at tegne 3D-billeder. Kontrollér også den færdige side i en WebGL-browser ved visuelle ændringer.
 
 Modellen bruger Three.js og WebGL 2. Når browseren kan tegne i et HDR-format, bruger modellen dybden i det færdige billede til at beregne skygger dér, hvor overflader mødes. Himlen, overfladerne, landskaberne og kortet tegnes i browseren. Se [kreditering og licenser](docs/CREDITS.txt) for Three.js og hestemodellen.

@@ -178,7 +178,8 @@ const shadow=(x,z,w,d,y=.045)=>face(shade,x,y,z,w,d,0,-P/2)
 const sky=tex('sky');sky.mapping=T.EquirectangularReflectionMapping;S.background=sky;S.backgroundRotation.y=1.6;S.fog=new T.FogExp2(0xdedfeb,.0027)
 S.add(new T.HemisphereLight(0xddeaff,0xffefe3,1.55))
 const sun=new T.DirectionalLight(0xfff5e8,2.25);sun.position.set(-70,92,70);sun.target.position.set(0,0,45);S.add(sun,sun.target);sun.castShadow=true;sun.shadow.mapSize.set(mobile?1536:3072,mobile?1536:3072);sun.shadow.autoUpdate=false;sun.shadow.needsUpdate=true;Object.assign(sun.shadow.camera,{left:-88,right:88,top:94,bottom:-78,near:1,far:245});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.017;sun.shadow.bias=-.00015
-const trim=0x938271,light=0xb6a28d,iron=0x252a28,copper=0x5e4542,green=0x47756b,gold=0xd3a458,dark=0x493935,stone=surface('granite_wall',3,2),tile=surface('granite_tile',2,2),roof=new T.MeshStandardMaterial({map:tex('roof',8,1)}),wood=surface('wood_table',1,1,0xe3b995)
+const trim=0x938271,light=0xb6a28d,iron=0x252a28,copper=0x5e4542,green=0x47756b,gold=0xd3a458,dark=0x493935,stone=surface('granite_wall',3,2),tile=surface('granite_tile',2,2)
+const wood=surface('wood_table',1,1,0xe3b995)
 function paving(x,z,w,d){
 face(surface('cobblestone_floor_01',w/4.5,d/4.5,0xe9e5e2),x,0,z,w,d,0,-P/2)}
 paving(0,181.5,350,33)
@@ -1912,7 +1913,7 @@ for(const k of [-1,1])for(let i=0;i<5;i++){
 const Z=-42,signs=[-1,1]
 const rock=[0x675e56,0x77716b,0x827b72,0x93887c,0xa79786,0x948e86,0x807b78,0x605e5a,0x56514e,0x413d3b,0xb7aea1,0xcac5bb]
   .map((color,i)=>new T.MeshStandardMaterial({color,map:ashMaps[i%4],roughness:.92}))
-const [umber,grey,ash,buff,cut,pearl,slate,lead,stain,soot,pale,bond]=rock
+const [umber,grey,ash,buff,cut,pearl,,lead,stain,soot,pale,bond]=rock
 const B=(m,x,y,v,w,h,d)=>box(m,x,y,Z+v,w,h,d)
 const ledge=(m,y,h,w,v,x=0)=>B(m,x,y,(v-.18)/2,w,h,v+.18)
 const bead=(m,x,y,v,w,h,d,a=0)=>orb(m,x,y,Z+v,w,h,d,0,0,a)
@@ -2007,7 +2008,11 @@ function surround(t,v,light){
     side.push([-x+r*Math.sin(a),y-r*Math.cos(a),v,light*(.87-.2*Math.sin(a))])
   }
   side.push([-.62,y,v,light*.63])
-  return side.concat(side.slice().reverse().map(([u,...p])=>[-u,...p]))
+  for(let i=side.length-1;i>=0;i--){
+    const [u,height,depth,shade]=side[i]
+    side.push([-u,height,depth,shade])
+  }
+  return side
 }
 // Deep soffit, rebated fascia, a rounded roll and the fine outside fillet.
 profile([[0,-.22,.045],[0,.115,.18],[.055,.217,.43],[.128,.217,.46],
@@ -2661,8 +2666,6 @@ folded.setAttribute('color',new T.Float32BufferAttribute(colors,3))
 folded.computeVertexNormals()
 obj(folded,new T.MeshStandardMaterial({vertexColors:true,roughness:.64,metalness:.1}),0,0,0,1,1,1)
 }
-function flag(x,y,z,w,h){face(0xb50928,x,y,z,w,h);face(0xffffff,x-w*.15,y,z+.012,h*.13,h);face(0xffffff,x,y,z+.013,w,h*.13)}
-
 
 flush()
 for(let o of out.children)if(o.isInstancedMesh&&o.userData.tower){o.scale.y=104/80.5;o.position.z=-48}
@@ -3601,7 +3604,7 @@ for(const s of [-1,1]){
 block(-30.45,-18.5,1.13,4.8)
 block(-30.65,-20.5,.75,59)
 }
-addLamps({T,box,cyl,orb,obj,block})
+addLamps({T,obj,block})
 
 {
 // Courtyard screen: the iron gate meets the narrow returns just before the step.
@@ -7527,7 +7530,7 @@ const wall=(x,z,yaw,w,h,pixels,draw,step=0)=>{
     if(r>l&&t>b)quad([l,b,d],[r,b,d],[r,t,d],[l,t,d])
   }
   // Divide into horizontal courses, cutting out only the openings they meet.
-  const ys=[...new Set([0,h,...(step?[H]:[]),...open.flatMap(([u,b,a,r])=>[b,b+r])])].sort((a,b)=>a-b)
+  const ys=[...new Set([0,h,...(step?[H]:[]),...open.flatMap(([,b,,r])=>[b,b+r])])].sort((a,b)=>a-b)
   open.sort((a,b)=>a[0]-b[0])
   for(let i=1;i<ys.length;i++){
     const b=ys[i-1],t=ys[i];let l=-w/2
@@ -10607,7 +10610,7 @@ const fleet=[
  [2,0x225683,'DEMO 005'],[0,0x373d42,'DEMO 006'],[1,0xdeddd8,'DEMO 007'],[1,0x172636,'DEMO 008']
 ]
 const bays=[1,3,4,8,11,12,19,21,24,29,30,34]
-for(const [j,bay] of bays.entries()){
+for(const j of bays.keys()){
  const [type,color]=fleet[(j*5+2)%8]
  fleet.push([type,color,`DEMO ${100+j}`])
 }
@@ -11425,14 +11428,6 @@ function seatProfile(shape,depth,bevel){
  const g=new T.ExtrudeGeometry(shape,{depth,bevelThickness:bevel,bevelSize:bevel,bevelSegments:2,curveSegments:5})
  return g.translate(0,0,-depth/2)
 }
-function chair(x,z,t,y=0){
-box(leather,x,y+.51,z,.59,.16,.51,t)
-box(leather,x+.26*Math.sin(t),y+.86,z+.26*Math.cos(t),.57,.71,.12,t)
-for(let a of [-1,1]){
-let u=x+a*.3*Math.cos(t),v=z-a*.3*Math.sin(t)
-box(edge,u,y+.76,v,.061,.079,.62,t)
-for(let b of [-.21,.23])box(edge,u+b*Math.sin(t),y+(b>0?.59:.38),v+b*Math.cos(t),.06,b>0?1.18:.76,.057,t)
-}shadow(x,z,1.6,1.45)}
 // Salsoversigten, April 2025: six paired arcs, two detached rear
 // fragments and short straight returns. Viewed from the public gallery,
 // the minister section is on the right. Dimensions fitted to R-desks1.
@@ -13342,21 +13337,6 @@ function visitorBay(x,y,z,a,r,h,blind=false){
   B(white,.63*r*Math.cos(t),h+.63*r*Math.sin(t),.033,.74*r,.032,.024,t)
  }
 }
-// Moulded oak dado with individual fields, independent of the wall thickness.
-function visitorPanels(x,y,z,a,w){
- const c=Math.cos(a),s=Math.sin(a),n=Math.max(1,Math.round(w/1.05)),l=w/n
- const B=(m,u,v,d,b,h,t)=>box(m,x+u*c+d*s,y+v,z-u*s+d*c,b,h,t,a)
- B(walnut,0,.63,.02,w,1.26,.045)
- for(let j=0;j<n;j++){
-  const u=(j+.5)*l-w/2
-  B(edge,u,.687,.047,l-.075,.93,.018)
-  B(walnut,u,.687,.056,l-.14,.865,.013)
-  B(oak,u,.687,.066,l-.21,.79,.015)
- }
- for(const [m,v,b,d] of [[walnut,.085,.17,.096],[edge,.182,.036,.105],
-   [edge,1.185,.043,.082],[oak,1.249,.092,.098],[edge,1.309,.04,.124]])
-  B(m,0,v,d/2,w,b,d)
-}
 function visitorPaving(x,y,z,w,d){
  const g=new T.PlaneGeometry(w,d),uv=g.attributes.uv
  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/24,uv.getY(i)*d/4)
@@ -13794,10 +13774,6 @@ const marble=surface('marble_01',1,1,0xe4ddca),blackMarble=surface('marble_01',1
 function plaque(label,x,y,z,w,r=0){
 let m=new T.MeshBasicMaterial({map:paint(1024,144,c=>{c.fillStyle='#322821';c.fillRect(0,0,1024,144);c.strokeStyle='#c89c64';c.lineWidth=5;c.strokeRect(7,7,1010,130);c.fillStyle='#ffe2a8';c.font='61px Georgia';c.textAlign='center';c.fillText(label,512,94)})})
 face(m,x,y,z,w,w*.141,r)}
-function pillar(x,z,h,foot=2.6){
-cyl(marble,x,h/2,z,.36,h,.29,24)
-for(let [y,r,d] of [[.23,.53,.46],[.55,.47,.12],[.67,.39,.11],[h-.5,.39,.16],[h-.23,.48,.33]])cyl(marble,x,y,z,r,d)
-box(cream,x,h,z,1.1,.19,1.1);shadow(x,z,foot,foot,.051)}
 function chandelier(x,z,y,H){
 cyl(dark,x,(H+y)/2,z,.024,H-y)
 cyl(brass,x,y,z,.17,1.4,.085)
@@ -13821,11 +13797,6 @@ function portalWall(x,span,h){
   for(const a of [-1,1])wall(x,a*(span+roughHalf)/2,span-roughHalf,h,true)
   box(cream,x,(roughHead+h)/2,0,.28,h-roughHead,2*roughHalf)
 }
-function arch(x,z,width,height,side=false){
-let r=width/2,t=side?P/2:0
-for(let a of [-1,1])pillar(x+(side?0:a*r),z+(side?a*r:0),height)
-for(let j=0;j<=32;j++){
-let a=j*P/32,l=(r+.02)*Math.cos(a);box(marble,x+(side?0:l),height+r*Math.sin(a),z-(side?l:0),.45,(r+.24)*.102,.69,t,0,a)}}
 // The end bays stop half a metre short of the regular grid. Share
 // their actual centres and half spans with the furniture clearances.
 // The lift consumes the first bay of the Folketing flight.
@@ -14919,7 +14890,7 @@ for(const x of [-38,-30,-9.6,9.6,-6,29.5]){
   box(cream,x,2.921,-6.66,2.08,.121,.154)
 }
 for(let j=-2;j<=2;j++){
-  const x=-17.5+j*2.52,u=17.5+j*2.52
+  const x=-17.5+j*2.52
   box(brass,x,3.34,-6.7,2.29,2.69,.2)
   face('art'+(j+2),x,3.34,-6.58,2.09,2.48)
 }
@@ -17974,8 +17945,6 @@ obj(carving.finish(),oak,0,0,0,1,1,1)
 
 const lifts=[]
 const liftX=35.5,liftFront=-29.5
-function moving(parent,m,x,y,z,w,h,d){
-let mesh=new T.Mesh(cube,mat(m));mesh.scale.set(w,h,d);mesh.position.set(x,y,z);parent.add(mesh);return mesh}
 let upper=false,stair=false,riding=null,liftAction=null
 {
 const x=liftX
@@ -20628,7 +20597,11 @@ function person(scene,x,z,t,range=0,speaker=false){
       const [x,y,z]=front(r,a*q,5)
       return [y,w,8,z,1,x]
     }),8,(p,s,f,r)=>{p[2]-=a*s*[0,3,7,11,10,5][r];p[3]*=1-.19*a*s})
-    const welt=[2,3,4,5,6].map((r,i)=>[...front(r,a*(.48+i*.09),2),i&&i<4?6:3])
+    const welt=[2,3,4,5,6].map((r,i)=>{
+      const point=front(r,a*(.48+i*.09),2)
+      point.push(i&&i<4?6:3)
+      return point
+    })
     piping(chest,tint(coat,.52),welt)
   }
   if(cropped&&!pack)cut(chest,tint(coat,.73),0,[[1240,56,31,-122],[1300,125,72,-116],[1404,137,102,-76],[1450,114,93,-65],[1466,86,66,-52]],14)
@@ -20645,7 +20618,7 @@ function person(scene,x,z,t,range=0,speaker=false){
       (p,s,f)=>{p[1]-=max(0,f)*21})
     for(const a of [-1,1]){
       cut(chest,collar,0,[[1384,3,4,114,1,44*a],[1430,24,7,97,1,37*a],[1457,22,6,84,1,36*a]],8,
-        (p,s,f)=>{p[2]-=a*s*8})
+        (p,s)=>{p[2]-=a*s*8})
     }
     for(const r of [5,6])oval(chest,0x806844,...front(r,0,7),7,7,4,6)
   }else cut(chest,collar,0,[[1390,106,108,14,.62],[1414,119,112,14],[1435,114,106,15,.8],[1445,115,107,14,.63],
@@ -20706,7 +20679,7 @@ function person(scene,x,z,t,range=0,speaker=false){
       piping(head,c,points.map(([x,y,d,w])=>[a*x,y+(slim&&y>1630?1.8:0),eyeZ(x)+d,slim&&y>1630?w*.79:w]))
     }
     cut(head,0xc8afa0,a*32,[[1618,5,1],[1620,12,2],[1623,15,2.4],[1626,10,2],[1627,4,1]],10,
-      (p,s,f)=>{p[2]+=eyeZ(p[0]);p[1]+=a*s*.85})
+      (p,s)=>{p[2]+=eyeZ(p[0]);p[1]+=a*s*.85})
     oval(head,0x44332a,a*31,1623,120,5.3,4.8,1.9)
     oval(head,0x201c1c,a*31,1623,121,3.2,3.4,1.6,6)
     line(tint(skin,.62),[[17,1622,-2,.6],[23,1618,-1,1.3],[34,1617,0,1.4],[46,1622,-1,.7]])
@@ -21409,7 +21382,7 @@ portraitPrompt.hidden=true
 riding=waiting=liftAction=seatView=null;visitorLayer=''
 $('enter').hidden=true;$('enter').textContent=''
 walk=0
-let [name,x,z,t,p]=stops[i];stair=false;upper=[2,3,4,5,11,14,23].includes(i);mode=upper||[9,10,12,13].includes(i)?'inside':'outside'
+let [,x,z,t,p]=stops[i];stair=false;upper=[2,3,4,5,11,14,23].includes(i);mode=upper||[9,10,12,13].includes(i)?'inside':'outside'
 if(i===15)mode='red'
 if(i===20||i===22){visitorLayer="gallery";mode="visitor"}
 if(i===21){
@@ -21462,10 +21435,11 @@ function drawWalkMap(x,z){
   plan.setAttribute('role','img')
   plan.setAttribute('aria-label',({grounds:'Slottet og gårdportene',red:'2. sal – Den Røde Gang og et gruppeværelse (skitse)',ground:'Stueetagen',upper:'1. sal – Statsministerportrætter i foyeren ved Landstingssalen',visitor:'Logetrappen og tilhørerlogen'})[layer])
   // Shapes are in world (x,z) metres. Project the plan and the dot identically.
-  let drawing,labels=[]
+  let drawing
   if(outside){
    drawing=outsideMap()
   }else{
+   let labels
    // World metres, including the narrow passages between rooms. Keep type and
    // the key in viewBox units so they stay upright on both orientations.
    const stairs=`<g fill="#f3cf86" stroke="#885925">
@@ -22212,7 +22186,7 @@ let f=down('KeyW','ArrowUp')-down('KeyS','ArrowDown')+stick.forward
 let s=down('KeyD')-down('KeyA')+stick.side
 let l=Math.hypot(f,s),k=dt*(mode==='outside'?5.8:2.95)*(down('ShiftLeft','ShiftRight')?2.45:1)/Math.max(1,l)
 for(let c in pulses)pulses[c]-=dt
-if(l)auto=0;if(auto&&dt>0){let delta=T.MathUtils.clamp(auto,-dt*9,dt*9);auto-=delta;f=delta/k;l=Math.abs(f);if(Math.abs(auto)<.005)auto=0}
+if(l)auto=0;if(auto&&dt>0){let delta=T.MathUtils.clamp(auto,-dt*9,dt*9);auto-=delta;f=delta/k;if(Math.abs(auto)<.005)auto=0}
 let p=C.position,bx=p.x,bz=p.z,dx=(s*Math.cos(yaw)-f*Math.sin(yaw))*k,dz=(-s*Math.sin(yaw)-f*Math.cos(yaw))*k
 let steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.03))
 if(waiting&&dz>1e-6)waiting=null
