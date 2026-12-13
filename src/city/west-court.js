@@ -1,3 +1,4 @@
+import {rodBuilder} from '../render/rod.js'
 import * as T from 'three'
 import {buildSlotskirke} from './slotskirke.js'
 import {buildThorvaldsensMuseum} from './thorvaldsens-museum.js'
@@ -317,12 +318,7 @@ function buildCourtFurnishings(geometry,facades,block){
   // Freestanding bronze figures along the palace. Local forward is west.
   const patina=new T.MeshStandardMaterial({color:0x48796e,roughness:.65,metalness:.27})
   const aged=new T.MeshStandardMaterial({color:0x314d47,roughness:.62,metalness:.35})
-  const shaft=new T.CylinderGeometry(1,1,1,10)
-  function rod(m,a,b,r){
-    const v=new T.Vector3(...b).sub(new T.Vector3(...a)),length=v.length()
-    const e=new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.normalize()),'YXZ')
-    obj(shaft,m,...a.map((n,i)=>(n+b[i])/2),r,length,r,e.y,e.x,e.z)
-  }
+  const rod=rodBuilder(obj,10)
 
   for(const s of [-1,1])for(let i=0;i<3;i++)statue(s,i)
   buildLanterns()

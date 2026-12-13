@@ -258,11 +258,7 @@ for(let i=0;i<12;i++){
     }))
   }
 }
-const carving=new T.BufferGeometry()
-for(const [name,data,size] of [['position',xyz,3],['uv',texcoords,2],['color',tint,3]])
-  carving.setAttribute(name,new T.Float32BufferAttribute(data,size))
-carving.setIndex(indices)
-carving.computeVertexNormals()
+const carving=texturedTriangles(xyz,texcoords,indices,tint)
 const dressed=new T.MeshStandardMaterial({map:ashMaps[2],vertexColors:true,roughness:.94})
 obj(carving,dressed,0,0,Z,1,1,1)
 }

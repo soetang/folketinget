@@ -1,7 +1,15 @@
-import {texturedTriangles} from '../render/textured-triangles.js'
+import {texturedTriangles} from '../render/mesh-surface.js'
 import * as T from 'three'
 
 const P=Math.PI
+
+function paintPolygon(c){
+ return (tone,...points)=>{
+  c.fillStyle=tone;c.beginPath()
+  for(let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1])
+  c.closePath();c.fill()
+ }
+}
 
 export function buildLandsting(geometry,timber,rooms){
 const {batch,sphere,plane,obj,flush,box,orb,face,cyl,paint,shadow}=geometry
@@ -80,11 +88,7 @@ const carpet=windowFloor(new T.PlaneGeometry(13.44,14.4,48,52),arches,8.8,1.43,5
 obj(carpet,new T.MeshStandardMaterial({map:weave,roughness:1,vertexColors:true}),0,.038,-3,1,1,1,0,-P/2)
 // Faceted still life after the wall hanging in the window-end photograph.
 const floral=new T.MeshStandardMaterial({map:paint(864,1024,c=>{
- function shape(color,...pts){
-  c.fillStyle=color;c.beginPath()
-  for(let i=0;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1])
-  c.closePath();c.fill()
- }
+ const shape=paintPolygon(c)
  function oval(color,x,y,w,h,a=0){
   c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,a,0,2*P);c.fill()
  }
@@ -145,11 +149,7 @@ const galleryArt=new T.MeshStandardMaterial({roughness:1,map:paint(768,768,c=>{
  for(const [i,tone] of ['#bf8156','#d7a35f','#7d7190','#553f62','#d0b38b','#e2c888'].entries()){
   c.fillStyle=tone;c.fillRect(i*128,0,128,768)
  }
- function polygon(tone,...points){
-  c.fillStyle=tone;c.beginPath()
-  for(let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1])
-  c.closePath();c.fill()
- }
+ const polygon=paintPolygon(c)
  c.fillStyle=paper;c.fillRect(0,0,340,520)
  for(let i=0;i<4;i++)for(let j=0;j<3;j++){
   const x=i*84,y=[0,68,337][j],h=[58,257,172][j]

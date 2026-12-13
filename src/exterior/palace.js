@@ -127,12 +127,7 @@ function carveMask(style,nx,ny){
       idx.push(k-nx-2,k-nx-1,k,k-nx-2,k,k-1)
     }
   }
-  const geo=new T.BufferGeometry()
-  geo.setIndex(idx)
-  for(let [name,data,size] of [['position',pos,3],['uv',uv,2],['color',rgb,3]])
-    geo.setAttribute(name,new T.Float32BufferAttribute(data,size))
-  geo.computeVertexNormals()
-  return geo
+  return texturedTriangles(pos,uv,idx,rgb)
 }
 const masks=[0,1,2].map(style=>carveMask(style,40,44))
 const distantMasks=[0,1,2].map(style=>carveMask(style,24,28))

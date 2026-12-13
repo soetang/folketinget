@@ -1,4 +1,4 @@
-import {texturedTriangles} from './textured-triangles.js'
+import {texturedTriangles} from './mesh-surface.js'
 import {skyCanvas} from '../sky.js'
 import {textureCanvas} from '../surfaces.js'
 import * as T from 'three'

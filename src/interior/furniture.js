@@ -1,4 +1,4 @@
-import {texturedTriangles} from '../render/textured-triangles.js'
+import {texturedTriangles} from '../render/mesh-surface.js'
 import {paintHarbour} from './harbour.js'
 import * as T from 'three'
 

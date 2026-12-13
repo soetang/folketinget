@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {tintedSurface} from '../render/tinted-surface.js'
+import {tintedSurface} from '../render/mesh-surface.js'
 
 // Sweep all the mouldings for one opening into one indexed, vertex-tinted mesh.
 // Coordinates are in the door plane; positive depth faces the approaching visitor.

@@ -1,4 +1,4 @@
-import {texturedTriangles} from '../render/textured-triangles.js'
+import {texturedTriangles} from '../render/mesh-surface.js'
 import * as T from 'three'
 
 // A virtual reading display within one blind arch. Two narrow banks flank

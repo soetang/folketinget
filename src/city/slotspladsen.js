@@ -1,4 +1,5 @@
-import {tintedSurface} from '../render/tinted-surface.js'
+import {rodBuilder} from '../render/rod.js'
+import {tintedSurface} from '../render/mesh-surface.js'
 import * as T from 'three'
 
 const P=Math.PI
@@ -203,12 +204,7 @@ block(X,Z,5.6,7.6);shadow(X,Z,11,14)
   const casting=tintedSurface(vertices,colors,indices)
   obj(casting,new T.MeshStandardMaterial({vertexColors:true,metalness:.27,roughness:.59}),X,level,Z,1,1,1)
 }
-const rod=new T.CylinderGeometry(1,1,1,8)
-function line(m,a,b,r){
-let v=new T.Vector3(...b).sub(new T.Vector3(...a)),l=v.length()
-let e=new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.normalize()),'YXZ')
-obj(rod,m,...a.map((n,i)=>(n+b[i])/2),r,l,r,e.y,e.x,e.z)
-}
+const line=rodBuilder(obj,8)
 // The inset kerb follows the arc of granite balls on Slotspladsen.
 // Survey points in map metres, from the chapel to the Rigsdagsgården approach.
 const edge=[[-91,-71],[-80,-81],[-65,-91],[-45,-99],[-28,-106],[-8,-110],

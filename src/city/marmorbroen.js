@@ -1,5 +1,4 @@
-import {texturedTriangles} from '../render/textured-triangles.js'
-import {tintedSurface} from '../render/tinted-surface.js'
+import {texturedTriangles,tintedSurface} from '../render/mesh-surface.js'
 import * as T from 'three'
 
 const P=Math.PI

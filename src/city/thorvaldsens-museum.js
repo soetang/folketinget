@@ -1,3 +1,4 @@
+import {texturedTriangles} from '../render/mesh-surface.js'
 import * as T from 'three'
 
 const P=Math.PI
@@ -189,11 +190,7 @@ function foldedWall(w,h,open,step){
     quad([l,b,0],[f,b,0],[f,b,-d],[l,b,-d],1.2)
     quad([l,t,-d],[f,t,-d],[f,t,0],[l,t,0],.32)
   }
-  const geo=new T.BufferGeometry()
-  geo.setIndex(idx)
-  for(const [attr,v,n] of [['position',pos,3],['uv',uv,2],['color',rgb,3]])geo.setAttribute(attr,new T.Float32BufferAttribute(v,n))
-  geo.computeVertexNormals()
-  return geo
+  return texturedTriangles(pos,uv,idx,rgb)
 }
 
 // Divide into horizontal courses, cutting out only the openings they meet.

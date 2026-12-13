@@ -1,3 +1,4 @@
+import {texturedTriangles} from '../render/mesh-surface.js'
 import * as T from 'three'
 
 const P=Math.PI
@@ -236,11 +237,7 @@ for(let x of [-7,0,7]){
   lip.push([x+w/2,z-.02,.72,0,0],[x-w/2,z-.02,.72,0,0])
   sweep(lip,[[y,0,.48],[y+.021,0,.87],[y+h-.012,0,1],[y+h,-.005,1.65]])
  }
- const joinery=new T.BufferGeometry()
- for(const [name,data,size] of [['position',positions,3],['uv',uv,2],['color',colors,3]])
-  joinery.setAttribute(name,new T.Float32BufferAttribute(data,size))
- joinery.setIndex(indices)
- joinery.computeVertexNormals()
+ const joinery=texturedTriangles(positions,uv,indices,colors)
  const timber=new T.MeshStandardMaterial({map:chamberFinish.oak.map,color:0xb17440,
   vertexColors:true,roughness:.4})
  obj(joinery,timber,0,0,0,1,1,1)

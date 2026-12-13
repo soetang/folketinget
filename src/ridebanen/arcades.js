@@ -1,3 +1,4 @@
+import {texturedTriangles} from '../render/mesh-surface.js'
 import * as T from 'three'
 import {finishSurface} from '../exterior/vaults.js'
 import {loggiaVault} from './loggia-vault.js'
@@ -389,10 +390,7 @@ const bed=11.455,drip=11.7,stoneY=(bed+drip)/2,stoneH=drip-bed
     if((high?[1,5,8,12]:[4,9]).includes(j))
       box(0x484742,west-.215,h/2,start+j*w,.119,h,.127)
   }
-  const g=new T.BufferGeometry()
-  g.setIndex(idx)
-  for(const [attr,v,n] of [['position',pos,3],['uv',uv,2],['color',rgb,3]])g.setAttribute(attr,new T.Float32BufferAttribute(v,n))
-  g.computeVertexNormals()
+  const g=texturedTriangles(pos,uv,idx,rgb)
   obj(g,new T.MeshStandardMaterial({map,vertexColors:true,roughness:.89}),0,0,0,1,1,1)
 }
 for(const side of [-1,1]){
