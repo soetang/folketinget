@@ -1,0 +1,183 @@
+// The three plans use world coordinates. Keep the obstacle arrays live:
+// the herd joins asynchronously and its bounds move throughout the walk.
+export function walkableAreas({
+ footway,obstacles,movingObstacles,portalZ,guardPier,liftX,liftFront,
+ chamberOpen,hallFurniture,assemblyFurniture
+}){
+ function between(value,low,high){
+  return value>low&&value<high
+ }
+
+ // A tangent touches the edge but does not enter the obstacle.
+ function insideBox(x,z,cx,cz,halfWidth,halfDepth){
+  return Math.abs(x-cx)<halfWidth&&Math.abs(z-cz)<halfDepth
+ }
+
+ // Outdoors: the perimeter, the routes through the palace, then obstacles.
+ function outsideValid(x,z,from){
+  const u=Math.abs(x)
+  if(beyondGrounds(u,z)||!gatesOpen(x,z)||!footwayOpen(x,z))return false
+  const offset=Math.abs(z+18.5)
+  if(!palaceOpen(x,z,u,offset)||!terraceOpen(x,offset))return false
+  return horsesAllowStep(x,z,from)&&!blocked(x,z)
+ }
+ function beyondGrounds(u,z){
+  // Marble Bridge: quarter-circle parapets at (±7.74,200/222).
+  // Centreline radius 2, plus half the widest course and walker clearance.
+  const dz=Math.max(0,Math.abs(z-211)-11)
+  const bridgeLimit=dz<2.74?7.74-Math.sqrt(2.74**2-dz**2):14
+  // Follow the low arcade up to its shoulder; allow for the pier bases.
+  const sideLimit=z<=46?90:z<65.4?60.5:53
+  return z>235||z< -135.5||u>(z>=184?bridgeLimit:sideLimit)
+ }
+ function gatesOpen(x,z){
+  // Leave shoulder room for the open Kongeporten leaf and its iron scrollwork.
+  if(between(z,-46.8,-41.7)&&between(x,-2.35,-1.615))return false
+  // Rigsdagsgården: alternating through arches and blind bays.
+  if(between(z,38.4,41.55)&&x>54){
+   return Math.abs(x-58.6)<1.9||Math.abs(x-73)<1.9||Math.abs(x-87.4)<1.9
+  }
+  return true
+ }
+ function footwayOpen(x,z){
+  // Ease the shoulder clearance into the splayed reveals and cross-wall.
+  if(x>=54.5&&x<footway.x+footway.room+.3&&Math.abs(z-footway.z)<footway.end+.58){
+   const {end,mouth,room,neck,pier}=footway
+   const reveal=mouth+Math.max(0,end-Math.abs(z-footway.z)-.48)*.36
+   const partition=neck+Math.max(0,Math.abs(z-pier)-.45)*.5
+   if(Math.abs(x-footway.x)>Math.min(room,partition,reveal)-.34)return false
+  }
+  return true
+ }
+ function palaceOpen(x,z,u,offset){
+  // Inside the granite feet, only the entrance, court and passage are open.
+  if(!(u<54.8&&between(z,-78.8,41.9)))return true
+  if(x>=53.9&&offset<1.14)return true
+  return courtOpen(u,z)||z<= -41.7&&u<(z< -75.2?2.12:z> -44.8?1.8:5.05)
+ }
+ function courtOpen(u,z){
+  // The tower projects 8 m into the court. Its two side returns
+  // separate the passage aisles from the open court on each side.
+  const limit=z<8.7?30.7:z>27.2?25.6:17.45
+  return z> -49.7&&u<limit&&(z> -41.7||u>8.3)
+ }
+ function terraceOpen(x,offset){
+  // The rounded bottom six steps are open from the sides beyond the cheeks.
+  if(x>=54.5&&x<61.175){
+   if(x<56.6&&offset>=1.14&&offset<10.25)return false
+   if(offset>2.54&&offset<(x<58.8?10.25:6.285))return false
+  }
+  return true
+ }
+ function horsesAllowStep(x,z,from){
+  // A horse can move over a stationary walker. Allow escape only if neither
+  // axis loses separation. Tangent probes have no starting point.
+  for(let i=0;i<movingObstacles.length;i++){
+   const box=movingObstacles[i]
+   const u=Math.abs(x-box[0]),v=Math.abs(z-box[1])
+   if(u>=box[2]||v>=box[3])continue
+   if(!from||u<Math.abs(from.x-box[0])||v<Math.abs(from.z-box[1]))return false
+  }
+  return true
+ }
+ function blocked(x,z){
+  for(let i=0;i<obstacles.length;i++){
+   const box=obstacles[i]
+   if(insideBox(x,z,box[0],box[1],box[2],box[3]))return true
+  }
+  return false
+ }
+
+ // Ground floor: Fællessalen, the corridor behind the lift and Forhallen.
+ function groundValid(x,z){
+  const d=Math.abs(x-41)
+  if(z< -61.6)return !assemblyFurniture(x,z)
+  if(z< -60.4)return d<1.07
+  if(Math.abs(z+52.25)<.65)return d<.61
+  // The paired piers reach past the vaulted bay into the turn.
+  if(insideBox(d,z,1.5,-45,.69,.69))return false
+  if(z< -44.45)return d<3.41
+  if(z< -41.55)return between(x,31.57,44.41)
+  if(z< -26)return liftPassageOpen(x,z,d)
+  return foyerOpen(x,z,d)
+ }
+ function atStairFoot(d,z){
+  return d<1.42&&Math.abs(z+18.5)-8.5<.08
+ }
+ function liftPassageOpen(x,z,d){
+  // The corridor wraps behind the lift and beneath the north landing.
+  if(z< -31.98)return between(x,31.65,34.04)
+  if(z< -28.98)return between(x,31.57,32.8)
+  if(z< -27)return between(x,31.57,38.16)||atStairFoot(d,z)
+  return x>31.57&&(x<38.16||d<1.42||z> -26.5&&x<42.42)
+ }
+ function foyerOpen(x,z,d){
+  if(z> -12.07)return sideLandingOpen(x,z,d)
+  if(z< -24.92)return Math.abs(x-48)<.93||between(x,31.57,42.42)
+  if(x>53.88)return Math.abs(z+18.5)<1.14&&x<54.65
+  if(x<(z< -22.06?31.57:34.57))return false
+  return vestibuleOpen(x,z)&&receptionOpen(x,z)
+ }
+ function sideLandingOpen(x,z,d){
+  // Leave shoulder room at the gate and the panelled end.
+  if(z> -10.91&&x>44)return between(x,45.31,52.69)&&z< -7.65
+  return atStairFoot(d,z)||Math.abs(x-48)<1.07&&z< -10.85
+ }
+ function vestibuleOpen(x,z){
+  // Clearances to the vestibule piers, closed court doors and record shelf.
+  const aisle=Math.abs(z+18.5)
+  if(Math.abs(x-44.65)<1.12&&(Math.abs(aisle-2.15)<.87||aisle>5.58))return false
+  if(x<34.76&&Math.abs(z+19.38)<1.79)return false
+  return !(Math.abs(x-52)<1.67&&z< -24.31)
+ }
+ function receptionOpen(x,z){
+  // Information counter, velvet guides and coat hooks.
+  if(insideBox(x,z,36.1,-16.25,.78,2.13))return false
+  if(between(x,36.4,39.02)&&Math.abs(Math.abs(z+16.25)-1.3)<.4)return false
+  return !(x>49.95&&z> -12.43)
+ }
+
+ // First floor: Vandrehallen connects the two chambers through their foyers.
+ function upperValid(x,z){
+  const d=Math.abs(x-41)
+  if(z< -63)return chamberOpen(x-41,z+73)
+  // Two deep door reveals and their projecting leaves bound the lobby.
+  if(z<portalZ+.62)return d<(z>portalZ-2.25||z< -58.75?1.10:6.10)
+  if(z>23.33)return landstingOpen(d,z)
+  if(z>14.63)return d<(Math.abs(Math.abs(z-19)-3)<1.53?3.34:3.78)
+  if(z>13.37)return d<1.36
+  return vandrehallenOpen(x,z,d)
+ }
+ function landstingOpen(d,z){
+  // Through the portal, then around the tables or along the centre aisle.
+  if(z<24.88)return d<1.36
+  return d<6.94&&z<39.30&&(d<1.62||d>6.27||z<26.26||z>38.03)
+ }
+ function upperLandingBlocked(d,z){
+  // Upper landing only. Neither the ground passage nor the stair is blocked.
+  if(Math.hypot(z+45,d)<.81)return true
+  if(z>7.12&&d>6.03)return true
+  if(insideBox(d,z,2.72,8,.74,.74))return true
+  return d>6.43
+ }
+ function vandrehallenOpen(x,z,d){
+  if(upperLandingBlocked(d,z)||hallFurniture(x,z))return false
+  // The low end of each well has a cross-guard; enter only from its high end.
+  const a=Math.abs(z+18.5),run=a-8.5
+  if(between(run,-.58,14.4)&&d<2.4)return run>13.94&&d<1.42
+  if(Math.abs(x-liftX)<2.48&&between(z,liftFront-2.16,liftFront+.46))return false
+  if(Math.hypot(a-guardPier,d)<.78)return false
+  return galleryOpen(x,z)
+ }
+ function galleryOpen(x,z){
+  // Allow for the picture labels, both end returns and the inset bust.
+  if(z< -45&&x>47.10)return false // closed door and handles in the last bay
+  if(between(z,-45.4,-26.10)&&x>44.59)return false
+  if(Math.abs(z+28.1)<.61&&x>44.54)return false
+  if(insideBox(x,z,46.72,-8.9,.61,.61))return false
+  // Carry the Grundloven exclusion through to the wall behind the case.
+  return !(Math.abs(z+24.5)<1.74&&x>=45.75)
+ }
+
+ return {outsideValid,groundValid,upperValid}
+}

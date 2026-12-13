@@ -306,10 +306,15 @@ for(const s of signs){
 const top=30.56,H=p=>top-p*(top-16.15)/575
 const photo=mat('tower').clone()
 photo.color.setHex(0xe5ebf1)
+// The masonry texture is the front face. Meet it with the stone returns,
+// without a second +Z face competing at long viewing distances.
+const returns=cube.clone()
+returns.setIndex(Array.from(cube.index.array).filter(i=>cube.attributes.normal.getZ(i)!==1))
+returns.clearGroups()
 const pos=[],uv=[]
 for(const [l,r,d] of [[0,65,.32],[65,144,.29],[144,470,.025],[470,548,.29],[548,616,.32]]){
   const x=(l+r)*7.5/616-7.5,w=(r-l)*15/616
-  ledge(lead,(top+16.15)/2,top-16.15,w,d-.01,x)
+  obj(returns,lead,x,(top+16.15)/2,Z+(d-.18)/2,w,top-16.15,d+.18)
   for(const [u,p] of [[l,575],[r,575],[r,0],[l,575],[r,0],[l,0]]){
     pos.push(15*u/616-7.5,H(p),d);uv.push(u/616,1-p/575)
   }

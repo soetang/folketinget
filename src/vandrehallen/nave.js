@@ -11,8 +11,15 @@ const {guardPier,hearthPier,chamberPortal,marble,blackMarble,plaque,wall,portalW
 // their actual centres and half spans with the furniture clearances.
 // The lift consumes the first bay of the Folketing flight.
 const windowPlaces=[[-23.75,2.75],[-18,3],[12,3],[18,3],[23.75,2.75]]
-const windowResponds=[[-26.265,.47],[-21,.94],[-15,.94],[9,.94],[15,.94],[21,.94],[26.265,.47]]
-const revealFront=4.72
+// First-floor plan, Rigsdagen paa Christiansborg (1926): two square
+// piers stand clear of the wall opposite the hearth. Set them back
+// from the stair reveals to keep light visible along the arcade.
+const revealFront=4.72,arcadeFront=5.38
+const windowResponds=[
+  [-26.265,.47],[-21,.94],[-15,.94],
+  [-3,.94,arcadeFront],[3,.94,arcadeFront],
+  [9,.94],[15,.94],[21,.94],[26.265,.47]
+]
 {
 // Vandrehallen. The nave runs along local X. Each flight has a clear
 // four-metre throat and both its landings are open.
@@ -217,6 +224,14 @@ for(const a of [-1,1]){
   for(const [y,w,d] of [[4.19,4.18,.69],[4.99,4.38,.66],[5.12,4.54,.8]])
     box(marble,x+(a<0?d/4:0),y,0,a<0?d/2:d,.12,w)
 }
+// F-aa1d: a projecting plaster band at the spring of the terminal
+// vault, interrupted here by the taller marble overdoor in the model.
+for(const side of [-1,1]){
+  const inner=2.19,outer=6.86
+  for(const [y,h,reach,m] of [[4.326,.048,.193,white],[4.51,.32,.174,lime],
+    [4.69,.04,.205,white],[4.737,.054,.237,lime]])
+    box(m,chamberPortal+.13+(reach-.13)/2,y,side*(inner+outer)/2,reach-.13,h,outer-inner)
+}
 // Back the inscription and name board on the hall side of the lintel.
 box(cream,chamberPortal+.24,4.59,0,.22,.69,3.34)
 box(walnut,chamberPortal+.24,5.62,0,.22,.51,3.48)
@@ -391,7 +406,8 @@ for(const [a,b,side] of [[-26.49,-13.02,1],[-9.8,26.49,1],[-10.8,-3,-1],[3,10.8,
       // way back to the window. No shafts in the walk beside the well.
       const recess=a>0&&windowPlaces.some(([u])=>u===x)
       const art=a<0&&right<=-9
-      const jamb=art?3.92:recess?revealFront:outside
+      const arcade=a>0&&Math.abs(x)<=6
+      const jamb=art?3.92:arcade?arcadeFront:recess?revealFront:outside
       if(open){
         obj(halfVault,groins,x,4.73,a*2.72,r,1.88,jamb-2.72,a>0?0:P)
       }else{
@@ -401,7 +417,7 @@ for(const [a,b,side] of [[-26.49,-13.02,1],[-9.8,26.49,1],[-10.8,-3,-1],[3,10.8,
       }
       // Return the arch to the wall; its crown meets the vault rather
       // than leaving a horizontal strip of sky behind the springers.
-      const front=recess?jamb-.015:6.37
+      const front=recess||arcade?jamb-.015:6.37
       obj(arch,bayPlaster,x,4.73,art?-4.21:a>0?front:-6.86,1,1,(art?.31:a>0?6.86-front:.475)/.54)
     }
   }
@@ -450,9 +466,10 @@ for(const [a,b,side] of [[-26.49,-13.02,1],[-9.8,26.49,1],[-10.8,-3,-1],[3,10.8,
   // follow the half-vaults from the gallery edge to the springing line.
   pier(hearthPier,0,true)
   const span=new T.Shape()
-  span.moveTo(-outside,1.96)
-  span.lineTo(-outside,0)
-  span.absellipse(-2.72,0,outside-2.72,1.88,P,P/2,true)
+  // Yaw +pi/2 turns negative shape X toward the courtyard.
+  span.moveTo(-arcadeFront,1.96)
+  span.lineTo(-arcadeFront,0)
+  span.absellipse(-2.72,0,arcadeFront-2.72,1.88,P,P/2,true)
   span.absellipse(-2.72,0,2.41,1.88,P/2,0,true)
   span.lineTo(.31,0)
   span.absellipse(2.72,0,2.41,1.88,P,P/2,true)
@@ -472,10 +489,13 @@ for(const [a,b,side] of [[-26.49,-13.02,1],[-9.8,26.49,1],[-10.8,-3,-1],[3,10.8,
       box(m,-26.5,y,a*(reach-.12),w,h,d)
   }
   obj(returnArch,bayPlaster,26.5-.27,4.73,0,1,1,1,P/2)
+  // Carry the last springer on a stepped corbel above the lift exit.
+  for(const [y,h,front] of [[4.29,.12,6.08],[4.42,.14,5.77],[4.6,.22,5.45],[4.75,.08,arcadeFront-.09]])
+    box(bayPlaster,-9,y,(front+6.89)/2,.89,h,6.89-front)
   for(const x of imposts.slice(1,-1)){
     for(const a of [-1,1]){
       if(x===26.5)pier(x,2.72*a)
-      if(a>0&&windowResponds.some(([u])=>u===x))continue
+      if(a>0&&(x===-9||windowResponds.some(([u])=>u===x)))continue
       for(const [y,h,w,d,m] of [[4.32,.052,.79,.43,fillet],[4.381,.07,.87,.55,ashlar],
         [4.54,.254,.87,.5,carved],[4.55,.21,.71,.575,ashlar],[4.691,.058,.94,.58,fillet],
         [4.748,.068,1,.64,carved]])box(m,x,y,a<0&&x<=-9?-4.16:a*6.71,w,h,d)
@@ -841,14 +861,26 @@ for(const x of [-38,-30,-24,-18,-6,0,6,12,18,24,29.5]){
         box(white,u,y,6.578,.34,h,d)
     }
   }
-  face(x< -26.5?daylight:windowLight,x,3.305,6.724,4.33,2.33,P)
+  const centre=Math.abs(x)<=6
+  const lightWidth=centre?3.56:4.33
+  face(x< -26.5?daylight:windowLight,x,3.305,6.724,lightWidth,2.33,P)
   for(const a of [-1,1]){
     const u=x+a*2.32
     box(lime,u,3.09,6.605,.32,2.72,.34)
-    box(white,x+a*2.135,3.28,6.64,.081,2.39,.22)
-    box(cream,x+a*.721,3.28,6.656,.055,2.35,.094)
+    if(centre){
+      // Two steps from the broad plaster arch to the narrower sash.
+      box(lime,x+a*2.065,3.177,6.501,.20,2.052,.382)
+      box(white,x+a*1.86,3.18,6.579,.22,2.04,.276)
+    }
+    box(white,x+a*(centre?1.75:2.135),3.28,6.64,.081,2.39,.22)
+    if(centre)box(cream,x+a*.593,3.17,6.656,.055,2.06,.094)
+    else box(cream,x+a*.721,3.28,6.656,.055,2.35,.094)
     box(panelOak,u,.89,6.66,.35,1.72,.42)
     for(const y of [.12,1.63,1.74])box(edge,u,y,6.646,.43,.095,.428)
+  }
+  if(centre){
+    box(white,x,2.161,6.472,4.34,.073,.416)
+    box(lime,x,4.163,6.497,3.95,.092,.331)
   }
   for(const [y,w,h,d] of [[2.153,4.41,.055,.26],[3.77,4.36,.051,.14],[4.36,4.42,.19,.29],
     [4.222,4.47,.062,.36],[4.492,4.51,.055,.34]])
@@ -877,10 +909,11 @@ for(const x of [-38,-30,-24,-18,-6,0,6,12,18,24,29.5]){
 }
 // Q-pict-stair-oblique / Q-pict-stair-head. The stone courses and
 // panelled dado turn back into each window seat under the springing.
-for(const [x,w] of windowResponds){
-  const z=(revealFront+6.53)/2,d=6.53-revealFront
+for(const [x,w,front=revealFront] of windowResponds){
+  const d=front===arcadeFront?w:6.53-front,z=front+d/2
   box(bayPlaster,x,3.226,z,w,2.216,d)
-  box(cream,x,1.964,z,w,.36,d)
+  if(front===arcadeFront)box(cream,x,1.951,z,w,.334,d)
+  else box(cream,x,1.964,z,w,.36,d)
   box(panelOak,x,.935,z,w,1.38,d)
   for(const [m,y,h,t] of [
     [fillet,.099,.141,.057],[carved,.192,.056,.063],[ashlar,.243,.047,.034],
@@ -891,12 +924,13 @@ for(const [x,w] of windowResponds){
   ])box(m,x,y,z,w+2*t,h,d+2*t)
   // Recessed fields on the face and both deep cheeks.
   for(const [m,h,t,b] of [[walnut,1.042,.016,0],[edge,1,.024,.044],[panelOak,.931,.031,.104]]){
-    box(m,x,.938,revealFront,w-.19-b,h,2*t)
+    box(m,x,.938,front,w-.19-b,h,2*t)
     for(const a of [-1,1])box(m,x+a*w/2,.938,z,2*t,h,d-.26-b)
   }
-  box(fillet,x,4.54,revealFront-.05,w-.09,.206,.025)
-  box(ashlar,x,4.54,revealFront-.068,w-.161,.158,.024)
-  shadow(x,5.41,w+1.04,3.27,.048)
+  box(fillet,x,4.54,front-.05,w-.09,.206,.025)
+  box(ashlar,x,4.54,front-.068,w-.161,.158,.024)
+  if(front===arcadeFront)shadow(x,z,w+1.04,2.4,.048)
+  else shadow(x,5.41,w+1.04,3.27,.048)
 }
 {
   // End boards run out into a rolled hand rest. One profile serves
@@ -1632,5 +1666,5 @@ for(let x of [-24,-18,-12,-6,0,6,12,18,24]){
   const low=x<=-18||x===24
   basket(x===-18?-19.5:x,0,low?4.65:6.35,low?6.615:10)
 }
-return {windowPlaces,windowResponds,revealFront}
+return {windowPlaces,windowResponds,revealFront,arcadeFront}
 }

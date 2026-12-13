@@ -27,14 +27,14 @@ const document={
   body:{classList:{toggle(){}}}
 }
 const app=new Function('canvas','document','addEventListener','$','T','bindStick',`
-  let onblur,onresize,resize,keys={},yaw=0,pitch=0,drag=null,tm=0,last=0,mode='inside'
+  let onblur,onresize,resize,keys={},yaw=0,pitch=0,drag=null,tm=0,mode='inside'
   const C={position:{}}
   ${section('let pulses={},auto=0',"\nlet mode='outside'")}
-  ${section('function tick(now)','let steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)')}
+  ${section('function moveFromInput(dt)','walkBy(p,dx,dz)')}
     return {f,s,distance:Math.hypot(dx,dz)}
   }
   return {
-    step:()=>tick(last+25),view:()=>[yaw,pitch],blur:onblur,
+    step:()=>{tm+=.025;return moveFromInput(.025)},view:()=>[yaw,pitch],blur:onblur,
     modalReset:clearControls
   }
 `)(canvas,document,listen,id=>id==='stick'?ring:atlas,{MathUtils},bindStick)

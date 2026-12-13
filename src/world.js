@@ -1,3 +1,4 @@
+import {walkableAreas} from './navigation/walkable.js'
 import {bindStick} from './stick.js'
 import {landscape} from './art.js'
 import {profiles as pmItems} from './profiles.js'
@@ -187,10 +188,10 @@ buildVisitors(geometry,timber,{publicGallery})
 const rooms=createInterior(geometry,timber)
 const {guardPier,hearthPier,portalZ}=rooms
 const basket=createBasketLights(geometry)
-const {windowPlaces,windowResponds,revealFront}=buildNave(geometry,timber,rooms,{pmFrames,pmPrints,basket})
+const {windowPlaces,windowResponds,revealFront,arcadeFront}=buildNave(geometry,timber,rooms,{pmFrames,pmPrints,basket})
 const {windowFloor,wellPlaster,windowReturn}=buildLandsting(geometry,timber,rooms)
 const updateGrundlov=buildConstitution(geometry,timber,rooms,walkState,{C,$,focusView,clearControls})
-buildNaveDetails(geometry,timber,rooms,{works,windowResponds,revealFront})
+buildNaveDetails(geometry,timber,rooms,{works,windowResponds,revealFront,arcadeFront})
 
 const ground=buildFoyer(geometry,timber,rooms)
 buildGrandStair(geometry,timber,rooms)
@@ -380,6 +381,10 @@ padButtons.forEach((el,i)=>{
 focusView()
 
 let mode='outside'
+const {outsideValid,groundValid,upperValid}=walkableAreas({
+ footway,obstacles,movingObstacles,portalZ,guardPier,liftX,liftFront,
+ chamberOpen,hallFurniture,assemblyFurniture
+})
 
 let visitorLayer='',seatView=null
 function chamberOpen(x,q){
@@ -400,6 +405,12 @@ function chamberOpen(x,q){
  }
  return true
 }
+function blockedByWindowPier(u,v){
+ for(const [c,w,front=revealFront] of windowResponds){
+   if(v>front-.32&&Math.abs(u-c)<w/2+.31)return true
+ }
+ return false
+}
 function hallFurniture(x,z){
  const u=z+18.5,v=41-x
  if(v>6.19)return true // west window mouldings
@@ -418,7 +429,7 @@ function hallFurniture(x,z){
  if(v< -5.32&&Math.abs(u-17.5)<6.53)return true
  if(v>5.065&&[-6,0,6,29.5].some(c=>Math.abs(u-c)<1.86))return true
  if(v>revealFront-.32){
-   for(const [c,w] of windowResponds)if(Math.abs(u-c)<w/2+.31)return true
+   if(blockedByWindowPier(u,v))return true
    for(const [c,r] of windowPlaces){
      if(c===18)continue
      const d=Math.abs(u-c)
@@ -529,120 +540,14 @@ function redValid(x,z){
  return x<3.85||x>9.11||gap>4.23
 }
 function valid(x,z,from){
-if(mode==='red')return redValid(x,z)
-if(visitorLayer)return visitorValid(x,z)
-let u=Math.abs(x)
-if(riding||waiting)return false
-if(mode==='outside'){
- // Marble Bridge: quarter-circle parapets at (±7.74,200/222).
- // Centreline radius 2, plus half the widest course and walker clearance.
- const dz=Math.max(0,Math.abs(z-211)-11)
- const bridgeLimit=dz<2.74?7.74-Math.sqrt(2.74**2-dz**2):14
- // Follow the low arcade up to its shoulder; allow for the pier bases.
- const sideLimit=z<=46?90:z<65.4?60.5:53
- if(z>235||z< -135.5||u>(z>=184?bridgeLimit:sideLimit))return false
+ if(mode==='red')return redValid(x,z)
+ if(visitorLayer)return visitorValid(x,z)
+ if(riding||waiting)return false
+ if(mode==='outside')return outsideValid(x,z,from)
+ if(stair)return Math.abs(x-41)<1.42
+ return upper?upperValid(x,z):groundValid(x,z)
+}
 
- // Leave shoulder room for the open Kongeporten leaf and its iron scrollwork.
- if(z>-46.8&&z< -41.7&&x< -1.615&&x> -2.35)return false
- // Rigsdagsgården: alternating through arches and blind bays.
- if(z>38.4&&z<41.55&&x>54&&![58.6,73,87.4].some(c=>Math.abs(x-c)<1.9))return false
- // Ease the shoulder clearance into the splayed reveals and cross-wall.
- if(x>=54.5&&x<footway.x+footway.room+.3&&Math.abs(z-footway.z)<footway.end+.58){
-  const {end,mouth,room,neck,pier}=footway
-  const reveal=mouth+Math.max(0,end-Math.abs(z-footway.z)-.48)*.36
-  const partition=neck+Math.max(0,Math.abs(z-pier)-.45)*.5
-  if(Math.abs(x-footway.x)>Math.min(room,partition,reveal)-.34)return false
- }
- const offset=Math.abs(z+18.5)
- const doorway=x>=53.9&&offset<1.14
- // Include the projecting granite feet on the riding-ground fronts.
- if(u<54.8&&z> -78.8&&z<41.9&&!doorway){
-  // The tower projects 8 m into the court. Its two side returns
-  // separate the passage aisles from the open court on each side.
-  const limit=z<8.7?30.7:z>27.2?25.6:17.45
-  const court=z> -49.7&&u<limit&&(z> -41.7||u>8.3)
-  const passage=z<= -41.7&&u<(z< -75.2?2.12:z> -44.8?1.8:5.05)
-  if(!court&&!passage)return false
- }
-
- // Entrance terrace, cheeks and handrails. Leave the rounded bottom
- // six steps open from the sides beyond the ends of the cheek walls.
- if(x>=54.5&&x<61.175){
-  if(x<56.6&&offset>=1.14&&offset<10.25)return false
-  if(offset>2.54&&offset<(x<58.8?10.25:6.285))return false
- }
- // A passing horse can move over a stationary walker. Let the walker
- // increase separation until clear, without opening any fixed barriers.
- for(const [a,b,w,d] of movingObstacles){
-  const u=Math.abs(x-a),v=Math.abs(z-b)
-  if(u>=w||v>=d)continue
-  if(!from||u<Math.abs(from.x-a)||v<Math.abs(from.z-b))return false
- }
- return !obstacles.some(([a,b,w,d])=>Math.abs(x-a)<w&&Math.abs(z-b)<d)
-}
-if(stair)return Math.abs(x-41)<1.42
-const d=Math.abs(x-41),run=Math.abs(z+18.5)-8.5
-if(!upper){
- // End room, lobby, narrow portal, vaulted bay and paired piers.
- if(z< -61.6)return !assemblyFurniture(x,z)
- if(z< -60.4)return d<1.07
- if(Math.abs(z+52.25)<.65)return d<.61
- if(Math.abs(z+45)<.69&&Math.abs(d-1.5)<.69)return false
- if(z< -44.45)return d<3.41
- // The ground corridor wraps behind the lift and beneath the north landing.
- if(z< -41.55)return x>31.57&&x<44.41
- if(z< -31.98)return x>31.65&&x<34.04
- if(z< -28.98)return x>31.57&&x<32.8
- if(z< -27)return x>31.57&&x<38.16||d<1.42&&run<.08
- if(z< -26)return x>31.57&&(x<38.16||d<1.42||z> -26.5&&x<42.42)
- // Side landing: leave shoulder room at the gate and the panelled end.
- if(z> -10.91&&x>44)return x>45.31&&x<52.69&&z< -7.65
- if(z> -12.07)return d<1.42&&run<.08||Math.abs(x-48)<1.07&&z< -10.85
- if(z< -24.92){
-  if(Math.abs(x-48)<.93)return true
-  return x>31.57&&x<42.42
- }
- if(x>53.88)return Math.abs(z+18.5)<1.14&&x<54.65
- if(x<(z< -22.06?31.57:34.57))return false
- // Records, information counter, velvet guides and coat hooks.
- // Clearances to the vestibule piers, closed court doors and record shelf.
- const aisle=Math.abs(z+18.5)
- if(Math.abs(x-44.65)<1.12&&(Math.abs(aisle-2.15)<.87||aisle>5.58))return false
- if(x<34.76&&Math.abs(z+19.38)<1.79)return false
- if(Math.abs(x-52)<1.67&&z< -24.31)return false
- if(Math.abs(x-36.1)<.78&&Math.abs(z+16.25)<2.13)return false
- if(x>36.4&&x<39.02&&Math.abs(Math.abs(z+16.25)-1.3)<.4)return false
- return !(x>49.95&&z> -12.43)
-}
-if(z< -63)return chamberOpen(x-41,z+73)
-if(z<portalZ+.62){
- // Two deep door reveals and their projecting leaves bound the lobby.
- return d<(z>portalZ-2.25||z< -58.75 ? 1.10 : 6.10)
-}
-if(z>23.33){
- if(z<24.88)return d<1.36
- return d<6.94&&z<39.30&&(d<1.62||d>6.27||z<26.26||z>38.03)
-}
-if(z>14.63)return d<(Math.abs(Math.abs(z-19)-3)<1.53?3.34:3.78)
-if(z>13.37)return d<1.36
-// Upper landing only. Neither the ground passage nor the stair is blocked.
-if(Math.hypot(z+45,d)<.81)return false
-if(z>7.12&&d>6.03)return false
-if(Math.abs(z-8)<.74&&Math.abs(d-2.72)<.74)return false
-if(d>6.43||hallFurniture(x,z))return false
-// The low end of each well has a cross-guard; enter only from its high end.
-if(run>-.58&&run<14.4&&d<2.4)return run>13.94&&d<1.42
-if(Math.abs(x-liftX)<2.48&&z<liftFront+.46&&z>liftFront-2.16)return false
-const a=Math.abs(z+18.5)
-if(Math.hypot(a-guardPier,d)<.78)return false
-// Allow for the picture labels, both end returns and the inset bust.
-if(z< -45&&x>47.10)return false // closed door and handles in the last bay
-if(z< -26.10&&z> -45.4&&x>44.59)return false
-if(Math.abs(z+28.1)<.61&&x>44.54)return false
-if(Math.abs(z+8.9)<.61&&Math.abs(x-46.72)<.61)return false
-// Carry the Grundloven exclusion through to the wall behind the case.
-return !(Math.abs(z+24.5)<1.74&&x>=45.75)
-}
 // When both axes point into an angled surface, neither single-axis step
 // works. Look for an open tangent on the side the walker is pushing toward.
 // Probe beyond one substep so a head-on stop never picks a random side.
@@ -906,41 +811,69 @@ const updateArtView = (() => {
 })();
 const updateAudio=createAudio(walkState,{C,height})
 
-function tick(now){
-let dt=Math.min(.09,(now-last)/1000);last=now;tm+=dt
-let down=(...k)=>+k.some(v=>keys[v]||pulses[v]>0||padHeld(v))
-yaw+=(down('ArrowLeft')-down('ArrowRight'))*dt*1.55
-pitch=T.MathUtils.clamp(pitch+(down('PageUp')-down('PageDown'))*dt,-1.45,1.48)
-let f=down('KeyW','ArrowUp')-down('KeyS','ArrowDown')+stick.forward
-let s=down('KeyD')-down('KeyA')+stick.side
-let l=Math.hypot(f,s),k=dt*(mode==='outside'?5.8:2.95)*(down('ShiftLeft','ShiftRight')?2.45:1)/Math.max(1,l)
-for(let c in pulses)pulses[c]-=dt
-if(l)auto=0;if(auto&&dt>0){let delta=T.MathUtils.clamp(auto,-dt*9,dt*9);auto-=delta;f=delta/k;if(Math.abs(auto)<.005)auto=0}
-let p=C.position,bx=p.x,bz=p.z,dx=(s*Math.cos(yaw)-f*Math.sin(yaw))*k,dz=(-s*Math.sin(yaw)-f*Math.cos(yaw))*k
-let steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.03))
-if(waiting&&dz>1e-6)waiting=null
-dx/=steps;dz/=steps
-for(let i=0;i<steps;i++){
- const x=p.x,z=p.z
- if(dx&&valid(x+dx,z,p))p.x+=dx
- if(dz&&valid(p.x,z+dz,p))p.z+=dz
- const stopped=Math.abs(p.x-x)+Math.abs(p.z-z)<1e-9
- if(stopped&&!slideAlongEdge(p,dx,dz)){
-  auto=0
+// Sample steps at most 3 cm apart. Move along a clear axis or follow the
+// tangent of an angled obstacle, checking layer transitions at every step.
+function walkBy(p,dx,dz){
+ const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.03))
+ if(waiting&&dz>1e-6)waiting=null
+ dx/=steps
+ dz/=steps
+ for(let i=0;i<steps;i++){
+  const x=p.x,z=p.z
+  if(dx&&valid(x+dx,z,p))p.x+=dx
+  if(dz&&valid(p.x,z+dz,p))p.z+=dz
+  const stopped=Math.abs(p.x-x)+Math.abs(p.z-z)<1e-9
+  if(stopped&&!slideAlongEdge(p,dx,dz)){
+   auto=0
+   moveLayer(p)
+   break
+  }
   moveLayer(p)
-  break
  }
- moveLayer(p)
 }
-updateLifts(dt,dz<0);seatControl(p);walk+=Math.hypot(p.x-bx,p.z-bz);p.y=height(p)+(seatView?1.24+.10*seatView.row:1.67)+.018*Math.sin(walk*3.4)
-canvas.dataset.position=[p.x,p.z].map(v=>v.toFixed(2)).join(',')
-C.rotation.set(pitch,yaw,0,'YXZ')
-walkers.forEach(fn=>fn(tm));updateGrundlov();updateArtView();updateAudio()
-contactPass?.begin()
-render(p)
-contactPass?.end()
-if(!$('loading').hidden)$('loading').hidden=true
-requestAnimationFrame(tick)
+
+function moveFromInput(dt){
+ const down=(...k)=>+k.some(v=>keys[v]||pulses[v]>0||padHeld(v))
+ yaw+=(down('ArrowLeft')-down('ArrowRight'))*dt*1.55
+ pitch=T.MathUtils.clamp(pitch+(down('PageUp')-down('PageDown'))*dt,-1.45,1.48)
+ let f=down('KeyW','ArrowUp')-down('KeyS','ArrowDown')+stick.forward
+ const s=down('KeyD')-down('KeyA')+stick.side
+ const l=Math.hypot(f,s)
+ const k=dt*(mode==='outside'?5.8:2.95)*(down('ShiftLeft','ShiftRight')?2.45:1)/Math.max(1,l)
+ for(const c in pulses)pulses[c]-=dt
+ if(l)auto=0
+ if(auto&&dt>0){
+  const delta=T.MathUtils.clamp(auto,-dt*9,dt*9)
+  auto-=delta
+  f=delta/k
+  if(Math.abs(auto)<.005)auto=0
+ }
+ const dx=(s*Math.cos(yaw)-f*Math.sin(yaw))*k
+ const dz=(-s*Math.sin(yaw)-f*Math.cos(yaw))*k
+ const p=C.position,bx=p.x,bz=p.z
+ walkBy(p,dx,dz)
+ updateLifts(dt,dz<0)
+ seatControl(p)
+ walk+=Math.hypot(p.x-bx,p.z-bz)
+ p.y=height(p)+(seatView?1.24+.10*seatView.row:1.67)+.018*Math.sin(walk*3.4)
+ canvas.dataset.position=[p.x,p.z].map(v=>v.toFixed(2)).join(',')
+ C.rotation.set(pitch,yaw,0,'YXZ')
+}
+
+function tick(now){
+ const dt=Math.min(.09,(now-last)/1000)
+ last=now
+ tm+=dt
+ moveFromInput(dt)
+ walkers.forEach(fn=>fn(tm))
+ updateGrundlov()
+ updateArtView()
+ updateAudio()
+ contactPass?.begin()
+ render(C.position)
+ contactPass?.end()
+ if(!$('loading').hidden)$('loading').hidden=true
+ requestAnimationFrame(tick)
 }
 addEventListener('hashchange',followLink)
 followLink()

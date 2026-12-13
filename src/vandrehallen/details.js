@@ -2,7 +2,7 @@ import * as T from 'three'
 
 const P=Math.PI
 
-export function buildNaveDetails(geometry,timber,rooms,{works,windowResponds,revealFront}){
+export function buildNaveDetails(geometry,timber,rooms,{works,windowResponds,revealFront,arcadeFront}){
 const {batch,obj,flush,box,face,cyl,paint,iron,dark}=geometry
 const {glow,walnut,cream,white,brass}=timber
 const {chamberPortal}=rooms
@@ -94,6 +94,17 @@ function fresco(w,h,draw){
    tri.push(n,n+1,n+2,n+2,n+1,n+3)
    return end
  }
+ // The frieze follows the oak around the chamber landing (F-aa1d,
+ // Q-pict-stair-oblique). Restart at the door, not at each corner.
+ function border(...points){
+   let phase=0
+   for(let i=2;i<points.length;i+=2)
+     phase=run(points[i-2],points[i-1],points[i],points[i+1],phase,1.818)
+ }
+ const end=chamberPortal+.15
+ border(end,6.85,end,1.94)
+ border(end,-1.94,end,-6.85,-31.24,-6.85)
+ border(-28.76,-6.85,-26.52,-6.85,-26.52,-4.2,-10.73,-4.2)
  run(-10.5,-6.83,-3,-6.83,0)
  run(3,-6.83,10.5,-6.83,0)
  // The same tendril over the lower wainscot flanking the chimney.
@@ -112,10 +123,12 @@ function fresco(w,h,draw){
    run(x,6.465,left,6.465,p)
  }
  // Continue the painted bordure around each new return.
- for(const [x,w] of windowResponds){
-   const l=x-w/2-.006,r=x+w/2+.006,f=revealFront-.006
-   const p=run(r,6.465,r,f,0)
-   run(l,f,l,6.465,run(r,f,l,f,p))
+ for(const [x,w,front=revealFront] of windowResponds){
+   const l=x-w/2-.006,r=x+w/2+.006,f=front-.006
+   const back=front===arcadeFront?front+w+.006:6.465
+   const p=run(r,back,r,f,0)
+   const end=run(l,f,l,back,run(r,f,l,f,p))
+   if(front===arcadeFront)run(l,back,r,back,end)
  }
  const strip=new T.BufferGeometry()
  strip.setAttribute('position',new T.Float32BufferAttribute(xyz,3))

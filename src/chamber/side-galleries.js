@@ -94,7 +94,22 @@ const balconyCarving=(()=>{
  const spindle=new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r*Math.SQRT2,y)),4,P/4)
  const {uv}=spindle.attributes
  for(let i=0;i<uv.count;i++)uv.setY(i,profile[i%profile.length][1])
- return {scroll,oval,cup,spindle}
+ // F-e62: the press desks have a round boss among scrolling leaves,
+ // unlike the long ovals in the upper balustrade.
+ const pressField=relief(256,144,(c,cut,leaf)=>{
+  cut('M6 6H250V138H6Z',7)
+  c.translate(128,72)
+  for(let i=0;i<2;i++){
+   cut('M-16 -32C-67 -94 -134 -5 -85 13C-54 24 -47 -20 -74 -14',12)
+   cut('M-101 18C-71 65 -52 14 -28 40Q-11 60 12 39',10)
+   leaf(-104,-14,-.38,70,25)
+   leaf(-96,36,-.23,58,22)
+   leaf(-37,12,-2.16,40,20)
+   c.rotate(P)
+  }
+  cut('M-30 0A30 30 0 1 1 30 0A30 30 0 1 1 -30 0Z',10)
+ })
+ return {scroll,oval,cup,spindle,pressField}
 })()
 
 {
@@ -290,6 +305,33 @@ for(let side=0;side<4;side++){
   // five more. The two tiers fit between the oak backing and the frieze.
   const {oak,edge,walnut,top}=chamberFinish
   const bays=[[-7,-2.21,5],[-1.31,1.31,2],[2.21,7,5]]
+  // F-e62: shaded reading lamps at both desk levels in the outer bays.
+  // Infer the partly hidden repeats from the clearer run by the dais.
+  const lampProfile=[
+   [.058,0,0x382921],[.051,.022,0xa78558],[.012,.037,0x67432a],
+   [.012,.128,0xb19663],[.092,.143,0xead8ac],[.092,.16,0x34362f],
+   [.046,.207,0x514d40],[.023,.21,0xc3a376],[0,.237,0x544430]
+  ]
+  const lamp=new T.LatheGeometry(lampProfile.map(([r,y])=>new T.Vector2(r,y)),6)
+  const tint=lampProfile.map(([,,color])=>new T.Color(color))
+  const colors=new T.BufferAttribute(new Float32Array(lamp.attributes.position.count*3),3)
+  for(let i=0;i<colors.count;i++){
+   const c=tint[i%tint.length]
+   colors.setXYZ(i,c.r,c.g,c.b)
+  }
+  lamp.setAttribute('color',colors)
+  const bronze=new T.MeshStandardMaterial({vertexColors:true,roughness:.43,metalness:.22})
+  function pressDesks(u,w){
+   // Step back the second writing surface. Keep the centre under the clock open.
+   const run=w-.42
+   rail(walnut,u,2.835,.209,run,.521,.273)
+   rail(edge,u,3.094,.224,run+.048,.044,.318)
+   rail(oak,u,3.019,.348,run-.05,.042,.044)
+   for(let j=-5;j<=5;j++)rail(oak,u+j*run/11,2.821,.347,.047,.352,.034)
+   for(const [count,y,v] of [[7,2.6385,.76],[6,3.116,.232]]){
+    for(let i=0;i<count;i++)obj(lamp,bronze,...loc(u+((i+.5)/count-.5)*run,y,v),1,1,1)
+   }
+  }
   // Only the distant joinery and borrowed light are painted. Coordinates
   // are metres along the wall, measured down from the gallery soffit.
   const deep=paint(1024,256,c=>{
@@ -300,22 +342,35 @@ for(let side=0;side<4;side++){
     g.addColorStop(0,from);g.addColorStop(1,to)
     fill(g,x,y,w,h)
    }
+   // The oblique Skejten view shows warm pools on pale plaster behind
+   // the second desk. Keep them on the lining, out of the hall lighting.
+   function lining(lo,w,n){
+    fade(lo,0,w,1.19,'#776e64','#c0b292')
+    if(n===2)fade(lo,0,w,.65,'#efc58180','#60372655',true)
+    if(lo>0){
+     for(const x of [lo+1.29,lo+w-.53]){
+      const pool=c.createRadialGradient(x,.23,.012,x,.29,.69)
+      pool.addColorStop(0,'#fff6dc')
+      pool.addColorStop(.24,'#ffe0a6ad')
+      pool.addColorStop(1,'#ffd89900')
+      fill(pool,x-.7,0,1.4,1.13)
+     }
+     fill('#594134',lo+1.91,.146,1.54,.99)
+     for(const x of [lo+1.96,lo+2.7])fade(x,.191,.69,.94,'#785847','#98765a')
+    }
+    fade(lo,.65,w,.54,'#613c2c','#382420')
+    fade(lo,0,w,.23,'#201710bf','#20171000')
+   }
    fill('#231917',-8,0,16,4)
    for(const [lo,hi,n] of bays){
     const w=hi-lo
-    fade(lo,0,w,.78,'#38312d','#70645a')
-    fade(lo,.49,w,.76,'#4e3023','#231a18')
+    lining(lo,w,n)
     fade(lo,1.8,w,1.96,'#231b19','#6a4431')
     for(let i=0;i<n;i++){
      const x=lo+w*i/n,d=w/n
-     fill('#332320',x,.04,.055,.48)
-     fill('#281c19',x,.5,d,.054)
-     fill('#946344',x,.56,d,.017)
-     for(const [y,h] of [[.63,.43],[2.08,1.49]]){
-      fill('#211616',x+.047,y,d-.094,h)
-      fill('#845438',x+.079,y+.033,d-.158,h-.05)
-      fill(y<1?'#432921':'#553224',x+.084,y+.045,d-.189,h-.092)
-     }
+     fill('#211616',x+.047,2.08,d-.094,1.49)
+     fill('#845438',x+.079,2.113,d-.158,1.44)
+     fill('#553224',x+.084,2.125,d-.189,1.398)
     }
     // The opening nearest the dais catches daylight in the adjoining
     // room in both photographs. Its true depth is outside this model.
@@ -332,7 +387,7 @@ for(let side=0;side<4;side++){
      fade(-6.62,3.17,3.05,.59,'#90afae','#394946')
     }
     for(const [y,h] of [[0,1.19],[1.8,1.96]]){
-     fade(lo,y,w,.51,'#0e0b0ae6','#100e0c00')
+     if(y)fade(lo,y,w,.51,'#0e0b0ae6','#100e0c00')
      fade(lo,y,.5,h,'#120d0bc9','#120d0b00',true)
      fade(hi-.5,y,.5,h,'#120d0b00','#120d0bc9',true)
      fade(lo,y+h-.23,w,.23,'#150c0800','#150c08bb')
@@ -346,30 +401,30 @@ for(let side=0;side<4;side++){
   for(const [lo,hi,n] of bays){
    const u=(lo+hi)/2,w=hi-lo
    rail(walnut,u,2.272,.42,w,.666,.742)
-   rail(oak,u,2.272,.778,w,.493,.094)
-   for(const y of [2.002,2.553])rail(edge,u,y,.796,w,.068,.134)
-   rail(top,u,2.616,.764,w,.045,.243)
+   rail(edge,u,2.272,.778,w,.493,.094)
+   for(const y of [2.002,2.553])rail(top,u,y,.796,w,.068,.134)
+   rail(top,u,2.616,.638,w,.045,.495)
    for(let j=0;j<n;j++){
     const p=lo+(j+.5)*w/n
-    face(balconyCarving.oval,...loc(p,2.273,.833),w/n-.104,.437,a)
+    face(balconyCarving.pressField,...loc(p,2.273,.833),w/n-.104,.437,a)
    }
-   rail(walnut,u,2.715,.241,w,.257,.324)
-   rail(edge,u,2.849,.241,w,.034,.369)
    if(n===5){
+    pressDesks(u,w)
     rail(walnut,u,1.013,.351,.246,1.856,.236)
     rail(oak,u,1.013,.477,.144,1.856,.033)
    }
   }
   for(const u of [-7.5,-1.76,1.76,7.5]){
    const w=Math.abs(u)>7?1:.9
-   rail(walnut,u,1.885,.393,w,3.77,.712)
+   // Butt the oak facing to the post so the return shows one timber at a time.
+   rail(walnut,u,1.885,.375,w,3.77,.676)
    rail(oak,u,1.885,.746,w,3.77,.066)
    for(const [y,h] of [[.559,.768],[1.487,.884],[2.29,.544],[3.131,.983]]){
     rail(walnut,u,y,.782,w-.159,h,.024)
     rail(oak,u,y,.796,w-.219,h-.063,.026)
    }
    for(const y of [.089,1,1.974,2.602,3.668])
-    rail(edge,u,y,.751,w,.069,.132)
+    rail(edge,u,y,.751,w-.036,.069,.132)
   }
   rail(edge,0,.052,.426,16,.104,.752)
  }

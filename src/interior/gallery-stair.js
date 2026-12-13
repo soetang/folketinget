@@ -3,7 +3,7 @@ import * as T from 'three'
 const P=Math.PI
 
 export function buildGalleryStair(geometry,timber,rooms,{glass,visitorStone,visitorBay,visitorPaving}){
-const {batch,obj,flush,box,orb,face,cyl,paint,shadow}=geometry
+const {batch,obj,flush,box,orb,face,cyl,paint,shadow,tintedVaultGeometry}=geometry
 const {glow,edge,walnut,cream,white,brass,oak}=timber
 const {marble,blackMarble,plaque,chandelier}=rooms
 
@@ -266,13 +266,94 @@ function cornice(x,z,a,w,y){
   box(m,x+s*d/2,y+v,z+c*d/2,w,h,d,a)
  face(falloff,x+s*.006,y-.465,z+c*.006,w,.22,a)
 }
+// The outer vestibule and the little lobby (Rigsdagen paa Christiansborg,
+// 1926, plates 1–3) inform the returns and stepped bedding. The visitor
+// stair itself is inferred. Keep the tall face plain between real breaks.
+function landingPlaster(){
+ const positions=[],normals=[],colors=[],indices=[],uv=[]
+ // One continuous skim across the three backing walls. Grade the light
+ // from the west casement into the corners and below the projecting beds.
+ function skim(cols,rows,point,normal){
+  for(const [j,[v,b]] of rows.entries())for(const [i,[u,a]] of cols.entries()){
+   const k=positions.length/3,light=a*b
+   positions.push(...point(u,v))
+   normals.push(...normal)
+   colors.push(light,light,light)
+   uv.push(u/2,v/2)
+   if(i&&j)indices.push(k-cols.length-1,k-cols.length,k-1,k-1,k-cols.length,k)
+  }
+ }
+ const wall=[[1.43,.57],[1.61,.91],[3.82,1],[5,1],[7.5,.94],
+  [8.98,.84],[9.18,.52],[9.31,.84],[10.4,.84],[11.68,.7],[12.47,.42],[12.83,.38]]
+ const west=[[44.17,.54],[44.36,.86],[45,1.08],[46.65,1]]
+ const east=[[49.35,.86],[51,.77],[52,.61],[52.21,.38]]
+ const gate=(x,y)=>[x,y,-26.155]
+ for(const cheek of [west,east])skim([...cheek].reverse(),wall.slice(0,3),gate,[0,0,-1])
+ skim([...west,[48,.94],...east].reverse(),wall.slice(2),gate,[0,0,-1])
+ const depth=[[-29.86,.42],[-29.55,.65],[-28,.81],[-26.52,.62],[-26.14,.43]]
+ skim(depth,wall,(z,y)=>[52.195,y,z],[-1,0,0])
+ skim([[49.41,.84],[50.2,.8],[51.8,.66],[52.21,.4]],wall,(x,y)=>[x,y,-29.845],[0,0,1])
+ skim([[44.17,.53],[45,1],[46.8,.86],[49,.73],[51.6,.57],[52.21,.32]],
+  [[-30,.58],[-29.78,.95],[-28.82,1],[-27,.83],[-26.14,.41]],
+  (x,z)=>[x,12.81,z],[0,-1,0])
+ // Across the well opposite the west lights. Stop inside the cornice
+ // and keep the glass, stone sills and their contact shadows in front.
+ const side=(z,y)=>[49.396,y,z]
+ const run=[[-36.5,.95],[-32,.97],[-30.52,.83],[-30.29,.49],[-30,.45]]
+ skim([[-43.31,.55],[-42.8,.79],[-41.25,.84],[-40.8,.77],[-40,1.05],...run],
+  [[1.4,.8],[4,.98],[8,1],[9,.94],[9.18,.56],[9.32,.93],[11,.95],[12.5,.8]],side,[-1,0,0])
+ skim(run,[[12.5,.8],[14,.96],[17.71,.89],[18.8,.42]],side,[-1,0,0])
+ // Return the same lining down the rake, tight against the oak string.
+ const rake=[[-41,.63],[-40.55,.94],[-33,1],[-30,.68]]
+ const underside=z=>5.66+(z+41)*7.1/11
+ skim([[44.17,.51],[44.48,.93],[45.55,1],[46.49,.89],[46.725,.46]],
+  rake,(x,z)=>[x,underside(z),z],[0,-1,7.1/11])
+ skim([[0,.46],[.09,.73]],rake,(h,z)=>[46.725,underside(z)+h,z],[1,0,0])
+ skim([[44.17,.5],[46.725,.5]],[[12.76,.7],[12.85,1]],(x,y)=>[x,y,-30],[0,0,1])
+ const lime=paint(128,128,c=>{
+  const image=c.createImageData(128,128),data=image.data
+  let seed=97
+  for(let i=0;i<data.length;i+=4){
+   seed=seed*16807%2147483647
+   data[i]=data[i+1]=data[i+2]=248+seed/2147483647*7
+   data[i+3]=255
+  }
+  c.putImageData(image,0,0)
+ })
+ lime.wrapS=lime.wrapT=T.RepeatWrapping
+ const plaster=new T.MeshStandardMaterial({map:lime,color:0xe9e5e0,vertexColors:true,roughness:.96})
+ const lining=tintedVaultGeometry(positions,normals,colors,indices)
+ lining.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ obj(lining,plaster,0,0,0,1,1,1)
+}
+function landingTrim(){
+ // Carry the west fanlight's spring round to the exposed end of the
+ // partition. Return its narrow stone lip across the plaster arris.
+ box(cream,49.51,7.11,-30.04,.4,11.42,.51)
+ box(cream,49.41,9.78,-41.03,.22,4.78,.35)
+ for(const [y,h,d,m] of [[9.199,.045,.072,visitorStone],[9.254,.065,.09,visitorStone],[9.303,.035,.126,white]]){
+  box(m,44.17+d/2,y,-26.39,d,h,.5)
+  box(m,48.19,y,-26.14-d/2,8.04,h,d)
+  box(m,52.21-d/2,y,-28,d,h,3.72)
+  box(m,50.96,y,-29.86+d/2,2.5,h,d)
+  box(m,49.51,y,-30.04,.4+2*d,h,.51+2*d)
+  box(m,49.41-d/2,y,-35.5,d,h,11)
+  box(m,49.41,y,-41.03,.22+2*d,h,.35+2*d)
+ }
+ cornice(44.17,-28.06,P/2,3.84,12.81)
+ cornice(48.19,-26.155,P,8.04,12.81)
+ cornice(52.195,-28,-P/2,3.72,12.81)
+ cornice(50.96,-29.845,0,2.5,12.81)
+}
+landingPlaster()
+landingTrim()
 cornice(44.17,-31.25,P/2,10.28,18.8)
 cornice(48.21,-26.14,P,8.01,18.8)
 cornice(52.21,-28.07,-P/2,3.86,18.8)
-cornice(49.41,-33.11,-P/2,6.22,18.8)
+cornice(49.396,-33.11,-P/2,6.22,18.8)
 cornice(46.8,-36.22,0,5.27,18.8)
 cornice(44.17,-39.91,P/2,6.8,12.5)
-cornice(49.41,-39.91,-P/2,6.8,12.5)
+cornice(49.396,-39.91,-P/2,6.8,12.5)
 cornice(46.8,-43.31,0,5.27,12.5)
 for(const [z,w,top] of [[-30.04,8.2,18.8],[-36.48,5.39,12.5],[-40.27,5.39,12.5]]){
  const x=w>6?48.25:46.85
@@ -281,11 +362,7 @@ for(const [z,w,top] of [[-30.04,8.2,18.8],[-36.48,5.39,12.5],[-40.27,5.39,12.5]]
 }
 for(const [y,h,d,m] of [[12.67,.27,.12,cream],[12.88,.14,.21,visitorStone],[13,.08,.28,white]])
  box(m,46.86,y,-36.22,5.35,h,d)
-// Light-coloured stringer lining below the upper flight; narrow ashlar
-// bands and paired high openings break up the tall right-hand plaster.
-const soffit=new T.BoxGeometry(11,.089,2.55)
-soffit.applyMatrix4(new T.Matrix4().makeShear(-7.1/11,0,0,0,0,0))
-obj(soffit,cream,45.45,9.258,-35.5,1,1,1,P/2)
+// The half landing meets the foot of the raking soffit.
 box(cream,46.85,5.697,-42.225,5.4,.11,2.45)
 box(white,48.08,5.736,-41,2.72,.133,.16)
 // Return the string courses around the landing edges.
@@ -295,18 +372,20 @@ for(const [x,y,z,w] of [[46.82,5.75,-41,5.28],[48.27,12.85,-30,8.12]]){
  box(edge,x,y+.239,z,w,.041,.087)
  box(white,x,y-.016,z,w,.068,.142)
 }
+// Seat the paired lights behind the stone head and full-depth jambs.
 for(let i=0;i<3;i++){
  const z=-30-(i+.5)*11/3,y=.03+(i+.5)*2
  for(const s of [-1,1]){
-  box(white,49.37,y+3.46,z+s*.59,.086,1.18,1.17)
-  face(glass,49.32,y+3.46,z+s*.59,1.04,1.06,-P/2)
-  face(falloff,49.316,y+3.885,z+s*.59,1.04,.21,-P/2)
-  box(cream,49.304,y+3.46,z+s*1.156,.116,1.11,.092)
-  box(visitorStone,49.32,y+3.46+s*.595,z,.128,.097,2.65)
+  box(white,49.395,y+3.46,z+s*.59,.036,1.18,1.17)
+  face(glass,49.37,y+3.46,z+s*.59,1.04,1.06,-P/2)
+  face(falloff,49.364,y+3.885,z+s*.59,1.04,.21,-P/2)
+  box(cream,49.309,y+3.46,z+s*1.156,.188,1.11,.092)
+  box(visitorStone,49.305,y+3.46+s*.595,z,.2,.097,2.65)
  }
- box(visitorStone,49.314,y+3.46,z,.132,1.11,.132)
- box(white,49.306,y+2.787,z,.19,.061,2.74)
- face(falloff,49.404,y+2.618,z,2.74,.28,-P/2)
+ box(visitorStone,49.303,y+3.46,z,.2,1.11,.132)
+ box(white,49.286,y+2.787,z,.226,.061,2.74)
+ box(cream,49.293,y+4.124,z,.215,.052,2.7)
+ face(falloff,49.391,y+2.618,z,2.74,.28,-P/2)
  for(const s of [-1,1])box(white,49.31,y+3.46+s*.467,z,.15,.097,.238)
 }
 // Level returns at the half landing, capped to meet the sloping dado.
@@ -317,13 +396,16 @@ for(const z of [-30.07,-41.03]){
  box(edge,49.335,y+1.34,z,.176,.09,.221)
 }
 // Trim the inside jambs of the entrance; close the exposed panel corner.
-box(walnut,49.41,.917,-29.86,.24,1.794,.23)
+box(walnut,49.51,.7,-30.04,.428,1.4,.535)
+box(edge,49.51,1.398,-30.04,.45,.104,.55)
 for(const sign of [-1,1]){
  box(walnut,48+sign*1.335,1.79,-26.143,.22,3.58,.184)
  box(edge,48+sign*1.336,1.79,-26.24,.146,3.58,.043)
 }
-box(oak,48,3.69,-26.16,3.01,.26,.236)
-box(edge,48,3.86,-26.16,3.2,.084,.323)
+box(walnut,48,3.69,-26.16,3.01,.26,.236)
+box(field,48,3.68,-26.284,2.98,.16,.037)
+box(walnut,48,3.801,-26.18,3.104,.036,.311)
+box(field,48,3.86,-26.18,3.2,.084,.38)
 // Ground the foot in the same fine mosaic as the upper return.
 visitorPaving(48.25,.03,-28.002,8.2,3.996)
 chandelier(48,-27.92,4.36,12.85)
