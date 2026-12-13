@@ -110,6 +110,22 @@ function ashlar(index) {
   return c.canvas
 }
 
+// Seamless limewash, without the cut edges or mica of individual ashlars.
+function limewash() {
+  const n = 256, rand = random(5279), c = context(n)
+  const image = c.createImageData(n,n), p = image.data
+  const bloom = field(n,n,rand,[4,4,7],[11,11,5],[37,37,5],[97,97,5])
+  for (let i = 0; i < bloom.length; i++) {
+    const f = 240+bloom[i]+(rand()-.5)*17
+    p[4*i] = f+1
+    p[4*i+1] = f
+    p[4*i+2] = f-1
+    p[4*i+3] = 255
+  }
+  c.putImageData(image,0,0)
+  return c.canvas
+}
+
 function masonry(n, rand, put) {
   const setts = n === 512
   const rows = setts ? 31 : 12, cols = setts ? 22 : 6
@@ -471,7 +487,8 @@ const finishes = new Map([
 
 export function textureCanvas(name) {
   if (!cache.has(name)) {
-    if (/^ash[0-3]$/.test(name)) cache.set(name, ashlar(Number(name[3])))
+    if (name === 'limewash') cache.set(name, limewash())
+    else if (/^ash[0-3]$/.test(name)) cache.set(name, ashlar(Number(name[3])))
     else if (/^(tower|bell|roof|dorm)$/.test(name)) cache.set(name, facade(name))
     else {
       const base = name.replace(/(diff|nor_gl)$/, '')

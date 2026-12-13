@@ -3,9 +3,8 @@ import * as T from 'three'
 const P=Math.PI
 
 export function createLimes(geometry,{block}){
-const {rand,obj,cyl,paint,shadow,iron}=geometry
+  const {rand,obj,cyl,paint,shadow,iron}=geometry
 
-const lime=(()=>{
   // Shared lime textures and geometry, with a private seed for the foliage.
   let seedL=3917
   const rnd=()=> (seedL=seedL*16807%2147483647)/2147483647
@@ -137,7 +136,7 @@ const lime=(()=>{
   }
   // Ridebanen: low spreading forks under a shared pruning line. Stagger
   // the six heads so daylight can enter between them, especially from below.
-  for(const x of [-42,42])for(const z of [64,78,92,106,120,134,148,162]){
+  for(const x of [-42,42])for(const z of [84,95,106,117,128,139,150,161]){
     block(x,z,.68,.68)
     shadow(x,z,10,13);shadow(x,z,2.7,2.7,.016);shadow(x,z,1.5,1.5,.018)
     stem(x,z,4.9)
@@ -154,7 +153,7 @@ const lime=(()=>{
     }
   }
 
-  return (x,z,formal=false)=>{
+  function lime(x,z,formal=false){
     shadow(x,z,formal?6:13,formal?6:12);block(x,z,.76,.76)
     cyl(iron,x,.017,z,formal?.85:1.23,.032)
     stem(x,z,formal?3.1:5.95)
@@ -180,6 +179,5 @@ const lime=(()=>{
       if(!formal)free(x+dx,y,z+dz,1.54+.7*width,(1.89+.83*length)*height,depth,a,tilt)
     }
   }
-})()
-return lime
+  return {lime,dense,shoots}
 }

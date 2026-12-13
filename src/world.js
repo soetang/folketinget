@@ -14,6 +14,7 @@ import {buildKongeporten} from './exterior/kongeporten.js'
 import {buildChristianIX} from './exterior/christian-ix.js'
 import {buildCycles} from './exterior/cycles.js'
 import {buildArcades} from './ridebanen/arcades.js'
+import {buildHedges} from './ridebanen/hedges.js'
 import {buildPaddocks} from './ridebanen/paddocks.js'
 import {populateHerd} from './ridebanen/herd.js'
 import {createLimes} from './exterior/limes.js'
@@ -187,9 +188,10 @@ buildPaddocks(geometry,{mobile,block})
 function addHerd(source){
   populateHerd(source,geometry,actors,walkState,{C,out,movingObstacles})
 }
-const lime=createLimes(geometry,{block})
+const foliage=createLimes(geometry,{block})
+buildHedges(geometry,block,foliage)
 buildPavilions(geometry,facades,{block,turnX,turnZ})
-buildSlotspladsen(geometry,{block,lime})
+buildSlotspladsen(geometry,{block,lime:foliage.lime})
 buildWestCourt(geometry,facades,{block})
 buildMarmorbroen(geometry,facades,{C,out,block})
 buildMainEntrance(geometry,facades,{out,block})

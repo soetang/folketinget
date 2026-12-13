@@ -1,60 +1,19 @@
 import * as T from 'three'
+import {finishSurface} from '../exterior/vaults.js'
+import {loggiaVault} from './loggia-vault.js'
 
 const P=Math.PI
 
 export function buildArcades(geometry,facades,{block}){
 const {cube,plane,obj,box,face,paint,shadow,trim,light,iron,dark}=geometry
-const {ashMaps}=facades
 
 const turnX=38.5,turnZ=107.5+7.5*6.26
 {
 // Riding-ground loggias. Local depth runs from the courtyard into each wing.
 const pitch=6.26,radius=2.31,spring=3.76,plaster=0xe6d7bd,chalk=0xf6edd8,
       ashlar=0xc9b99f,patina=0x52766d,seam=0x354e49,slate=0x373a40
-const stonework=new T.MeshStandardMaterial({map:ashMaps[2],vertexColors:true,roughness:.92})
-// Fine-grained limewash. Bake the falloff beyond the imposts into the
-// repeated stone, including the underside of the arches outside the sun map.
-function finish(g,tint){
-  const p=g.attributes.position,uv=g.attributes.uv,colors=[]
-  for(let i=0;i<p.count;i++){
-    const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
-    colors.push(...tint(x,y,z).toArray())
-    uv.setXY(i,(x+.52*z)/3,(y+.74*z)/2)
-  }
-  g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-  return g
-}
-const extrude=(path,depth)=>new T.ExtrudeGeometry(path,{depth,bevelEnabled:false,curveSegments:8})
-const span=new T.Shape()
-span.moveTo(-pitch/2,0)
-span.lineTo(-radius,0)
-span.absarc(0,0,radius,P,0,true)
-span.lineTo(pitch/2,0)
-span.lineTo(pitch/2,3.38)
-span.lineTo(-pitch/2,3.38)
-const arch=finish(extrude(span,1.22),(x,y,z)=>new T.Color(0xfff6e8)
-  .multiplyScalar(.19+.81*(z/1.22)-.09*Math.max(0,y-2.42)))
-function band(r,w,d,angle=0){
-  const s=new T.Shape()
-  s.absarc(0,0,r,angle,P-angle,false)
-  s.absarc(0,0,r+w,P-angle,angle,true)
-  return extrude(s,d)
-}
-const rim=band(radius,.34,.105),rib=band(1.31,.19,.38).translate(0,0,-.19).rotateY(P/2)
-const hood=band(1.92,.17,.34,.77).translate(0,-1.34,0)
-// Intersect the longitudinal and transverse barrel sections. Keep the
-// outer edge on the same semicircle as the open arcade, not a flat ceiling.
-const web=new T.PlaneGeometry(1,1,18,6),wp=web.attributes.position
-for(let i=0;i<wp.count;i++){
-  const j=i%19,k=Math.floor(i/19)
-  const x=j===0?-pitch/2:j===18?pitch/2:-radius*Math.cos((j-1)*P/16)
-  const depth=2.61-1.41*Math.cos(k*P/6)
-  const rise=Math.max(Math.sqrt(Math.max(0,radius*radius-x*x)),1.78*Math.sin(k*P/6))
-  wp.setXYZ(i,x,rise,-depth)
-}
-web.computeVertexNormals()
-finish(web,(x,y,z)=>new T.Color(0xffebcc).multiplyScalar(
-  (.14+.053*y)*(.96+.15*(z+1.2))*(Math.abs(x)>2.9?.57:1)))
+const limewash=facades.limewash(0xffffff,.95,true)
+const {parts,curved,rib,hood}=loggiaVault(geometry,limewash,pitch,radius,turnX)
 // The inside wall catches reflected light from the openings. The vertical
 // ramp is shared by the swept wall and the long runs, independent of UV width.
 const recess=new T.MeshStandardMaterial({color:0xbab4af,map:paint(16,256,c=>{
@@ -126,7 +85,7 @@ door.map.anisotropy=4
 const fan=new T.CircleGeometry(1,24,0,P),bow=new T.RingGeometry(.955,1,24,1,0,P)
 const globe=new T.SphereGeometry(1,12,8)
 const opal=new T.MeshStandardMaterial({roughness:.32,vertexColors:true})
-finish(globe,(x,y,z)=>new T.Color(0xffefd1).multiplyScalar(
+finishSurface(globe,(x,y,z)=>new T.Color(0xffefd1).multiplyScalar(
   .69+.22*y+.34*Math.max(0,.6*x+.8*z)**12-.21*Math.max(0,-y)**4))
 // Only the west passage terminates in solid plaster at z=41. The glazed
 // service leaves sit inside the existing wall collider's 20 cm return.
@@ -187,7 +146,7 @@ function station(X,Z,rot){
     b(light,3.94,1.92,.77,3.72,.35)
     for(const y of [.66,3.64])b(ashlar,3.87,y,.98,y<1?.96:.29,.47)
     b(trim,3.83,1.17,1.05,.12,.52)
-    put(rib,dark,2.61,spring,1,1.27,1)
+    put(rib,limewash,2.61,spring,1,1.27,1)
     if(lamp){
       // Black wall shoe, through-stem and the stepped socket under the glass.
       b(iron,1.246,2.76,.123,.238,.084)
@@ -271,23 +230,17 @@ function slope(w,d,h,inset,hip){
 // bay turns each arcade back to the main run at the first tall pilaster.
 const shoulder=107.5-6.5*pitch,short=shoulder-41,length=turnZ-shoulder
 const first=shoulder-4*pitch,walkEnd=first+pitch-.82
-const parts=[[arch,stonework,1.22],[rim,plaster,0],[web,stonework,0]]
-// Both turns share one set of deformed meshes. Map pitch to arc length
-// at each depth, so the web meets the rear wall even on the outside bend.
-const curved=parts.map(([src,m,u])=>{
-  const g=src.clone(),p=g.attributes.position,R=55-turnX
-  for(let i=0;i<p.count;i++){
-    const t=p.getX(i)*P/(10*pitch),r=R+u-p.getZ(i)
-    p.setXYZ(i,r*Math.sin(t),p.getY(i),R-r*Math.cos(t))
-  }
-  g.computeVertexNormals()
-  return [g,m,0]
-})
 // The high ranges sit behind the parapet. Their black tiled mansards
 // break to shallow green copper hips; the low returns have copper only.
 const hallLength=13*pitch,lower=slope(10.24,hallLength+.84,3.94,1.49,1.49),
       upper=slope(7.26,hallLength-2.14,2.67,3.58,3.58),low=slope(9.74,length,1.97,4.8,0),
       linkRoof=slope(9.74,short,1.97,4.8,0)
+// The flat return beyond the vault catches daylight from both ends.
+const crossing=finishSurface(new T.BoxGeometry(9,.7,walkEnd-41,6,1,4),(x,y,z,n,uv,i)=>{
+  uv.setXY(i,n.getX(i)?z:x,n.getY(i)?z:y)
+  const k=n.getY(i)<0?.28+.26*(x/4.5)**2-.07*(z/3.1)**2:.83
+  return new T.Color(0xf1dfc4).multiplyScalar(k)
+})
 const courses=[[ashlar,.21,6.78,.23],[trim,.31,6.96,.14],[chalk,.42,7.11,.16],
       [ashlar,.15,7.63,.93],[trim,.28,8.12,.1]]
 // Bertel Thorvaldsens Plads. Keep the dark recess finish inside the arcade.
@@ -466,7 +419,7 @@ for(const side of [-1,1]){
     stretch(seam,8.5,11.78,9.74,.16)
     obj(off?linkRoof:low,sheetMetal,x(8.5+off),12.845,(near+far)/2,1,1,1)
   }
-  run(trim,pitch+8.5,6.86,9,.7,41,walkEnd)
+  obj(crossing,limewash,x(pitch+8.5),6.86,(41+walkEnd)/2,1,1,1)
   // The return behind the crossing faces the five arches; the outside
   // wall runs down the narrow lane seen through the archive-side arch.
   for(const u of [6.25,10.75])station(x(pitch+u),walkEnd-4,P).window(4,3.13,2.04,3.36)

@@ -100,7 +100,7 @@ export function addLamps({T,obj,block}){
     vertexColors:true,flatShading:true,roughness:.2,emissive:0xffda99,emissiveIntensity:.23
   })
   for(const sign of [-1,1]){
-    for(const [q,z] of [[11,27],[9,54],[40,69],[40,107],[40,145],[12,172]]){
+    for(const [q,z] of [[11,27],[9,54],[40,67.4],[40,107],[40,145],[12,172]]){
       const x=sign*q
       obj(casting,metal,x,0,z,1,1,1)
       obj(panes,opal,x,0,z,1,1,1)

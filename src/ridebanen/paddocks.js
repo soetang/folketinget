@@ -3,7 +3,7 @@ import * as T from 'three'
 const P=Math.PI
 
 export function buildPaddocks(geometry,{mobile,block}){
-const {surface,obj,box,orb,face,paint,shadow,iron}=geometry
+const {surface,obj,box,face,paint,shadow,iron}=geometry
 
 {
 // P-18/19 and F-aligned: paired turnout pens and one open schooling ground.
@@ -137,9 +137,6 @@ sand.onBeforeCompile=shader=>{
  `)
 }
 obj(bed,sand,0,.012,0,1,1,1,0,-P/2)
-// State after the original wear pass; keep the hedge stream independent.
-let state=216004008
-const noise=()=>((state=state*16807%2147483647)/2147483647)
 // R-paddock-2021: flat paired cheeks with a round head, through tubes,
 // and a much heavier handrail. Project the fittings in post-local metres.
 const posts=new Set(),levels=[.27,.65,1.04,1.49]
@@ -288,11 +285,6 @@ function rail(x,z,u,v,gate=false){
  }
 }
 for(const s of [-1,1]){
- // Clipped hedge, with a clear break on the tower axis.
- const hedge=0x536037
- box(hedge,s*20.25,.84,69,29.5,1.55,1.12)
- block(s*20.25,69,29.5,1.12)
- for(let i=0;i<118;i++)orb(i%3?hedge:0x58683e,s*(5.65+i*.249),1.37+noise()*.07,69,.31,.25,.58)
  for(let z of [74,98]){
   const dir=z===74?1:-1
   rail(7.1*s,z,32.5*s,z)

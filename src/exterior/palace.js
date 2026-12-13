@@ -1,9 +1,10 @@
 import * as T from 'three'
+import {vaultFinishes} from './vaults.js'
 
 const P=Math.PI
 
 export function buildPalace(geometry,{out}){
-const {batch,rand,tex,mat,surface,cube,sphere,shapes,outdoorRingLevel,obj,box,orb,cyl,
+const {batch,rand,tex,surface,cube,sphere,shapes,outdoorRingLevel,obj,box,orb,cyl,
     texturedTriangles,paint,sky,iron,gold,dark,stone}=geometry
 
 const rockPalette=[0xaaa59e,0x948b84,0x878887,0x93857f,0xb5aa9a,0x7d7a75,0x99928a,0x827d77,0xaba8a3,0xa6a39f,0xb0aca6,0xaaa49e,0x928982,0xa5988c,0x807d7a,0x9c958c]
@@ -80,22 +81,7 @@ function dressedBox(map,color){
   }
   return m
 }
-// F-rig23 / F-view6: the narrow gaps in the nine courses expose mortar,
-// not the cream render of the outer elevations. Tint the reveal face only.
-const linkAshlar=dressedSheet(10,6,.56,'link')
-const linkBed=dressedBox(linkAshlar,0xaaa59c)
-const linkBand=dressedBox(linkAshlar,0xb4afa6)
-function linkBacking(material,side,...args){
-  const g=cube.clone(),n=g.attributes.normal,colors=[]
-  for(let i=0;i<n.count;i++){
-    const f=n.getX(i)===side ? .27 : 1
-    colors.push(f,f,f)
-  }
-  g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-  const m=mat(material).clone()
-  m.vertexColors=true
-  obj(g,m,...args)
-}
+const vaults=vaultFinishes(geometry,dressedSheet,dressedBox)
 const stones=rockPalette.map((c,i)=>{
 let m=new T.MeshStandardMaterial({map:ashMaps[i%4],color:c,roughness:.89})
 return m})
@@ -963,7 +949,7 @@ for(const k of [-1,1]){
 for(const z of westAxes)bay(-54.5,z,z<-21.5?57/14:z===-19?5:25.5/6,-P/2,true,z===-19)
 sideDoor(-54.5,-19,-P/2)
 for(const z of eastAxes)if(z<-25.5||z>-11.5)eastBay(54.5,z,z<-25.5?53/12:20.5/5,P/2)
-return {ashMaps,dressedSheet,dressedBox,linkBed,linkBand,linkBacking,stones,granite,sandstone,mould,
+return {ashMaps,dressedSheet,dressedBox,...vaults,stones,granite,sandstone,mould,
     chalk,panes,scroll,archRing,maskStone,masks,distantMasks,maskKey,splitStone,bayGlass,
     seamBox,palaceSeam,palace,footway,courtAxes,westAxes,eastAxes}
 }

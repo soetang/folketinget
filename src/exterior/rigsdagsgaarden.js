@@ -1,10 +1,11 @@
 import * as T from 'three'
+import {finishSurface} from './vaults.js'
 
 const P=Math.PI
 
 export function buildRigsdagsgaarden(geometry,facades,{out,block}){
 const {batch,rand,tex,obj,box,orb,cyl,paint,shadow,sky,iron,green,gold,dark,stone,wood}=geometry
-const {ashMaps,linkBed,linkBand,linkBacking,stones,granite,sandstone,mould,chalk,panes,maskKey,seamBox,
+const {ashMaps,limewash,linkBed,linkBand,linkMasonry,stones,granite,sandstone,mould,chalk,panes,maskKey,seamBox,
     footway}=facades
 
 {
@@ -407,77 +408,86 @@ for(const z of [north,finish]){
   const left=54.5,right=92,cx=73,depth=end*2,r=2.6,spring=5.44
   const cream=0xe0dcd2,joint=0x877e71,cut=0xcabda6
   const width=right-left,offset=(right+left)/2-cx
+  const {bed,backing:linkBacking,vault,innerRib}=linkMasonry(depth,r)
+  const rib=innerRib(granite)
+  const head=2.57
+  buildFootway()
+  buildGateVault()
+
   // Leave the rectangular way open under the first sash. Splayed stone
   // returns lead into two plastered spaces with a narrower cross-wall.
-  const head=2.57,ceiling=3,cheeks=[]
-  const plaster=new T.MeshStandardMaterial({map:ashMaps[2],color:0xb6ac9c,roughness:.92})
-  box(cream,door,(ceiling+13.2)/2,cz,room*2,13.2-ceiling,depth)
-  box(stones[7],door,ceiling,cz,room*2,.06,depth-2)
-  for(const s of [-1,1]){
-    const a=s<0?left:door+room,b=s<0?door-room:cx-r
-    if(s>0)linkBacking(cream,1,(a+b)/2,6.6,cz,b-a,13.2,depth)
-    else box(cream,(a+b)/2,6.6,cz,b-a,13.2,depth)
-    block((a+b)/2,cz,b-a,depth)
-    const x=door+s*room
-    box(plaster,x+s*.04,1.5,cz,.09,3,depth-1)
-    for(const [y,h,w,m] of [[.14,.28,.05,mould],[.3,.04,.06,granite],[2.86,.09,.07,stones[9]]])
-      box(m,x,y,cz,w,h,depth-1)
-    box(stones[9],door+s*(room+neck)/2,1.5,pier,room-neck,3,.8)
-    box(mould,door+s*(room+neck)/2,.16,pier,room-neck+.04,.32,.84)
+  function buildFootway(){
+    const ceiling=3,cheeks=[]
+    const plaster=new T.MeshStandardMaterial({map:ashMaps[2],color:0xb6ac9c,roughness:.92})
+    box(cream,door,(ceiling+13.2)/2,cz,room*2,13.2-ceiling,depth)
+    // Five 1.5 m courses keep the 256 × 160 stone grain nearly square across 2.32 m.
+    const soffit=stones[7].clone()
+    soffit.map=tex('ash3',1,5)
+    box(soffit,door,ceiling,cz,room*2,.06,depth-2)
+    for(const s of [-1,1]){
+      const a=s<0?left:door+room,b=s<0?door-room:cx-r
+      if(s>0)linkBacking(cream,1,(a+b)/2,6.6,cz,b-a,13.2,depth)
+      else box(cream,(a+b)/2,6.6,cz,b-a,13.2,depth)
+      block((a+b)/2,cz,b-a,depth)
+      const x=door+s*room
+      box(plaster,x+s*.04,1.5,cz,.09,3,depth-1)
+      for(const [y,h,w,m] of [[.14,.28,.05,mould],[.3,.04,.06,granite],[2.86,.09,.07,stones[9]]])
+        box(m,x,y,cz,w,h,depth-1)
+      box(stones[9],door+s*(room+neck)/2,1.5,pier,room-neck,3,.8)
+      box(mould,door+s*(room+neck)/2,.16,pier,room-neck+.04,.32,.84)
+      for(const side of [-1,1]){
+        // The angled cheek runs from the inner jamb to the full wall.
+        const cheek=new T.Shape()
+        cheek.moveTo(s*mouth,side*end)
+        cheek.lineTo(s*mouth,side*(end-.42))
+        cheek.lineTo(s*room,side*(end-1.24))
+        cheek.lineTo(s*room,side*end)
+        cheek.closePath()
+        cheeks.push(cheek)
+      }
+    }
+    obj(new T.ExtrudeGeometry(cheeks,{depth:head,bevelEnabled:false}),granite,door,0,cz,1,1,1,0,-P/2)
+    box(stones[7],door,2.85,pier,neck*2,.3,.8)
     for(const side of [-1,1]){
-      // The angled cheek runs from the inner jamb to the full wall.
-      const cheek=new T.Shape()
-      cheek.moveTo(s*mouth,side*end)
-      cheek.lineTo(s*mouth,side*(end-.42))
-      cheek.lineTo(s*room,side*(end-1.24))
-      cheek.lineTo(s*room,side*end)
-      cheek.closePath()
-      cheeks.push(cheek)
+      const z=cz+side*end
+      box(granite,door,(ceiling+head)/2,z-side*.62,room*2,ceiling-head,1.24)
+      box(granite,door,0,z,mouth*2,.046,.56)
     }
+    paveFootway()
   }
-  obj(new T.ExtrudeGeometry(cheeks,{depth:head,bevelEnabled:false}),granite,door,0,cz,1,1,1,0,-P/2)
-  box(stones[7],door,2.85,pier,neck*2,.3,.8)
-  for(const side of [-1,1]){
-    const z=cz+side*end
-    box(granite,door,(ceiling+head)/2,z-side*.62,room*2,ceiling-head,1.24)
-    box(granite,door,0,z,mouth*2,.046,.56)
+  function paveFootway(){
+    // Dressed flags, flush with the two exterior surfaces. Keep the existing
+    // cobbles beneath the joints and carry the paving to both thresholds.
+    const course=(depth-.56)/14
+    for(let i=0;i<14;i++)for(const s of [-1,1])
+      box(stones[8+(i+(s>0?1:0))%4],door+s*room/2,0,cz+(i-6.5)*course,room-.012,.04,course-.012)
+    shadow(door,cz,5,13,.028)
   }
-  // Dressed flags, flush with the two exterior surfaces. Keep the existing
-  // cobbles beneath the joints and carry the paving to both thresholds.
-  const course=(depth-.56)/14
-  for(let i=0;i<14;i++)for(const s of [-1,1])
-    box(stones[8+(i+(s>0?1:0))%4],door+s*room/2,0,cz+(i-6.5)*course,room-.012,.04,course-.012)
-  shadow(door,cz,5,13,.028)
-  // The projecting palace plinth also flanks the approaches.
-  block(left+.29,-70.25,.58,16.5)
-  {
-    const span=right-cx-r,x=cx+r+span/2
-    linkBacking(cream,-1,x,6.6,cz,span,13.2,depth)
-    block(x,cz,span,depth)
-  }
-  for(const s of [-1,1]){
-    for(let i=0;i<9;i++)box(linkBed,cx+s*(r+.01),.28+i*.56,cz,.04,.55,depth-.01)
-    for(const [y,h] of [[.18,.36],[3.07,.17],[spring-.1,.2]])
-      box(linkBand,cx+s*(r+.02),y,cz,.15,h,depth)
-  }
-  // Continuous soffit, with the two spandrels cut from one solid.
-  let profile=new T.Shape()
-  profile.moveTo(-r,spring)
-  profile.absarc(0,spring,r,P,0,true)
-  profile.lineTo(r,13.2)
-  profile.lineTo(-r,13.2)
-  profile.closePath()
-  obj(new T.ExtrudeGeometry(profile,{depth,bevelEnabled:false,curveSegments:24}),cream,cx,0,cz-depth/2,1,1,1)
-  for(let z of [cz-depth/2+.24,cz,cz+depth/2-.24]){
-    for(let i=0;i<30;i++){
-      let a=(i+.5)*P/30
-      box(granite,cx+r*Math.cos(a),spring+r*Math.sin(a),z,.12,.269,.35,0,0,a)
+  function buildGateVault(){
+    // The projecting palace plinth also flanks the approaches.
+    block(left+.29,-70.25,.58,16.5)
+    {
+      const span=right-cx-r,x=cx+r+span/2
+      linkBacking(cream,-1,x,6.6,cz,span,13.2,depth)
+      block(x,cz,span,depth)
     }
+    for(const s of [-1,1]){
+      for(let i=0;i<9;i++)obj(bed,linkBed,cx+s*(r+.01),.28+i*.56,cz,.04,.55,depth-.01)
+      for(const [y,h] of [[.18,.36],[3.07,.17],[spring-.1,.2]])
+        obj(bed,linkBand,cx+s*(r+.02),y,cz,.15,h,depth)
+    }
+    vault(cream,cx,cz,spring,13.2)
+    for(let z of [cz-depth/2+.24,cz,cz+depth/2-.24]){
+      for(let i=0;i<30;i++){
+        let a=(i+.5)*P/30
+        box(z===cz?rib:granite,cx+r*Math.cos(a),spring+r*Math.sin(a),z,.12,.269,.35,0,0,a)
+      }
+    }
+    cyl(iron,cx,7.53,cz,.025,1.14)
+    box(iron,cx,6.8,cz,.48,.68,.48)
+    box(0xe4cf9f,cx,6.8,cz,.49,.5,.49)
+    for(let s of [-1,1])for(let t of [-1,1])box(iron,cx+s*.24,6.8,cz+t*.24,.046,.53,.046)
   }
-  cyl(iron,cx,7.53,cz,.025,1.14)
-  box(iron,cx,6.8,cz,.48,.68,.48)
-  box(0xe4cf9f,cx,6.8,cz,.49,.5,.49)
-  for(let s of [-1,1])for(let t of [-1,1])box(iron,cx+s*.24,6.8,cz+t*.24,.046,.53,.046)
   const hood=new T.Shape()
   hood.moveTo(-1.06,0);hood.quadraticCurveTo(0,.35,1.06,0)
   hood.lineTo(1.06,.17);hood.quadraticCurveTo(0,.52,-1.06,.17);hood.closePath()
@@ -574,34 +584,84 @@ for(const z of [north,finish]){
 batch.scene=out
 // Rigsdagsgården: five vaulted bays, facing north into the court.
 const r=2.24, spring=7, pitch=7.2, depth=1.86
-const lime=0xd6ccba, joint=0x9b9080, pale=0xe1d7c6, base=0x765548
+const lime=0xd6ccba, joint=0x9b9080, pale=0xe1d7c6, base=0x5e443b
 const ash=[0xd6ccba,0xd1c6b5,0xd9cfbf,0xccc2b1].map((c,i)=>
   new T.MeshStandardMaterial({color:c,map:tex('ash'+i)}))
-const red=[0x865d4d,0x936b59,0x775345,0x926f5c].map((c,i)=>
-  new T.MeshStandardMaterial({color:c,map:tex('ash'+i)}))
-function slab(points){
+const red=[0x805a4d,0x875e4e,0x715144,0x916e5d].map(color=>limewash(color,.94))
+function slab(points,steps=1){
   const shape=new T.Shape(points.map(([x,y])=>new T.Vector2(x,y)))
-  return new T.ExtrudeGeometry(shape,{depth:1,bevelEnabled:false})
+  return new T.ExtrudeGeometry(shape,{depth:1,steps,bevelEnabled:false})
 }
 const arc=(a,b,n,R)=>Array.from({length:n+1},(_,i)=>{
   let t=a+(b-a)*i/n
   return [R*Math.cos(t),R*Math.sin(t)]
 })
-const vault=slab([[-3.6,0],...arc(P,0,40,r),[3.6,0],[3.6,3.5],[-3.6,3.5]])
+// F-rig24: short jointed returns frame a smoother, shaded barrel.
+const shoe=.34,belt=2.19,half=.055,jambHeight=spring-belt-half
+const returnDepth=.3,projection=.012
+const vault=slab([[-3.6,0],...arc(P,0,40,r),[3.6,0],[3.6,3.5],[-3.6,3.5]],4)
+const jamb=new T.BoxGeometry(1,1,1,1,8,4)
+// F-rig24 and Christiansborg Slot Copenhagen 2014 01: pale dressed
+// courses turn a short way into each mouth above the red plinth.
+const dressedDepth=(2.025-depth)/2+returnDepth
+const dressings=[0xc9bead,0xbeb5a6].map(color=>limewash(color,.93))
+const dressedReturn=returnBlock()
+function returnBlock(){
+  const block=new T.BoxGeometry(1,.579,dressedDepth)
+  const {normal:n,position:p,uv}=block.attributes
+  for(let i=0;i<p.count;i++){
+    const u=n.getX(i)?p.getZ(i):p.getX(i)*(pitch/2-r)
+    uv.setXY(i,u,n.getY(i)?p.getZ(i):p.getY(i))
+  }
+  return block
+}
+const lining=limewash(joint,.95,true)
+// Unroll each jamb from the spring along the same limewash as the arch.
+// The string course shades the foot; faint ochre patches rise above it.
+function liningColor(drop,across){
+  const shade=.69+.58*Math.abs(across)
+  const foot=Math.exp(4*(drop-jambHeight))
+  const wash=Math.sin(drop*4)*Math.cos(drop*2-across*8)
+  const k=shade*(1+.095*wash+.1*drop/jambHeight-.29*foot)
+  return new T.Color(k,k*(1-.025*foot),k*(1-.08*foot))
+}
+finishSurface(jamb,(x,y,z,n,uv,i)=>{
+  const drop=(.5-y)*jambHeight
+  if(n.getX(i))uv.setXY(i,-n.getX(i)*(r*P/2+drop),depth*(z+.5))
+  return liningColor(drop,z)
+})
+function facesOpening(x,y,n,i){
+  return !n.getZ(i)&&x*n.getX(i)+y*n.getY(i)<-2
+}
+finishSurface(vault,(x,y,z,n,uv,i)=>{
+  if(facesOpening(x,y,n,i)){
+    n.setXYZ(i,-x/r,-y/r,0)
+    uv.setXY(i,r*Math.atan2(x,y),depth*z)
+  }
+  return liningColor(0,z-.5)
+})
 // Splayed joints fan out from the spring line, meeting the horizontal courses.
-const voussoirs=[]
-for(let j=0;j<15;j++){
+const blockDepth=j=>j===7?.155:.1
+const voussoirs=Array.from({length:15},(_,j)=>{
   const a=j*P/15+.003,b=(j+1)*P/15-.003
   const edge=t=>{
     const d=Math.min(3.59/Math.abs(Math.cos(t)),3.48/Math.sin(t))
     return [d*Math.cos(t),d*Math.sin(t)]
   }
-  const pts=[...arc(a,b,4,r-.012),edge(b)]
+  const pts=[...arc(a,b,4,r-projection),edge(b)]
   for(const t of [P-Math.atan2(3.48,3.59),Math.atan2(3.48,3.59)])
     if(a<t&&t<b)pts.push([Math.sign(Math.cos(t))*3.59,3.48])
   pts.push(edge(a))
-  voussoirs.push(slab(pts))
-}
+  const block=slab(pts),{position:p,normal:n,uv}=block.attributes
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i)
+    if(facesOpening(x,y,n,i)){
+      const length=(r-projection)*Math.atan2(x,y)
+      uv.setXY(i,length,p.getZ(i)*(returnDepth+blockDepth(j)))
+    }
+  }
+  return block
+})
 const lip=slab([...arc(0,P,48,r-.025),...arc(P,0,48,r+.09)])
 // The low links have shallow segmental heads, not gables. The intrados
 // overlaps the top rail at the shoulders of each casement.
@@ -610,6 +670,33 @@ const curve=Array.from({length:9},(_,i)=>{
   return [1.18*t,.015-.14*t*t]
 })
 const hood=slab([...curve,...curve.map(([u,y])=>[u,y+.26]).reverse()])
+function endWidth(i,s){
+  // The two outer piers extend an extra metre beyond the bay.
+  return i===(s<0?0:4)?1:0
+}
+function buildJamb(x,i,s){
+  const w=3.6-r+endWidth(i,s),u=x+s*(r+w/2)
+  // Stop the pier cores at the solid shoe and string course. Both
+  // stones wrap the full depth of the passage, including the returns.
+  obj(jamb,lining,u,spring-jambHeight/2,39.93,w,jambHeight,depth)
+  box(base,u,(shoe+belt-half)/2,39.93,w,belt-half-shoe,2.13)
+  const center=u-s*projection/2
+  // Stagger the red plinth joints across the full passage depth.
+  for(let k=0;k<4;k++){
+    const count=k%2?3:2,run=2.16/count
+    for(let j=0;j<count;j++){
+      const z=39.93+(j-(count-1)/2)*run
+      box(red[(k*3+i+s+j+4)%4],center,(k+.5)*.55,z,w+projection,.529,run-.012)
+    }
+  }
+  for(let k=0;k<8;k++)for(const face of [-1,1]){
+    const z=39.93+face*(2.025-dressedDepth)/2
+    obj(dressedReturn,dressings[(k+i)%2],center,2.5+k*.6,z,w+projection,1,1)
+  }
+  box(mould,u-s*projection,belt,39.93,w+2*projection,2*half,2.27)
+  box(red[2],u-s*projection,shoe/2,39.93,w+2*projection,shoe,2.3)
+  shadow(u,39.55,w+2,4.5)
+}
 // Ridebanen side of the west gallery. Only the strip between the palace
 // corner and the loggia back wall is exposed below the coping.
 {
@@ -643,30 +730,15 @@ const hood=slab([...curve,...curve.map(([u,y])=>[u,y+.26]).reverse()])
 }
 for(let i=0;i<5;i++){
   const x=58.6+i*pitch
-  obj(vault,joint,x,spring,39,1,1,depth)
+  obj(vault,lining,x,spring,39,1,1,depth)
   box(joint,x,11.86,39.93,pitch,2.72,depth)
-  for(const s of [-1,1]){
-    let w=3.6-r+(s<0&&i===0||s>0&&i===4?1:0),u=x+s*(r+w/2)
-    // Stop the pier cores at the solid shoe and string course. Both
-    // stones wrap the full depth of the passage, including the returns.
-    const shoe=.34,belt=2.19,half=.055
-    box(joint,u,(spring+belt+half)/2,39.93,w,spring-belt-half,depth)
-    box(base,u,(shoe+belt-half)/2,39.93,w,belt-half-shoe,depth)
-    for(let k=0;k<12;k++){
-      const plinth=k<4,h=plinth?.55:.6,y=plinth?(k+.5)*h:2.2+(k-3.5)*h
-      const d=plinth?2.16:2.025
-      box((plinth?red:ash)[(k*3+i+s+4)%4],u,y,39.93,w-.011,h-.021,d)
-    }
-    box(mould,u,belt,39.93,w,2*half,2.27)
-    box(red[i%4],u,shoe/2,39.93,w,shoe,2.3)
-    shadow(u,39.55,w+2,4.5)
-  }
+  for(const s of [-1,1])buildJamb(x,i,s)
   for(const s of [-1,1]){
     const z=39.93+s*.93
     const B=(m,u,y,v,w,h,d)=>box(m,x+u,y,z+s*v,w,h,d)
     for(let j=0;j<15;j++){
-      const d=j===7?.155:.1
-      obj(voussoirs[j],ash[(j+i)%4],x,spring,z+(s<0?-d:-.02),1,1,d+.02)
+      const d=blockDepth(j)
+      obj(voussoirs[j],dressings[j%2],x,spring,z+(s<0?-d:-returnDepth),1,1,d+returnDepth)
     }
     obj(lip,pale,x,spring,z+(s<0?-.165:0),1,1,.165)
     for(let k=0;k<5;k++){

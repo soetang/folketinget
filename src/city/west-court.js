@@ -35,10 +35,12 @@ function buildPalaceDoorway({box,obj,iron},{stones,mould,chalk,sandstone}){
 // per side and an eleventh attic window over the crown (view6).
 function buildChapelLink(geometry,facades,block,render){
   const {surface,obj,box,face,cyl,shadow,iron,copper,green}=geometry
-  const {linkBed,linkBacking,stones,sandstone,chalk,panes,seamBox}=facades
+  const {linkBed,linkMasonry,stones,sandstone,chalk,panes,seamBox}=facades
   const granite=stones[0]
   const cx=-73.5,cz=-67.25,r=2.53,spring=5.04,span=19-r
   const cut=0xbcb2a3,joint=0x8e867a,lead=0x454846
+  const {bed,backing:linkBacking,vault,innerRib}=linkMasonry(12.5,r)
+  const rib=innerRib(cut),foot=innerRib(granite)
   buildPiers()
   buildPassage()
   for(const side of [-1,1])elevation(side)
@@ -49,24 +51,19 @@ function buildChapelLink(geometry,facades,block,render){
       const x=cx+s*(r+span/2)
       linkBacking(render,-s,x,6.51,cz,span,13.02,12.5)
       block(x-s*.08,cz,span+.16,13.02)
-      for(let i=0;i<9;i++)box(linkBed,cx+s*(r+.01),.28+i*.56,cz,.05,.548,12.49)
+      for(let i=0;i<9;i++)obj(bed,linkBed,cx+s*(r+.01),.28+i*.56,cz,.05,.548,12.49)
       for(const z of [-73.23,-67.25,-61.27]){
-        box(cut,cx+s*r,2.52,z,.15,5.04,.36)
-        box(granite,cx+s*r,.48,z,.32,.96,.49)
+        box(z===cz?rib:cut,cx+s*r,2.52,z,.15,5.04,.36)
+        box(z===cz?foot:granite,cx+s*r,.48,z,.32,.96,.49)
       }
     }
   }
 
   function buildPassage(){
-    // Barrel vault: the curve is also the underside of the attic wall.
-    const profile=new T.Shape()
-    profile.moveTo(-r,spring)
-    profile.absarc(0,spring,r,P,0,true)
-    profile.lineTo(r,13.02);profile.lineTo(-r,13.02);profile.closePath()
-    obj(new T.ExtrudeGeometry(profile,{depth:12.5,bevelEnabled:false,curveSegments:24}),render,cx,0,-73.5,1,1,1)
+    vault(render,cx,cz,spring,13.02)
     for(const z of [-73.23,-67.25,-61.27])for(let i=0;i<30;i++){
       const a=(i+.5)*P/30
-      box(cut,cx+r*Math.cos(a),spring+r*Math.sin(a),z,.142,.27,.36,0,0,a)
+      box(z===cz?rib:cut,cx+r*Math.cos(a),spring+r*Math.sin(a),z,.142,.27,.36,0,0,a)
     }
     cyl(iron,cx,6.99,cz,.027,1.14)
     box(0xe4cf9f,cx,6.16,cz,.46,.54,.46)

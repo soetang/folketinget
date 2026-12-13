@@ -11,8 +11,8 @@ export function outsideMap() {
       <path fill="none" stroke="#f4e3cd" d="M68 41V66.81H62V154Q62 171 44 175V187H9"/>
       <path fill="#bc9278" stroke="#99765f" d="M53 82H73V106H53Z M16 181H38V194H16Z"/>
       <path fill="none" stroke="#9e825e" d="M5 100H37.7V149A37.7 15 0 0 1 4 163.9 M5 77L8 74H32L35 77V95L32 98H8L5 95Z"/>
-      <path stroke="#819369" stroke-width="2.6" d="M5.5 69H35"/>
-      ${row(42, 75, 0, 9, 10)}
+      <path fill="none" stroke="#819369" stroke-width="2.6" d="M5.5 69H40.85V78.8"/>
+      ${row(42, 84, 0, 11, 8)}
       ${row(20, 228, 10, 0, 15)}
       ${row(35, -131, 10, 0, 10)}
     </g>`).join('')
