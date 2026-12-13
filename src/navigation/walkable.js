@@ -142,11 +142,26 @@ export function walkableAreas({
  function upperValid(x,z){
   const d=Math.abs(x-41)
   if(z< -63)return chamberOpen(x-41,z+73)
-  // Two deep door reveals and their projecting leaves bound the lobby.
-  if(z<portalZ+.62)return d<(z>portalZ-2.25||z< -58.75?1.10:6.10)
+  // The trim on both wall returns reaches -52.55. Leave room to turn
+  // a wide camera without its near plane entering the timber.
+  if(z< -52.27)return chamberLanding(x,z,d)
   if(z>23.25&&x>33.5)return landstingOpen(d,z)
   if(z>13.37)return portraitWalk(x,z)
   return vandrehallenOpen(x,z,d)
+ }
+ // One deep doorway. On the right, two openings straddle a square
+ // pier. Keep the cross-arm accessible behind the blue bench.
+ function chamberLanding(x,z,d){
+  if(x>45.49)return chamberArm(x,z)
+  // Carry the clear lane in front of the bench through the arch.
+  if(x>44.36)return z> -59.55
+  if(z<portalZ+1.58)return d<1.10
+  if(z< -59.32)return d<2.52 // between the two brass pulls
+  return x>(z< -58.13?38.1:35.98)
+ }
+ function chamberArm(x,z){
+  if(x<47.11)return z> -59.55&&Math.abs(Math.abs(z+56.9)-1.9)<1.02
+  return x<52.44&&z> -60.39&&z< -53.41
  }
  // Through the clock passage, narrowing between the splayed leaves.
  // The room extends alongside the chamber, beyond its entrance plane.

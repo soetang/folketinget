@@ -84,7 +84,7 @@ function groundRoom(x,z){
 function upperRoom(x,z){
  if(z< -62)return 5
  if(z>24)return 11
- if(z<portalZ)return 'Foyeren ved Folketingssalen'
+ if(z<portalZ+8.2)return 'Foyeren ved Folketingssalen'
  if(z>14&&x<36.47)return x<32.15?'Landstingets Læsesal (1926, skitse)':'Passagen under uret'
  if(z>14)return 23
  return vandrehallenPlace(x,z)
@@ -167,11 +167,11 @@ function indoorMap(layer,projection){
     // Door reveals at both ends of Vandrehallen, two tables in
     // Landstingssalen and the centre aisle facing the dais.
     drawing=`
-     <path d="M34 -51.8H48V-45H45.21V-26.5H48V-10.3H46.71V14H34Z"/>
-     <path fill="#efdcc2" d="M39.5 -51.8V-54H34.4V-59H39.5V-63H42.5V-59H47.6V-54H42.5V-51.8Z
+     <path d="M34 -52.8H48V-45H45.21V-26.5H48V-10.3H46.71V14H34Z"/>
+     <path fill="#efdcc2" d="M35.4 -52.8V-61H39.5V-63H42.5V-61H53V-52.8Z
       M36.5 14V18.55H32.15V20.95H36.5V23.7H39.4V24H42.6V23.7H53V16.1H45.3V14Z"/>
      <path fill="#d1e6dd" d="M20.5 15.4H32.15V24.1H20.5Z M33.5 24H48.5V40H33.5Z M28.6 -63V-77.5H53.4V-63Z"/>
-     <path stroke="#fffdf7" stroke-width=".9" d="M32.15 19V20.5M39.6 -63H42.4M39.6 -51.8H42.4M36.9 14H44.9M39.5 24H42.5"/>
+     <path stroke="#fffdf7" stroke-width=".9" d="M32.15 19V20.5M39.6 -63H42.4M35.8 -52.8H45.7M36.9 14H44.9M39.5 24H42.5"/>
      <path fill="#518073" stroke="none" d="M23.64 17.57H24.76V21.93H23.64Z M35 26H39V38H35Z M43 26H47V38H43Z M37.6 -77H44.4V-74H37.6Z"/>
      <path d="M30.6 -75Q31 -65 40 -64 M51.4 -75Q51 -65 42 -64
       M33 -75Q33 -67.7 40 -66.5 M49 -75Q49 -67.7 42 -66.5
@@ -179,13 +179,15 @@ function indoorMap(layer,projection){
      <path fill="#92623e" stroke="none" d="M45.8 -26H48V-23H45.8Z M46.6 -2H47.34V0H46.6Z"/>
      <path d="M44.87 19.47h.86v.86h-.86Z" fill="#70655a"/>
      <circle cx="41" cy="15.5" r=".48" fill="#70655a"/>
+     <path d="M45.87 -57.33h.86v.86h-.86Z" fill="#70655a"/>
+     <path fill="#92623e" d="M35.6 -58.6Q37.6 -58.6 37.6 -60.8H35.6Z M44.1 -60.8H46V-59.8H44.1Z"/>
      <circle cx="41" cy="-45" r=".48" fill="#70655a"/>
      ${lift}${stairs}`
     labels=[[16.8,14,'Landstingssalen',30,33.5,32],[47,14,'Læsesal (1926)',26,23,15.4],
             [45,20.5,'Vandrehallen',25,34,-18.5],
             [90,14,'Folketingssalen',30.2,28.6,-71],[67,18.5,'Paternoster',21,33.3,-30.5],
             [17,46,'Portrætter',20,53,19.9],[40,43,'Læsesalen',20.5,47,-1],
-            [55,51.5,'Grundloven',22.4,48,-24.4],[70,43,'Galleriet',16,45.21,-36],[85,45,'Foyer',10.6,47.6,-53]]
+            [55,51.5,'Grundloven',22.4,48,-24.4],[70,43,'Galleriet',16,45.21,-36],[85,45,'Foyer',10.6,53,-56.9]]
    }else{
     // Behind the paternoster the corridor turns twice to pass the landing.
     drawing=`

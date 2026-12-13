@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {buildReadingCase,readingBay} from './reading.js'
 import {buildGalleryWall} from './gallery.js'
+import {buildChamberLanding} from './chamber-landing.js'
 import {buildPortraitBay} from './portrait-bay.js'
 
 const P=Math.PI
@@ -35,7 +36,7 @@ export function buildNave(geometry,timber,rooms,{pmFrames,pmPrints,basket}){
   buildUpperGalleries(geometry,timber)
   const lunettes=buildWindowArcade(geometry,timber,arcade,windows)
 
-  buildChamberLobby(geometry,timber,rooms,floor,vaults,lunettes,basket)
+  buildChamberLanding(geometry,timber,rooms,{floor,arcade,basket})
   buildGalleryExhibits(geometry,timber,lunettes)
   buildGalleryWall(geometry,timber,rooms,{panelOak:arcade.panelOak,...lunettes})
   const readingPaper=buildReadingRoom(geometry,timber,rooms,arcade.panelOak)
@@ -244,7 +245,10 @@ function buildLiftRecess({box},{cream,oak,edge,white},{wall},{slab}){
   slab(-12.9,-11,3.2,3.6)
 }
 
-function buildChamberPortal({box},{walnut,oak,brass,cream,white},{chamberPortal,portalWall,marble,plaque}){
+function buildChamberPortal(geometry,timber,rooms){
+  const {box}=geometry
+  const {walnut,oak,brass,cream,white}=timber
+  const {chamberPortal,portalWall,marble}=rooms
   // Return the high plaster ceiling behind the transverse colonnade.
   box(fillet,4.3,10.1,0,44.4,.2,14)
   box(ashlar,-17.84,8.31,0,.12,3.38,14)
@@ -266,10 +270,10 @@ function buildChamberPortal({box},{walnut,oak,brass,cream,white},{chamberPortal,
       [4.69,.04,.205,white],[4.737,.054,.237,lime]])
       box(m,chamberPortal+.13+(reach-.13)/2,y,side*(inner+outer)/2,reach-.13,h,outer-inner)
   }
-  // Back the inscription and name board on the hall side of the lintel.
+  // The historic inscription faces the landing.
   box(cream,chamberPortal+.24,4.59,0,.22,.69,3.34)
-  box(walnut,chamberPortal+.24,5.62,0,.22,.51,3.48)
-  plaque('FOLKETINGSSALEN',chamberPortal+.36,5.62,0,3.45,P/2)
+  for(const a of [-1,1])buildDoorLeaf(geometry,timber,x-.51,a)
+  lineChamberSill(geometry,timber,rooms)
 }
 
 // Groined plaster vaults over both side aisles. The longitudinal and
@@ -980,7 +984,7 @@ function buildWindowArcade(geometry,timber,arcade,windows){
   const fan=new T.CircleGeometry(1,40,0,P)
   const shell=head(2.16,1.85,.32,.38,2.04)
 
-  for(const x of [-38,-30,-24,-18,-6,0,6,12,18,24,29.5]){
+  for(const x of [-30,-24,-18,-6,0,6,12,18,24,29.5]){
     buildLunette(x)
     buildCasement(x)
     if(x< -26.5||windowPlaces.some(([u])=>Math.abs(u-x)<.3))continue
@@ -1153,172 +1157,41 @@ function furnishWindowBays({box,orb,obj,shadow},{edge,walnut},panelOak,windowPla
   }
 }
 
-// R-plan-94618610: a last hall bay to z=-52, then a separate square
-// ceiling field before the chamber. The shared doorway axis and finishes
-// are inferred from R-landing2, F-vand and R-audience3.
-function buildChamberLobby(geometry,timber,rooms,{slab,mosaic},{vault,vaultPlaster},lunettes,basket){
-  const {box,face,obj}=geometry
-  const {cream}=timber
-  const {chamberPortal,wall,portalWall}=rooms
-  const start=-26.5, cross=chamberPortal, end=-42.5
-  slab(end,start,-7,7)
-  for(const a of [-1,1]){
-    wall(-34.5,a*7,16,6.53)
-    for(const [x,w] of [[-30,7],[-38,9]])face(mosaic,x,.035,a*5.28,w,.172,0,-P/2)
-  }
-  portalWall(end,7,6.53)
-  face(mosaic,-41.72,.036,0,10.39,.172,P/2,-P/2)
-  box(cream,-34.5,6.59,0,16,.16,14)
-
-  // The last vaulted bay belongs to the hall. The portal is one bay
-  // behind the shaft, leaving four metres of level floor to the stair.
-  obj(vault,vaultPlaster,-30,4.76,0,3.5,1.71,7)
-  // Grey transverse band and dark checked borders at the high landing.
-  box(0x696759,-26.5,.034,0,1.1,.004,7.8)
-  for(const u of [-27.05,-25.95])face(mosaic,u,.038,0,7.95,.172,P/2,-P/2)
-
-  buildLobbyCeiling(geometry,timber,basket)
-  buildLobbyDoors(geometry,timber,rooms,lunettes,cross,end)
-  lineChamberSill(geometry,timber,rooms)
-}
-
-function buildLobbyCeiling({box,cyl,orb},{cream,white},basket){
-  // Stepped coving, framed plaster panels and a pendant rose.
-  for(const a of [-1,1]){
-    for(const [y,h,t,m] of [[5.86,.08,.08,ashlar],[5.98,.17,.13,white],
-      [6.12,.11,.23,cream],[6.26,.17,.34,lime],[6.42,.15,.46,white]]){
-      box(m,-38,y,a*(6.85-t/2),8.65,h,t)
-      box(m,-38+a*(4.28-t/2),y,0,t,h,13.7)
-    }
-    for(const [r,h,w,m] of [[3.41,6.45,.09,ashlar],[3.32,6.42,.105,white],
-      [3.14,6.47,.05,lime]]){
-      box(m,-38+a*r,h,0,w,.14,2*r+w)
-      box(m,-38,h,a*r,2*r-w,.14,w)
-    }
-  }
-  for(const [r,y,m] of [[.91,6.48,white],[.74,6.44,ashlar],[.68,6.4,cream],[.32,6.36,white]])
-    cyl(m,-38,y,0,r,.067,r,48)
-  for(let i=0;i<16;i++){
-    const t=i*P/8
-    orb(white,-38+.47*Math.sin(t),6.36,.47*Math.cos(t),.063,.055,.15,t)
-  }
-  basket(-38,0,4.58,6.33)
-  basket(-30,0,4.58,6.47)
-}
-
-function buildLobbyDoors(geometry,timber,{plaque,marble,blackMarble},{fan,relief,niche},cross,end){
-  const {box,face,obj,cyl,orb}=geometry
-  const {brass,walnut,white,glow,edge,oak}=timber
-  // Interpret the hall's pale mouldings and dark joinery at both thresholds.
-  // Turn a half-round plaster bead with a recessed step around each lunette.
-  // Radius runs from the opening to the shoulder; negative Y faces the lobby.
-  const lobbyHood=new T.LatheGeometry([
-    [1.021,-.352],[1.021,-.383],[1.039,-.398],[1.062,-.397],
-    [1.081,-.374],[1.138,-.374],[1.154,-.389],[1.19,-.389],[1.208,-.352]
-  ].map(([r,y])=>new T.Vector2(r,y)),32,-P/2,P)
-
-  // Inset borders follow the floor and the existing slope into the chamber.
-  // Keep below the height of the adjacent terrazzo bands / sill caps.
-  for(const [x,y,pitch] of [[cross-.29,.03,0],[-43,.016,.03]]){
-    for(const a of [-1,1]){
-      const dx=a*.15, h=y+dx*Math.tan(pitch)
-      box(blackMarble,x+dx,h,0,.059,.006,3.24,0,0,pitch)
-      box(brass,x+dx,h+.002,0,.012,.004,3.21,0,0,pitch)
-      box(blackMarble,x,y,a*1.6,.24,.006,.04,0,0,pitch)
-    }
-  }
-
-  // Matching pairs of folded-back oak leaves, brass pulls and raised panels.
-  for(const [x,inward] of [[cross,-1],[end,1]]){
-    const u=x+inward*1.14
-    for(const a of [-1,1]){
-      buildCasing(x,inward,a)
-      buildDoorLeaf(geometry,timber,u,inward,a)
-      buildWallLights(x,inward,a)
-    }
-    for(const [y,h,w,d,m] of [[4.08,.16,4.12,.48,walnut],[4.2,.09,4.27,.53,edge],
-      [4.54,.59,4.04,.34,oak],[4.88,.11,4.24,.46,walnut],[5,.13,4.44,.55,marble]])
-      box(m,x+inward*d/2,y,0,d,h,w)
-  }
-  plaque('FOLKETINGSSALEN',end+.35,4.54,0,3.36,P/2)
-  plaque('VANDREHALLEN',cross-.35,4.54,0,3.36,-P/2)
-
-  function buildCasing(x,inward,a){
-    // Carry the return to the deep oak lining at the chamber end.
-    box(walnut,x+inward*.2,2,a*1.85,.4,4,.32)
-    box(edge,x+inward*.41,2,a*1.85,.065,4,.23)
-    box(brass,x+inward*.45,2,a*1.765,.023,4,.026)
-    // Stop the flutes at a stepped foot and a diamond-cut corner block.
-    // The casing stays behind the existing brass bead on the jamb.
-    const stile=a*1.898
-    for(const [y,h,w,d,m] of [[.107,.154,.221,.46,walnut],[.32,.272,.19,.451,oak],
-      [.475,.052,.22,.46,edge],[3.668,.064,.21,.458,edge],
-      [3.845,.29,.219,.451,oak],[3.983,.034,.222,.46,walnut]])
-      box(m,x+inward*(d-.032),y,stile,.064,h,w)
-    for(const offset of [-.055,0,.055])
-      box(walnut,x+inward*.444,2.067,stile+offset,.008,3.116,.021)
-    box(walnut,x+inward*.453,3.841,stile,.01,.132,.132,0,P/4)
-    box(edge,x+inward*.457,3.841,stile,.008,.095,.095,0,P/4)
-  }
-
-  function buildWallLights(x,inward,a){
-    // Carved lunettes either side of the door, with paired wall lights.
-    const z=a*4.24
-    obj(niche,lime,x+inward*.15,3.56,z,1,1,1,inward*P/2)
-    obj(fan,relief,x+inward*.22,3.56,z,1.02,1.01,1,inward*P/2)
-    face(relief,x+inward*.22,2.7,z,2.04,1.72,inward*P/2)
-    obj(lobbyHood,white,x,3.56,z,1,1,1,inward*P/2,-P/2)
-    box(ashlar,x+inward*.305,1.839,z,.186,.059,2.52)
-    box(white,x+inward*.314,1.886,z,.201,.06,2.57)
-    for(const b of [-1,1]){
-      const cheek=z+b*1.13
-      for(const offset of [-.079,.041])
-        box(white,x+inward*.371,2.714,cheek+b*offset,.04,1.604,.035)
-      box(ashlar,x+inward*.312,3.486,cheek,.174,.046,.258)
-      box(white,x+inward*.317,3.54,cheek,.203,.068,.302)
-    }
-    for(const b of [-1,1]){
-      box(lime,x+inward*.255,2.7,z+b*1.13,.21,1.72,.22)
-      box(brass,x+inward*.48,2.58,z+b*.14,.055,.047,.34)
-      cyl(brass,x+inward*.48,2.68,z+b*.28,.076,.19,.107)
-      orb(glow,x+inward*.48,2.89,z+b*.28,.119,.205,.119)
-    }
-    orb(brass,x+inward*.33,2.58,z,.17,.255,.16)
-  }
-}
-
-function buildDoorLeaf({box,cyl,shadow,iron},{oak,walnut,edge,brass},u,inward,a){
-  box(oak,u,1.995,a*1.64,1.61,3.88,.113)
+function buildDoorLeaf({box,cyl,shadow,iron},{oak,walnut,edge,brass},u,a){
+  box(oak,u,1.995,a*1.705,1.61,3.88,.113)
   for(const [y,h] of [[.63,.88],[1.56,.68],[2.98,1.86]]){
-    box(edge,u,y,a*1.575,1.33,h,.055)
-    box(walnut,u,y,a*1.541,1.23,h-.095,.029)
-    box(oak,u,y,a*1.521,1.17,h-.165,.028)
+    box(edge,u,y,a*1.64,1.33,h,.055)
+    box(walnut,u,y,a*1.606,1.23,h-.095,.029)
+    box(oak,u,y,a*1.586,1.17,h-.165,.028)
   }
   // Blackened straps seat on the flat rails between the raised panels.
-  const hinge=u-inward*.795
+  const hinge=u+.795
   for(const y of [1.145,1.975]){
-    box(iron,hinge+inward*.213,y,a*1.575,.426,.053,.022)
-    box(iron,hinge+inward*.432,y,a*1.574,.086,.086,.024,0,0,P/4)
-    cyl(brass,hinge,y,a*1.57,.026,.13)
+    box(iron,hinge-.213,y,a*1.64,.426,.053,.022)
+    box(iron,hinge-.432,y,a*1.639,.086,.086,.024,0,0,P/4)
+    cyl(brass,hinge,y,a*1.635,.026,.13)
     for(const d of [.094,.432])
-      box(brass,hinge+inward*d,y,a*1.56,.024,.024,.012,0,0,P/4)
+      box(brass,hinge-d,y,a*1.625,.024,.024,.012,0,0,P/4)
   }
-  const pull=u+inward*.71
-  box(iron,pull,1.19,a*1.571,.109,.409,.032)
+  const pull=u-.71
+  box(iron,pull,1.19,a*1.636,.109,.409,.032)
   for(const y of [.987,1.393])
-    box(iron,pull,y,a*1.57,.078,.078,.03,0,0,P/4)
-  box(brass,pull,1.19,a*1.554,.086,.36,.058)
-  cyl(brass,pull,1.19,a*1.41,.026,.26)
-  for(const y of [1.06,1.32])box(brass,pull,y,a*1.47,.042,.044,.16)
-  shadow(u,a*1.64,2.62,.75,.044)
+    box(iron,pull,y,a*1.635,.078,.078,.03,0,0,P/4)
+  box(brass,pull,1.19,a*1.619,.086,.36,.058)
+  cyl(brass,pull,1.19,a*1.475,.026,.26)
+  for(const y of [1.06,1.32])box(brass,pull,y,a*1.535,.042,.044,.16)
+  shadow(u,a*1.705,2.62,.75,.044)
 }
 
-function lineChamberSill({box},{oak,edge,walnut,brass},{marble}){
+function lineChamberSill({box},{oak,walnut,brass},{marble,blackMarble}){
   // The chamber's rear lining is at z=-62. Finish the deep reveal to its
   // carpet with a gently falling sill, clear of the chamber's own jambs.
   for(const a of [-1,1]){
-    box(oak,-43,2,a*1.85,1,4,.32)
-    for(const x of [-42.68,-43.27])box(edge,x,2,a*1.68,.055,4,.048)
+    box(oak,-43,2,a*1.93,1,4,.32)
+    const dx=a*.15, h=.016+dx*Math.tan(.03)
+    box(blackMarble,-43+dx,h,0,.059,.006,3.24,0,0,.03)
+    box(brass,-43+dx,h+.002,0,.012,.004,3.21,0,0,.03)
+    box(blackMarble,-43,.016,a*1.6,.24,.006,.04,0,0,.03)
   }
   box(oak,-43,4.12,0,1,.24,3.69)
   box(walnut,-43,-.11,0,1,.21,3.5)
@@ -1330,7 +1203,7 @@ function lineChamberSill({box},{oak,edge,walnut,brass},{marble}){
 // Recessed portrait surrounds and the pale two-leaf joinery seen behind
 // Grundloven. All trim stays within the wall zone behind the exhibits.
 function buildGalleryExhibits({obj,box,orb},{walnut,cream,brass},{niche}){
-  for(const x of [-38,-30,-6]){
+  for(const x of [-30,-6]){
     obj(niche,lime,x,2.7,-6.84,1,1,1)
     for(const a of [-1,1])box(lime,x+a*1.13,1.36,-6.735,.22,2.69,.21)
     box(walnut,x,1.484,-6.755,2.08,2.91,.145)

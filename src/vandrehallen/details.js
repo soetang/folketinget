@@ -113,8 +113,10 @@ function buildFrieze({obj,box,paint,cream,chamberPortal,windowResponds,revealFro
    return phase
  }
  const end=chamberPortal+.15
- border(end,6.85,end,1.94)
- border(end,-1.94,end,-6.85,-31.24,-6.85)
+ border(-34.45,5.45,end,5.45,end,1.94)
+ border(end,-1.94,end,-4.9)
+ border(end,-5.7,end,-12.1)
+ border(-34.15,-6.85,-31.24,-6.85)
  galleryBorder(run,border(-28.76,-6.85,-26.52,-6.85,-26.52,-4.2))
  run(-10.5,-6.83,-3,-6.83,0)
  run(3,-6.83,10.5,-6.83,0)

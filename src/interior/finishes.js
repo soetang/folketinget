@@ -9,7 +9,7 @@ const {glow,edge,cream,white,brass,oak}=timber
 // Hall-local distance from the entrance axis to each cross-guard pier.
 const guardPier=7.58,hearthPier=3
 // The chamber portal uses hall-local X; the walk and labels use world Z.
-const chamberPortal=-33.5,portalZ=chamberPortal-18.5
+const chamberPortal=-42.5,portalZ=chamberPortal-18.5
 const interior=new T.Scene()
 batch.scene=interior
 interior.add(new T.HemisphereLight(0xfffaf0,0xffdbbb,1.67))

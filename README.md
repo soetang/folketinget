@@ -10,6 +10,8 @@ På computeren kan du også gå frem og tilbage med **↑/↓** eller musehjulet
 
 Vælg [Galleriet](https://soetang.github.io/folketinget/#galleriet) på kortet for at se fem digitale landskaber. Tryk på **Virtuelt galleri** eller **F**, og bladr med **Forrige** og **Næste** eller **←/→**.
 
+Fra [Folketingssalen](https://soetang.github.io/folketinget/#folketingssalen) kan du vende dig om og kigge op mod tilhørerpladserne. På de fire piller står fortolkninger af [Just Nielsen-Sondrups gipsfigurer](https://www.ft.dk/da/folketingssalen/om-folketingssalen): fiskeren, købmanden, landmanden og håndværkeren, set fra talerstolen. Gå ud gennem døren og til venstre forbi den blå bænk. Begge buer fører ind til vinduerne. Afstanden fra døren til hovedtrappen er længere i modellen end på planen fra 1926.
+
 Gå gennem Vandrehallen mod Landstingssalen. Før døren ligger portrætgalleriet til venstre gennem to buer med en firkantet pille imellem. Du kan også vælge [Statsministerportrætter](https://soetang.github.io/folketinget/#statsministerportraetter) på kortet. Her og ved indgangen til Landstingssalen hænger 16 portrætter. Gå tæt på et portræt, kig på det, og tryk på **Se portræt** eller **F**. Bladr med **Forrige** og **Næste** eller piletasterne. Vælg **Luk** eller tryk på **Esc** for at gå videre. Portrætterne er frie fortolkninger, og ophængningen er skønnet.
 
 På den modsatte side af reposen fører en hvælvet passage under uret til **Landstingets Læsesal**. Gå ind gennem de åbne døre, rundt om bordet og tilbage til Vandrehallen. Rummet er en skitse efter [planen fra 1926](https://user-9y8ca5x.cld.bz/RigsdagenPaaChristiansborg-1926/40/). Møblerne er skønnet, og rummets nuværende brug er ikke bekræftet.

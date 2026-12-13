@@ -1,3 +1,4 @@
+import {buildOccupations} from './occupations.js'
 import * as T from 'three'
 import {buildSkejten} from './skejten.js'
 
@@ -7,6 +8,7 @@ export function buildRearGallery(geometry,timber,{hall,balconyCarving}){
  const {chamberFinish}=timber
  buildRearBenches(geometry,chamberFinish)
  buildGalleryPiers(geometry,chamberFinish)
+ buildOccupations(geometry,chamberFinish)
  buildLawTablet(geometry,chamberFinish)
  buildSkejten(geometry,chamberFinish)
  buildClocks(geometry,chamberFinish,balconyCarving)

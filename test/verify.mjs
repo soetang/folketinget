@@ -544,7 +544,7 @@ test('east entrance / exterior stone clears both stairs and the west passage',()
 trip('entrance',foyer)
 for(const side of [-1,1])trip('north stairs / lobby / chamber '+side, [...foyer,...north,
   [41+side*1.12,-43,'upper',8.43],[41+side*1.12,-47,'upper',8.43],[41,-49,'upper',8.43,2],
-  [41,-51.8,'upper',8.43,2],[41,-52.2,'upper',8.43,'lobby'],
+  [41,-52.2,'upper',8.43,2],[41,-53.2,'upper',8.43,'lobby'],
   [41,-54,'upper',8.43,'lobby'],[41,-63,'upper',8.43,5],[41,-73,'upper',8.43,5]])
 test('Vandrehallen / north landing pier and gallery equipment',()=>{
   app.visit(3)
@@ -552,8 +552,10 @@ test('Vandrehallen / north landing pier and gallery equipment',()=>{
   assert(!app.valid(41,-45),'walked through landing pier')
   for(const side of [-1,1]){
     assert(app.valid(41+side*3,-49),'old lobby restriction in the last hall bay')
-    assert(!app.valid(41+side*3,-52),'walked through the relocated portal wall')
-    assert(!app.valid(41+side*1.5,-53),'walked through folded door leaf')
+    assert(app.valid(41+side*3,-52),'old transverse wall still blocks the landing')
+    assert(app.valid(41+side*1.5,-53),'old leaves still block the landing')
+    assert(!app.valid(41+side*3,-61),'walked through the chamber wall')
+    assert(!app.valid(41+side*1.5,-62),'walked through folded door leaf')
   }
   assert(!app.valid(47.4,-48.5),'walked against the side door handle')
   assert(!app.valid(45.2,-36),'walked through gallery wall')
@@ -561,6 +563,17 @@ test('Vandrehallen / north landing pier and gallery equipment',()=>{
   walk([43.81,-47,'upper',8.43,2])
   for(const z of [-40.84,-36,-28.1])for(const x of [43.5,44.5])
     assert(app.valid(x,z),`gallery pinched at ${x}, ${z}`)
+})
+trip('chamber landing / both arches around the square pier', [...foyer,...north,
+  [42.12,-43,'upper',8.43],[42.12,-55,'upper',8.43,'lobby'],
+  [50,-55,'upper',8.43,'lobby'],[50,-59.25,'upper',8.43,'lobby'],
+  [41,-59.25,'upper',8.43,'lobby'],[41,-63,'upper',8.43,5]],()=>{
+    for(const x of [35,46.75])assert(!app.valid(x,-52.36),'camera too close to return trim')
+    assert(!app.valid(44,-59.48),'walked against the splayed door')
+    assert(!app.valid(46.3,-56.9),'walked through the square pier')
+    assert(!app.valid(53,-55),'walked through the window sill')
+    assert(!app.valid(37.4,-59.6),'walked behind the curved desk')
+    assert(!app.valid(45,-60.3),'walked onto the bench')
 })
 trip('south stairs / portraits / Landstingssalen', [...foyer,...south,
   [41,13,'upper',8.43,2],[42.5,13,'upper',8.43,2],[42.5,17.9,'upper',8.43,23],
