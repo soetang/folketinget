@@ -34,7 +34,7 @@ geometry(/\bskyCanvas\(\)/g, 'host.fast ? host.blank : $&')
 geometry(/\btextureCanvas\(n\)/g, 'host.fast ? host.blank : $&')
 const layers = instrument('render/layers.js')
 layers(/^ updateOutdoorRounds\(p\)/gm, 'if (!host.fast) $&')
-layers(/\bcullRoom\(C,/g, 'if (!host.fast) $&')
+layers(/\bcullRoom\(C,/g, 'if (!host.fast || host.cull) $&')
 layers(/for\(const root of movingRoots\.get\(scene\)\)/g, 'if (!host.fast) $&')
 
 // The desk top is one indexed sweep: each strip of the profile contributes
@@ -56,7 +56,7 @@ world(/\bpmPortrait\(pmItems\[i\]\)/g, '(host.fast ? host.blank : $&)')
 world(/walkers\.forEach\(/g, 'if (!host.fast) $&')
 world(/$/g, `
 host.app = {
-  doors: { T, camera: C, hall, visitor, ground, out, redHall },
+  doors: { T, camera: C, hall, visitor, ground, out, redHall, daylight },
   resize(width,height) {
     innerWidth = window.innerWidth = width
     innerHeight = window.innerHeight = height
@@ -172,7 +172,7 @@ class Element {
   addEventListener() {}
 }
 
-export function boot(hash='') {
+export function boot(hash='', {cull=false}={}) {
   const body = new Element('body')
   body.insertAdjacentHTML('beforeend', html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)[1])
   const ids = new Map()
@@ -202,7 +202,7 @@ export function boot(hash='') {
     requestAnimationFrame(fn) { assert(!frame, 'duplicate frame loop'); frame = fn },
   }
   const host = {
-    fast: true, pending: [], blank: new Element('canvas'),
+    fast: true, cull, pending: [], blank: new Element('canvas'),
     renderer: {
       domElement: new Element('canvas'), shadowMap: {}, scenes: new Set(),
       setPixelRatio() {}, setSize() {},

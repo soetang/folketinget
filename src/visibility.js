@@ -30,6 +30,18 @@ function outsideView(mesh,box,plane){
  return !frustum.intersectsBox(box)||(!mesh.material.isShaderMaterial&&clipped(box,plane))
 }
 
+// A shadow bake bypasses cullRoom. The same render also draws lit surfaces
+// and screens for the new camera. Release only this cache's visibility flags.
+export function revealForBake(room){
+ const state=cache.get(room)
+ if(!state)return
+ for(const batch of state.batches){
+  if(batch.culled)batch.mesh.visible=true
+  batch.culled=false
+ }
+ state.valid=false
+}
+
 export function cullRoom(camera,room,plane){
  if(!room.visible)return
  camera.updateWorldMatrix(true,false)
@@ -37,7 +49,8 @@ export function cullRoom(camera,room,plane){
  const state=cache.get(room)??staticBatches(room)
  // The room transforms and section planes are fixed. A stationary camera
  // can reuse visibility while the lift, walkers and other actors move.
- if(state.plane===plane&&state.projection.equals(viewProjection))return
+ if(state.valid&&state.plane===plane&&state.projection.equals(viewProjection))return
+ state.valid=true
  state.plane=plane
  state.projection.copy(viewProjection)
  frustum.setFromProjectionMatrix(viewProjection)

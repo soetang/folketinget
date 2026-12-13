@@ -1,4 +1,4 @@
-import {clipped,cullRoom} from '../visibility.js'
+import {clipped,cullRoom,revealForBake} from '../visibility.js'
 import {contactLighting} from '../lighting.js'
 import * as T from 'three'
 import {redX,redInnerZ,redFloor,redDoorZ} from '../navigation/red-route.js'
@@ -37,20 +37,10 @@ const westClip=[new T.Plane(new T.Vector3(-1,0,0),44.11)]
 let galleryShadowPending=false
 function prepareHallShadows(){
  // The first hall bake may have skipped the hidden public gallery.
- // Include its casters once when it first appears, even off camera.
- let hiddenCasters
- if(galleryShadowPending&&publicGallery.visible){
-  daylight.shadow.needsUpdate=true
-  hiddenCasters=[]
-  hall.traverse(mesh=>{
-   if(mesh.isInstancedMesh&&mesh.userData.tower===false&&mesh.frustumCulled&&mesh.castShadow&&!mesh.visible){
-    hiddenCasters.push(mesh)
-    mesh.visible=true
-   }
-  })
- }
- if(daylight.shadow.needsUpdate)galleryShadowPending=!publicGallery.visible
- return hiddenCasters
+ if(galleryShadowPending&&publicGallery.visible)daylight.shadow.needsUpdate=true
+ if(!daylight.shadow.needsUpdate)return
+ galleryShadowPending=!publicGallery.visible
+ revealForBake(hall)
 }
 
 function poseActors(scene){
@@ -71,7 +61,7 @@ function needsRoomCulling(scene){
 }
 
 function drawLayer(scene,final,planes){
- const hiddenCasters=scene===hall?prepareHallShadows():null
+ if(scene===hall)prepareHallShadows()
  contactPass?.setFinalLayer(final)
  const previous=R.clippingPlanes
  if(planes)R.clippingPlanes=planes
@@ -80,8 +70,6 @@ function drawLayer(scene,final,planes){
  }
  poseActors(scene)
  R.render(scene,C)
- // Restore the visibility flags belonging to cullRoom's cached projection.
- if(hiddenCasters)for(const mesh of hiddenCasters)mesh.visible=false
  if(planes)R.clippingPlanes=previous
 }
 const walkNear=C.near

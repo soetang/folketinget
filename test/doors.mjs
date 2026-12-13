@@ -2,6 +2,29 @@
 import assert from 'node:assert/strict'
 import { boot } from './host.mjs'
 
+// Vandrehallen first draws the hall with the upper gallery hidden. After
+// facing away, the first chamber frame must show both agenda screens, even
+// though they do not cast shadows in the second bake.
+function checkChamberArrival() {
+  const walk = boot('#vandrehallen',{cull:true})
+  const {hall,daylight} = walk.doors
+  const screens = hall.children.filter(o => o.material?.map?.image?.width===960 &&
+    o.material.map.image.height===540 && !o.castShadow)
+  assert.equal(screens.reduce((n,o)=>n+o.count,0),2)
+  assert(walk.step().hall)
+  daylight.shadow.needsUpdate=false // Simulate the renderer finishing the bake.
+  walk.visit(4)
+  walk.step()
+  assert(screens.every(o=>!o.visible),'route did not exercise culling')
+  walk.visit(5)
+  assert(walk.step().gallery && daylight.shadow.needsUpdate)
+  assert(screens.every(o=>o.visible),'agenda missing on the first chamber frame')
+  daylight.shadow.needsUpdate=false
+  walk.step()
+  assert(screens.every(o=>o.visible),'agenda missing after the bake')
+}
+checkChamberArrival()
+
 const app = boot('#tilhoererlogen')
 const { T, camera, hall, visitor, ground, out } = app.doors
 const ray = new T.Raycaster()
