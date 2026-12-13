@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {buildSkejten} from './skejten.js'
 
 const P=Math.PI
 
@@ -84,94 +85,7 @@ const law=paint(1536,256,c=>{
 })
 face(new T.MeshStandardMaterial({map:law}),0,4.62,9.973,4.16,.693,P)
 
-// Two island landscapes. Lay in interlocking planes of colour, then drag
-// broken strokes through each wet shape, clipped to its silhouette.
-for(let season of [-1,1]){
- const snow=season<0,x=6*season
- const painting=paint(1152,736,c=>{
- let state=snow?871:1821
- const r=()=> (state=state*16807%2147483647)/2147483647
- const patch=(color,path,n=60,angle=0)=>{
- let p=new Path2D(path)
- c.fillStyle=color;c.fill(p);c.save();c.clip(p)
- for(let i=0;i<n;i++){
- let X=r()*1152,Y=r()*736
- c.strokeStyle=r()<.5?'#fff3c526':'#2920381c';c.lineWidth=2+12*r()
- c.beginPath();c.moveTo(X,Y);c.lineTo(X+16+r()*89,Y+angle*57+r()*14-7);c.stroke()
- }
- c.restore()
- }
- const stroke=(color,w,...v)=>{
- c.strokeStyle=color;c.lineWidth=w;c.beginPath();c.moveTo(v[0],v[1])
- for(let i=2;i<v.length;i+=2)c.lineTo(v[i],v[i+1])
- c.stroke()
- }
- patch(snow?'#8595b0':'#609cc3','M0 0H1152V736H0Z',1800)
- patch(snow?'#c3c4cf':'#92c4d2','M0 114L281 137 500 93 785 164 1152 83V365H0Z',700)
- patch(snow?'#e6c6ab':'#e5e0bb','M0 236L250 189 584 252 780 224 1152 231V356H0Z',420)
- patch('#f2e7cb','M309 136Q360 90 425 105Q469 24 572 82L611 113 672 114 753 147 539 138 464 160Z',260)
- patch('#b9bac3','M329 139L524 113 712 149 480 165Z')
- patch('#596982','M0 326L175 280 269 294 510 262 691 300 852 278 1152 295V429H0Z',380)
- patch(snow?'#9caec2':'#50869f','M0 319L406 298 755 326 1152 301V460H0Z',810)
- for(let i=0;i<98;i++){let u=r()*1152,v=322+r()*79;stroke('#f3e7d48a',1+r()*4,u,v,u+65*r(),v-2)}
- patch(snow?'#606684':'#41685a','M0 302L208 335 418 400 688 362 927 319 1152 326V736H0Z',690)
- patch(snow?'#eee8d8':'#a2b857','M0 324L246 378 416 417 748 374 984 331 1152 346V736H0Z',2000,.25)
- patch(snow?'#b4b8cb':'#758f44','M0 388L291 420 608 512 979 390 1152 391V736H0Z',1200,-.52)
- patch(snow?'#e3dfd8':'#bfc863','M0 461L313 477 636 571 861 488 1152 466V736H0Z',1300,.3)
- patch(snow?'#727fa4':'#3e7054','M0 527L387 596 218 608 519 654 0 713ZM1152 501L1152 736H575L878 621 661 606Z',880)
- patch(snow?'#95868b':'#c49266','M541 736L757 575 589 475 681 394 634 363 719 390 665 466 961 577 818 736Z',580,.8)
- patch(snow?'#f5eedb':'#dfc480','M603 736L824 577 616 473 688 399 644 476 880 579 692 736Z',340)
- // Limewashed farm and tiled roofs.
- for(let [u,v,w] of [[711,381,172],[880,360,107],[490,407,112]]){
- c.save();c.translate(u,v);c.scale(w/150,w/150)
- patch('#f7e7b9','M0 0V-38L119-46 149-27V-4Z',0)
- patch('#907778','M119-45L150-27V-4L116-1Z',0)
- patch('#994c39','M-12-34L17-68 139-72 114-39Z',0)
- patch(snow?'#ede7dd':'#c76640','M-5-42L19-69 133-73 115-51Z',0)
- for(let j=12;j<107;j+=24){c.fillStyle='#39485a';c.fillRect(j,-28,11,j===60?28:15)}
- c.restore()
- }
- // Pollarded trunks and forked orchard boughs.
- function tree(u,v,h,dir){
- const branch=(a,b,len,t,w,k)=>{
- let f=a+len*Math.sin(t),g=b-len*Math.cos(t),m=(a+f)/2+w*(r()-.5),n=(b+g)/2
- stroke(snow?'#423e50':'#423939',w,a,b,m,n,f,g)
- stroke(snow?'#918187':'#896446',w*.29,a-w*.24,b,m-w*.24,n,f,g)
- if(k){
- branch(f,g,len*(.63+r()*.23),t+.17+r()*.55,w*.55,k-1)
- branch(f,g,len*(.54+r()*.27),t-.24-r()*.56,w*.59,k-1)
- }else if(!snow){
- for(let j=0;j<39;j++){
- c.fillStyle=['#e3bdb3','#f9efd6','#ebdfd3','#aac158','#76904b'][j%5]
- c.beginPath();c.ellipse(f+(r()-.5)*h*.19,g+(r()-.5)*h*.14,h*(.005+r()*.018),h*.008,r()*P,0,2*P);c.fill()
- }}
- }
- stroke('#45426588',h*.035,u,v,u+h*.42,v+h*.072,u+h*.62,v+h*.075)
- branch(u,v,h*.36,dir,h*.082,5)
- branch(u,v,h*.27,-dir*.7,h*.051,5)
- }
- tree(1042,382,204,.16);tree(397,433,143,-.28)
- tree(945,508,347,.21);tree(189,594,558,-.26)
- tree(36,680,351,.19)
- for(let i=0;i<380;i++){
- let a=r()*1152,b=556+r()*180
- if(a>430&&a<960)continue
- stroke(snow?['#55465a','#b28b68','#faf4e5'][i%3]:['#e1ce58','#375d45','#93ab4d'][i%3],2+5*r(),a,b,a-11+r()*20,b-24*r())
- }
- // Canvas tooth.
- for(let i=0;i<44000;i++){c.fillStyle=i%2?'#faf2e419':'#251a3517';c.fillRect(r()*1152,r()*736,1+r()*6,1+r()*2)}
- })
- painting.anisotropy=8
- box(chamberFinish.walnut,x,1.51,10.47,3.83,2.54,.18)
- face(new T.MeshStandardMaterial({map:painting,roughness:.92}),x,1.51,10.37,3.55,2.27,P)
- // Butt the stiles between full-width rails. The raised middle bead
- // laps the edges of the brass liner and the outer wood by 8 and 10 mm.
- for(const s of [-1,1])for(const [d,w,m] of [[.023,.053,chamberFinish.brass],[.085,.087,chamberFinish.edge],[.14,.043,chamberFinish.wood]]){
-  const lip=m===chamberFinish.edge?.012:0
-  box(m,x+s*(1.775+d),1.51,10.35-lip/2,w,2.27+2*d-w,.099+lip)
-  box(m,x,1.51+s*(1.135+d),10.35-lip/2,3.55+2*d+w,w,.099+lip)
- }
-}
+buildSkejten(geometry,chamberFinish)
 
 // Modelled plaster soffit: stepped coffers, laurel wreaths, corner
 // palmettes and the deeper pendant roses at the eight suspension points.
