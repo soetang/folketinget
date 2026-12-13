@@ -10,7 +10,8 @@
     "qa": "exec python3 test/run.py",
     "test:walk": "exec python3 test/walk-cli.py",
     "test:doors": "exec python3 test/run.py --timeout 120 -- node test/doors.mjs",
-    "lint": "eslint src test build.js eslint.config.js && oxlint -A all -W perf src build.js"
+    "lint": "eslint src test build.js eslint.config.js && oxlint -A all -W perf src build.js",
+    "duplicates": "jscpd --max-size 4mb --ignore-identifiers --similarity=0.8 --min-nodes 35 src test build.js eslint.config.js"
   },
   "dependencies": {
     "three": "0.174.0"
@@ -21,6 +22,7 @@
     "esbuild": "0.28.2",
     "eslint": "10.17.0",
     "globals": "17.15.0",
+    "jscpd": "5.4.3",
     "oxlint": "1.97.0",
     "playwright": "1.58.2"
   }

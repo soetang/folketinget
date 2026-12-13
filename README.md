@@ -28,6 +28,8 @@ Kør `npm run lint` med Node 24 efter `npm ci`. ESLint kontrollerer JavaScript o
 
 ESLint advarer, når en funktions cyklomatiske kompleksitet overstiger 9. Overvej at dele funktionen op, og vælg navne, der fortæller læseren, hvad hver del gør, uden at læseren behøver at kende implementeringen.
 
+Kør `npm run duplicates` for at finde gentaget kode med jscpd. Værktøjet sammenligner også kode med omdøbte variabler og funktioner med lignende struktur. Gennemgå fundene manuelt: ens beregninger kan ofte deles, mens to bygningsdele kan have forskellige mål og formål.
+
 Kør `npm test` for at afprøve ruter, niveauskift, genveje, læsevisning, tilhørerpladser og elevator. Testene bruger modellens egne bevægelsesregler uden at tegne 3D-billeder. Kontrollér også den færdige side i en WebGL-browser ved visuelle ændringer.
 
 Modellen bruger Three.js og WebGL 2. Når browseren kan tegne i et HDR-format, bruger modellen dybden i det færdige billede til at beregne skygger dér, hvor overflader mødes. Himlen, overfladerne, landskaberne og kortet tegnes i browseren. Se [kreditering og licenser](docs/CREDITS.txt) for Three.js og hestemodellen.
