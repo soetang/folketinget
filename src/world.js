@@ -20460,6 +20460,8 @@ const redHall=new T.Scene()
  S=previous
 }
 
+const actorView=new T.Frustum(),actorMatrix=new T.Matrix4()
+const bodyPose=new WeakMap()
 const walkers=[pmPreview]
 const movingRoots=new Map([[out,[]],[ground,lifts.map(car=>car.cabin)],[interior,[]],[visitor,[]],[hall,[]],[redHall,[]]])
 
@@ -20790,7 +20792,9 @@ function person(scene,x,z,t,range=0,speaker=false){
   const g=mesh.geometry
   for(const [name,data,size] of [['position',pos,3],['color',rgb,3],['uv',uv,2],['skinWeight',weights,4]])
     g.setAttribute(name,new T.Float32BufferAttribute(data,size))
-  g.setAttribute('skinIndex',new T.Uint16BufferAttribute(joints,4))
+  // Joint slots are unsigned, unnormalized integers (0–12 on this rig).
+  const Joints=bones.length<=256?T.Uint8BufferAttribute:T.Uint16BufferAttribute
+  g.setAttribute('skinIndex',new Joints(joints,4))
   g.setIndex(idx);g.computeVertexNormals()
   // UVs wrap on the centre front. Share the normals there, including across the face.
   const normals=g.attributes.normal,v0=new T.Vector3(),v1=new T.Vector3()
@@ -20826,7 +20830,7 @@ function person(scene,x,z,t,range=0,speaker=false){
     limbs[1].arm.rotation.x=-.46
     limbs[1].elbow.rotation.set(-1.2105,-P/2,0)
   }
-  function animate(time){
+  function animate(time,check=true){
     if(speaker){
       const v=time+phase,notes=max(0,cos(.65*v))**12
       const beat=(.5+.5*sin(1.47*v))**3*(1-notes)
@@ -20838,10 +20842,20 @@ function person(scene,x,z,t,range=0,speaker=false){
     }
     const v=time*speed+phase,cycle=range?v%(4*range):0
     const offset=range-abs(cycle-2*range),turn=range?min(1,abs(cycle-2*range)/.32,cycle/.32,(4*range-cycle)/.32):0
-    const u=(v/(scale*stride)+phase)%1,wave=cos(tau*(u-.035)),breath=sin(time*2.15+phase)
     root.position.set(x+sin(t)*offset,0,z+cos(t)*offset)
     const ease=turn*turn*(3-2*turn)
     root.rotation.y=t+(range?(cycle<2*range?0:P)+(cycle<range||cycle>=2*range&&cycle<3*range?-1:1)*(1-ease)*P/2:0)
+    // Test the same fixed sphere as Three, after placing the root for this frame.
+    // The contact plane can still be visible outside the body's frustum.
+    if(check&&mesh.frustumCulled&&!mesh.castShadow){
+      root.updateWorldMatrix(false,false)
+      mesh.updateWorldMatrix(false,false)
+      if(!actorView.intersectsObject(mesh)){
+        contact.updateWorldMatrix(false,false)
+        return false
+      }
+    }
+    const u=(v/(scale*stride)+phase)%1,wave=cos(tau*(u-.035)),breath=sin(time*2.15+phase)
     const travel=sin(tau*u),sway=range?29*travel*turn:rest*45
     const height=range?943-(43-33*travel*travel)*turn:944
     hip.position.set(sway,height,0)
@@ -20867,8 +20881,8 @@ function person(scene,x,z,t,range=0,speaker=false){
       if(!range&&a===1){arm.rotation.x=-.17+.08*sin(v);elbow.rotation.x=-1.05+.19*cos(v);arm.rotation.y=-.42}
     }
   }
-  animate(0)
-  walkers.push(animate)
+  animate(0,false)
+  bodyPose.set(root,animate)
   movingRoots.get(scene===raisedWalk?out:scene).push(root)
 }
 
@@ -21650,7 +21664,17 @@ function drawLayer(scene,final,planes){
  if(scene!==out&&(scene!==hall||!daylight.shadow.needsUpdate)){
   cullRoom(C,scene,planes?.[0])
  }
- for(const root of movingRoots.get(scene))root.updateMatrixWorld(true)
+ // Use the final projection for this layer. Poses are absolute in tm:
+ // on re-entry a walker resumes at the current phase before the first draw.
+ if(movingRoots.get(scene).length){
+  C.updateMatrixWorld()
+  actorMatrix.multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse)
+  actorView.setFromProjectionMatrix(actorMatrix)
+ }
+ for(const root of movingRoots.get(scene)){
+  if(bodyPose.get(root)?.(tm)===false)continue
+  root.updateMatrixWorld(true)
+ }
  R.render(scene,C)
  // Restore the visibility flags belonging to cullRoom's cached projection.
  if(hiddenCasters)for(const mesh of hiddenCasters)mesh.visible=false
