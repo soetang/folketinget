@@ -1,0 +1,94 @@
+// The room builders supply the actual seat and window positions. Test in
+// each room's own coordinates so both ends of a row have the same clearance.
+export function roomClearances({memberBounds,memberScale,windowPlaces,windowResponds,revealFront,hearthPier}){
+  function chamberOpen(x,q){
+    const u=Math.abs(x)
+    // The stone sills project to q=-3.955 and end at |x|=8.955.
+    if(u>11.94||q<(u<9.20?-3.72:-3.99)||(q>9.48&&u>=1.38))return false
+    return !behindDais(x,q,u)&&!atWorkstation(x,q)
+  }
+
+  function atWorkstation(x,q){
+    for(const m of memberBounds){
+      const dx=x-m.x,dz=q-m.z
+      if(Math.abs(dx)>1.5||Math.abs(dz)>1.5)continue
+      const side=Math.abs(dx*m.c-dz*m.s),out=dx*m.s+dz*m.c
+      const k=memberScale
+      if(touchesDesk(side,out,m.half,.325*k)||touchesDesk(side,out-.66*k,.31*k,.31*k))return true
+    }
+    return false
+  }
+
+  function windowObstruction(u,v){
+    for(const [c,w,front=revealFront] of windowResponds){
+      if(v>front-.32&&Math.abs(u-c)<w/2+.31)return true
+    }
+    return atWindowSeat(u,v)
+  }
+
+  function atWindowSeat(u,v){
+    for(const [c,r] of windowPlaces){
+      if(c===18)continue
+      const d=Math.abs(u-c)
+      if(v>4.54&&d>r-1.75&&d<r)return true
+      if(v>4.82&&d<.7)return true
+    }
+    return false
+  }
+
+  function hallFurniture(x,z){
+    const u=z+18.5,v=41-x
+    if(v>6.19||Math.hypot(u-hearthPier,v)<.81)return true
+    if(Math.abs(u)<2.66&&v< -1.78&&atHearth(u,v))return true
+    if(atReadingDesk(u,v))return true
+    return v>revealFront-.32&&windowObstruction(u,v)
+  }
+
+  return {chamberOpen,hallFurniture,assemblyFurniture}
+}
+
+function touchesDesk(side,out,w,d){
+  return Math.max(0,side-w)**2+Math.max(0,Math.abs(out)-d)**2<.23**2
+}
+
+function behindDais(x,q,u){
+  // Continue the left landing around the two-place counter.
+  if((u<2.96&&q< -1.06)||(u<3.58&&q< -1.21))return true
+  return x< -3.13&&x> -6.565&&q< -2.565
+}
+
+// Keep the rug and both aisles walkable between the table and tub chairs.
+const hearthChairs=[[1,-2.98],[-1,-4.03],[-.13,-2.52],[.13,-4.68]]
+function atHearth(u,v){
+  if(v< -5.86||Math.abs(u)<2.02&&v< -5.48)return true
+  if(Math.abs(u)<.61&&Math.abs(v+3.6)<.83)return true
+  for(const [x,z] of hearthChairs){
+    if(Math.abs(u-x)<.72&&Math.abs(v-z)<.72)return true
+  }
+  return false
+}
+
+const windowBenches=[-6,0,6,29.5]
+function atReadingDesk(u,v){
+  // Projecting shelf lips: u=17.5 +/- 6.30, v=-5.55.
+  if(v< -5.32&&Math.abs(u-17.5)<6.53)return true
+  if(v>5.065&&windowBenches.some(c=>Math.abs(u-c)<1.86))return true
+  const d=Math.abs(u-18)
+  return d<2.71&&v>4.36||d<3.005&&v>5.025
+}
+
+function assemblyFurniture(x,z){
+  const u=x-41,v=z+69,a=Math.abs(u),b=Math.abs(v)
+  // 23 cm camera padding on edges, side stairs and plinths.
+  if(a>10.35||v< -6.86||v>7.23&&a>1.07)return true
+  if(v>6.32&&Math.abs(a-4.615)<1.36)return true
+  return assemblyBanks(u,a,b)||assemblyPlinth(a,b)
+}
+
+function assemblyBanks(u,a,b){
+  return a>.67&&a<6.39&&b>.63&&b<5.86||u< -6.62&&u> -8.67&&b>.73&&b<6.51
+}
+
+function assemblyPlinth(a,b){
+  return Math.abs(a-8.857)<.64&&Math.abs(Math.abs(b-4.12)-2.06)<.64
+}

@@ -1,3 +1,5 @@
+import {roomClearances} from './navigation/furniture.js'
+import {visitorValid,visitorDestination,visitorFloor} from './navigation/visitors.js'
 import {walkableAreas} from './navigation/walkable.js'
 import {bindStick} from './stick.js'
 import {landscape} from './art.js'
@@ -53,7 +55,7 @@ import {buildGalleryStair} from './interior/gallery-stair.js'
 import {buildRedHall} from './interior/red-hall.js'
 import {populateScenes} from './actors/people.js'
 import {createWalkMap} from './navigation/map.js'
-import {redX,redZ,redYaw,redFloor,redDoorZ,redInnerZ} from './navigation/red-route.js'
+import {redX,redZ,redYaw,redFloor,redDoorZ} from './navigation/red-route.js'
 import {createLayerRenderer} from './render/layers.js'
 import {createAudio} from './audio.js'
 
@@ -434,133 +436,21 @@ padButtons.forEach((el,i)=>{
 focusView()
 
 let mode='outside'
+const {chamberOpen,hallFurniture,assemblyFurniture}=roomClearances({
+ memberBounds,memberScale,windowPlaces,windowResponds,revealFront,hearthPier
+})
 const {outsideValid,groundValid,upperValid}=walkableAreas({
  footway,obstacles,movingObstacles,portalZ,guardPier,liftX,liftFront,
  chamberOpen,hallFurniture,assemblyFurniture
 })
 
 let visitorLayer='',seatView=null
-function chamberOpen(x,q){
- const u=Math.abs(x)
- // Deep stone sills project to q=-3.955, end at |x|=8.955.
- if(u>11.94||q< (u<9.20?-3.72:-3.99)||(q>9.48&&u>=1.38))return false
- // With detail/dais.py; for base4 use the fallback described in findings.md
- if((u<2.96&&q< -1.06)||(u<3.58&&q< -1.21))return false
- // Continue the left landing around the two-place counter (23 cm clearance).
- if(x< -3.13&&x> -6.565&&q< -2.565)return false
- for(const m of memberBounds){
-  const dx=x-m.x,dz=q-m.z
-  if(Math.abs(dx)>1.5||Math.abs(dz)>1.5)continue
-  const side=Math.abs(dx*m.c-dz*m.s), out=dx*m.s+dz*m.c
-  const k=memberScale
-  if(Math.max(0,side-m.half)**2+Math.max(0,Math.abs(out)-.325*k)**2<.23**2||
-     Math.max(0,side-.31*k)**2+Math.max(0,Math.abs(out-.66*k)-.31*k)**2<.23**2)return false
- }
- return true
-}
-function blockedByWindowPier(u,v){
- for(const [c,w,front=revealFront] of windowResponds){
-   if(v>front-.32&&Math.abs(u-c)<w/2+.31)return true
- }
- return false
-}
-function hallFurniture(x,z){
- const u=z+18.5,v=41-x
- if(v>6.19)return true // west window mouldings
- // Hearth, bust pedestals, four tub chairs and table. Only solid
- // furniture blocks the walker; the rug and both aisles stay open.
- if(Math.hypot(u-hearthPier,v)<.81)return true
- if(Math.abs(u)<2.66&&v< -1.78){
-  if(v< -5.86||Math.abs(u)<2.02&&v< -5.48)return true
-  if(Math.abs(u)<.61&&Math.abs(v+3.6)<.83)return true
-  if(Math.abs(u-1)<.72&&Math.abs(v+2.98)<.72)return true
-  if(Math.abs(u+1)<.72&&Math.abs(v+4.03)<.72)return true
-  if(Math.abs(u+.13)<.72&&Math.abs(v+2.52)<.72)return true
-  if(Math.abs(u-.13)<.72&&Math.abs(v+4.68)<.72)return true
- }
- // Projecting shelf lips: u=17.5 +/- 6.30, v=-5.55.
- if(v< -5.32&&Math.abs(u-17.5)<6.53)return true
- if(v>5.065&&[-6,0,6,29.5].some(c=>Math.abs(u-c)<1.86))return true
- if(v>revealFront-.32){
-   if(blockedByWindowPier(u,v))return true
-   for(const [c,r] of windowPlaces){
-     if(c===18)continue
-     const d=Math.abs(u-c)
-     if(v>4.54&&d>r-1.75&&d<r)return true
-     if(v>4.82&&d<.7)return true
-   }
- }
- return (Math.abs(u-18)<2.71&&v>4.36)||(Math.abs(u-18)<3.005&&v>5.025)
-}
-function bankOpen(u,v){
- for(let row=0;row<3;row++){
-  const d=v-(11.02+row*1.25)
-  if(d>=.53||d<=-.61)continue
-  if(d>-.50)return false
-  for(const a of [-1,1])for(let i=2;i<15;i++){
-   if((row*19+i*7+a*3)%11<4&&Math.abs(u-a*(1.19+i*.58))<.42)return false
-  }
- }
- return true
-}
-
-function assemblyFurniture(x,z){
- const u=x-41,v=z+69,a=Math.abs(u),b=Math.abs(v)
- // 23 cm camera padding on edges, 4 banks, desks, side stairs and plinths.
- if(a>10.35||v< -6.86||v>7.23&&a>1.07)return true
- if(a>.67&&a<6.39&&b>.63&&b<5.86)return true
- if(u< -6.62&&u> -8.67&&b>.73&&b<6.51)return true
- if(v>6.32&&Math.abs(a-4.615)<1.36)return true
- return Math.abs(a-8.857)<.64&&Math.abs(Math.abs(b-4.12)-2.06)<.64
-}
-function visitorValid(x,z){
- if(seatView)return false
- const turn=z< -41.46&&z> -42.77&&x>44.77&&x<48.68
- const passage=Math.abs(x-51)<.77
- if(visitorLayer==='lower'){
-  if(z> -29.52)return Math.abs(x-48)<.93&&z< -25.05
-  return turn||(Math.abs(x-48)<.68&&z> -42.77)
- }
- if(visitorLayer==='return'){
-  // Continue the flight's clear lane through the open reveal.
-  return turn||(Math.abs(x-redX)<.68&&z> -42.77&&z<redInnerZ)||
-   (z> -29.52&&z< -26.55&&x>44.77&&x<51.77)||
-   (passage&&z> -30.4&&z< -29)
- }
- if(visitorLayer==='link')return passage&&z<=-29.5&&z>=-37.3
- const u=Math.abs(x-41),v=z+73
- if(z> -37.39)return passage&&z< -36.15
- if(z> -39.78)return u<11.44
- // Restrict both jambs; keep clear of the handrails between them.
- if(z> -41)return u<.73
- if(v>=15)return u<1.04
- if(v>14.22)return u<.73
- if(v<10.27||u>11.57)return false
- if(u<.61||u>9.9)return true
- return bankOpen(x-41,v)
-}
 function updateVisitorRoute(p){
- const {x,z}=p
- if(visitorLayer==='lower'){
-  if(z> -25.4){visitorLayer='';mode='inside'}
-  else if(z< -41.46&&x<46.725)visitorLayer='return'
- }else if(visitorLayer==='return'){
-  if(z< -41.46&&x>=46.725)visitorLayer='lower'
-  else if(Math.abs(x-51)<.77&&z< -30)visitorLayer='link'
-  else if(z>=redDoorZ){visitorLayer='';mode='red'}
- }else if(visitorLayer==='link'){
-  if(z>=-30)visitorLayer='return'
-  else if(z< -36.95)visitorLayer='gallery'
- }else if(z>=-36.95)visitorLayer='link'
-}
-function visitorFloor(p){
- if(visitorLayer==='lower')return 2.43+T.MathUtils.clamp((-p.z-30)*6/11,0,6)
- if(visitorLayer==='return')return p.x>50?redFloor:8.43+T.MathUtils.clamp((p.z+41)*7.1/11,0,7.1)
- if(visitorLayer==='link')return redFloor+T.MathUtils.clamp((-p.z-31.5)*.34,0,.68)
- const v=p.z+73,u=Math.abs(p.x-41)
- if(v>=14.5)return 16.21
- if(u>=.9&&u<=9.6)return 15.5+[11.42,12.67].filter(t=>t<=v).length*.34
- return 15.5+[11.42,11.74,12.67,12.99].filter(t=>t<=v).length*.17
+ const next=visitorDestination(visitorLayer,p)
+ if(next==='inside'||next==='red'){
+  visitorLayer=''
+  mode=next
+ }else visitorLayer=next
 }
 function seatControl(p){
  if(visitorLayer!=='gallery')return
@@ -602,7 +492,7 @@ function groupRoomClear(x,gap){
 }
 function valid(x,z,from){
  if(mode==='red')return redValid(x,z)
- if(visitorLayer)return visitorValid(x,z)
+ if(visitorLayer)return !seatView&&visitorValid(visitorLayer,x,z)
  if(riding||waiting)return false
  if(mode==='outside')return outsideValid(x,z,from)
  if(stair)return Math.abs(x-41)<1.42
@@ -652,7 +542,7 @@ if(stair){
 }
 function height(p){
 if(mode==='red')return redFloor
-if(visitorLayer)return visitorFloor(p)
+if(visitorLayer)return visitorFloor(visitorLayer,p)
 const {x,z}=p,clamp=T.MathUtils.clamp
 if(mode==='outside'){
  // The kerbs lift the side aisles above the carriageway. On the bridge
