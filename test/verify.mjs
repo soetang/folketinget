@@ -33,6 +33,7 @@ function at(s, expected, floor, id) {
   assert(app.valid(s.x,s.z), 'invalid position')
   if (s.mode === 'visitor') assert(s.visitor && s.gallery, 'visitor dispatch')
   if (expected === 'gallery' || expected === 'link') assert(s.hall, 'missing hall')
+  if (expected === 'red') assert(s.red && s.sceneCount===1 && !s.gallery,'red scene dispatch')
   if (expected === 'outside') assert(s.outside, 'missing exterior')
   if (expected === 'upper') assert((s.interior || s.place===5) && s.hall, 'upper scene dispatch')
   if (expected === 'ground') assert(s.ground, 'ground scene dispatch')
@@ -268,7 +269,7 @@ test('destination links and fallback',()=>{
 })
 test('all map buttons / selected stop / plan / dispatch / prompts', () => {
   const levels = {
-    outside:[0,1,6,7,8,16,17,18,19], ground:[9,10,12,13,15],
+    outside:[0,1,6,7,8,16,17,18,19], ground:[9,10,12,13], red:[15],
     upper:[2,3,4,5,11,14,23], gallery:[20,22], lower:[21],
   }
   assert.equal($('destinations').children.length,app.stops.length)
@@ -280,7 +281,7 @@ test('all map buttons / selected stop / plan / dispatch / prompts', () => {
     $('destinations').children[id].click()
     const s = step()
     assert($('atlas').hidden, 'map stayed open')
-    at(s,level,({outside:0,ground:2.43,upper:8.43,lower:2.43,gallery:id===20?15.5:16.21})[level],id)
+    at(s,level,({outside:0,ground:2.43,red:15.53,upper:8.43,lower:2.43,gallery:id===20?15.5:16.21})[level],id)
     selection(id)
     assert.equal(s.law,id===14)
     assert.equal(s.art,id===3)
@@ -409,7 +410,21 @@ trip('south stairs / portraits / Landstingssalen', [...foyer,...south,
 trip('ground corridor / Fællessalen', [...foyer,
   [41,-23.5,'ground',2.43],[32.2,-23.5,'ground',2.43],[32.2,-43,'ground',2.43],
   [41,-43,'ground',2.43],[41,-61,'ground',2.43],[41,-69,'ground',2.43,12]])
-trip('party corridor', [...entrance,[48,-18.5,'ground',2.43],[48,-9.5,'ground',2.43,15],[49,25,'ground',2.43,15]])
+trip('ground side landing / private doors / partition', [...entrance,[48,-18.5,'ground',2.43],
+  [48,-9.25,'ground',2.43,'Sidegang']],()=>{
+  walk([45.7,-9.25,'ground',2.43,'Sidegang'])
+  push(Math.PI/2,'x',45.31)
+  walk([52.3,-9.25,'ground',2.43,'Sidegang'])
+  push(-Math.PI/2,'x',52.69)
+  walk([49,-8,'ground',2.43,'Sidegang'])
+  push(Math.PI,'z',-7.65)
+  assert(!app.valid(49,-7) && !app.valid(49,25),'walkable beyond side landing')
+  tap('KeyM')
+  const plan=$('chart').querySelector('svg').innerHTML
+  assert.match(plan,/Sidegang/)
+  tap('Escape')
+  walk([48,-9.25,'ground',2.43,'Sidegang'])
+})
 // Pass between the chairs and the centreline plinth, then rejoin the aisle.
 const pastHearth = [[45.2,-22],[42.2,-22],[42.2,-15],[45.2,-15]].map(([x,z])=>[x,z,'upper',8.43])
 trip('upper hall between landings', [...foyer,...north,[45.2,-43,'upper',8.43],
@@ -494,6 +509,57 @@ function sit(row,side) {
 const galleryFoyer = [...entrance,[48,-18.5,'ground',2.43],[48,-28,'lower',2.43,21],
   [48,-42,'lower',8.43],[45.45,-42,'return',8.43],[45.45,-28,'return',15.53],
   [51,-28,'return',15.53],[51,-35,'link',16.21],[51,-38.5,'gallery',16.21,22],[41,-38.5,'gallery',16.21,22]]
+test('red corridor / canonical and legacy links / second-floor plan',()=>{
+  for(const hash of ['#partigangen','#den-roede-gang']){
+    app.follow(hash)
+    const s=step()
+    at(s,'red',15.53,15)
+    selection(15)
+    assert(!s.action && !s.portrait)
+    tap('KeyM')
+    const plan=$('chart').querySelector('svg').innerHTML
+    assert.match(plan,/2\. sal/)
+    assert.match(plan,/Den Røde Gang/)
+    assert.match(plan,/Gruppeværelse/)
+    $('destinations').children[15].click()
+    assert.equal(app.hash(),'#den-roede-gang')
+  }
+  app.follow('#statsministerportraetter')
+  assert(step().portrait)
+  selection(23)
+})
+
+trip('public stairs / virtual jump / meeting room circuit / return',galleryFoyer.slice(0,-4),()=>{
+  assert(state().action)
+  assert.match($('enter').textContent,/Den Røde Gang/)
+  tap('KeyM');tap('KeyE')
+  at(step(),'return',15.53,21)
+  tap('Escape')
+  down('KeyW');tap('KeyE');down('KeyW',true)
+  const start=step()
+  up('KeyW')
+  at(start,'red',15.53,15)
+  assert.equal(start.z,32,'held motion survived jump')
+  assert(!start.action)
+  walk([0,5,'red',15.53,15],{sprint:true})
+  push(0,'z',4.4)
+  walk([0,16,'red'])
+  push(-Math.PI/2,'x',1.46)
+  walk([0,19,'red'])
+  const room=walk([3.4,19,'red',15.53,'Gruppeværelse'])
+  assert(!room.action)
+  push(-Math.PI/2,'x',3.85)
+  for(const [x,z] of [[3.4,14],[9.6,14],[9.6,24],[3.4,24],[3.4,19],[0,19]])walk([x,z,'red',15.53])
+  walk([0,35,'red',15.53,15])
+  push(Math.PI,'z',35.6)
+  assert.match($('enter').textContent,/Logetrappen/)
+  $('pad').querySelectorAll('button')[0].click()
+  $('enter').click()
+  const back=step()
+  at(back,'return',15.53,21)
+  assert.equal(back.z,-28,'pad motion survived return')
+  assert(!back.red && back.action)
+})
 for (const [row,z] of [-62.58,-60.73,-59.48].entries()) {
   trip(`visitor switchback / gallery / row ${row+1}`, [...galleryFoyer,[41,z,'gallery',15.5+row*.34,20]],
     ()=>sit(row,state().x<41?-1:1))

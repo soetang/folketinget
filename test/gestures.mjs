@@ -150,4 +150,11 @@ for(const cancel of [()=>end(ring,15,'pointercancel'),()=>end(ring,15,'lostpoint
   start(ring,15);slide(ring,15,20,700);movement(0,-1)
   cancel();slide(ring,15,180,700);movement()
 }
+// Travel calls clearControls while the thumb and a look contact can both
+// still be captured. Their late events must not steer the new camera.
+start(ring,16);slide(ring,16,100,560);start(canvas,17,50,50);movement(1)
+app.modalReset()
+const beforeTravel=app.view()
+slide(ring,16,20,700);slide(canvas,17,250,100);end(ring,16);end(canvas,17)
+assert.deepEqual(app.view(),beforeTravel);movement()
 console.log('PASS analog stick, fine speed, simultaneous look, reversal, diagonal, cancellation')

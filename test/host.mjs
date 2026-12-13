@@ -71,6 +71,7 @@ host.app = {
       row:seatView?.row,seatZ:seatView?.z,action:!$('enter').hidden,
       portrait:!$('portraitPrompt').hidden,focusCount:canvas.focusCount,
       loading:!$('loading').hidden,law:!$('lawPrompt').hidden,art:!$('artPrompt').hidden,
+      red:scenes.has(redHall),sceneCount:scenes.size,
       hall:scenes.has(hall),visitor:scenes.has(visitor),ground:scenes.has(ground),
       outside:scenes.has(out),interior:scenes.has(interior),gallery:publicGallery.visible,
       gate:courtLeaf.rotation.y}

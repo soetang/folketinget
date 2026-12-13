@@ -8,6 +8,10 @@ Brug venstre tommelfinger til at gå i alle retninger. Jo længere du trækker f
 
 Gå gennem Vandrehallen mod Landstingssalen, eller vælg [Statsministerportrætter](https://soetang.github.io/folketinget/#statsministerportraetter) på kortet. I foyeren på 1. sal hænger 16 portrætter. Gå tæt på et portræt, kig på det, og tryk på **Se portræt** eller **F**. Bladr med **Forrige** og **Næste** eller piletasterne. Vælg **Luk** eller tryk på **Esc** for at gå videre. Portrætterne er frie fortolkninger, og ophængningen er skønnet.
 
+Gå op ad Logetrappen fra Forhallen. På den øverste repos kan du trykke på **Virtuelt hop** eller **E** for at besøge [Den Røde Gang](https://soetang.github.io/folketinget/#den-roede-gang) på 2. sal. Gå ind i gruppeværelset gennem den åbne dør til højre. Ved dobbeltdøren bag dit startpunkt kan du hoppe tilbage til trappen. Hoppet er en genvej i modellen. Gangens forløb, dørenes placering og gruppeværelsets indretning er fortolkninger.
+
+De fleste partier har deres gruppeværelse langs Den Røde Gang. Her mødes folketingsgrupperne for at drøfte politik. Socialdemokratiets gruppeværelse ligger i stueetagen ved Fællessalen. Fordelingen kan ændre sig efter et valg, så modellen viser et eksempel uden partinavn. Se [DR om fordelingen i marts 2026](https://www.dr.dk/nyheder/politik/folketingsvalg/de-fineste-vaerelser-til-de-stoerste-partier-kampen-om-christiansborgs-kvadratmeter-er-i-gang) og [omtalen af gruppeværelset ved Fællessalen](https://noah.dk/nyheder/debatmoede-om-europaeisk-og-dansk-energipolitik).
+
 Vælg et sted på kortet og del adressen fra browseren. Linket åbner ved det valgte sted, fx [Tilhørerlogen](https://soetang.github.io/folketinget/#tilhoererlogen), [Vandrehallen](https://soetang.github.io/folketinget/#vandrehallen) eller [Kongeporten](https://soetang.github.io/folketinget/#kongeporten). Pilen på kortet viser, hvilken vej du kigger.
 
 I modellen kan du gå mellem Rigsdagsgården og Slotspladsen gennem den smalle passage langs slotsmuren. Passagens indvendige overflader og niveauer er skønnet.

@@ -16869,7 +16869,7 @@ function gate(x,z,r,w,label,rough=w+.01){
 }
 gate(54.5,-18.5,-P/2,3.2,'RIGSDAGSGÅRDEN')
 gate(48,-25.5,0,2.8,'TILHØRERLOGEN',2*gateHalf)
-gate(48,-11.5,P,2.8,'GRUPPEVÆRELSER',2*gateHalf)
+gate(48,-11.5,P,2.8,'SIDEGANG',2*gateHalf)
 gate(41,-61,0,2.8,'FÆLLESSALEN',2*gateHalf)
 tablet('FÆLLESSALEN  →',31.22,2.64,-23.48,2.78,P/2)
 tablet('FÆLLESSALEN  →',32.94,2.74,-44.8,2.76)
@@ -17903,27 +17903,30 @@ const lead=lateral<.26 ? .1 : .45+.83*Math.log(lateral/.26)/5
 waiting=lifts.filter(c=>c.dir===dir&&(level-c.height)*dir>lead).sort((a,b)=>(b.height-a.height)*dir)[0]
 }
 if(towards&&p.z< liftFront+1.35&&Math.abs(p.x-liftX)<1.86)liftAction()
+}else if(visitorLayer==='return'&&p.z> -29.52){
+ // An explicit scene change at the public landing, not a physical corridor.
+ label='E · Virtuelt hop til Den Røde Gang · 2. sal'
+ liftAction=()=>visit(15)
+}else if(mode==='red'&&p.z>33){
+ label='E · Virtuelt hop til Logetrappen'
+ liftAction=()=>visit(21,true)
 }
 btn.hidden=!label;btn.textContent=label
 }
 
 
 {
-// Party corridor: the vestibule opening is at x48; the wing axis is x49.
-// The side offices are representative, not documented party allocations.
-// Inferred bays and runner. The join follows the foyer on 94618610;
-// F-aa1d is a finish analogy for the oak leaves, band and corbel profile.
+// R-plan-94618610 shows a transverse stair and partitions in this strip.
+// Represent the interruption with one short, illustrative side landing.
+// Keep the offset foyer gate at x48; the side doors are private returns.
+// The joinery borrows from F-aa1d. No public stair connection is implied.
 flush()
 const wing=new T.Group()
 wing.rotation.y=-P/2
 wing.position.set(49,0,-11.5)
 ground.add(wing);S=wing
-const length=38.5,pitch=length/6,mid=length/2
-const groups=['Socialdemokratiet','Venstre','Moderaterne','SF','Danmarksdemokraterne','Liberal Alliance','Det Konservative Folkeparti','Enhedslisten','Radikale Venstre','Dansk Folkeparti','Alternativet','Færøerne · Grønland']
-
-// Q-pict-red-corridor / red-landing suggest a diamond weave, exposed
-// parquet margins and ring uplights elsewhere in the building. These are
-// finish analogies only; the bay spacing, lamps and colours are inferred.
+const length=4.5,mid=length/2
+// A single mat between the threshold and the panelled screen.
 const runner=3.68,run=length-1.76
 const carpet=new T.MeshStandardMaterial({vertexColors:true,roughness:.98,map:paint(512,512,c=>{
  c.fillStyle='#9c9081';c.fillRect(0,0,512,512)
@@ -17944,15 +17947,14 @@ const carpet=new T.MeshStandardMaterial({vertexColors:true,roughness:.98,map:pai
   c.fillStyle=rand()<.5?'#38251f36':'#fff3d534';c.fillRect(rand()*512,rand()*512,1.3,1.8)
  }
 })})
-carpet.map.wrapT=T.RepeatWrapping;carpet.map.repeat.y=10;carpet.map.anisotropy=8
+carpet.map.wrapT=T.RepeatWrapping;carpet.map.repeat.y=run/runner;carpet.map.anisotropy=8
 
-const umber=0x6a3b20,bead=0xbd8147,shadowLine=0x47281b,ashlar=0xc9bca5
+const umber=0x6a3b20,bead=0xbd8147,shadowLine=0x47281b
 const brass=new T.MeshStandardMaterial({color:0xd9a764,metalness:.71,roughness:.28,envMap:sky,envMapIntensity:.82})
 const plaster=new T.MeshStandardMaterial({color:0xeee7db,roughness:.97,emissive:0x68636a})
 const cream=new T.MeshStandardMaterial({color:0xf6ede1,emissive:0x706966})
 const white=new T.MeshStandardMaterial({color:0xfff9ef,emissive:0x89817b})
-// Static pools of lamplight, cool spill from the end window and contact
-// shading. Sample on the receiving surfaces, with no extra scene lights.
+// One pendant and a little reflected light from the open foyer.
 function field(w,h,n,m,sample){
  const g=new T.PlaneGeometry(w,h,n,m),p=g.attributes.position,rgb=[]
  for(let i=0;i<p.count;i++)rgb.push(...sample(p.getX(i),p.getY(i),p,i))
@@ -17960,8 +17962,7 @@ function field(w,h,n,m,sample){
  return g
 }
 const bell=t=>Math.exp(-t*t)
-const bay=x=>x-pitch*(Math.floor(x/pitch)+.5)
-const daylight=x=>Math.exp((x-length)/5.5)
+const spill=x=>.17*Math.exp(-x/1.8)
 // Fine, quartered grain running along the stock. Cut different sections
 // from a single sheet to avoid a knot repeating on every raised panel.
 const oakSheet=paint(768,512,c=>{
@@ -17987,18 +17988,18 @@ const boards=[0xad6936,0xb2733f,0xb67339,0xa35e2e,0xb47843,0xac6733].map((color,
 })
 // The carpet is axial, cut short at both thresholds. Border strips return
 // around the herringbone at the ends; a single saddle meets the foyer stone.
-const parquet=surface('herringbone_parquet',12.32,3.2)
+const parquet=surface('herringbone_parquet',1.44,3.2)
 parquet.vertexColors=true;parquet.normalScale.setScalar(.32);parquet.roughness=.38
 function floorLight(u,v){
  const x=u+mid,z=Math.abs(v),edge=Math.max(0,4.52-z)
- const pool=bell(bay(x)/1.93)*bell(z/3.3)
+ const pool=bell(u/1.93)*bell(z/3.3)
  const ao=(1-.74*Math.exp(-edge*3.1))*(1-.59*bell((mid-Math.abs(u))/.51))
  const base=ao*(1.17+.59*pool)
- const light=daylight(x)*ao*(.44+2.7*bell(z/2.63))
+ const light=spill(x)*ao*(.44+2.7*bell(z/2.63))
  return [base+.79*light,.97*base+1.24*light,.94*base+1.94*light]
 }
-obj(field(length,10,84,20,floorLight),parquet,mid,.03,0,1,1,1,0,-P/2)
-const rug=field(runner,run,8,60,(v,u)=>{
+obj(field(length,10,20,36,floorLight),parquet,mid,.03,0,1,1,1,0,-P/2)
+const rug=field(runner,run,8,10,(v,u)=>{
  const [r,g,b]=floorLight(-u,v)
  return [r*.86,g*.86,b*.86]
 })
@@ -18024,18 +18025,17 @@ function vaultProfile(drop,depth){
 }
 // Leave the solid shell behind the coloured soffit to close both ends.
 obj(vaultProfile(0,length),plaster,0,.02,0,1,1,1,P/2)
-const soffit=field(length,9.66,84,24,(u,z,p,i)=>{
- const x=u+mid,t=bay(x),d=Math.hypot(t,z)
+const soffit=field(length,9.66,24,24,(u,z,p,i)=>{
+ const d=Math.hypot(u,z)
  p.setZ(i,-5.57+1.58*(z/4.83)**2)
  const pool=.91*bell((d-.84)/1.21)+.36*bell(d/2.18)
- const shade=1-.48*bell((pitch/2-Math.abs(t))/.31)-.28*bell((Math.abs(z)-4.62)/.51)
- const cool=.46*daylight(x),base=.72+cool
+ const shade=1-.48*bell((mid-Math.abs(u))/.31)-.28*bell((Math.abs(z)-4.62)/.51)
+ const cool=.46*spill(u+mid),base=.72+cool
  return [shade*(base+pool),shade*(base*.91+.81*pool+.12*cool),shade*(base*.82+.6*pool+.39*cool)]
 })
 obj(soffit,new T.MeshBasicMaterial({vertexColors:true}),mid,0,0,1,1,1,0,P/2)
 const rib=vaultProfile(.135,.36),edge=vaultProfile(.065,.046)
-for(let j=0;j<=6;j++){
- const t=Math.max(.31,Math.min(length-.31,j*pitch))
+for(const t of [.31,length-.31]){
  obj(rib,cream,t-.18,0,0,1,1,1,P/2)
  for(let a of [-1,1])obj(edge,white,t+.204*a-.023,0,0,1,1,1,P/2)
 }
@@ -18051,8 +18051,8 @@ for(let i=0;i<bowl.attributes.position.count;i++){
  opal.push(l,l*.84,l*.59)
 }
 bowl.setAttribute('color',new T.Float32BufferAttribute(opal,3))
-for(let j=0;j<6;j++){
- const x=(j+.5)*pitch
+{
+ const x=mid
  cyl(cream,x,5.53,0,.39,.11,.48,32)
  cyl(brass,x,5.408,0,.079,.15,.23)
  cyl(brass,x,4.81,0,.019,1.08)
@@ -18116,24 +18116,22 @@ const lime=paint(512,512,c=>{
   c.fillRect(noise()*512,noise()*512,1+noise()*3,1.3)
  }
 })
-lime.wrapS=lime.wrapT=T.RepeatWrapping;lime.repeat.set(23,1.3);lime.anisotropy=8
+lime.wrapS=lime.wrapT=T.RepeatWrapping;lime.repeat.set(2.7,1.3);lime.anisotropy=8
 const wash=new T.MeshBasicMaterial({map:lime,vertexColors:true})
-const doubleLeaf=i=>[0,3,6,9,11].includes(i)
-const doorWidth=i=>doubleLeaf(i)?1.69:1.225
+const doorWidth=1.69
 // One continuous facing per side. Tuck the lower edge into the solid
 // jambs and heads so no lit plaster crosses an opening.
 function facing(side,r){
- const g=field(length,2.1,240,10,(u,v,p,i)=>{
-  const x=mid+side*u,t=Math.abs(bay(x)),j=Math.min(5,Math.floor(x/pitch))
-  const jamb=t-doorWidth(j+(side===1?0:6))/2-.217
+ const g=field(length,2.1,48,10,(u,v,p,i)=>{
+  const x=mid+side*u,t=Math.abs(u),jamb=t-doorWidth/2-.217
   const y=jamb<-.115?3.13+(v+1.05)*.55/2.1:v+2.63
   p.setY(i,y)
-  const pier=pitch/2-t-.2
+  const pier=mid-t-.2
   const contact=Math.hypot(Math.max(0,jamb),Math.max(0,y-3.19))
   const shade=(1-.48*bell(contact/.134))*(1-.41*bell(pier/.227))*
    (1-.32*bell((3.67-y)/.116))*(1-.2*bell((1.58-y)/.104))
   const pool=.42*bell(t/2.39)*bell((y-3.16)/1.27)
-  const base=(side===1?.93:.79)+pool,cool=daylight(x)*.73
+  const base=(side===1?.93:.79)+pool,cool=spill(x)*.73
   return [shade*(base+.76*cool),shade*(base*.92+cool),shade*(base*.81+1.35*cool)]
  })
  const uv=g.attributes.uv
@@ -18214,6 +18212,20 @@ const uv=paneGeo.getAttribute('uv')
 for(let i=0;i<uv.count;i++)uv.setXY(i,.5+uv.getX(i)/.532,uv.getY(i)/1.6)
 const rim=new T.TorusGeometry(.275,.023,6,24,P)
 const fan=new T.TorusGeometry(.089,.013,6,14,P)
+const privatePlate=new T.MeshBasicMaterial({map:paint(1024,256,c=>{
+ const enamel=c.createLinearGradient(0,0,24,256)
+ enamel.addColorStop(0,'#455852');enamel.addColorStop(.31,'#243b36');enamel.addColorStop(1,'#142d2a')
+ c.fillStyle=enamel;c.fillRect(0,0,1024,256)
+ for(const x of [37,987])for(const y of [38,218]){
+  c.fillStyle='#cca867';c.beginPath();c.arc(x,y,7,0,2*P);c.fill()
+  c.fillStyle='#5e4720';c.fillRect(x-4,y,8,2)
+ }
+ c.strokeStyle='#c9ac71';c.lineWidth=4;c.strokeRect(10,10,1004,236)
+ c.fillStyle='#f6edd6';c.font='152px Georgia,serif';c.textAlign='center'
+ if('letterSpacing' in c)c.letterSpacing='15px'
+ c.fillText('PRIVAT',512,173)
+})})
+privatePlate.map.anisotropy=8
 for(const side of [1,-1]){
  const r=side===1?0:P
  const {B,F,post,panel,dado,X,Z}=wall(mid,-5*side,r)
@@ -18223,27 +18235,16 @@ for(const side of [1,-1]){
  for(const [y,h,d,m] of [[3.688,.044,.414,cream],[3.843,.266,.395,plaster],
       [3.994,.055,.449,cream],[4.074,.108,.504,white]])
   B(m,0,y,d/2,length,h,d)
- for(let j=1;j<6;j++){
-  const u=j*pitch-mid
-  B(plaster,u,1.865,.431,.402,3.73,.184)
-  for(const [y,w,h,d,m] of [[.165,.58,.273,.708,umber],[.336,.53,.069,.669,bead],
-       [.775,.48,.812,.626,boards[3]],[1.21,.56,.11,.686,bead],
-       [3.653,.514,.074,.629,cream],[3.772,.565,.169,.633,ashlar],
-       [3.907,.646,.101,.71,cream],[4.006,.706,.102,.755,white]])
-   B(m,u,y,(d+.35)/2,w,h,d-.35)
- }
- for(let j=0;j<6;j++){
-  const i=j+(side===1?0:6),paired=doubleLeaf(i)
-  const w=doorWidth(i),u=side*((j+.5)*pitch-mid)
+ {
+  const i=side===1?0:1,w=doorWidth,u=0
   // Break the facing and dado at each opening; the leaf sits behind the
   // plaster face. The jambs and mouldings return into the resulting recess.
   const gap=w/2+.065
   for(const a of [-1,1]){
-   const b=pitch/2-gap,v=u+a*(gap+b/2),p=u+a*(w/2+.116)
+   const b=mid-gap,v=u+a*(gap+b/2),p=u+a*(w/2+.116)
    B(plaster,v,1.49,.235,b,2.98,.25)
-   const end=side*a<0?j===0:j===5
-   const returnAt=end?(j===0?.11:.322):.202
-   const jamb=u+a*(w/2+.217),pier=u+a*(pitch/2-returnAt)
+   const returnAt=side*a<0?.152:.18
+   const jamb=u+a*(w/2+.217),pier=u+a*(mid-returnAt)
    dado(Math.min(jamb,pier),Math.max(jamb,pier))
    post(boards[(i+2)%6],u+a*(w/2+.025),1.534,.277,.072,3.01,.31)
    post(boards[(i+3)%6],p,1.551,.405,.205,3.04,.132)
@@ -18260,39 +18261,35 @@ for(const side of [1,-1]){
   for(const [y,h,b,d,m] of [[2.981,.079,.177,.471,umber],[3.057,.111,.459,.575,boards[0]],
         [3.137,.05,.497,.601,bead],[3.181,.041,.54,.632,umber]])
    B(m,u,y,(.122+d)/2,w+b,h,d-.122)
-  for(let k=0;k<(paired?2:1);k++){
-   const b=paired?w/2:w,v=u+(paired?(k-.5)*b:0)
-   post(boards[(i+k)%6],v,1.494,.203,b-.018,2.875,.07)
-   for(const [y,h] of paired?[[.536,.582]]:[[.536,.582],[1.257,.52],[2.239,1.107]]){
-    B(umber,v,y,.246,b-.174,h,.024)
-    B(boards[0],v,y,.262,b-.215,h-.043,.017)
-    panel(panels[(i+k)%2],v,y,.27,b-.254,h-.083)
-   }
+  for(let k=0;k<2;k++){
+   const b=w/2,v=(k-.5)*b
+   post(boards[i+k],v,1.494,.203,b-.018,2.875,.07)
+   B(umber,v,.536,.246,b-.174,.582,.024)
+   B(boards[0],v,.536,.262,b-.215,.539,.017)
+   panel(panels[(i+k)%2],v,.536,.27,b-.254,.499)
    // Horizontal rails seat against the two long stiles.
    B(boards[(i+2)%6],v,.152,.24,b-.169,.174,.017)
    B(boards[1],v,.905,.24,b-.169,.116,.017)
    B(boards[(i+4)%6],v,2.858,.24,b-.169,.125,.017)
-   if(paired){
-    obj(paneGeo,silk,X(v,.242),.966,Z(v,.242),1,1,1,r)
-    obj(rim,bead,X(v,.262),2.3,Z(v,.262),1,1,1,r)
-    obj(fan,boards[0],X(v,.266),2.3,Z(v,.266),1,1,1,r)
-    orb(bead,X(v,.275),2.572,Z(v,.275),.047,.048,.023)
-    for(const a of [-1,1]){
-     B(bead,v+a*.275,1.63,.26,.04,1.374,.046)
-     B(boards[1],v+a*.089,1.63,.263,.026,1.35,.04)
-     B(boards[1],v+a*.125,2.425,.263,.184,.023,.04,a*P/4)
-    }
-    B(boards[1],v,2.482,.263,.026,.186,.04)
-    for(let n=0;n<=5;n++)B(boards[1],v,.964+n*.267,.267,.536,.027,.039)
+   obj(paneGeo,silk,X(v,.242),.966,Z(v,.242),1,1,1,r)
+   obj(rim,bead,X(v,.262),2.3,Z(v,.262),1,1,1,r)
+   obj(fan,boards[0],X(v,.266),2.3,Z(v,.266),1,1,1,r)
+   orb(bead,X(v,.275),2.572,Z(v,.275),.047,.048,.023)
+   for(const a of [-1,1]){
+    B(bead,v+a*.275,1.63,.26,.04,1.374,.046)
+    B(boards[1],v+a*.089,1.63,.263,.026,1.35,.04)
+    B(boards[1],v+a*.125,2.425,.263,.184,.023,.04,a*P/4)
    }
+   B(boards[1],v,2.482,.263,.026,.186,.04)
+   for(let n=0;n<=5;n++)B(boards[1],v,.964+n*.267,.267,.536,.027,.039)
    const hinge=v+(k===0?-1:1)*(b/2-.022)
    for(const y of [.42,1.411,2.619]){
     cyl(brass,X(hinge,.256),y,Z(hinge,.256),.019,.153,.019,10)
     for(const a of [-1,1])B(brass,hinge,y+a*.079,.256,.039,.012,.039,P/4)
    }
   }
-  if(paired)post(boards[1],u,1.506,.251,.04,2.84,.045)
-  const handle=u+(paired?-.074:w/2-.078)
+  post(boards[1],u,1.506,.251,.04,2.84,.045)
+  const handle=-.074
   B(shadowLine,handle,1.095,.252,.077,.242,.029)
   B(brass,handle,1.095,.271,.066,.235,.026)
   for(const a of [-1,1])obj(pin,brass,X(handle,.272),1.095+a*.116,Z(handle,.272),.033,.026,.014)
@@ -18303,45 +18300,10 @@ for(const side of [1,-1]){
   B(brass,handle-.07,1.148,.389,.166,.027,.029)
   obj(pin,brass,X(handle-.146,.389),1.148,Z(handle-.146,.389),.036,.022,.021)
 
-  // Enamel nameplates, sized to clear both the moulding and the bay pier.
-  const name=groups[i],pw=Math.min(1.46,Math.max(.92,.41+name.length*.05))
-  const px=u-side*(w/2+.373+pw/2)
-  const map=paint(1024,256,c=>{
-   const enamel=c.createLinearGradient(0,0,24,256)
-   enamel.addColorStop(0,'#455852');enamel.addColorStop(.31,'#243b36');enamel.addColorStop(1,'#142d2a')
-   c.fillStyle=enamel;c.fillRect(0,0,1024,256)
-   for(const x of [37,987])for(const y of [38,218]){
-    c.fillStyle='#cca867';c.beginPath();c.arc(x,y,7,0,2*P);c.fill()
-    c.fillStyle='#5e4720';c.fillRect(x-4,y,8,2)
-   }
-   c.strokeStyle='#c9ac71';c.lineWidth=4;c.strokeRect(10,10,1004,236)
-   c.fillStyle='#e3c88f';c.font='bold 44px Arial'
-   if(i===11){
-    c.fillStyle='#fff9e8';c.font='bold 80px Arial';c.textAlign='center'
-    name.split(' · ').forEach((v,k)=>c.fillText(v,512,106+95*k))
-   }else{
-    c.fillText('F O L K E T I N G E T',88,name.length>22?62:83)
-    c.fillStyle='#fff9e8';c.font='bold 90px Arial'
-    if(name.length>22){
-     const split=name.lastIndexOf(' ')
-     c.font='bold 73px Arial'
-     c.fillText(name.slice(0,split),84,145,902);c.fillText(name.slice(split+1),84,220,902)
-    }else c.fillText(name,84,190,902)
-   }
-  })
-  map.anisotropy=8
+  const pw=.78,px=u-side*(w/2+.373+pw/2)
   B(umber,px,1.828,.383,pw+.071,.375,.047)
   B(brass,px,1.828,.418,pw+.036,.344,.028)
-  F(new T.MeshBasicMaterial({map}),px,1.828,.435,pw,.311)
-  const id=[2,-1,4,-1,0,-1,-1,1,-1,-1,3,-1][i]
-  if(id>=0){
-   const h=[1.43,1.31,1.47,1.46,1.185][id],b=h*[.834,.897,.751,.812,1.061][id]
-   const v=u+side*2.013
-   for(const [m,p,d] of [[umber,.238,.395],[brass,.211,.442],[umber,.153,.466],[brass,.086,.491]])
-    B(m,v,2.591,d,b+p,h+p,m===umber&&p>.2?.07:.031)
-   F('art'+id,v,2.591,.509,b,h)
-   B(brass,v,2.591-h/2-.105,.525,.26,.066,.029)
-  }
+  F(privatePlate,px,1.828,.435,pw,.311)
  }
 }
 
@@ -18368,50 +18330,29 @@ for(const side of [1,-1]){
  B(brass,-1,3.939,.358,2.44,.357,.042)
  F(new T.MeshStandardMaterial({map}),-1,3.939,.382,2.395,.317)
 }
-// Deep, splayed three-light end bay, with separate sashes and stacked folds.
+// Return the dado around the solid partition. Light falls away at the
+// corners, at the picture frame and under the projecting cornice.
 {
  const {B,F,dado}=wall(length,0,-P/2)
- // A single continuous distant light field across all three sashes.
- const view=new T.MeshBasicMaterial({toneMapped:false,map:paint(512,256,c=>{
-  const g=c.createLinearGradient(0,0,0,256)
-  g.addColorStop(0,'#accbe3');g.addColorStop(.61,'#fffefa');g.addColorStop(1,'#c1d0ce')
-  c.fillStyle=g;c.fillRect(0,0,512,256)
-  for(let i=0;i<28;i++){
-   c.fillStyle='#7894910c';c.beginPath()
-   c.arc(i*20,255+13*Math.cos(i),26+22*Math.sin(2*i)**2,0,P*2);c.fill()
-  }
- })})
- const linen=new T.MeshStandardMaterial({emissive:0x9b927e,map:paint(256,128,c=>{
-  const g=c.createLinearGradient(0,0,0,128)
-  for(const [t,color] of [[0,'#857860'],[.19,'#e1d6c3'],[.68,'#f7edd1'],[1,'#bfb092']])g.addColorStop(t,color)
-  c.fillStyle=g;c.fillRect(0,0,256,128)
-  c.fillStyle='#5d473624';for(const x of [13,239])c.fillRect(x,0,3,128)
- })})
- F(view,0,2.324,.08,4.48,3.102)
- B(plaster,0,2.912,.035,10,5.824,.07)
- B(plaster,0,4.856,.194,10,1.94,.256)
- B(plaster,0,.383,.194,10,.766,.256)
- for(const a of [-1,1]){
-  B(plaster,a*3.732,2.317,.194,2.536,3.146,.256)
-  dado(a===1?2.459:-4.6,a===1?4.6:-2.459,.322)
-  box(cream,length-.233,2.32,a*2.359,.365,3.177,.224,-a*.33)
-  B(white,a*2.42,2.32,.366,.15,3.219,.091)
- }
- for(let k=-1;k<=1;k++){
-  const u=1.493*k,drop=[.49,.38,.718][k+1]
-  for(let j=-1;j<=1;j++)B(white,u+j*.74,2.324,.133,j?.092:.046,3.123,.097)
-  for(let j=-2;j<=2;j++)B(white,u,2.324+j*.754,.147,1.489,j===1?.108:.053,.108)
-  B(linen,u,3.879-drop/2,.222,1.47,drop,.041)
-  for(let j=0;j<4;j++)B(linen,u,3.879-drop+j*.056,.239+.024*j,1.47,.077,.041)
- }
- B(white,0,3.944,.263,5.149,.154,.401)
- B(white,0,.786,.293,5.064,.117,.459)
- B(boards[1],0,.399,.353,4.962,.68,.069)
- for(let j=-2;j<=2;j++){
-  B(umber,j*.96,.399,.394,.852,.506,.031)
-  B(boards[4],j*.96,.399,.424,.802,.451,.04)
- }
- B(umber,0,.125,.441,4.98,.182,.047)
+ B(plaster,0,2.91,.09,10,5.82,.18)
+ dado(-4.64,4.64,.18)
+ const finish=field(9.3,2.1,64,16,(u,v)=>{
+  const d=Math.hypot(Math.max(0,Math.abs(u)-.75),Math.max(0,Math.abs(v)-.71))
+  const ao=(1-.39*bell((4.64-Math.abs(u))/.34))*(1-.28*bell((1.05-Math.abs(v))/.15))
+  const value=ao*(.86+.44*bell(u/3.1)*bell((v-.67)/1.6))*(1-.5*bell(d/.12))
+  return [value,value*.94,value*.84]
+ })
+ const map=lime.clone()
+ map.repeat.set(5.55,1.3)
+ obj(finish,new T.MeshBasicMaterial({map,vertexColors:true}),length-.184,2.63,0,1,1,1,-P/2)
+ for(const [y,h,d,m] of [[3.688,.044,.232,cream],[3.843,.266,.214,plaster],
+      [3.994,.055,.269,cream],[4.074,.108,.324,white]])
+  B(m,0,y,d/2,9.28,h,d)
+ // A decorative copy of one of the model's digital landscapes.
+ for(const [m,p,d,t] of [[umber,.238,.215,.07],[brass,.211,.262,.031],
+      [umber,.153,.286,.031],[brass,.086,.311,.031]])
+  B(m,0,2.63,d,1.258+p,1.185+p,t)
+ F('art4',0,2.63,.329,1.258,1.185)
 }
 flush();S=ground
 }
@@ -19692,8 +19633,483 @@ flush()
 S=visitor
 }
 }
+// An illustrative gruppeværelse. The perimeter tables, pressed shell seats,
+// pale panelling and ring fixtures draw on several rooms, not one tenancy.
+function furnishRedRoom(Y=15.5){
+ const X=6.48,Z=19,sage=0x84978e,white=0xfaf7ec,cream=0xe6e1d7,ink=0x363434
+ const steel=new T.MeshStandardMaterial({color:0xb8b3a5,metalness:.37,roughness:.36})
+ const lamp=new T.MeshBasicMaterial({color:0xffefbf,toneMapped:false})
+ const b=(m,x,y,z,...args)=>box(m,X+x,Y+y,Z+z,...args)
+ const seats=[]
+ for(const s of [-1,1]){
+  for(let i=0;i<8;i++)seats.push([s*2.08,(i-3.5)*.66,s*P/2])
+  for(let i=0;i<4;i++)seats.push([(i-1.5)*.8,s*3.66,s>0?0:P])
+ }
+
+ // Model the light on the pile once, including mullion breaks, table
+ // occlusion and individual contact shadows. No shadow or light passes.
+ const carpet=paint(768,1152,c=>{
+  c.translate(384,576);c.scale(96,96)
+  c.fillStyle='#77777b';c.fillRect(-4,-6,8,12)
+  c.beginPath()
+  for(let i=-40;i<=40;i++)for(const s of [-1,1]){
+   c.moveTo(-4,i*.25-4*s);c.lineTo(4,i*.25+4*s)
+  }
+  c.lineWidth=.024;c.strokeStyle='#5e606745';c.stroke()
+  c.lineWidth=.008;c.strokeStyle='#ded9cc58';c.stroke()
+  function pool(x,z,w,d,color){
+   c.save();c.translate(x,z);c.scale(w,d)
+   const g=c.createRadialGradient(0,0,.1,0,0,1)
+   g.addColorStop(0,color);g.addColorStop(1,'transparent')
+   c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()
+  }
+  for(const z of [-4,0,4]){
+   pool(3.8,z,3.8,2.1,'#e1f3ff98')
+   c.save();c.translate(4,z);c.transform(-1,.24,0,1,0,0)
+   const g=c.createLinearGradient(0,0,3.2,0)
+   g.addColorStop(0,'#fffbea18');g.addColorStop(.4,'#fffbe966');g.addColorStop(1,'#fffbe900')
+   c.fillStyle=g
+   for(let i=0;i<4;i++)c.fillRect(.53,-1.05+i*.53,2.68,.49)
+   c.restore()
+  }
+  for(const s of [-1,1]){
+   pool(s*4,0,.45,10,'#191a2450');pool(0,s*6,7,.55,'#191a2450')
+   for(let i=-3;i<=3;i++)pool(1.47*s,i*.92,1.08,1.28,'#18162064')
+   pool(0,s*3,2.9,1,'#18162099')
+  }
+  for(const [x,z] of seats)pool(x-.055,z+.04,.49,.5,'#141424a8')
+ })
+ carpet.anisotropy=4
+ face(new T.MeshStandardMaterial({map:carpet,roughness:1}),X,Y,Z,8,12,0,-P/2)
+ const ceiling=new T.MeshStandardMaterial({color:white,emissive:0x74706b})
+ b(ceiling,0,4.27,0,8,.14,12)
+ // Deep window reveals, small panes and a hazy roofline beyond the glass.
+ const glass=new T.MeshBasicMaterial({toneMapped:false,map:paint(256,320,c=>{
+  const g=c.createLinearGradient(0,0,0,320)
+  g.addColorStop(0,'#bfdff9');g.addColorStop(.6,'#fffdf4');g.addColorStop(1,'#e1edf0')
+  c.fillStyle=g;c.fillRect(0,0,256,320)
+  for(let j=0;j<5;j++){
+   const x=j*58-10,y=245+Math.sin(j*4)*10
+   c.fillStyle='#d2dcde';c.fillRect(x,y,58,100)
+   c.fillStyle=j%2?'#b9cbca':'#cad3d9'
+   c.fillRect(x,y,58,11);c.fillRect(x+6,y-5,4,7)
+   for(let i=0;i<5;i++)for(let k=0;k<4;k++)c.fillRect(x+5+i*11,y+17+k*14,4,8)
+  }
+ })})
+ const windows=[-4,0,4]
+ for(const z of [-6,-2,2,6]){
+  const end=Math.abs(z)===6
+  b(sage,4.3,2.21,end?z*.925:z,.6,2.78,end?.9:1.8)
+ }
+ b(cream,4.3,.41,0,.6,.82,12)
+ b(sage,4.3,3.9,0,.6,.6,12)
+ for(const z of windows){
+  face(glass,X+4.54,Y+2.21,Z+z,2.22,2.8,-P/2)
+  b(white,4.21,.817,z,.66,.068,2.38)
+  for(const s of [-1,1]){
+   b(white,4.26,2.21,z+s*1.082,.56,2.78,.045)
+   b(white,3.975,2.22,z+s*1.14,.067,2.9,.105)
+  }
+  b(white,3.975,3.62,z,.067,.11,2.4)
+  for(let i=-2;i<=2;i++)b(white,4.48,2.21,z+i*.527,.094,2.76,i===0?.084:.034)
+  for(let i=0;i<=6;i++)b(white,4.465,.86+i*.45,z,.069,i%4===0?.078:.034,2.13)
+  // Recessed radiator under the sill.
+  b(cream,3.95,.44,z,.08,.56,1.95)
+  for(let i=-10;i<=10;i++)b(white,3.905,.44,z+i*.09,.024,.52,.057)
+ }
+ for(const s of [-1,1]){
+  b(sage,0,2.1,s*6.08,8.05,4.2,.16)
+  b(cream,0,.52,s*5.985,8,1.04,.05)
+  for(const [y,h,d] of [[.08,.16,.09],[.95,.042,.078],[1.025,.062,.105],[4.04,.06,.095],[4.14,.115,.18]]){
+   b(white,0,y,s*(6-d/2),8,h,d)
+  }
+  for(const y of [.23,.86])b(white,0,y,s*5.949,7.88,.038,.03)
+  for(let i=-3;i<=3;i++)b(white,i*1.28,.545,s*5.949,.046,.64,.03)
+ }
+ for(const z of [-2,2]){
+  b(cream,3.974,.52,z,.06,1.04,1.68)
+  b(white,3.956,1.024,z,.1,.064,1.68)
+ }
+ b(white,3.93,4.12,0,.14,.15,12)
+ b(white,3.95,.08,0,.1,.16,12)
+
+ // Two original graphic seascapes: shifting shoals and triangular sails.
+ for(const s of [-1,1]){
+  const art=paint(512,256,c=>{
+   c.fillStyle=s>0?'#b9cdce':'#ecc8a1';c.fillRect(0,0,512,256)
+   c.fillStyle='#ed794a';c.beginPath();c.arc(256+115*s,87,42,0,2*P);c.fill()
+   const colors=['#829c9a','#46787c','#345569','#193647','#bb6c3e','#23303a']
+   colors.forEach((color,i)=>{
+    c.fillStyle=color;c.beginPath();c.moveTo(0,256)
+    for(let j=0;j<=12;j++)c.lineTo(j*43,126+i*20+14*Math.sin(i+s*j*.69))
+    c.lineTo(512,256);c.fill()
+   })
+   for(const [x,y,h] of [[222-s*32,173,124],[328-s*72,146,69],[166+s*20,154,47]]){
+    c.fillStyle='#fff4d8';c.beginPath();c.moveTo(x,y);c.lineTo(x,y-h)
+    c.lineTo(x-h*.33,y-4);c.fill()
+    c.fillRect(x+4,y-h,h*.017,h);c.fillRect(x-h*.36,y+5,h*.51,3)
+   }
+  })
+  b(ink,0,2.38,s*5.961,3.73,1.93,.085)
+  b(cream,0,2.38,s*5.91,3.66,1.86,.022)
+  face(new T.MeshStandardMaterial({map:art}),X,Y+2.38,Z+s*5.89,3.46,1.73,s>0?P:0)
+ }
+
+ // Shallow upturned bowls on suspended brushed-metal rings.
+ const ring=new T.TorusGeometry(.56,.017,5,36)
+ const wash=new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:paint(128,128,c=>{
+  const g=c.createRadialGradient(64,64,3,64,64,64)
+  g.addColorStop(0,'#fff4cdff');g.addColorStop(.53,'#ffdea68c');g.addColorStop(1,'#ffdea600')
+  c.fillStyle=g;c.fillRect(0,0,128,128)
+ })})
+ for(const z of [-2,2]){
+  face(wash,X,Y+4.19,Z+z,3.7,3.7,0,P/2)
+  obj(ring,steel,X,Y+3.65,Z+z,1,1,1,0,P/2)
+  for(let i=0;i<6;i++){
+   const a=i*P/3,x=Math.sin(a),v=Math.cos(a)
+   if(i%2===0)b(steel,x*.54,3.925,z+v*.54,.017,.55,.017)
+   b(steel,x*.66,3.65,z+v*.66,.033,.031,.27,a)
+   cyl(cream,X+x*.84,Y+3.69,Z+z+v*.84,.092,.127,.22)
+   cyl(lamp,X+x*.84,Y+3.77,Z+z+v*.84,.221,.042)
+  }
+ }
+
+ // Joined 74 cm high tables, with a 2.2 by 5.28 m opening.
+ const oak=new T.MeshStandardMaterial({color:0xe9b77d,roughness:.48,map:paint(384,128,c=>{
+  c.fillStyle='#fff7e8';c.fillRect(0,0,384,128)
+  for(let i=0;i<132;i++){
+   c.strokeStyle=i%3?'#8f592820':'#ffffff81';c.beginPath()
+   for(let j=0;j<=384;j+=12)c.lineTo(j,i+Math.sin(j*.032+i*.08)*1.6)
+   c.stroke()
+  }
+ })})
+ const leg=new T.CylinderGeometry(1,1,1,7)
+ function desk(x,z,w,a){
+  b(oak,x,.719,z,w-.006,.042,.72,a)
+  b(ink,x,.667,z,w-.16,.062,.08,a)
+  for(const i of [-1,1])for(const j of [-1,1]){
+   const u=i*(w/2-.117),v=j*.245
+   obj(leg,steel,X+x+u*Math.cos(a)+v*Math.sin(a),Y+.35,Z+z-u*Math.sin(a)+v*Math.cos(a),.024,.7,.024)
+  }
+ }
+ for(const s of [-1,1]){
+  for(const z of [-1.76,0,1.76])desk(s*1.46,z,1.76,P/2)
+  for(const x of [-.91,.91])desk(x,s*3,1.82,0)
+ }
+
+ // One swept shell: curled seat lip, pinched waist, flared back with
+ // a warm white outer skin. The inner upholstery fades to a pale rim.
+ const shell=new T.BufferGeometry(),pos=[],rgb=[],idx=[]
+ const rows=[[.403,-.217,.195],[.448,-.202,.225],[.456,-.13,.236],[.431,.115,.219],
+  [.46,.18,.172],[.537,.201,.132],[.632,.218,.153],[.772,.242,.226],[.827,.252,.217],[.847,.254,.185]]
+ for(const [i,[y,z,w]] of rows.entries())for(let j=0;j<=6;j++){
+  const u=(j-3)/3,q=u*u
+  pos.push(w*u,y+(i<5?.026:.012)*q,z-(i<4?.019:.049)*q)
+  rgb.push(...new T.Color(j===0||j===6||i===0||i===9?0xeee7d7:0x88996e).toArray())
+  const n=i*7+j
+  if(i&&j)idx.push(n-8,n-1,n,n-8,n,n-7)
+ }
+ shell.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ shell.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+ shell.setIndex(idx);shell.computeVertexNormals()
+ const fabric=new T.MeshStandardMaterial({vertexColors:true,roughness:.91})
+ const outer=new T.MeshStandardMaterial({side:T.BackSide,color:white})
+ const agenda=new T.MeshStandardMaterial({map:paint(256,352,c=>{
+  c.fillStyle='#fffdf6';c.fillRect(0,0,256,352)
+  c.fillStyle='#824838';c.fillRect(21,24,214,5)
+  c.fillStyle='#30373b';c.font='bold 30px Georgia';c.fillText('Gruppemøde',20,73)
+  c.font='18px sans-serif';c.fillText('DAGSORDEN',22,109)
+  ;['Lovforslag','Udvalgsarbejde','Afstemninger','Eventuelt'].forEach((item,i)=>{
+   c.fillText((i+1)+'.  '+item,22,157+i*41);c.fillRect(22,166+i*41,208,1)
+  })
+ })})
+ for(const [i,[x,z,a]] of seats.entries()){
+  const sn=Math.sin(a),cs=Math.cos(a)
+  const at=(u,v)=>[X+x+u*cs+v*sn,Z+z-u*sn+v*cs]
+  const yaw=a+.07*Math.sin(7*i)
+  obj(shell,fabric,X+x,Y,Z+z,1,1,1,yaw)
+  obj(shell,outer,X+x,Y,Z+z,1,1,1,yaw)
+  for(const v of [-1,1]){
+   const [px,pz]=at(0,.125*v)
+   box(steel,px,Y+.43,pz,.363,.04,.055,a)
+  }
+  for(const u of [-1,1])for(const v of [-1,1]){
+   const [px,pz]=at(.178*u,.16*v)
+   obj(leg,steel,px,Y+.219,pz,.012,.444,.012,a,-v*.14,u*.104)
+  }
+  if(i%3!==1){
+   const [px,pz]=at(-.04,-.56)
+   box(i%2?ink:0x8c4c39,px,Y+.745,pz,.265,.01,.351,a)
+   box(white,px,Y+.755,pz,.217,.011,.296,a+.073)
+   face(agenda,px,Y+.764,pz,.217,.296,a+.073,-P/2)
+   const [qx,qz]=at(.147,-.52)
+   box(ink,qx,Y+.747,qz,.011,.014,.15,a-.12)
+  }
+  if(i%2===0){
+   const [px,pz]=at(.197,-.824)
+   cyl(ink,px,Y+.755,pz,.086,.031,.069,12)
+   cyl(steel,px,Y+.774,pz,.036,.008,.036,12)
+  }
+ }
+}
+
+// Den Røde Gang, 2. sal. The red plaster, low arches, runners and
+// bowl lights follow published views. Bay count, dimensions and the
+// example room's position are illustrative, independent of the stair.
+const redHall=new T.Scene()
+{
+ const previous=S,Y=15.5,H=4.2
+ S=redHall
+ const key=new T.DirectionalLight(0xe4f1ff,1.35),fill=new T.DirectionalLight(0xffe6c6,.55)
+ key.position.set(8,10,-5);fill.position.set(-6,4,3)
+ S.add(new T.HemisphereLight(0xfffaf4,0xffe0c3,1.8),key,fill)
+ const ivory=0xf5ebdf,white=0xfff8ec,putty=0xcfc1ae,edge=0xa59380
+ const bronze=0x805930,brass=0xc99955,walnut=0x734424,both=[-1,1]
+ // Light rises towards the cornice. A darker fillet follows the
+ // projecting cap of the woodwork, even on the sunlit side.
+ const red=new T.MeshStandardMaterial({map:paint(128,256,c=>{
+  const g=c.createLinearGradient(0,0,0,256)
+  for(const [t,col] of [[0,'#742b1f'],[.08,'#b8412c'],[.23,'#bf4832'],[.57,'#a33125'],[.73,'#912c1e'],[.76,'#59291f'],[1,'#763125']])g.addColorStop(t,col)
+  c.fillStyle=g;c.fillRect(0,0,128,256)
+  for(let i=0;i<3200;i++){
+   c.fillStyle=i%2?'#ffcdab0c':'#41150b0d'
+   c.fillRect(64+64*Math.sin(i*13.8),128+128*Math.sin(i*1.27),1,1)
+  }
+ })})
+ // A local wall elevation: u runs along the face, v into the room.
+ function wall(x,z,r){
+  const a=Math.cos(r),b=Math.sin(r)
+  return (m,u,y,v,w,h,d)=>box(m,x+a*u+b*v,Y+y,z-b*u+a*v,w,h,d,r)
+ }
+ function rail(B,u,w){
+  B(ivory,u,.515,.019,w,1.03,.04)
+  for(const [y,h,d,m] of [[.06,.12,.086,ivory],[.133,.026,.097,white],[.158,.024,.064,putty],
+    [.907,.026,.057,putty],[.939,.043,.073,ivory],[.968,.016,.083,edge],[1.008,.067,.095,white]])
+   B(m,u,y,d/2,w,h,d)
+  const n=Math.max(1,Math.round(w/1.18)),pitch=w/n
+  for(let i=0;i<n;i++){
+   const p=u+(i+.5-n/2)*pitch
+   B(putty,p,.536,.04,pitch-.145,.549,.008)
+   B(ivory,p,.536,.044,pitch-.207,.488,.011)
+   for(const s of both){
+    B(white,p+s*(pitch-.174)/2,.536,.055,.029,.536,.029)
+    B(white,p,.536+s*.253,.055,pitch-.2,.03,.029)
+   }
+  }
+ }
+ function cornice(B,w){
+  for(const [y,h,d,m] of [[4.037,.028,.052,putty],[4.074,.046,.078,white],[4.116,.046,.119,ivory],[4.17,.064,.186,white]])
+   B(m,0,y,d/2,w,h,d)
+ }
+ function casing(B){
+  for(const [w,d,m] of [[.173,.024,edge],[.162,.041,ivory],[.128,.056,white],[.105,.06,putty],[.082,.078,ivory],[.026,.082,white]]){
+   for(const s of both)B(m,s*(1+w/2),(2.85+w)/2,d/2,w,2.85+w,d)
+   B(m,0,2.85+w/2,d/2,2,w,d)
+  }
+  for(const s of both)B(ivory,1.09*s,.115,.056,.18,.23,.112)
+ }
+ // Each open leaf folds back over the dado inside the meeting room.
+ function leaves(B,open=false){
+  for(const s of both){
+   const u=s*(open?1.54:.5),v=open?.174:-.086
+   B(ivory,u,1.422,v,.988,2.826,.058)
+   for(const [y,h] of [[.493,.71],[1.218,.428],[2.124,1.126]]){
+    B(edge,u,y,v+.03,.768,h,.008)
+    B(putty,u,y,v+.035,.722,h-.046,.007)
+    B(ivory,u,y,v+.04,.648,h-.12,.015)
+    for(const k of both){
+     B(white,u+k*.37,y,v+.046,.027,h,.028)
+     B(white,u,y+k*(h-.026)/2,v+.046,.714,.026,.028)
+    }
+   }
+   const handle=u+s*(open?.417:-.417)
+   B(bronze,handle,1.04,v+.04,.071,.239,.027)
+   B(brass,handle,1.088,v+.077,.043,.044,.094)
+   B(brass,handle+s*(open?-.066:.066),1.088,v+.129,.163,.034,.032)
+  }
+ }
+ const lintel=red.clone()
+ lintel.map=red.map.clone();lintel.map.repeat.y=1.35/H;lintel.map.offset.y=2.85/H
+ function bay(B,w,open=false){
+  for(const s of both){
+   B(red,s*(w+2)/4,H/2,-.24,w/2-1,H,.48)
+   rail(B,s*(w+2.34)/4,w/2-1.17)
+   B(putty,s*1.022,1.426,-.24,.046,2.852,.482)
+  }
+  B(lintel,0,3.525,-.24,2,1.35,.48)
+  B(putty,0,2.869,-.24,2,.04,.48)
+  casing(B)
+  if(!open){
+   B(edge,0,1.425,-.15,2,2.85,.04)
+   B(walnut,0,-.013,-.07,2,.034,.16)
+   leaves(B)
+  }
+ }
+ const floor=surface('herringbone_parquet',1.8,14.4)
+ floor.roughness=.54
+ face(floor,0,Y,20,4,32,0,-P/2)
+ face(ivory,0,Y+H,20,4,32,0,P/2)
+ for(const s of both){
+  box(walnut,s*1.865,Y+.003,20,.022,.006,32)
+  cornice(wall(2*s,20,-s*P/2),32)
+ }
+ const carpet=paint(192,192,c=>{
+  c.fillStyle='#ada69a';c.fillRect(0,0,192,192)
+  for(let j=0;j<192;j+=2){
+   c.fillStyle=j%4?'#faf8f017':'#3e38311c'
+   c.fillRect(0,j,192,1)
+  }
+  for(const slope of both)for(let i=-192;i<=384;i+=48){
+   c.beginPath();c.moveTo(i,0);c.lineTo(i+192*slope,192)
+   c.strokeStyle='#e1dacc';c.lineWidth=3.2;c.stroke()
+   c.strokeStyle='#766e63';c.lineWidth=2;c.stroke()
+  }
+ })
+ carpet.wrapS=carpet.wrapT=T.RepeatWrapping
+ carpet.anisotropy=8
+ const rug=new T.MeshStandardMaterial({map:carpet})
+ // Per-metre UVs retain the same weave across differently sized runners.
+ function runner(z,d){
+  const g=new T.PlaneGeometry(2.64,d),uv=g.attributes.uv
+  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*3,uv.getY(i)*d/.88)
+  box(0x71624e,0,Y+.008,z,2.66,.016,d+.022)
+  obj(g,rug,0,Y+.018,z,1,1,1,0,-P/2)
+ }
+ runner(7,5.35);runner(12.75,4.78);runner(19,6.32);runner(25.25,4.78);runner(32,7.26)
+
+ // Elongated elliptical soffit, with panelled returns on both faces.
+ const arch=new T.Shape()
+ arch.moveTo(-2,0);arch.lineTo(-1.78,0)
+ for(let i=0;i<=28;i++)arch.lineTo(-1.78*Math.cos(P*i/28),2.65+1.01*Math.sin(P*i/28))
+ arch.lineTo(1.78,0);arch.lineTo(2,0);arch.lineTo(2,H);arch.lineTo(-2,H);arch.closePath()
+ const vault=new T.ExtrudeGeometry(arch,{depth:.8,bevelEnabled:false})
+ for(const z of [10,15.5,22.5,28]){
+  obj(vault,ivory,0,Y,z-.4,1,1,1)
+  for(const s of both){
+   rail(wall(s*1.78,z,-s*P/2),0,.8)
+   for(const k of both){
+    const B=wall(s*1.89,z+.4*k,k===1?0:P)
+    B(ivory,0,.51,.023,.22,1.02,.049)
+    B(white,0,1.008,.048,.22,.067,.096)
+    B(ivory,0,.073,.043,.22,.146,.086)
+   }
+   shadow(1.79*s,z,.94,1.94,Y+.022)
+  }
+ }
+
+ // Benches and original painted studies occupy the recessed bays.
+ const alcoveFloor=surface('herringbone_parquet',.36,2.48)
+ function recess(z,i){
+  const back=wall(-2.8,z,P/2)
+  back(red,0,H/2,-.12,5.5,H,.24)
+  rail(back,0,5.5)
+  face(alcoveFloor,-2.4,Y,z,.8,5.5,0,-P/2)
+  for(const s of both){
+   const side=wall(-2.4,z+s*2.35,s<0?0:P)
+   side(ivory,0,H/2,-.2,.8,H,.4)
+   rail(side,0,.8)
+  }
+  back(ivory,0,3.9,.4,4.7,.6,.8)
+  back(white,0,3.608,.4,4.71,.075,.857)
+  back(bronze,0,2.117,.045,1.27,1.488,.096)
+  back(brass,0,2.117,.098,1.216,1.434,.034)
+  back(walnut,0,2.117,.118,1.133,1.349,.018)
+  face(mat('art'+i),-2.666,Y+2.117,z,1.09,1.294,P/2)
+  back(walnut,0,.396,.392,1.9,.085,.51)
+  back(0x363333,0,.47,.397,1.86,.075,.49)
+  back(walnut,0,.953,.163,1.89,.1,.07)
+  for(let j=-7;j<=7;j++)back(walnut,j*.118,.71,.164,.073,.438,.046)
+  for(const k of both){
+   for(const v of [.17,.606])back(walnut,.899*k,.319,v,.049,.638,.049)
+   back(walnut,.899*k,.661,.389,.072,.062,.5)
+  }
+  shadow(-2.409,z,1.32,2.97,Y+.011)
+ }
+ const bays=[[4,10],[10,15.5],[15.5,22.5],[22.5,28],[28,36]]
+ for(const [i,[a,b]] of bays.entries()){
+  const z=(a+b)/2
+  bay(wall(2,z,-P/2),b-a,i===2)
+  if(i===1||i===3)recess(z,i)
+  else bay(wall(-2,z,P/2),b-a)
+ }
+ // Approximate historical scale: 3.37 m clear at the arch skirting,
+ // 8 m to the room's window wall. The wider bays are interpretive.
+ const room=wall(2.48,19,P/2)
+ for(const s of both){
+  room(0x84978e,s*3.5,H/2,.006,5,H,.014)
+  rail(room,s*3.585,4.83)
+ }
+ room(0x84978e,0,3.525,.006,2,1.35,.014)
+ cornice(room,12)
+ casing(room);leaves(room,true)
+ box(0xb78a58,2.24,Y-.005,19,.49,.032,2)
+ for(const x of [2.023,2.457])box(brass,x,Y+.013,19,.023,.007,2)
+ for(const s of both)box(ivory,2.137,Y+1.425,19+s*.992,.041,2.85,.035)
+
+ const ret=wall(0,36,P)
+ bay(ret,4);cornice(ret,4)
+ const end=wall(0,4,0)
+ end(red,0,H/2,-.15,4,H,.3)
+ cornice(end,4)
+ for(const s of both)rail(end,s*1.54,.92)
+ // Borrowed light at the end of the vista. The fan and its spokes
+ // are separate from the four glazed lights below.
+ const daylight=new T.MeshBasicMaterial({color:new T.Color(2.1,2.65,3.35)})
+ const fan=new T.Shape()
+ fan.absarc(0,0,1.018,0,P,false)
+ obj(new T.ShapeGeometry(fan,32),daylight,0,Y+2.57,4.025,1,1,1)
+ for(let i=0;i<32;i++){
+  const t=(i+.5)*P/32
+  box(ivory,1.076*Math.cos(t),Y+2.57+1.076*Math.sin(t),4.08,.112,.129,.15,0,0,t+P/2)
+ }
+ for(let i=1;i<8;i++){
+  const t=i*P/8
+  box(white,.51*Math.cos(t),Y+2.57+.51*Math.sin(t),4.077,1.019,.032,.075,0,0,t)
+ }
+ end(daylight,0,1.496,.029,1.98,2.133,.041)
+ for(const s of both){
+  end(ivory,s*1.044,1.424,.099,.149,2.324,.212)
+  end(white,s*.502,1.47,.085,.04,2.172,.092)
+ }
+ for(const y of [.975,1.485,2.003])end(white,0,y,.09,2,.037,.113)
+ end(white,0,1.47,.097,.083,2.172,.148)
+ end(ivory,0,2.565,.109,2.312,.114,.231)
+ end(ivory,0,.205,.083,2.24,.416,.188)
+ end(white,0,.413,.136,2.35,.076,.287)
+ const haze=paint(128,128,c=>{
+  const g=c.createRadialGradient(64,64,0,64,64,64)
+  g.addColorStop(0,'#fff6dc');g.addColorStop(.52,'#fff8e487');g.addColorStop(1,'#fffde900')
+  c.fillStyle=g;c.fillRect(0,0,128,128)
+ })
+ const glow=opacity=>new T.MeshBasicMaterial({map:haze,transparent:true,opacity,depthWrite:false,blending:T.AdditiveBlending})
+ const spill=glow(.26),pool=glow(.67)
+ face(spill,0,Y+.027,6.39,3.83,4.76,0,-P/2)
+ face(spill,1.06,Y+.026,19,3.97,1.86,0,-P/2)
+ // Shallow dishes on double metal hoops. A baked light pool on the
+ // ceiling avoids a row of dynamic point lights.
+ const ring=new T.TorusGeometry(.541,.012,6,36)
+ const opal=new T.MeshBasicMaterial({color:new T.Color(2.4,1.93,1.33)})
+ for(const z of [7,12.75,19,25.25,30.2,33.96]){
+  face(pool,0,Y+H-.007,z,3.95,3.6,0,P/2)
+  cyl(bronze,0,Y+4.153,z,.111,.084,.173)
+  cyl(brass,0,Y+3.887,z,.017,.472)
+  for(const y of [3.632,3.692])obj(ring,bronze,0,Y+y,z,1,1,1,0,P/2)
+  for(let j=0;j<4;j++){
+   const t=P*j/2,x=.804*Math.cos(t),u=.804*Math.sin(t)
+   box(brass,x/2,Y+3.661,z+u/2,.8,.024,.024,-t)
+   cyl(bronze,x,Y+3.704,z+u,.079,.077,.119)
+   cyl(putty,x,Y+3.79,z+u,.111,.124,.284,24)
+   cyl(opal,x,Y+3.866,z+u,.286,.034,.268,24)
+   face(pool,x,Y+4.189,z+u,1.43,1.43,0,P/2)
+  }
+ }
+ furnishRedRoom(Y)
+ flush()
+ S=previous
+}
+
 const walkers=[pmPreview]
-const movingRoots=new Map([[out,[]],[ground,lifts.map(car=>car.cabin)],[interior,[]],[visitor,[]],[hall,[]]])
+const movingRoots=new Map([[out,[]],[ground,lifts.map(car=>car.cabin)],[interior,[]],[visitor,[]],[hall,[]],[redHall,[]]])
 
 function person(scene,x,z,t,range=0,speaker=false){
   const {sin,cos,abs,max,min}=Math, tau=2*P, pick=a=>a[Math.floor(rand()*a.length)]
@@ -20400,7 +20816,18 @@ function seatControl(p){
   clearControls()
  }
 }
+// The second-floor study has its own local plan. Keep a shoulder clear
+// of the transverse arches, the open door leaves and the conference chairs.
+function redValid(x,z){
+ const gap=Math.abs(z-19)
+ if(x<1.46)return x> -1.46&&z>4.4&&z<35.6
+ if(x<=3.02&&gap<.74)return true
+ if(x<2.84||x>10.12||gap>5.64)return false
+ if(x<=3.02&&gap<2.29)return false
+ return x<3.85||x>9.11||gap>4.23
+}
 function valid(x,z,from){
+if(mode==='red')return redValid(x,z)
 if(visitorLayer)return visitorValid(x,z)
 let u=Math.abs(x)
 if(riding||waiting)return false
@@ -20464,7 +20891,8 @@ if(!upper){
  if(z< -28.98)return x>31.57&&x<32.8
  if(z< -27)return x>31.57&&x<38.16||d<1.42&&run<.08
  if(z< -26)return x>31.57&&(x<38.16||d<1.42||z> -26.5&&x<42.42)
- if(z> -10.91&&x>44)return x>45.31&&x<52.69&&z<26.2
+ // Side landing: leave shoulder room at the gate and the panelled end.
+ if(z> -10.91&&x>44)return x>45.31&&x<52.69&&z< -7.65
  if(z> -12.07)return d<1.42&&run<.08||Math.abs(x-48)<1.07&&z< -10.85
  if(z< -24.92){
   if(Math.abs(x-48)<.93)return true
@@ -20529,6 +20957,7 @@ function slideAlongEdge(p,dx,dz){
  return false
 }
 function moveLayer(p){
+if(mode==='red')return
 if(visitorLayer){updateVisitorRoute(p);return}
 const {x,z}=p
 if(mode==='outside'){
@@ -20543,6 +20972,7 @@ if(stair){
 }else if(Math.abs(x-41)<1.42&&run>0&&run<14)stair=true
 }
 function height(p){
+if(mode==='red')return 15.53
 if(visitorLayer)return visitorFloor(p)
 const {x,z}=p,clamp=T.MathUtils.clamp
 if(mode==='outside'){
@@ -20575,7 +21005,7 @@ const stops=[
 ['Rigsdagsgården',80,-18.5,P/2,.154],['Forhallen',51,-18.5,P/2,.025],
 ['Hovedtrappen',41,-24.9,0,.3],['Landstingssalen',41,25.5,P,-.016],
 ['Fællessalen',41,-62.23,0,.11],['Paternoster',35.5,-26.63,0,.025],
-['Grundloven',45.61,-24.37,-P/2,-.735],['Partigangen',48,-9.5,P,.041],
+['Grundloven',45.61,-24.37,-P/2,-.735],['Den Røde Gang',0,32,0,.041],
 ['Kongeporten',0,-52,0,.18],['Rytterstatuen',-7,55,-2.279,.37],
 ['Rideskolen',0,104,-.54,-.055],['Gårdporten',73,-66,0,.09],
 ['Tilhørerlogen',41.52,-62.59,.012,-.645],['Logetrappen',48,-27,0,.17],
@@ -20589,18 +21019,24 @@ function chooseStop(i){
  if(url.href!==window.location.href)history.replaceState(null,'',url)
 }
 function followLink(){
- const i=stopIds.indexOf(globalThis.location?.hash.slice(1).toLowerCase())
+ const hash=globalThis.location?.hash.slice(1).toLowerCase()
+ const i=stopIds.indexOf(hash==='partigangen'?'den-roede-gang':hash)
  visit(i<0?0:i)
 }
-function visit(i){
+function visit(i,landing=false){
 portraitViewer.close()
 portraitPrompt.hidden=true
 riding=waiting=liftAction=seatView=null;visitorLayer=''
 $('enter').hidden=true;$('enter').textContent=''
 walk=0
-let [name,x,z,t,p]=stops[i];stair=false;upper=[2,3,4,5,11,14,23].includes(i);mode=upper||[9,10,12,13,15].includes(i)?'inside':'outside'
+let [name,x,z,t,p]=stops[i];stair=false;upper=[2,3,4,5,11,14,23].includes(i);mode=upper||[9,10,12,13].includes(i)?'inside':'outside'
+if(i===15)mode='red'
 if(i===20||i===22){visitorLayer="gallery";mode="visitor"}
-if(i===21){visitorLayer='lower';mode='visitor'}
+if(i===21){
+ mode='visitor'
+ visitorLayer=landing?'return':'lower'
+ if(landing){x=45.45;z=-28;t=0;p=-.36}
+}
 // Leave room below the inscription for the thumb controls on narrow screens.
 if(i===23 && innerWidth<=530 && innerHeight>innerWidth)p=.13
 C.position.set(x,1.67,z);C.position.y+=height(C.position);yaw=t;pitch=p
@@ -20627,12 +21063,13 @@ if(e.code==='KeyE'&&$('atlas').hidden)useLift()})
 $('enter').onclick=()=>{useLift();focusView()}
 let place=-1
 function drawWalkMap(x,z){
- const layer=mode==='outside'?'grounds':visitorLayer?'visitor':upper?'upper':'ground'
+ const layer=mode==='red'?'red':mode==='outside'?'grounds':visitorLayer?'visitor':upper?'upper':'ground'
  const outside=layer==='grounds',visitor=layer==='visitor'
  // Use the same projection for the schematic and the walker.
  // Look in from Rigsdagsgården on the two main floors; face the dais
  // on the enlarged visitor plan.
  const [a,b,c,d,e,f]=outside?[.852,1.341,-1.272,.821,542,269]:
+   layer==='red'?[0,2.4,-2.4,0,102,18]:
    visitor?[1.1,0,0,1.1,8.9,77]:layer==='ground'?[0,.91,-.91,0,31.25,-9.3]:layer==='upper'?[0,.82,-.82,0,39.25,-5.62]:[0,1,-1,0,35.5,-13]
  const w=outside?768:108,h=outside?768:56
  const chart=$('chart'),dot=$('dot')
@@ -20643,7 +21080,7 @@ function drawWalkMap(x,z){
   plan.setAttribute('viewBox',`0 0 ${w} ${h}`)
   plan.setAttribute('preserveAspectRatio','none')
   plan.setAttribute('role','img')
-  plan.setAttribute('aria-label',({grounds:'Slottet og gårdportene',ground:'Stueetagen',upper:'1. sal – Statsministerportrætter i foyeren ved Landstingssalen',visitor:'Logetrappen og tilhørerlogen'})[layer])
+  plan.setAttribute('aria-label',({grounds:'Slottet og gårdportene',red:'2. sal – Den Røde Gang og et gruppeværelse (skitse)',ground:'Stueetagen',upper:'1. sal – Statsministerportrætter i foyeren ved Landstingssalen',visitor:'Logetrappen og tilhørerlogen'})[layer])
   // Shapes are in world (x,z) metres. Project the plan and the dot identically.
   let drawing,labels=[]
   if(outside){
@@ -20674,6 +21111,16 @@ function drawWalkMap(x,z){
      <circle cx="48" cy="-25.5" r="1.25" fill="#006758" stroke="white"/>`
     labels=[[87,11,'Tilhørerlogen',27,53,-60.8],[22,36,'Logens foyer',26,29,-38.5],
             [86,43,'Logetrappen',25,52,-31],[29,51,'Forhallen',19,48,-25.5]]
+   }else if(layer==='red'){
+    drawing=`
+     <path d="M-2 4H2V36H-2Z" fill="#edc0b9"/>
+     <path d="M0 4V36" stroke="#fffdf7" stroke-width="1.75"/>
+     <path d="M2.48 13H10.48V25H2.48Z" fill="#d1e6dd"/>
+     <path d="M2 19H2.48" stroke="#fffdf7" stroke-width="2.1" stroke-linecap="square"/>
+     <rect x="4.08" y="15" width="4.8" height="8" rx=".7" fill="#518073" stroke="none"/>
+     <path d="M-.95 34H.95M-.55 33.65L0 34.2L.55 33.65" stroke="#863143" stroke-width=".4" fill="none"/>`
+    labels=[[19,33,'Til Logetrappen',29,2,34],[82,33,'Den Røde Gang',30,2,9],
+            [56.4,51,'Gruppeværelse',29,10.48,19]]
    }else if(layer==='upper'){
     // Door reveals at both ends of Vandrehallen, two tables in
     // Landstingssalen and the centre aisle facing the dais.
@@ -20697,9 +21144,8 @@ function drawWalkMap(x,z){
     // Behind the paternoster the corridor turns twice to pass the landing.
     drawing=`
      <path d="M34 -11.5V-22H31V-45H45V-41H34.6V-31.6H33.3V-29H38.7V-27H43V-25.5H54.5V-11.5Z"/>
-     <path fill="#efdcc2" d="M37 -45H45V-61H37Z M44.7 -11.5H53.3V27H44.7Z"/>
-     <path d="M45 -9.5V27M53 -9.5V27" stroke="#996747" stroke-width="1.2" stroke-dasharray="2.4 4.02"/>
-     <path d="M49 -9.5V25" stroke="#be8266" stroke-width="2.2"/>
+     <path fill="#efdcc2" d="M37 -45H45V-61H37Z M44.7 -11.5H53.3V-7H44.7Z"/>
+     <path d="M44.7 -10.1V-8.4M53.3 -10.1V-8.4" stroke="#996747" stroke-width=".92"/>
      <path fill="#d1e6dd" d="M30 -77H52V-61H30Z"/>
      <path d="M37 -52.25H40.1M41.9 -52.25H45"/>
      <path stroke="#fffdf7" stroke-width=".95" d="M39.6 -61H42.4M39.6 -45H42.4M47 -11.5H49M54.5 -20V-17"/>
@@ -20712,7 +21158,7 @@ function drawWalkMap(x,z){
      <path fill="#006758" stroke="none" d="M54.5 -19.2H51V-20.6L48 -18.5L51 -16.4V-17.8H54.5Z"/>`
     labels=[[16,14.4,'Hovedtrappen',25.5,39,-2],[40.6,14.4,'Forhallen',17,34,-18.5],
             [63.5,14.4,'Paternoster',21.5,33.3,-30.5],[91,14.4,'Fællessalen',23,30,-69],
-            [20,48.5,'Partigangen',23,53.3,10],[47,48.5,'Indgang',15.6,54.5,-18.5],
+            [20,48.5,'Sidegang (skitse)',32,53.3,-9.25],[47,48.5,'Indgang',15.6,54.5,-18.5],
             [69,48.5,'Logetrappen',24,49.2,-37],[89,48.5,'Foyer',11,45,-56]]
    }
 
@@ -20725,7 +21171,9 @@ function drawWalkMap(x,z){
      <circle cx="${px}" cy="${py}" r=".72" fill="#665442"/>
      <text x="${x}" y="${y}" textLength="${width}" lengthAdjust="spacingAndGlyphs">${name}</text>`
    }).join('')
-   const key=visitor?`
+   const key=layer==='red'?`
+    <rect width="108" height="8.5" fill="#213744"/>
+    <text x="21" y="5.9" font-size="4.5">2. sal · Skitse</text>`:visitor?`
     <rect width="34" height="24" rx="2" fill="#213744"/>
     <text x="17" y="6.3" font-size="4.4">Til logen</text>
     <path d="M4 12H10M8 10L10 12L8 14" stroke="#91e4cd" stroke-width="1" fill="none"/>
@@ -20759,7 +21207,9 @@ function drawWalkMap(x,z){
 function location(p){
 let {x,z}=p
 let n
-if(visitorLayer){
+if(mode==='red'){
+ n=x>2.48?'Gruppeværelse':15
+}else if(visitorLayer){
  n=visitorLayer==='gallery'?(z> -58.5?22:20):21
 }else if(mode==='outside'){
  const u=Math.abs(x)
@@ -20778,7 +21228,7 @@ if(visitorLayer){
 }else if(riding||Math.abs(x-35.5)<2.45&&z< -26&&z> -31.5){
  n=13
 }else if(!upper){
- n=z< -61?12:z< -52.25?'Foyeren ved Fællessalen':x>44&&z> -11.5?15:Math.abs(x-48)<1.5&&z< -23.5?21:9
+ n=z< -61?12:z< -52.25?'Foyeren ved Fællessalen':x>44&&z> -11.5?'Sidegang':Math.abs(x-48)<1.5&&z< -23.5?21:9
 }else if(z< -62||z>24){
  n=z< -62?5:11
 }else if(z< -45){
@@ -20796,8 +21246,8 @@ if(n!==place){
 place=n
 $('outside').classList.toggle('active',n===0||n===7)
 $('inside').classList.toggle('active',n===5)
-$('area').textContent='Du er her: '+(typeof n==='string'?n:stops[n][0])
-Array.from($('destinations').children).forEach((el,i)=>el.setAttribute('aria-current',n===i?'location':'false'))
+$('area').textContent='Du er her: '+(mode==='red'?'2. sal · ':'')+(typeof n==='string'?n:stops[n][0])
+Array.from($('destinations').children).forEach((el,i)=>el.setAttribute('aria-current',(mode==='red'?15:n)===i?'location':'false'))
 }
 if(n===23||!portraitPrompt.hidden)updatePortraitPrompt()
 if(!$('atlas').hidden)drawWalkMap(p.x,p.z)
@@ -20941,6 +21391,12 @@ out.onAfterRender=()=>{
 }
 function render(p){
 location(p)
+if(mode==='red'){
+ publicGallery.visible=false
+ R.clear()
+ drawLayer(redHall,true)
+ return
+}
 updateOutdoorRounds(p)
 // Keep the original shadow bake. Use the nearest edge of each batch, with
 // a 2 m overlap so a small camera movement cannot toggle detail repeatedly.
@@ -21346,8 +21802,8 @@ const updateArtView = (() => {
     if (!enabled || document.hidden || ctx.state !== 'running') return
     const {x,z} = C.position, time = ctx.currentTime, outside = mode==='outside'
     const stone = outside ? vault(x,z) : 0
-    const carpet = mode==='inside' && !stair && !riding &&
-      (upper ? z< -62 : Math.abs(x-49)<1.46 && z> -10.62 && z<26.12)
+    const carpet = mode==='red' ? x>2.48 || Math.abs(x)<.9 : mode==='inside' && !stair && !riding &&
+      (upper ? z< -62 : Math.abs(x-49)<1.84 && z> -10.62 && z< -7.88)
     ambience(time, x, z, outside, stone, carpet, prevWalk===undefined)
 
     const distance = Math.hypot(x-prevX, z-prevZ), travel = walk-prevWalk

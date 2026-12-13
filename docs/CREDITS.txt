@@ -1,5 +1,26 @@
 Christiansborg · Uofficiel virtuel gåtur
 
+Kilder og fortolkning
+
+DR, 27. marts 2026: De fleste gruppeværelser ligger langs Den Røde Gang
+på Christiansborgs 2. sal.
+https://www.dr.dk/nyheder/politik/folketingsvalg/de-fineste-vaerelser-til-de-stoerste-partier-kampen-om-christiansborgs-kvadratmeter-er-i-gang
+
+Folketinget: Kunst på Borgen – de 16 statsministerportrætter ved
+Landstingssalen. Modellen fortolker portrætterne og deres ophængning.
+https://www.ft.dk/da/folkestyret/folketinget-og-christiansborg/kunst-paa-borgen_statsministerportraetter
+
+Folketinget: Salsoversigten, 3. april 2025 – 190 pladser på salens gulv.
+https://www.ft.dk/da/folketingssalen/salsoversigten
+
+Stueetagen: Den korte sidegang ved Forhallen og de to lukkede døre er
+en skitse. Dørene er ikke knyttet til bestemte partier.
+
+2. sal: Gangens forløb og gruppeværelsets indretning er tænkte eksempler.
+Hoppet fra Logetrappen er en genvej i modellen.
+
+Licenser
+
 Horse.glb by Mirada for ROME “3 Dreams of Black”
 https://threejs.org/examples/models/gltf/Horse.glb
 https://github.com/dataarts/3-dreams-of-black/blob/master/deploy/files/models/LICENSE.txt
