@@ -55,6 +55,12 @@ footer, #enter {
 kbd { font: 12px Arial, sans-serif; border: 1px solid #fff7; border-bottom-width: 2px; border-radius: 5px; padding: 3px 6px; background: #fff1 }
 i { height: 16px; border-left: var(--edge); margin: 0 6px }
 #enter { bottom: 95px; min-height: 46px; max-width: calc(100vw - 24px); background: #942032; white-space: normal }
+#portraitPrompt {
+  position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); bottom: 95px;
+  min-height: 46px; white-space: nowrap; border: var(--edge);
+  background: var(--glass); box-shadow: 0 3px 14px #0003;
+}
+#portraitPrompt:hover { background: #942032 }
 #pad { display: grid; bottom: 24px; left: var(--inset); grid-template-columns: repeat(3, 42px); gap: 4px; touch-action: none }
 #pad button { background: var(--glass); border: var(--edge); padding: 0; border-radius: 12px; font-size: 20px }
 #pad button:hover { background: #14202b }
@@ -107,7 +113,7 @@ i { height: 16px; border-left: var(--edge); margin: 0 6px }
 @keyframes travel { to { transform: translateX(100%) } }
 @media (prefers-reduced-motion: reduce) { #loading > span::after { animation: none; width: 100% } }
 #loading a { color: white; text-underline-offset: 4px }
-body.hide :is(header, aside, footer, #pad), [hidden], #atlas:not([hidden]) ~ :is(#enter, #pad, footer, #walk-sound) { display: none !important }
+body.hide :is(header, aside, footer, #pad, #portraitPrompt), [hidden], #atlas:not([hidden]) ~ :is(#enter, #portraitPrompt, #pad, footer, #walk-sound) { display: none !important }
 
 @media (pointer: coarse), (max-width: 940px) {
   footer { display: none }
@@ -177,7 +183,7 @@ body.hide :is(header, aside, footer, #pad), [hidden], #atlas:not([hidden]) ~ :is
     #stick:not(.held) span { transition: transform .12s ease-out }
   }
   @media (max-width: 600px) {
-    body :is(#enter,#lawPrompt,#artPrompt) { bottom: calc(164px + env(safe-area-inset-bottom)) }
+    body :is(#enter,#lawPrompt,#artPrompt,#portraitPrompt) { bottom: calc(164px + env(safe-area-inset-bottom)) }
   }
 }
 </style>
@@ -202,6 +208,7 @@ body.hide :is(header, aside, footer, #pad), [hidden], #atlas:not([hidden]) ~ :is
 </section>
 <footer><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span> Gå / rul<i></i><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6V10"/></svg> Træk for at se dig omkring<i></i><kbd>Shift</kbd> Løb<i></i><span><kbd>H</kbd> &nbsp;Skjul knapper</span></footer>
 <button hidden id="enter"></button>
+<button hidden id="portraitPrompt" aria-haspopup="dialog" aria-controls="portraitViewer" aria-keyshortcuts="F">Se portræt <kbd class="key-hint">F</kbd></button>
 <div id="pad" role="group" aria-label="Bevægelse"><div></div><button aria-label="Gå frem">↑</button><div></div><button aria-label="Gå til venstre">←</button><button aria-label="Gå tilbage">↓</button><button aria-label="Gå til højre">→</button></div>
 <div id="stick" aria-hidden="true"><span></span></div>
 <div id="loading" role="status">

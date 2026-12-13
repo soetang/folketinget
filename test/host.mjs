@@ -26,6 +26,7 @@ intercept(/draw\(el\.getContext\(['"]2d['"]\)\)/g, 'if (!host.fast) $&')
 intercept(/\bskyCanvas\(\)/g, 'host.fast ? host.blank : $&')
 intercept(/\btextureCanvas\(n\)/g, 'host.fast ? host.blank : $&')
 intercept(/\blandscape\(i\)/g, 'host.fast ? host.blank : $&')
+intercept(/\bpmPortrait\(pmItems\[i\]\)/g, '(host.fast ? host.blank : $&)')
 source = source.replace(/\bcullRoom\(C,/g, 'if (!host.fast) $&')
   .replace(/^updateOutdoorRounds\(p\)/gm, 'if (!host.fast) $&')
 intercept(/for\(const root of movingRoots\.get\(scene\)\)/g, 'if (!host.fast) $&')
@@ -43,6 +44,7 @@ host.app = {
     const scenes=host.renderer.scenes
     return {x,y,z,mode,visitorLayer,stair,upper,place,waiting:!!waiting,riding:!!riding,
       row:seatView?.row,seatZ:seatView?.z,action:!$('enter').hidden,
+      portrait:!$('portraitPrompt').hidden,focusCount:canvas.focusCount,
       loading:!$('loading').hidden,law:!$('lawPrompt').hidden,art:!$('artPrompt').hidden,
       hall:scenes.has(hall),visitor:scenes.has(visitor),ground:scenes.has(ground),
       outside:scenes.has(out),interior:scenes.has(interior),gallery:publicGallery.visible,
@@ -106,7 +108,7 @@ class Element {
   click() { this.onclick?.({detail:0}) }
   showModal() { this.open = true }
   close() { this.open = false; this.onclose?.() }
-  focus() {}
+  focus() { this.focusCount = (this.focusCount || 0) + 1 }
   addEventListener() {}
 }
 

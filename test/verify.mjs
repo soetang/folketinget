@@ -175,7 +175,7 @@ test('destination links and fallback',()=>{
 test('all map buttons / selected stop / plan / dispatch / prompts', () => {
   const levels = {
     outside:[0,1,6,7,8,16,17,18,19], ground:[9,10,12,13,15],
-    upper:[2,3,4,5,11,14], gallery:[20,22], lower:[21],
+    upper:[2,3,4,5,11,14,23], gallery:[20,22], lower:[21],
   }
   assert.equal($('destinations').children.length,app.stops.length)
   assert.equal(app.stops.length,Object.values(levels).flat().length)
@@ -190,6 +190,7 @@ test('all map buttons / selected stop / plan / dispatch / prompts', () => {
     selection(id)
     assert.equal(s.law,id===14)
     assert.equal(s.art,id===3)
+    assert.equal(s.portrait,id===23)
     assert.equal(s.action,id===13 || id===20)
     tap('KeyM'); step()
     assert.equal($('chart').dataset.plan,({outside:'grounds',gallery:'visitor',lower:'visitor'})[level] ?? level)
@@ -199,6 +200,73 @@ test('all map buttons / selected stop / plan / dispatch / prompts', () => {
     assert(Number.isFinite(parseFloat(rotate)), 'invalid marker heading')
     tap('Escape')
   }
+})
+
+test('portrait link / upper plan / reader and controls', () => {
+  const link = '#statsministerportraetter'
+  app.follow(link)
+  const start = step()
+  at(start,'upper',8.43,23)
+  selection(23)
+  const prompt = $('portraitPrompt'), dialog = $('portraitViewer')
+  assert(start.portrait && !start.law && !start.art && !start.action)
+  tap('KeyM')
+  assert(!step().portrait)
+  assert.equal($('chart').dataset.plan,'upper')
+  assert.match($('chart').querySelector('svg').innerHTML,/Portrætter/)
+  tap('KeyF')
+  assert(!dialog.open)
+  $('destinations').children[23].click()
+  assert(step().portrait)
+  assert.equal(app.hash(),link)
+  down('KeyW')
+  tap('KeyF')
+  const opened = step()
+  assert(dialog.open && !opened.portrait)
+  assert.equal(opened.x,start.x)
+  assert.equal(opened.z,start.z)
+  const title = () => dialog.querySelector('h2').textContent
+  const first = title()
+  assert.match(first,/Thorning-Schmidt/)
+  assert(prompt.getAttribute('aria-label').includes(first))
+  const names = new Set()
+  for (let i=0; i<16; i++) {
+    names.add(title())
+    assert.match(dialog.querySelector('p').textContent,/^Statsminister .*\d{4}/)
+    tap('ArrowRight')
+  }
+  assert.equal(names.size,16)
+  assert.equal(title(),first)
+  tap('ArrowLeft')
+  assert.notEqual(title(),first)
+  tap('KeyR'); tap('KeyM'); tap('KeyD')
+  assert($('atlas').hidden && dialog.open)
+  tap('Escape')
+  const closed = step()
+  up('KeyW')
+  assert(!dialog.open && closed.portrait && closed.focusCount>opened.focusCount)
+  assert.equal(closed.x,start.x)
+  assert.equal(closed.z,start.z)
+  prompt.click()
+  assert(dialog.open && title()===first)
+  dialog.querySelector('button').click()
+  app.face(0,-1.3)
+  assert(!step().portrait)
+  tap('KeyF')
+  assert(!dialog.open,'looking down should not open a portrait')
+  walk([41,16,'upper',8.43,23])
+  app.face(-Math.PI/2,.24)
+  assert(!step().portrait,'too far from the painting')
+  walk([39,16,'upper',8.43,23])
+  app.face(Math.PI/2,.24)
+  assert(step().portrait)
+  prompt.click()
+  assert(dialog.open)
+  assert.match(title(),/Nyrup/)
+  app.follow('#landstingssalen')
+  const next = step()
+  at(next,'upper',8.43,11)
+  assert(!dialog.open && !next.portrait)
 })
 
 function reader(kind) {
@@ -235,8 +303,8 @@ const aisle = [...foyer,...north,[45.2,-43,'upper',8.43],[45.2,-36,'upper',8.43,
 trip('entrance',foyer)
 trip('north stairs / lobby / chamber', [...foyer,...north,
   [41,-54,'upper',8.43,'lobby'],[41,-63,'upper',8.43,5],[41,-73,'upper',8.43,5]])
-trip('south stairs / lobby / Landstingssalen', [...foyer,...south,
-  [41,16,'upper',8.43,'lobby'],[41,24,'upper',8.43],[41,28,'upper',8.43,11]])
+trip('south stairs / portraits / Landstingssalen', [...foyer,...south,
+  [41,13,'upper',8.43,2],[41,16,'upper',8.43,23],[41,23,'upper',8.43,23],[41,28,'upper',8.43,11]])
 trip('ground corridor / Fællessalen', [...foyer,
   [41,-23.5,'ground',2.43],[32.2,-23.5,'ground',2.43],[32.2,-43,'ground',2.43],
   [41,-43,'ground',2.43],[41,-61,'ground',2.43],[41,-69,'ground',2.43,12]])

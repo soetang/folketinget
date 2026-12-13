@@ -3,7 +3,10 @@ import {skyCanvas} from './sky.js'
 import {addLamps} from './lamp.js'
 import {textureCanvas} from './surfaces.js'
 import {landscape} from './art.js'
+import {profiles as pmItems} from './profiles.js'
+import {portrait as pmPortrait} from './portrait.js'
 import {outsideMap} from './map.js'
+import {createPortraitViewer} from './viewer.js'
 import {clipped,cullRoom} from './visibility.js'
 import {contactLighting} from './lighting.js'
 
@@ -21,6 +24,75 @@ const R=new T.WebGLRenderer({antialias:true}),canvas=R.domElement,C=new T.Perspe
 document.body.append(canvas)
 R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.04;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap
 C.rotation.order='YXZ'
+
+// A standing view across the short side of the foyer, facing the window pier.
+const pmStop=[42.85,16,-P/2,.24]
+const pmFrames=[],pmDirection=new T.Vector3(),pmCache=new Map()
+function pmCanvas(i){
+ const image=pmCache.get(i)??pmPortrait(pmItems[i])
+ pmCache.delete(i)
+ pmCache.set(i,image)
+ if(pmCache.size>3)pmCache.delete(pmCache.keys().next().value)
+ return image
+}
+
+// Intersect the actual frame planes (including the labels). A centre
+// distance alone can prefer the wrong neighbour at a shallow angle.
+function pmFacing(){
+ const {x,y,z}=C.position
+ if(z<=14||z>=24||y<9.5||y>11)return -1
+ const ray=C.getWorldDirection(pmDirection)
+ let best=3.8,selected=-1
+ for(const f of pmFrames){
+  const approach=-ray.x*f.nx-ray.z*f.nz
+  if(approach<.28)continue
+  const dx=x-f.x,dz=z-f.z
+  const t=(dx*f.nx+dz*f.nz)/approach
+  if(t<=0||t>best)continue
+  const h=y+t*ray.y-8.4
+  const offset=(dx+t*ray.x)*f.nz-(dz+t*ray.z)*f.nx
+  if(h<1.48||h>f.top+.045||Math.abs(offset)>f.width/2+.055)continue
+  best=t;selected=f.i
+ }
+ return selected
+}
+
+// The atlas is a single draw. Start a little before either entrance and
+// paint one study per tick, prioritising the current view on a direct link.
+// Full-size studies are only retained in the three-entry inspection cache.
+const pmPrints=new T.MeshBasicMaterial({color:0x544235})
+let pmQueue,pmAtlas
+function pmPreview(){
+ if(pmQueue?.length===0||mode!=='inside'||!upper)return
+ const {x,z}=C.position
+ if(z<4||z>32)return
+ if(!pmQueue){
+  const ray=C.getWorldDirection(pmDirection)
+  const score=f=>((f.x-x)*ray.x+(f.z-z)*ray.z)/Math.hypot(f.x-x,f.z-z)
+  pmQueue=pmFrames.slice().sort((a,b)=>score(b)-score(a))
+  pmAtlas=paint(1024,1536,c=>{
+   c.fillStyle='#594435';c.fillRect(0,0,1024,1536)
+   c.textAlign='center'
+   for(const [i,p] of pmItems.entries()){
+    c.save();c.translate(i%4*256+128,(i>>2)*384+314)
+    const metal=c.createLinearGradient(-115,0,115,42)
+    for(const [t,col] of [[0,'#ba9057'],[.37,'#ffe7ac'],[1,'#d7ad71']])metal.addColorStop(t,col)
+    c.fillStyle=metal;c.fillRect(-127,0,254,68)
+    c.fillStyle='#241915'
+    c.font='bold 23px Georgia, serif';c.fillText(p.name,0,28,228)
+    c.font='bold 19px Arial, sans-serif';c.fillText(p.years,0,52,224)
+    c.restore()
+   }
+  })
+  pmAtlas.anisotropy=4
+  pmPrints.map=pmAtlas;pmPrints.color.set(0xffffff);pmPrints.needsUpdate=true
+ }
+ const {i}=pmQueue.shift()
+ const person=pmItems[i],study=pmCache.get(i)??pmPortrait(person)
+ pmAtlas.image.getContext('2d').drawImage(study,i%4*256+8,(i>>2)*384+6,240,300)
+ if(pmQueue.length===15||pmQueue.length%4===0)pmAtlas.needsUpdate=true
+}
+
 let S=out,seed=218,rand=()=>((seed=seed*16807%2147483647)/2147483647)
 const cache={},textureSources=new Map()
 function tex(n,x=1,y=1){
@@ -14088,7 +14160,8 @@ face(mosaic,31.7,.036,0,10.39,.172,P/2,-P/2)
    box(brass,mid+b*.125,1.17,a*4.224,.073,.27,.055)
    orb(brass,mid+b*.125,1.205,a*4.15,.064,.067,.067)
    box(plaster,mid+b*1.51,1.76,a*4.465,.235,3.52,.38)
-   // Settle, turned legs and brass studs below a silk-lined wall panel.
+   if(a===b)continue
+   // Settle, turned legs and brass studs.
    const x=mid+3*b
    box(walnut,x,.405,a*4.03,2.38,.22,.835)
    box(teal,x,.586,a*4.01,2.29,.185,.816)
@@ -14104,15 +14177,6 @@ face(mosaic,31.7,.036,0,10.39,.172,P/2,-P/2)
     }
    }
    shadow(x,a*4,3.36,1.91)
-   box(ashlar,x,3.68,a*4.614,2.23,3.19,.14)
-   box(lime,x,3.68,a*4.532,2.13,3.09,.053)
-   box(0x86a09b,x,3.68,a*4.49,1.93,2.89,.052)
-   // Opal wall lights on a brass backplate.
-   box(brass,x,2.93,a*4.438,.173,.57,.076)
-   box(brass,x,2.79,a*4.248,.053,.066,.412)
-   cyl(brass,x,2.946,a*4.07,.066,.342,.046)
-   cyl(brass,x,3.105,a*4.07,.094,.092,.146)
-   orb(glow,x,3.292,a*4.07,.165,.216,.165)
   }
   box(lime,mid,3.46,a*4.383,3.32,.133,.485)
  }
@@ -14138,6 +14202,189 @@ face(mosaic,31.7,.036,0,10.39,.172,P/2,-P/2)
  })
  obj(new T.CircleGeometry(1,64),new T.MeshStandardMaterial({map:rose}),mid,.038,0,1.22,1.22,1,0,-P/2)
  basket(mid,0,4.65,6.48)
+ {
+  // Folketinget, Statsministerportrætter: these sixteen were shown outside
+  // Landstingssalen. This fit to the inferred foyer is interpretive. The
+  // side leaves and both open thresholds remain on the original axes.
+  const wash=paint(512,896,c=>{
+   const g=c.createLinearGradient(0,0,0,896)
+   g.addColorStop(0,'#c7beb0');g.addColorStop(.21,'#eeeae1')
+   g.addColorStop(.73,'#fffdf7');g.addColorStop(1,'#e1d8ca')
+   c.fillStyle=g;c.fillRect(0,0,512,896)
+   // Painted brick through limewash; a rose and sage tendril above the oak.
+   for(let j=0;j<52;j++)for(let i=-1;i<13;i++){
+    const x=i*42+(j%2)*21,y=j*16
+    c.fillStyle='#86766410';c.fillRect(x,y,41,1.3);c.fillRect(x,y,1,16)
+    c.fillStyle='#ffffff38';c.fillRect(x,y+1.3,40,1)
+   }
+   c.fillStyle='#e4d7bf';c.fillRect(0,834,512,62)
+   c.strokeStyle='#756454';c.lineWidth=1.3
+   for(let j=0;j<8;j++){
+    c.save();c.translate(j*64+32,864)
+    for(let k=0;k<2;k++){
+     c.beginPath();c.moveTo(0,-7);c.bezierCurveTo(32,-46,47,18,19,12)
+     c.bezierCurveTo(11,10,14,-4,22,1);c.stroke()
+     for(const [x,y,a] of [[7,-22,-.7],[19,-13,.8],[5,11,-.85]]){
+      c.beginPath();c.ellipse(x,y,8,2.4,a,0,2*P);c.fillStyle='#89917c';c.fill();c.stroke()
+     }
+     c.rotate(P)
+    }
+    for(let k=0;k<6;k++){
+     c.rotate(P/3);c.beginPath();c.ellipse(6,0,5,3.8,0,0,2*P)
+     c.fillStyle='#bb8478';c.fill();c.stroke()
+    }
+    c.restore()
+   }
+  })
+  wash.anisotropy=4
+  const plasterwork=new T.MeshStandardMaterial({map:wash})
+  // Coat only the room face of each wing. All depths below are offsets
+  // from its centre line towards the viewer.
+  function field(u,v,r,w){
+   const s=Math.sin(r),c=Math.cos(r)
+   box(lime,u+s*.2,3.496,v+c*.2,w,4.608,.14,r)
+   face(plasterwork,u+s*.272,3.496,v+c*.272,w,4.608,r)
+   for(const [m,y,h,d] of [[panelOak,1.166,.074,.309],[edge,1.218,.026,.325],
+    [lime,1.512,.035,.311],[ashlar,1.538,.016,.29]]){
+    box(m,u+s*(d-.065),y,v+c*(d-.065),w,h,.13,r)
+   }
+  }
+  for(const a of [-1,1]){
+   field(32.5,a*3.24,P/2,2.57)
+   field(42.49,a*3.24,-P/2,2.57)
+   for(const b of [-1,1]){
+    const x=mid+b*3.18
+    field(x,a*4.8,a>0?P:0,3.1)
+    if(a<0&&b<0)continue
+    box(brass,x,3.85,a*4.48,.142,.42,.12)
+    box(brass,x,3.75,a*4.31,.052,.054,.35)
+    cyl(brass,x,3.86,a*4.15,.058,.24,.036)
+    cyl(brass,x,4,a*4.15,.07,.094,.132)
+    orb(glow,x,4.165,a*4.15,.135,.178,.135)
+   }
+  }
+
+  // Two shallow small-pane light panels suggest the photographed window
+  // recesses around Thorning-Schmidt, without cutting the existing wall.
+  const proverb=paint(512,96,c=>{
+   c.fillStyle='#e6d9bf';c.fillRect(0,0,512,96)
+   c.strokeStyle='#967860';c.lineWidth=3;c.strokeRect(4,4,504,88)
+   c.textAlign='center';c.font='28px Georgia, serif';c.fillStyle='#594634'
+   c.fillText('GERNING VIL HAVE TID, MEN',256,40)
+   c.fillText('TID VIL OGSAA HAVE GERNING',256,73)
+  })
+  face(new T.MeshStandardMaterial({map:proverb}),34.5,1.36,-4.515,1.18,.228)
+  box(panelOak,34.5,.63,-4.562,1.52,1.02,.16)
+  box(walnut,34.5,.635,-4.477,1.33,.8,.034)
+  box(panelOak,34.5,.635,-4.445,1.26,.738,.058)
+  for(const a of [-1,1]){
+   const u=34.5+1.038*a,v=-4.225
+   box(panelOak,u,2.805,-4.48,.621,3.29,.109)
+   face(windowLight,u,2.86,-4.416,.556,3.075)
+   for(const j of [-1,0,1])box(white,u+j*.274,2.86,-4.385,.029,3.12,.06)
+   for(let j=0;j<=9;j++)box(white,u,1.32+j*.342,-4.382,.57,j===6?.056:.023,.052)
+   box(panelOak,u,1.276,-4.392,.654,.07,.205)
+   // White busts on tall veined plinths, within the old settle footprint.
+   for(const [y,h,w] of [[.132,.204,.407],[.26,.052,.37],[.883,1.194,.335],[1.505,.05,.36]])
+    box(marble,u,y,v,w,h,w)
+   cyl(white,u,1.552,v,.105,.05,.093)
+   cyl(white,u,1.628,v,.072,.126,.118)
+   orb(white,u,1.755,v,.222,.125,.129,-a*.21,0,a*.134)
+   orb(white,u,1.865,v,.084,.144,.084)
+   orb(white,u,2.008,v,.104,.15,.113)
+   orb(white,u-a*.025,1.996,v+.11,.021,.039,.028,-a*.2,.2)
+   orb(white,u,2.081,v-.022,.115,.098,.116)
+   for(let j=-2;j<=2;j++)orb(white,u+.041*j,2.122-.012*j*j,v+.041,.04,.05,.05)
+   if(a>0)for(let j=0;j<3;j++)orb(white,u,1.69+.043*j,v,.153+j*.021,.081,.132,0,0,-.34)
+   shadow(u,v,.85,.66)
+  }
+
+  // The grey curved counter turns towards the Buhl / Stauning corner.
+  // Its two bands stay inside the opposite former bench exclusion.
+  for(let j=0;j<10;j++){
+   const r=.07+.085*j
+   for(const [y,h,d,m] of [[.127,.18,0,fillet],[.679,.93,0,ashlar],
+    [.505,.059,.009,fillet],[.875,.059,.009,fillet],[1.155,.044,.023,fillet]]){
+    const radius=2.28+d
+    box(m,39.96+radius*Math.sin(r),y,6.08-radius*Math.cos(r),.221,h,.388,-r)
+   }
+  }
+
+  // Two static meshes: mitred rails with a dark rebate, sloping gilded
+  // face and raised sight edge; and one set of UVs for art and labels.
+  const rails=[],colours=[],prints=[],coords=[]
+  const gold=0xe6b767,silver=0xe1dacf,champagne=0xe3caa3
+  function hang(order,u,v,r,w,h,trim=.056,finish=gold){
+   const i=order-1,s=Math.sin(r),c=Math.cos(r),base=1.755
+   const point=(x,y,d)=>[u+c*x+s*d,y,v-s*x+c*d]
+   const rect=(width,height,y,d)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(
+    ([a,b])=>point(a*width/2,y+b*height/2,d))
+   const [U,,V]=point(0,0,.316)
+   pmFrames.push({i,x:41-V,z:U-18.5,nx:-c,nz:s,width:w,top:base+h})
+   const colour=new T.Color(finish)
+   // Profiles run from wall, across the mitre, down to the canvas.
+   const profile=trim?[[0,.273],[0,.345,.36],[.12,.353,1.3],[.21,.34,.64],
+    [.3,.34,.29],[.72,.317,.99],[.85,.327,1.37],[1,.324,.74],[1,.31,.22]]:
+    [[0,.273],[0,.316,.48]]
+   let prev
+   for(const [inset,d,k] of profile){
+    const edge=rect(w-2*inset*trim,h-2*inset*trim,base+h/2,d)
+    if(prev)for(let a=0;a<4;a++){
+     const b=(a+1)%4
+     for(const p of [prev[a],prev[b],edge[b],prev[a],edge[b],edge[a]]){
+      rails.push(...p);colours.push(colour.r*k,colour.g*k,colour.b*k)
+     }
+    }
+    prev=edge
+   }
+   function print(points,x,y,width,height){
+    for(const k of [0,1,2,0,2,3]){
+     prints.push(...points[k])
+     coords.push((i%4*256+x+(k===1||k===2?width:0))/1024,
+      1-((i>>2)*384+y+(k<2?height:0))/1536)
+    }
+   }
+   print(rect(w-2*trim,h-2*trim,base+h/2,.316),9,7,238,298)
+   const label=Math.min(.836,w-.026)
+   box(walnut,u+s*.287,1.643,v+c*.287,label,.171,.035,r)
+   print(rect(label-.014,.156,1.643,.306),5,319,246,57)
+  }
+
+  // Catalogue numbers are Folketinget's caption order, not a floor plan.
+  // The 2018 installation has a single unframed canvas on the pier,
+  // Fogh to the left of the side passage and Nyrup by the long nave.
+  hang(1,34.5,-4.8,0,1.06,1.26,0,0x89796a)
+  hang(2,40.5,4.8,P,1.056,1.306,.068)
+  hang(3,34.5,4.8,P,1.059,1.334,.082,champagne)
+  // Schlüter through Baunsgaard share a photographed baseline and order.
+  // Here the existing Vandrehallen portal splits their row. Kampmann
+  // returns into the corner beside the first bust.
+  hang(4,32.5,4.04,P/2,.711,1.008,.048)
+  hang(5,32.5,3.235,P/2,.643,.786,.024,0x9b6242)
+  hang(6,32.5,2.445,P/2,.686,.829,.047)
+  hang(7,32.5,-2.445,P/2,.671,.745,.037,champagne)
+  hang(8,32.5,-3.24,P/2,.731,.897,.039,silver)
+  hang(9,32.5,-4.045,P/2,.69,.848,.043,champagne)
+  // The positions of these five older works are conjectural.
+  hang(10,39.75,-4.8,0,.779,.971,.052)
+  hang(11,40.68,-4.8,0,.782,.958,.041,champagne)
+  hang(13,41.61,-4.8,0,.766,.969)
+  hang(12,42.49,-3.82,-P/2,.97,1.181,.065)
+  hang(15,42.49,-2.66,-P/2,.947,1.178,.058)
+  // Right of the Landstingssalen door, turning the corner to Fogh.
+  hang(14,42.49,2.66,-P/2,.936,1.207)
+  hang(16,42.49,3.82,-P/2,.975,1.176,.075,0xbe8d47)
+  function batch(positions,attribute,values,size,material){
+   const geo=new T.BufferGeometry()
+   geo.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+   geo.setAttribute(attribute,new T.Float32BufferAttribute(values,size))
+   geo.computeVertexNormals()
+   obj(geo,material,0,0,0,1,1,1)
+  }
+  batch(rails,'color',colours,3,new T.MeshStandardMaterial({vertexColors:true,metalness:.18,roughness:.43}))
+  batch(prints,'uv',coords,2,pmPrints)
+ }
+
 }
 
 // Five window places on the existing desk footprint. The newspaper
@@ -18716,7 +18963,7 @@ flush()
 S=visitor
 }
 }
-const walkers=[]
+const walkers=[pmPreview]
 const movingRoots=new Map([[out,[]],[ground,lifts.map(car=>car.cabin)],[interior,[]],[visitor,[]],[hall,[]]])
 
 function person(scene,x,z,t,range=0,speaker=false){
@@ -19580,7 +19827,7 @@ const stops=[
 ['Kongeporten',0,-52,0,.18],['Rytterstatuen',-7,55,-2.279,.37],
 ['Rideskolen',0,104,-.54,-.055],['Gårdporten',73,-66,0,.09],
 ['Tilhørerlogen',41.52,-62.59,.012,-.645],['Logetrappen',48,-27,0,.17],
-['Logens foyer',41,-38.5,0,-.11]]
+['Logens foyer',41,-38.5,0,-.11],['Statsministerportrætter',...pmStop]]
 // Links describe the last chosen starting point, not every step.
 const stopIds=stops.map(([name])=>name.toLowerCase().replaceAll('æ','ae').replaceAll('ø','oe').replaceAll('å','aa').replaceAll(' ','-'))
 function chooseStop(i){
@@ -19594,10 +19841,12 @@ function followLink(){
  visit(i<0?0:i)
 }
 function visit(i){
+portraitViewer.close()
+portraitPrompt.hidden=true
 riding=waiting=liftAction=seatView=null;visitorLayer=''
 $('enter').hidden=true;$('enter').textContent=''
 walk=0
-let [name,x,z,t,p]=stops[i];stair=false;upper=[2,3,4,5,11,14].includes(i);mode=upper||[9,10,12,13,15].includes(i)?'inside':'outside'
+let [name,x,z,t,p]=stops[i];stair=false;upper=[2,3,4,5,11,14,23].includes(i);mode=upper||[9,10,12,13,15].includes(i)?'inside':'outside'
 if(i===20||i===22){visitorLayer="gallery";mode="visitor"}
 if(i===21){visitorLayer='lower';mode='visitor'}
 C.position.set(x,1.67,z);C.position.y+=height(C.position);yaw=t;pitch=p
@@ -19640,7 +19889,7 @@ function drawWalkMap(x,z){
   plan.setAttribute('viewBox',`0 0 ${w} ${h}`)
   plan.setAttribute('preserveAspectRatio','none')
   plan.setAttribute('role','img')
-  plan.setAttribute('aria-label',({grounds:'Slottet og gårdportene',ground:'Stueetagen',upper:'1. sal',visitor:'Logetrappen og tilhørerlogen'})[layer])
+  plan.setAttribute('aria-label',({grounds:'Slottet og gårdportene',ground:'Stueetagen',upper:'1. sal – Statsministerportrætter i foyeren ved Landstingssalen',visitor:'Logetrappen og tilhørerlogen'})[layer])
   // Shapes are in world (x,z) metres. Project the plan and the dot identically.
   let drawing,labels=[]
   if(outside){
@@ -19688,7 +19937,7 @@ function drawWalkMap(x,z){
      ${lift}${stairs}`
     labels=[[18,14,'Landstingssalen',31.6,33.5,32],[50,14,'Vandrehallen',25,34,-18.5],
             [90,14,'Folketingssalen',30.2,28.6,-71],[67,18.5,'Paternoster',21,33.3,-30.5],
-            [22,43,'Foyer',10.6,45.2,19],[40,43,'Læsesalen',20.5,48,-1],
+            [17,43,'Portrætter',20,45.2,19],[40,43,'Læsesalen',20.5,48,-1],
             [55,51.5,'Grundloven',22.4,48,-24.4],[70,43,'Galleriet',16,48,-36],[85,43,'Foyer',10.6,47.6,-53]]
    }else{
     // Behind the paternoster the corridor turns twice to pass the landing.
@@ -19781,7 +20030,7 @@ if(visitorLayer){
 }else if(z< -45){
  n='Foyeren ved Folketingssalen'
 }else if(z>14){
- n='Foyeren ved Landstingssalen'
+ n=23
 }else if(z>7){
  n=2
 }else if(x>43&&Math.abs(z+24.5)<2){
@@ -19796,6 +20045,7 @@ $('inside').classList.toggle('active',n===5)
 $('area').textContent='Du er her: '+(typeof n==='string'?n:stops[n][0])
 Array.from($('destinations').children).forEach((el,i)=>el.setAttribute('aria-current',n===i?'location':'false'))
 }
+if(n===23||!portraitPrompt.hidden)updatePortraitPrompt()
 if(!$('atlas').hidden)drawWalkMap(p.x,p.z)
 const target=walkFov(z)
 if(Math.abs(C.fov-target)>.04){C.fov+=(target-C.fov)*.1;C.updateProjectionMatrix()}
@@ -20014,6 +20264,40 @@ if(!upper&&!stair&&!riding&&x>43.5&&z> -26){
 }
 if(showHall)drawLayer(hall,true)
 }
+
+const portraitPrompt = $('portraitPrompt')
+const portraitViewer = createPortraitViewer({
+  onOpen() {
+    clearControls()
+    portraitPrompt.hidden = true
+  },
+  onClose() {
+    updatePortraitPrompt()
+    focusView()
+  }
+})
+
+function updatePortraitPrompt() {
+  const i = place === 23 && !inputBlocked() ? pmFacing() : -1
+  if (portraitPrompt.hidden !== (i < 0)) portraitPrompt.hidden = i < 0
+  if (i >= 0) {
+    const label = 'Se portræt af ' + pmItems[i].name
+    if (portraitPrompt.getAttribute('aria-label') !== label) portraitPrompt.setAttribute('aria-label', label)
+  }
+}
+
+portraitPrompt.onclick = () => {
+  if (portraitPrompt.hidden || inputBlocked()) return
+  const i = pmFacing()
+  if (i >= 0) portraitViewer.open(pmItems, i, pmCanvas)
+}
+addEventListener('keydown', e => {
+  if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.key.toLowerCase() !== 'f') return
+  if (portraitPrompt.hidden || inputBlocked()) return
+  e.preventDefault()
+  e.stopImmediatePropagation()
+  portraitPrompt.click()
+}, true)
 
 const updateArtView = (() => {
   document.body.insertAdjacentHTML('beforeend', `

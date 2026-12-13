@@ -6,6 +6,8 @@ Træk med fingeren eller musen for at se dig omkring. Træk i cirklen nederst ti
 
 Brug venstre tommelfinger til at gå i alle retninger. Jo længere du trækker fra midten, desto hurtigere går du. Slip for at stoppe, og træk med den anden tommelfinger for at dreje. Højttalerknappen slår trin og rummets lyd til. Prøv at gå fra [Marmorbroen](https://soetang.github.io/folketinget/#marmorbroen) over Ridebanen og ind gennem Kongeporten.
 
+Gå gennem Vandrehallen mod Landstingssalen, eller vælg [Statsministerportrætter](https://soetang.github.io/folketinget/#statsministerportraetter) på kortet. I foyeren på 1. sal hænger 16 portrætter. Gå tæt på et portræt, kig på det, og tryk på **Se portræt** eller **F**. Bladr med **Forrige** og **Næste** eller piletasterne. Vælg **Luk** eller tryk på **Esc** for at gå videre. Portrætterne er frie fortolkninger, og ophængningen er skønnet.
+
 Vælg et sted på kortet og del adressen fra browseren. Linket åbner ved det valgte sted, fx [Tilhørerlogen](https://soetang.github.io/folketinget/#tilhoererlogen), [Vandrehallen](https://soetang.github.io/folketinget/#vandrehallen) eller [Kongeporten](https://soetang.github.io/folketinget/#kongeporten). Pilen på kortet viser, hvilken vej du kigger.
 
 I modellen kan du gå mellem Rigsdagsgården og Slotspladsen gennem den smalle passage langs slotsmuren. Passagens indvendige overflader og niveauer er skønnet.
