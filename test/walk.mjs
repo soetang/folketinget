@@ -27,12 +27,13 @@ async function options() {
   return { suite, device, directory }
 }
 
-// Only these three built files can be served. Never resolve a request path
+// Only these published files can be served. Never resolve a request path
 // against the file system, or run a rebuild as a side effect of testing.
 async function site() {
   const files = new Map()
   for (const [file, type] of [
     ['index.html','text/html; charset=utf-8'],
+    ['load-error.js','text/javascript; charset=utf-8'],
     ['bundle.js','text/javascript; charset=utf-8'],
     ['assets/horse.glb','model/gltf-binary'],
   ]) {
@@ -45,7 +46,7 @@ async function site() {
     if (req.method !== 'GET' || !file) return res.writeHead(404).end()
     res.writeHead(200, {
       'Content-Type':file.type,
-      'Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:",
+      'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:",
     }).end(file.data)
   })
 }

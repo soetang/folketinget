@@ -33,7 +33,7 @@ export default [
     },
   },
   { files: ['build.js', 'test/**/*.mjs'], languageOptions: { globals: globals.nodeBuiltin } },
-  { files: ['src/**/*.js', 'test/walk-browser.mjs'], languageOptions: { globals: globals.browser } },
+  { files: ['src/**/*.js', 'docs/**/*.js', 'test/walk-browser.mjs'], languageOptions: { globals: globals.browser } },
   {
     ...three.configs.recommended,
     files: ['src/**/*.js'],

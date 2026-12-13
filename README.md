@@ -28,6 +28,8 @@ Kør `npm run lint` med Node 24 efter `npm ci`. ESLint kontrollerer JavaScript o
 
 ESLint tillader højst 2.000 linjer pr. JavaScript-fil, inklusive kommentarer og tomme linjer. Den genererede `docs/bundle.js` er undtaget. ESLint advarer, når en funktions cyklomatiske kompleksitet overstiger 9. Overvej at dele funktionen op, og vælg navne, der fortæller læseren, hvad hver del gør, uden at læseren behøver at kende implementeringen.
 
+HTML-filer må ikke indeholde indlejret JavaScript. Brug eksterne scriptfiler og `addEventListener`. `npm run lint:html` kontrollerer også hændelsesattributter og `javascript:`-adresser og er en del af `npm run lint`.
+
 ### Find koden
 
 - `src/world.js` samler scenerne og styrer bevægelse, betjening og genveje. Kortets etager og stednavne ligger i `src/navigation/map.js`.

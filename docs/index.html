@@ -2,6 +2,7 @@
 <html lang="da">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
 <title>Christiansborg • En virtuel gåtur</title>
@@ -237,16 +238,7 @@ body.hide :is(header, aside, footer, #pad, #portraitPrompt), [hidden], #atlas:no
   <p><span class="touch-hint">Træk i cirklen for at gå. Brug den anden tommelfinger til at se dig omkring.</span><span class="key-hint">Gå med W A S D. Træk for at se dig omkring, eller vælg et sted på kortet.</span></p>
   <noscript>Slå JavaScript til for at besøge Christiansborg.</noscript>
 </div>
-<script>
-  function showLoadError(event) {
-    const loading = document.getElementById('loading')
-    if (loading.hidden || (event.target !== window && event.target.id !== 'walk')) return
-    loading.querySelector('small').textContent = '3D-MODELLEN KUNNE IKKE ÅBNES'
-    loading.querySelector(':scope > span').hidden = true
-    loading.querySelector('p').innerHTML = 'Åbn siden i en browser med WebGL 2.<br><a href="">Prøv igen</a>'
-  }
-  window.addEventListener('error', showLoadError, true)
-</script>
+<script src="load-error.js"></script>
 <script id="walk" defer src="bundle.js"></script>
 </body>
 </html>
