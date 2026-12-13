@@ -21770,16 +21770,99 @@ if(e.code==='Escape')setMapOpen(false)
 if(e.code==='KeyM')$('maptoggle').click()
 if(e.code==='KeyE'&&$('atlas').hidden)useLift()})
 $('enter').onclick=()=>{useLift();focusView()}
-let place=-1
-function drawWalkMap(x,z){
- const layer=mode==='red'?'red':mode==='outside'?'grounds':visitorLayer?'visitor':upper?'upper':'ground'
- const outside=layer==='grounds',visitor=layer==='visitor'
- // Use the same projection for the schematic and the walker.
- // Look in from Rigsdagsgården on the two main floors; face the dais
- // on the enlarged visitor plan.
- const [a,b,c,d,e,f]=outside?[.852,1.341,-1.272,.821,542,269]:
-   layer==='red'?[0,2.4,-2.4,0,102,18]:
-   visitor?[1.1,0,0,1.1,8.9,77]:layer==='ground'?[0,.91,-.91,0,31.25,-9.3]:layer==='upper'?[0,.82,-.82,0,39.25,-5.62]:[0,1,-1,0,35.5,-13]
+// Each plan names the walker's location and projects it onto the same map.
+// A place is either a destination index or a local name without its own stop.
+// Look in from Rigsdagsgården on the two main floors; face the dais
+// on the enlarged visitor plan.
+const walkPlans={
+ grounds:{
+  label:'Slottet og gårdportene',projection:[.852,1.341,-1.272,.821,542,269],
+  placeAt:groundsPlace
+ },
+ red:{
+  label:'2. sal – Den Røde Gang og et gruppeværelse (skitse)',projection:[0,2.4,-2.4,0,102,18],
+  areaPrefix:'2. sal · ',selectedStop:15,
+  placeAt:x=>x>2.48?'Gruppeværelse':15
+ },
+ visitor:{
+  label:'Logetrappen og tilhørerlogen',projection:[1.1,0,0,1.1,8.9,77],
+  placeAt(x,z){
+   if(visitorLayer!=='gallery')return 21
+   return z> -58.5?22:20
+  }
+ },
+ ground:{
+  label:'Stueetagen',projection:[0,.91,-.91,0,31.25,-9.3],
+  placeAt:withMainStairsAndLift(groundRoom)
+ },
+ upper:{
+  label:'1. sal – Statsministerportrætter i foyeren ved Landstingssalen',projection:[0,.82,-.82,0,39.25,-5.62],
+  placeAt:withMainStairsAndLift(upperRoom)
+ }
+}
+function walkLayer(){
+ if(mode==='red')return 'red'
+ if(visitorLayer)return 'visitor'
+ if(mode==='outside')return 'grounds'
+ return upper?'upper':'ground'
+}
+function groundsPlace(x,z){
+ if(z>195)return 7
+ if(Math.abs(Math.abs(x)-73)<6&&Math.abs(z+72.5)<7)return 19
+ if(Math.abs(x+106)<=13.5&&Math.abs(z+48.5)<=32)return 'Christiansborg Slotskirke'
+ if(z< -78.5)return 6
+ return sideCourt(x,z)??centralGrounds(x,z)
+}
+function sideCourt(x,z){
+ if(z>41)return
+ if(x>=92&&x<=106)return 'Rigsarkivet'
+ if(Math.abs(x-54.5)<1&&Math.abs(z+18.5)<1.6)return 9
+ if(x>=54.5)return 8
+ if(x<=-54.5)return 'Prins Jørgens Gård'
+}
+function centralGrounds(x,z){
+ if(z<=25)return z< -42?16:1
+ if(Math.hypot(x,z-61)<10)return 17
+ if(Math.hypot(x,z-104)<8)return 18
+ return 0
+}
+// The main stairs and paternoster take precedence over rooms on both floors.
+function withMainStairsAndLift(roomAt){
+ return (x,z)=>{
+  if(stair||atStairLanding(x,z))return 10
+  if(riding||Math.abs(x-35.5)<2.45&&z< -26&&z> -31.5)return 13
+  return roomAt(x,z)
+ }
+}
+function atStairLanding(x,z){
+ if(Math.abs(x-41)>=2)return false
+ return (z>=-41&&z<=(upper?-27:-24))||(z>=(upper?-10:-13)&&z<=4)
+}
+function groundRoom(x,z){
+ if(z< -61)return 12
+ if(z< -52.25)return 'Foyeren ved Fællessalen'
+ if(x>44&&z> -11.5)return 'Sidegang'
+ if(Math.abs(x-48)<1.5&&z< -23.5)return 21
+ return 9
+}
+function upperRoom(x,z){
+ if(z< -62)return 5
+ if(z>24)return 11
+ if(z<portalZ)return 'Foyeren ved Folketingssalen'
+ if(z>14)return 23
+ return vandrehallenPlace(x,z)
+}
+function vandrehallenPlace(x,z){
+ if(z>7)return 2
+ if(x>43&&Math.abs(z+24.5)<2)return 14
+ if(x>43&&z>=-45&&z< -30)return 3
+ if(Math.abs(x-41)>2&&z> -6)return 4
+ return 2
+}
+function drawWalkMap(x,z,layer=walkLayer()){
+ const {projection,label}=walkPlans[layer]
+ const [a,b,c,d,e,f]=projection
+ const outside=layer==='grounds'
  const w=outside?768:108,h=outside?768:56
  const chart=$('chart'),dot=$('dot')
  if(chart.dataset.plan!==layer){
@@ -21789,13 +21872,20 @@ function drawWalkMap(x,z){
   plan.setAttribute('viewBox',`0 0 ${w} ${h}`)
   plan.setAttribute('preserveAspectRatio','none')
   plan.setAttribute('role','img')
-  plan.setAttribute('aria-label',({grounds:'Slottet og gårdportene',red:'2. sal – Den Røde Gang og et gruppeværelse (skitse)',ground:'Stueetagen',upper:'1. sal – Statsministerportrætter i foyeren ved Landstingssalen',visitor:'Logetrappen og tilhørerlogen'})[layer])
-  // Shapes are in world (x,z) metres. Project the plan and the dot identically.
-  let drawing
-  if(outside){
-   drawing=outsideMap()
-  }else{
-   let labels
+  plan.setAttribute('aria-label',label)
+  plan.innerHTML=outside?outsideMap():indoorMap(layer,projection)
+  chart.dataset.plan=layer
+ }
+ // Project the camera's forward vector with the same basis as the plan.
+ const dx=-Math.sin(yaw),dz=-Math.cos(yaw)
+ dot.style.rotate=Math.atan2(a*dx+c*dz,-b*dx-d*dz)+'rad'
+ dot.style.left=`clamp(8px, ${100*(a*x+c*z+e)/w}%, calc(100% - 8px))`
+ dot.style.top=`clamp(8px, ${100*(b*x+d*z+f)/h}%, calc(100% - 8px))`
+}
+function indoorMap(layer,projection){
+   const [a,b,c,d,e,f]=projection
+   const visitor=layer==='visitor'
+   let drawing,labels
    // World metres, including the narrow passages between rooms. Keep type and
    // the key in viewBox units so they stay upright on both orientations.
    const stairs=`<g fill="#f3cf86" stroke="#885925">
@@ -21894,7 +21984,7 @@ function drawWalkMap(x,z){
     <path fill="#f3cf86" d="M40 2.4H47V6.2H40Z"/>
     <path d="M41.4 2.4V6.2M42.8 2.4V6.2M44.2 2.4V6.2M45.6 2.4V6.2" stroke="#885925" stroke-width=".45"/>
     <text x="61" y="5.8">${layer==='upper'?'Trappe ned':'Trappe op'}</text>`
-   drawing=`<rect width="108" height="56" fill="#f5f0e5"/>
+   return `<rect width="108" height="56" fill="#f5f0e5"/>
     <g transform="matrix(${a} ${b} ${c} ${d} ${e} ${f})" fill="#fffdf7" stroke="#63523e" stroke-width=".65" stroke-linejoin="round">${drawing}</g>
     <g text-anchor="middle" font-family="Arial,sans-serif" font-weight="bold" font-size="4" fill="#213744">
      ${captions}
@@ -21905,63 +21995,21 @@ function drawWalkMap(x,z){
       </g>
      </g>
     </g>`
-  }
-  plan.innerHTML=drawing
-  chart.dataset.plan=layer
- }
- // Project the camera's forward vector with the same basis as the plan.
- const dx=-Math.sin(yaw),dz=-Math.cos(yaw)
- dot.style.rotate=Math.atan2(a*dx+c*dz,-b*dx-d*dz)+'rad'
- dot.style.left=`clamp(8px, ${100*(a*x+c*z+e)/w}%, calc(100% - 8px))`
- dot.style.top=`clamp(8px, ${100*(b*x+d*z+f)/h}%, calc(100% - 8px))`
 }
+let place=-1
 function location(p){
-let {x,z}=p
-let n
-if(mode==='red'){
- n=x>2.48?'Gruppeværelse':15
-}else if(visitorLayer){
- n=visitorLayer==='gallery'?(z> -58.5?22:20):21
-}else if(mode==='outside'){
- const u=Math.abs(x)
- if(z>195)n=7
- else if(Math.abs(u-73)<6&&Math.abs(z+72.5)<7)n=19
- else if(Math.abs(x+106)<=13.5&&Math.abs(z+48.5)<=32)n='Christiansborg Slotskirke'
- else if(z< -78.5)n=6
- else if(x>=92&&x<=106&&z<=41)n='Rigsarkivet'
- else if(Math.abs(x-54.5)<1&&Math.abs(z+18.5)<1.6)n=9
- else if(x>=54.5&&z<=41)n=8
- else if(x<=-54.5&&z<=41)n='Prins Jørgens Gård'
- else if(z>25)n=Math.hypot(x,z-61)<10?17:Math.hypot(x,z-104)<8?18:0
- else n=z< -42?16:1
-}else if(stair||Math.abs(x-41)<2&&((z>=-41&&z<=(upper?-27:-24))||(z>=(upper?-10:-13)&&z<=4))){
- n=10
-}else if(riding||Math.abs(x-35.5)<2.45&&z< -26&&z> -31.5){
- n=13
-}else if(!upper){
- n=z< -61?12:z< -52.25?'Foyeren ved Fællessalen':x>44&&z> -11.5?'Sidegang':Math.abs(x-48)<1.5&&z< -23.5?21:9
-}else if(z< -62||z>24){
- n=z< -62?5:11
-}else if(z<portalZ){
- n='Foyeren ved Folketingssalen'
-}else if(z>14){
- n=23
-}else if(z>7){
- n=2
-}else if(x>43&&Math.abs(z+24.5)<2){
- n=14
-}else{
- n=x>43&&z>=-45&&z< -30?3:Math.abs(x-41)>2&&z> -6?4:2
-}
-if(n!==place){
-place=n
-$('outside').classList.toggle('active',n===0||n===7)
-$('inside').classList.toggle('active',n===5)
-$('area').textContent='Du er her: '+(mode==='red'?'2. sal · ':'')+(typeof n==='string'?n:stops[n][0])
-Array.from($('destinations').children).forEach((el,i)=>el.setAttribute('aria-current',(mode==='red'?15:n)===i?'location':'false'))
-}
-if(n===23||!portraitPrompt.hidden)updatePortraitPrompt()
-if(!$('atlas').hidden)drawWalkMap(p.x,p.z)
+ const layer=walkLayer(),plan=walkPlans[layer]
+ const n=plan.placeAt(p.x,p.z)
+ if(n!==place){
+  place=n
+  const selected=plan.selectedStop??n
+  $('outside').classList.toggle('active',n===0||n===7)
+  $('inside').classList.toggle('active',n===5)
+  $('area').textContent='Du er her: '+(plan.areaPrefix??'')+(typeof n==='string'?n:stops[n][0])
+  Array.from($('destinations').children).forEach((el,i)=>el.setAttribute('aria-current',selected===i?'location':'false'))
+ }
+ if(n===23||!portraitPrompt.hidden)updatePortraitPrompt()
+ if(!$('atlas').hidden)drawWalkMap(p.x,p.z,layer)
 }
 R.autoClear=false
 const contactPass=contactLighting(R,C)
