@@ -10306,7 +10306,17 @@ for(let z of [-25.5,-11.5]){
 flush()
 const glow=new T.MeshBasicMaterial({color:0xfff6d5})
 S=hall
-const oak=surface('wood_table',1,1,0xffdbac),edge=0x875334,walnut=0x54321f,cream=0xede3d2,white=0xfffaf0,leather=0x245349,brass=0xb89053
+const edge=0x875334,walnut=0x54321f,cream=0xede3d2,white=0xfffaf0,leather=0x245349,brass=0xb89053
+// Cut each board in metres. Shift across the grain on both X and Z runs,
+// including wall returns where varying just the length repeats the banding.
+const boardUV=`
+ vec3 extent=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+ vec2 span=mix(extent.xy,extent.zz,abs(normal.xy));
+ vec2 board=uv*span;
+ vec3 origin=instanceMatrix[3].xyz;
+ vec2 offset=fract(origin.xz*.371+origin.zx*vec2(.619,-.287)+origin.y*.217);
+ vMapUv=(span.x>span.y ? board.yx : board)*vec2(1.05,.48)+offset;
+`
 const chamberFinish=(()=>{
  const finish=(color,roughness,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness})
  // R-dais0: softly figured oak, a lighter lip to the rails and dark reveals.
@@ -10317,11 +10327,12 @@ const chamberFinish=(()=>{
    const v=y*P/256
    for(let x=0;x<512;x++){
     const u=x*P/256
-    const cut=u+.04*Math.sin(v+2*u)+.009*Math.sin(3*v-7*u)
+    const drift=Math.sin(v+2*u)
+    const cut=u+.04*drift+.009*Math.sin(3*v-7*u)
     const ring=Math.sin(47*cut+1.6*Math.sin(9*cut)+.3*Math.sin(4*v))
     const pore=Math.sin(183*cut+.8*Math.sin(21*v+11*u))
-    const figure=7*Math.sin(6*cut)+4*Math.cos(13*cut+v)+3*Math.sin(29*cut)
-    const tone=figure-13*Math.max(0,ring)**6+5*pore
+    const figure=3.5*Math.sin(7*cut+1.9*drift)+3*Math.cos(17*cut+v)+4*Math.sin(31*cut+.8*drift)
+    const tone=figure+1-19.4*Math.max(0,ring)**6+5*pore
     const i=4*(y*512+x)
     pixels[i]=232+tone;pixels[i+1]=226+tone;pixels[i+2]=220+tone;pixels[i+3]=255
    }
@@ -10344,11 +10355,7 @@ const chamberFinish=(()=>{
      // Unit boxes have eight corners at radius sqrt(.75). Leave the UVs
      // of turned posts and carvings alone; run rails along their long axis.
      if(abs(dot(position,position)-.75)<.00001){
-      vec3 extent=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
-      vec2 span=mix(extent.xy,extent.zz,abs(normal.xy));
-      vec2 board=uv*span;
-      vec2 offset=fract(instanceMatrix[3].xz*.371+instanceMatrix[3].y*.217);
-      vMapUv=(span.x>span.y ? board.yx : board)*vec2(1.05,.48)+offset;
+      ${boardUV}
       if(min(span.x,span.y)>.32) oakField=vec4(board,span);
      }
     #endif
@@ -10378,6 +10385,24 @@ const chamberFinish=(()=>{
   leather:finish(0x24554a,.51),brass:finish(0xd2a568,.36,.56)
  }
 })()
+// Q-vandre-58055 / Q-faelles-hall2: fine figure between much stronger
+// mouldings. Share the sheet and box UVs, without the chamber's window wash.
+function panelFinish(color,roughness){
+ const m=new T.MeshStandardMaterial({map:chamberFinish.oak.map,color,roughness})
+ m.onBeforeCompile=shader=>{
+  shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`
+   #include <uv_vertex>
+   #ifdef USE_INSTANCING
+    // Keep authored UVs on the bowed counter.
+    if(all(equal(abs(position),vec3(.5)))){
+     ${boardUV}
+    }
+   #endif
+  `)
+ }
+ return m
+}
+const oak=panelFinish(0x71442d,.54)
 // Cool casement light, warm reflected fill and the existing pendant banks.
 hall.add(new T.HemisphereLight(0xebf3ff,0xf3e7dd,1.36))
 const daylight=new T.DirectionalLight(0xe1efff,1.46)
@@ -10436,13 +10461,27 @@ if(side===3&&v>=0){
 }
 // The front joinery follows the three actual sash openings below.
 if(side===0&&y<=6.18)return
-if(side===2&&y>6.48){
- if(l>20&&h>8)box(chamberFinish.cream,0,6.45,11.06,26,1.14,.42)
- return
+if(side===2){
+ // Stop the rear panelling at the baluster bed. The three recessed
+ // boxes have their own lining between this rail and the upper deck.
+ const bottom=y-h/2
+ if(bottom>=4.29)return
+ h=Math.min(h,4.29-bottom)
+ y=bottom+h/2
 }
-if(side===2&&y<4.2&&Math.abs(u)<2){
-if(l>6){for(let sign of [-1,1])box(m,sign*(l/4+1),y,11-v,l/2-2,h,b,a)}
-return}
+if(side===2&&y<4.2){
+ if(Math.abs(u)<2){
+  if(l>6)for(let sign of [-1,1])box(m,sign*(l/4+1),y,11-v,l/2-2,h,b,a)
+  return
+ }
+ // Terminate the lining 4 cm behind the 1.76 m jamb face. Keep the
+ // outer edge of each board and its mouldings fixed at the next stile.
+ const cut=1.8-(Math.abs(u)-l/2)
+ if(cut>0){
+  u+=Math.sign(u)*cut/2
+  l-=cut
+ }
+}
 box(m,u*Math.cos(a)+(v-d)*Math.sin(a),y,3-u*Math.sin(a)+(v-d)*Math.cos(a),l,h,b,a)}
 panel(chamberFinish.cream,0,8.5,-.21,w,9,.4)
 for(let j=0;j<w/2;j++){
@@ -10902,7 +10941,7 @@ for(let a of [-1,1])for(let i=0;i<8;i++)orb(chamberFinish.white,x+a*(.35+.117*i)
  }
 }
 for(let a of [-1,1]){box(chamberFinish.wood,a*1.94,2,10.84,.36,4,.65);box(chamberFinish.brass,a*1.77,2,10.57,.05,4,.06)}
-box(chamberFinish.oak,0,4.99,10.92,4.32,2.03,.4)
+box(chamberFinish.oak,0,4.52,10.92,4.32,1.09,.4)
 const memberBounds=[]
 let seats=[]
 // Shared bevelled profiles for the members' chairs.
@@ -11415,9 +11454,9 @@ for(let side=0;side<4;side++){
    rail(walnut,u,4.99,.64,l,.105,.48)
    rail(edge,u,5.08,.64,l,.085,.54)
   }
-  // Existing piers are on four-metre centres. Divide each clear span
+  // Allow for the wider rear boxes. Divide each clear span
   // independently so that a cup never straddles a pier or clock jamb.
-  const posts=side===2?[-13,-9,-5,3,7,11]:side===3?[-8,-4,-1.76,1.76,4]:[-8,-4,0,4]
+  const posts=side===2?[-13,-9.6,-3.2,3.2,9.6]:side===3?[-8,-4,-1.76,1.76,4]:[-8,-4,0,4]
   let start=posts[0]+.45
   for(const x of [...posts.slice(1),w/2]){
    const end=x===w/2?x:x-.45
@@ -12204,6 +12243,66 @@ for(const x of [-9,-3,3,9])for(const z of [0,6]){
 
 
 {
+// R-audience3, F-aac9: stepped chestnut benches between four pale
+// piers. The recess stops short of the lobby wall behind the lintel.
+const {cream,white,oak,walnut,edge}=chamberFinish
+const lining=0x625a53
+box(lining,0,5.55,11.77,26,2.58,.12)
+box(walnut,0,4.282,10.98,26,.056,1.58)
+box(lining,0,6.78,10.91,26,.12,1.76)
+for(const s of [-1,1]){
+ box(cream,s*11.3,5.94,10.98,3.4,1.68,1.65)
+ box(walnut,s*11.3,4.7,11.14,3.4,.8,1.28)
+}
+// The short upholstered backs have a rounded crown, with a dark reveal
+// under each row. Omit end places where the pale stair rises alongside.
+const pad=new T.Shape()
+pad.moveTo(-.25,0);pad.lineTo(-.25,.36)
+pad.quadraticCurveTo(-.25,.423,-.17,.423)
+pad.quadraticCurveTo(0,.448,.17,.423)
+pad.quadraticCurveTo(.25,.423,.25,.36)
+pad.lineTo(.25,0);pad.closePath()
+const back=new T.ExtrudeGeometry(pad,{depth:.081,bevelEnabled:false,curveSegments:2})
+for(const x of [-6.4,0,6.4]){
+ for(let row=0;row<3;row++){
+  const y=5.04+row*.49,z=10.57+row*.49,n=10-row,w=n*.534
+  box(walnut,x,y-.311,z+.009,w,.615,.374)
+  box(oak,x,y-.021,z-.187,w,.068,.073)
+  box(edge,x,y+.015,z-.198,w,.018,.092)
+  for(let i=0;i<n;i++)
+   obj(back,0x855339,x+(i-(n-1)/2)*.534,y,z,1,1,1,0,.136)
+  for(const s of [-1,1])for(let k=0;k<2;k++){
+   const h=y-.31+k*.245-4.31
+   box(0xa6a198,x+s*(w/4+1.35),4.31+h/2,z-.085+k*.245,2.7-w/2,h,.245)
+  }
+ }
+}
+// Solid recessed jambs below the deck, then a shallow outward-facing
+// plaster relief at the guard. Keep the public view through the back
+// of the upper shafts clear from every row.
+for(const x of [-9.6,-3.2,3.2,9.6]){
+ box(oak,x,4.75,10.94,1.03,.91,1.57)
+ box(edge,x,5.096,10.16,1.15,.106,.56)
+ box(cream,x,5.957,10.76,1,1.616,1.94)
+ box(white,x,5.226,10.02,1.11,.15,.56)
+ face(cream,x,9.145,9.774,1,4.89,P)
+ for(const s of [-1,1]){
+  face(white,x+s*.409,8.429,9.761,.063,6.35,P)
+  face(white,x+s*.345,8.429,9.758,.031,6.35,P)
+  for(let k=0;k<3;k++){
+   const d=.082+k*.065
+   box(white,x+s*(.49+d/2),6.476+.1*k,10.203,d,.103,.42)
+  }
+ }
+ for(const [y,w,h,d] of [[11.54,1.065,.115,.56],[11.718,1.18,.25,.665],[11.906,1.39,.128,.85]])
+  box(y===11.718?cream:white,x,y,10.014,w,h,d)
+ for(let j=-3;j<=3;j++)box(white,x+.155*j,11.738,9.662,.086,.173,.077)
+}
+box(cream,0,12.112,10.208,26,.29,.954)
+box(white,0,11.988,10.107,26,.08,.936)
+}
+
+{
 // Rear gallery: the law tablet, with three laurel swags over the lintel.
 box(chamberFinish.walnut,0,4.62,10.06,4.32,.82,.16)
 for(let y of [4.22,5.02])box(chamberFinish.edge,0,y,9.96,4.48,.085,.23)
@@ -12519,23 +12618,23 @@ for(let i=0;i<2;i++){
   box(aisle?trim:edge,x,y+.335,front+.02,w,.012,.04)
  }
 }
-// Carved oak screen, turned spindles and raised metal guard.
-box(oak,0,7.01,9.96,24,.46,.115)
-for(const [y,h,d,m] of [[6.8,.075,.12,walnut],[6.88,.055,.12,trim],[7.2,.085,.12,edge],[7.255,.03,.118,trim],[7.488,.058,.113,edge],[7.536,.043,.15,oak],[7.564,.016,.144,trim]])
+// F-aac9: pale turned upper rail over the oak lower gallery.
+box(cream,0,6.94,9.96,24,.32,.115)
+for(const [y,h,d,m] of [[6.8,.075,.12,white],[6.88,.055,.12,cream],[7.075,.07,.12,white],[7.113,.03,.118,cream],[7.488,.058,.113,cream],[7.536,.043,.15,white],[7.564,.016,.144,cream]])
  box(m,0,y,9.96,24,h,d)
 // R-audience2/3: short uprights on the aisle side of the oak cap.
 // The brass crest stands .95 m above the front tread.
 const guardZ=10.02
 box(brass,0,8.04,guardZ,24,.024,.024)
-for(let i=-12;i<12;i++)face(balconyCarving.scroll,i+.5,7.035,9.899,1,.225,P)
+box(white,0,6.973,9.886,24,.068,.047)
 for(let i=0;i<=12;i++){
  const x=-12+i*2
- box(oak,x+(i===0?.05:i===12?-.05:0),7.37,9.96,i===0||i===12?.1:.2,.226,.11)
+ box(cream,x+(i===0?.05:i===12?-.05:0),7.29,9.96,i===0||i===12?.1:.2,.358,.11)
  if(i>0&&i<12)cyl(bronze,x,7.8,guardZ,.012,.48)
  if(i===12)break
  for(let j=0;j<8;j++){
   const u=x+.23+j*.22
-  obj(balconyCarving.spindle,balconyCarving.cup,u,7.265,9.96,.104,.2,.102)
+  obj(balconyCarving.spindle,white,u,7.123,9.96,.104,.342,.102)
  }
 }
 // R-audience1/3: open backs, a pierced vase splat and a padded seat.
@@ -12935,14 +13034,21 @@ for(const side of [-1,1]){
   cyl(brass,side*1.34,base+.925,z,.028,.072)
  }
  // Back wall closes the full width of the gallery on either side.
- box(cream,side*6.55,10.26,-3.45,10.9,5.12,.1)
+ box(0xa6a198,side*6.55,10.26,-3.45,10.9,5.12,.1)
+ // Recessed plaster fields and a shadow line beneath the high soffit.
+ for(const x of [3.2,9.6]){
+  box(cream,side*x,10.37,-3.517,.34,2.56,.034)
+  box(white,side*x,11.67,-3.52,.46,.075,.04)
+ }
+ box(0x625a53,side*6.55,11.737,-3.521,10.9,.063,.043)
+ box(cream,side*6.55,11.849,-3.53,10.9,.162,.062)
  box(oak,side*6.55,8.38,-3.52,10.9,1.22,.04)
  box(edge,side*6.55,9.02,-3.53,10.9,.095,.07)
  for(let i=1;i<=9;i++)box(walnut,side*(1.1+1.18*i),8.38,-3.55,.055,1.22,.03)
  box(walnut,side*1.205,9.31,-3.41,.21,3.06,.3)
  box(edge,side*1.22,9.33,-3.24,.26,3.04,.06)
 }
-box(cream,0,11.82,-3.45,2.2,2,.1)
+box(0xa6a198,0,11.82,-3.45,2.2,2,.1)
 box(walnut,0,10.93,-3.41,2.65,.24,.32)
 box(edge,0,11.06,-3.38,2.82,.07,.34)
 box(walnut,0,10.965,-3.23,2.65,.27,.04)
@@ -13087,6 +13193,8 @@ box(cream,a*12.51,9.71,10.97,1.04,6.53,.61)
 for(let x of [-9,-3,3,9]){cyl(brass,x,12.39,12.24,.024,.91);orb(new T.MeshBasicMaterial({color:0xfff0cc}),x,11.83,12.24,.22,.21,.22)}
 flush()
 
+// Hall-local distance from the entrance axis to each cross-guard pier.
+const guardPier=7.58
 const interior=new T.Scene()
 S=interior
 interior.add(new T.HemisphereLight(0xfffaf0,0xffdbbb,1.67))
@@ -13277,7 +13385,7 @@ plaque('FOLKETINGSSALEN',-26.14,5.62,0,3.45,P/2)
 
 // Groined plaster vaults over both side aisles. The longitudinal and
 // transverse half-ellipses share an arris running out to each impost.
-const posts=[-26.5,-21,-15,-9,-3,3,9,15,21,26.5,32.5]
+const imposts=[-26.5,-21,-15,-9,-3,3,9,15,21,26.5,32.5]
 const vault=new T.BufferGeometry(),vertices=[],indices=[],groinUV=[]
 for(let side=0;side<4;side++){
   const start=vertices.length/3, a=side*P/2
@@ -13302,6 +13410,14 @@ for(let side=0;side<4;side++){
 vault.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
 vault.setAttribute('uv',new T.Float32BufferAttribute(groinUV,2))
 vault.setIndex(indices);vault.computeVertexNormals()
+// Along each well the groins rise from the wall corbels to a straight
+// gallery edge. Split at the crown (v=0 is a row of vertices).
+const halfVault=vault.clone(),halfFaces=[]
+for(let i=0;i<indices.length;i+=3){
+  const a=indices[i],b=indices[i+1],c=indices[i+2]
+  if(vertices[3*a+2]+vertices[3*b+2]+vertices[3*c+2]>0)halfFaces.push(a,b,c)
+}
+halfVault.setIndex(halfFaces)
 const vaultPlaster=new T.MeshStandardMaterial({color:lime,side:T.DoubleSide})
 // A single smooth archivolt instead of individually tiled stone wedges.
 function head(r,rise,shoulder,depth,top,curveSegments=20){
@@ -13399,9 +13515,7 @@ const capital=moulding([[.278,4.154],[.316,4.168],[.318,4.198],[.296,4.215],
   [.306,4.254],[.355,4.328],[.382,4.453],[.419,4.503],[.417,4.57]])
 // Continuous oak fields under the painted frieze, including its projecting
 // sill. Keep a clean return beside the paternoster at the missing bay.
-const panelOak=surface('wood_table',.27,.55)
-panelOak.color.setRGB(1.91,1.46,1.12)
-panelOak.normalScale.setScalar(.14);panelOak.roughness=.4
+const panelOak=panelFinish(0x8e5736,.4)
 for(const [a,b,side] of [[-26.49,-13.02,1],[-9.8,26.49,1],[-10.8,10.8,-1]]){
   const front=side>0?6.48:6.744, w=b-a, count=Math.round(w/1.26)
   if(side>0)box(cream,(a+b)/2,1.97,6.67,w,.35,.39)
@@ -13427,38 +13541,59 @@ for(const [a,b,side] of [[-26.49,-13.02,1],[-9.8,26.49,1],[-10.8,10.8,-1]]){
   const returnArch=head(2.41,1.88,.31,.54,1.9,16)
   const bays=new Map()
   const petal=new T.SphereGeometry(1,7,4)
-  for(let i=1;i<posts.length;i++){
-    const left=posts[i-1],r=(posts[i]-left)/2,x=left+r
+  for(let i=1;i<imposts.length;i++){
+    const left=imposts[i-1],right=imposts[i],r=(right-left)/2,x=left+r
+    const open=(right<=-3||left>=3)&&right<=26.5
     if(!bays.has(r))bays.set(r,head(r-.31,1.88,.31,.54,1.9,16))
     const arch=bays.get(r)
     for(const a of [-1,1]){
-      obj(vault,groins,x,4.73,a*mid,r-.31,1.88,(outside-inside)/2)
-      obj(arch,bayPlaster,x,4.73,a*2.72-.27,1,1,1)
+      if(open){
+        obj(halfVault,groins,x,4.73,a*2.72,r,1.88,outside-2.72,a>0?0:P)
+      }else{
+        obj(vault,groins,x,4.73,a*mid,r-.31,1.88,(outside-inside)/2)
+        obj(arch,bayPlaster,x,4.73,a*2.72-.27,1,1,1)
+        for(const u of [left,right])obj(cross,bayPlaster,u-.31,4.73,a*mid,1,1,1,P/2)
+      }
       // Return the arch to the wall; its crown meets the vault rather
       // than leaving a horizontal strip of sky behind the springers.
       obj(arch,bayPlaster,x,4.73,a>0?6.37:-6.86,1,1,(a>0?.49:.475)/.54)
-      obj(cross,bayPlaster,left-.31,4.73,a*mid,1,1,1,P/2)
-      if(i===posts.length-1)obj(cross,bayPlaster,posts[i]-.31,4.73,a*mid,1,1,1,P/2)
     }
   }
-  for(const x of posts.slice(1,-1)){
-    if(x===-21||x===26.5)obj(returnArch,bayPlaster,x-.27,4.73,0,1,1,1,P/2)
+  function pier(x,z){
+    // Square dark plinth inside the old 48 cm radius; turned stone
+    // above it and hooked capital leaves beneath the square abacus.
+    box(fillet,x,.126,z,.67,.21,.67)
+    box(carved,x,.234,z,.676,.048,.676)
+    obj(foot,carved,x,0,z,1,1,1)
+    cyl(shaft,x,2.31,z,.327,3.8,.278,24,x*(z<0?-1:1)*.43)
+    obj(capital,carved,x,0,z,1,1,1)
+    for(let j=0;j<8;j++){
+      const t=j*P/4
+      obj(petal,carved,x+.346*Math.sin(t),4.392,z+.346*Math.cos(t),.082,.141,.058,t,.31)
+    }
+    for(const [y,h,w,m] of [[4.59,.08,.865,carved],[4.651,.045,.921,fillet],
+      [4.71,.078,.974,ashlar],[4.762,.03,1,lime]])box(m,x,y,z,w,h,w)
+    shadow(x,z,1.49,1.49,.052)
+  }
+  // The colonnade above the lattice does not continue through the
+  // walks. Keep the end pairs and fork each guard pier to the gallery.
+  const fork=new T.Shape()
+  fork.moveTo(-2.87,1.96);fork.lineTo(-2.87,1.88)
+  fork.absellipse(-2.72,0,2.41,1.88,P/2,0,true)
+  fork.lineTo(.31,0)
+  fork.absellipse(2.72,0,2.41,1.88,P,P/2,true)
+  fork.lineTo(2.87,1.88);fork.lineTo(2.87,1.96);fork.closePath()
+  const springer=new T.ExtrudeGeometry(fork,{depth:.62,bevelEnabled:false,curveSegments:20})
+  for(const x of [-guardPier,guardPier]){
+    pier(x,0)
+    obj(springer,bayPlaster,x-.31,4.73,0,1,1,1,P/2)
+    box(ashlar,x,6.76,0,.68,.17,5.74)
+    box(lime,x,6.86,0,.75,.06,5.74)
+  }
+  obj(returnArch,bayPlaster,26.5-.27,4.73,0,1,1,1,P/2)
+  for(const x of imposts.slice(1,-1)){
     for(const a of [-1,1]){
-      const z=2.72*a
-      // Square dark plinth inside the old 48 cm radius; turned stone
-      // above it and hooked capital leaves beneath the square abacus.
-      box(fillet,x,.126,z,.67,.21,.67)
-      box(carved,x,.234,z,.676,.048,.676)
-      obj(foot,carved,x,0,z,1,1,1)
-      cyl(shaft,x,2.31,z,.327,3.8,.278,24,(x*a)*.43)
-      obj(capital,carved,x,0,z,1,1,1)
-      for(let j=0;j<8;j++){
-        const t=j*P/4
-        obj(petal,carved,x+.346*Math.sin(t),4.392,z+.346*Math.cos(t),.082,.141,.058,t,.31)
-      }
-      for(const [y,h,w,m] of [[4.59,.08,.865,carved],[4.651,.045,.921,fillet],
-        [4.71,.078,.974,ashlar],[4.762,.03,1,lime]])box(m,x,y,z,w,h,w)
-      shadow(x,z,1.49,1.49,.052)
+      if(Math.abs(x)===3||x===26.5)pier(x,2.72*a)
       for(const [y,h,w,d,m] of [[4.32,.052,.79,.43,fillet],[4.381,.07,.87,.55,ashlar],
         [4.54,.254,.87,.5,carved],[4.55,.21,.71,.575,ashlar],[4.691,.058,.94,.58,fillet],
         [4.748,.068,1,.64,carved]])box(m,x,y,a*6.71,w,h,d)
@@ -14208,6 +14343,40 @@ for(let x of [-24,-18,-12,-6,0,6,12,18,24]){
   basket(x===-18?-19.5:x,0,low?4.65:6.35,low?6.615:10)
 }
 
+// Static daylight in the two end rooms. Use the floor plane's frame
+// after rotation about X. Broaden the pool with distance from the glass,
+// retaining a soft valley in the shadow of each pier.
+function windowFloor(g,centres,glassZ,halfWidth,reach,shade){
+ const p=g.attributes.position,rgb=[]
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),z=-p.getY(i),d=Math.abs(z-glassZ)
+  let pool=0
+  for(const u of centres){
+   const t=(x-u)/(halfWidth+.05*d)
+   pool+=Math.exp(-t*t*(.55+.45*t*t))
+  }
+  rgb.push(...shade(x,z,d,pool*Math.exp(-d/reach)))
+ }
+ g.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+ return g
+}
+// Keep the wall face shaded. Only the return turns towards the sky;
+// the two rooms have opposite depth axes, and the barrel is rotated.
+const wellPlaster=new T.MeshStandardMaterial({vertexColors:true,roughness:.94})
+function windowReturn(g,front,back,lip,sky,flatUnderside=false){
+ const {position:p,normal:n}=g.attributes,rgb=[]
+ for(let i=0;i<p.count;i++){
+  // At eye level the sill can be subpixel thin. Match the lip across
+  // its underside so MSAA cannot extrapolate the gradient past black.
+  const flat=flatUnderside&&n.getY(i)<-.99
+  const t=flat?0:(p.getZ(i)-front)/(back-front)
+  const k=flat||Math.abs(n.getZ(i))>.99?lip:lip+.44+(sky-lip-.44)*t
+  rgb.push(k,k*(1.04+.08*t),k*(1.09+.21*t))
+ }
+ g.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+ return g
+}
+
 {
 // Landstingssalen uses its own frame: z=-11 meets the lobby at hall x=42.5.
 flush()
@@ -14233,7 +14402,17 @@ const weave=paint(256,256,c=>{
  }
 })
 weave.wrapS=weave.wrapT=T.RepeatWrapping;weave.repeat.set(14,15);weave.anisotropy=8
-face(new T.MeshStandardMaterial({map:weave,roughness:1}),0,.038,-3,13.44,14.4,0,-P/2)
+// R-landsting1: the carpet is centred at z=-3; glass at z=5.8.
+// Feather the whole banquet group into the existing leg shadows.
+const arches=[-4.7,0,4.7]
+const carpet=windowFloor(new T.PlaneGeometry(13.44,14.4,48,52),arches,8.8,1.43,5.6,(x,z,d,pool)=>{
+ const row=T.MathUtils.clamp(Math.round((z+4.2)/2.78),0,3)
+ const dx=(Math.abs(x)-3.96)/1.8,dz=(z+4.2-row*2.78)/1.32
+ const open=1-.61*Math.exp(-(dx**4+dz**4))
+ const fill=.23+.5*Math.exp(-d/7)
+ return [open*(fill+.66*pool),open*(fill*1.1+1.05*pool),open*(fill*1.28+1.74*pool)]
+})
+obj(carpet,new T.MeshStandardMaterial({map:weave,roughness:1,vertexColors:true}),0,.038,-3,1,1,1,0,-P/2)
 // Faceted still life after the wall hanging in the window-end photograph.
 const floral=new T.MeshStandardMaterial({map:paint(864,1024,c=>{
  function shape(color,...pts){
@@ -14403,8 +14582,11 @@ function head(width,rise,top,depth){
  s.lineTo(2.5,0);s.lineTo(2.5,top);s.lineTo(-2.5,top);s.closePath()
  return new T.ExtrudeGeometry(s,{depth,bevelEnabled:false,curveSegments:18})
 }
-const barrel=head(1.49/.94,2.1,4.59,.78),reveal=head(1.05/.94,1.05,4.59,.11)
-const daylight=new T.MeshBasicMaterial({toneMapped:false,map:paint(1536,768,c=>{
+const barrel=windowReturn(head(1.49/.94,2.1,4.59,.78),.78,0,.24,2.23)
+const jamb=windowReturn(new T.BoxGeometry(),-.5,.5,.24,2.23)
+const reveal=head(1.05/.94,1.05,4.59,.11),sash=0xa7a6a1
+const archTrim=0x95928a,archField=0x817e77
+const daylight=new T.MeshBasicMaterial({color:new T.Color().setScalar(1.65),map:paint(1536,768,c=>{
  const sky=c.createLinearGradient(0,0,0,768)
  sky.addColorStop(0,'#e1efff');sky.addColorStop(.71,'#fffefa');sky.addColorStop(1,'#e4f0ff')
  c.fillStyle=sky;c.fillRect(0,0,1536,768)
@@ -14425,13 +14607,13 @@ box(0xe2ecf4,0,4.75,7.36,20,9.7,.1)
 face(daylight,0,4.75,7.29,20,9.7,P)
 for(const s of [-1,1])box(0xe2ecf4,s*9.95,4.75,6.1,.12,9.7,2.55)
 for(const y of [-.04,9.65])box(pearl,0,y,6.15,20,.1,2.55)
-for(const x of [-4.7,0,4.7]){
- for(const [geo,z,m] of [[barrel,5.78,chalk],[reveal,5.89,pearl]])
+for(const x of arches){
+ for(const [geo,z,m] of [[barrel,5.78,wellPlaster],[reveal,5.89,pearl]])
   obj(geo,m,x,5.01,z,.94,1,1,P)
  box(pearl,x,.53,5.445,4.7,1.06,.89)
  box(chalk,x,1.075,5.29,3.21,.084,1.16)
  for(const s of [-1,1]){
-  box(chalk,x+s*1.92,3.035,5.39,.86,3.95,.78)
+  obj(jamb,wellPlaster,x+s*1.92,3.035,5.39,.86,3.95,.78)
   box(pearl,x+s*1.7,3.035,5.835,1.3,3.95,.11)
   for(const [offset,w,d] of [[1.14,.11,.11],[1.24,.047,.18],[1.31,.06,.12]])
    box(relief,x+s*offset,3.04,5.755,w,3.96,d)
@@ -14439,33 +14621,37 @@ for(const x of [-4.7,0,4.7]){
   for(const y of [1.32,4.86,5.01])
    box(chalk,x+s*1.53,y,5.33,.16,.09,.91)
   // Low shutter panels across the window apron.
-  box(relief,x+s*.691,.568,4.969,1.32,.81,.079)
-  box(pearl,x+s*.691,.568,4.919,1.204,.693,.036)
+  box(archTrim,x+s*.691,.568,4.969,1.32,.81,.079)
+  box(archField,x+s*.691,.568,4.919,1.204,.693,.036)
  }
  for(const r of [1.14,1.24,1.31])obj(arc,relief,x,5.01,5.722,r,r,1)
- for(const r of [.38,.74])obj(arc,undercut,x,5.01,5.82,r,r,.7)
+ for(const r of [.38,.74])obj(arc,sash,x,5.01,5.82,r,r,.7)
  for(let j=1;j<8;j++){
   const a=j*P/8
-  box(undercut,x+.56*Math.cos(a),5.01+.56*Math.sin(a),5.829,1.12,.023,.04,0,0,a)
+  box(sash,x+.56*Math.cos(a),5.01+.56*Math.sin(a),5.829,1.12,.023,.04,0,0,a)
  }
- obj(hub,pearl,x,5.01,5.8,1,1,1,P)
- for(let j=-1;j<=1;j++)box(pearl,x+j*.56,3.055,5.801,j?.034:.114,3.91,.094)
+ obj(hub,sash,x,5.01,5.8,1,1,1,P)
+ for(let j=-1;j<=1;j++)box(sash,x+j*.56,3.055,5.801,j?.034:.114,3.91,.094)
  for(let j=0;j<=10;j++)
-  box(pearl,x,1.1+.391*j,5.782,2.265,j%5?.033:.107,.084)
+  box(sash,x,1.1+.391*j,5.782,2.265,j%5?.033:.107,.084)
  // Floral bosses fill the shoulders between the arch and entablature.
  for(const s of [-1,1])for(const [dx,y,r] of [[1.47,6.89,.144],[1.18,7.16,.12],[.82,7.32,.095],[1.58,6.43,.094]]){
   for(let j=0;j<6;j++){
    let a=j*P/3
-   obj(sphere,relief,x+s*dx+r*Math.cos(a),y+r*Math.sin(a),4.97,r*.78,r*.33,.052,0,0,a)
+   obj(sphere,archTrim,x+s*dx+r*Math.cos(a),y+r*Math.sin(a),4.97,r*.78,r*.33,.052,0,0,a)
   }
-  orb(chalk,x+s*dx,y,4.941,r*.47,r*.47,.055)
+  orb(archTrim,x+s*dx,y,4.941,r*.47,r*.47,.055)
  }
 }
 for(const s of [-1,1])box(pearl,s*7.275,4.8,5.45,.45,9.6,.9)
 
+// The axial piers face away from the sky, including their relief.
+const pierTones=[relief,chalk,pearl],pierScroll=plasterScroll.clone()
+pierScroll.color.setScalar(.29)
 // Elevation frames: u is horizontal, v projects into the room.
 for(const [x,z,r,L] of [[0,5,P,15],[0,-10.73,0,15],[-7.5,-3,P/2,16],[7.5,-3,-P/2,16]]){
  const door=r===0,windows=r===P,side=!windows&&!door
+ const [relief,chalk,pearl]=windows?[archField,archTrim,archField]:pierTones
  const co=Math.cos(r),si=Math.sin(r)
  function b(m,u,y,v,w,h,d,a=0){
   box(m,x+u*co+v*si,y,z-u*si+v*co,w,h,d,r,0,a)
@@ -14482,7 +14668,7 @@ for(const [x,z,r,L] of [[0,5,P,15],[0,-10.73,0,15],[-7.5,-3,P/2,16],[7.5,-3,-P/2
   // Narrow vertical returns of the same scroll moulding around each shaft.
   if(!door)for(const edge of [u-w/2+.094,u+w/2-.094])
    for(let j=-2;j<=2;j++)
-    obj(plane,plasterScroll,x+edge*co+.19*si,2.56+j*.826,z-edge*si+.19*co,.826,.076,1,r,0,P/2)
+    obj(plane,windows?pierScroll:plasterScroll,x+edge*co+.19*si,2.56+j*.826,z-edge*si+.19*co,.826,.076,1,r,0,P/2)
   for(const s of [-1,1])b(chalk,u+s*(w/2-.157),2.56,.213,.036,4,.034)
   for(const [y,h,d] of [[.165,.33,.278],[.37,.085,.228],[4.735,.118,.24],[4.87,.128,.296],[5.01,.082,.318],[5.64,.129,.312],[5.78,.094,.28],[8.045,.159,.3],[8.18,.128,.314]])
    b(chalk,u,y,d/2,w+.096,h,d)
@@ -14952,9 +15138,7 @@ const print=(w,h,draw)=>{
  map.anisotropy=8
  return new T.MeshBasicMaterial({map,toneMapped:false})
 }
-const timber=surface('wood_table',2,1,0xae887c)
-timber.roughness=.46
-timber.normalScale.set(.27,.27)
+const timber=panelFinish(0x49291e,.46)
 const gunmetal=0x323937
 // Slate lining, shaded at the rebate and under the card and key.
 const slate=print(1024,368,c=>{
@@ -15680,11 +15864,7 @@ const stoneFloor=(()=>{
 })()
 {
 // Ground-local heights. Stuen opens straight through to the two stair wells.
-const field=surface('wood_table',.68,.37)
-field.color.setRGB(1.95,1.4,.91)
-field.roughness=.43;field.normalScale.setScalar(.24)
-const stave=field.clone()
-stave.map=field.map.clone();stave.map.rotation=P/2;stave.normalMap=null
+const field=panelFinish(0x804d30,.43),stave=field
 const umber=0x472818,bevel=0xaa693b,fillet=0xe0b879,limestone=0xceba9d
 const border=surface('marble_01',2,.18,0x514b44)
 const stone=(a,b,c,d)=>{
@@ -15832,6 +16012,32 @@ gate(41,-61,0,2.8,'FÆLLESSALEN')
 tablet('FÆLLESSALEN  →',31.22,2.64,-23.48,2.78,P/2)
 tablet('FÆLLESSALEN  →',32.94,2.74,-44.8,2.76)
 tablet('P A T E R N O S T E R',35.5,3.89,-29.29,3.12)
+// A four-metre clear arch under each cross-guard. The stepped stone
+// courses turn through the reveal and read from both flights and foyer.
+const springLine=2.98
+const stairHead=new T.Shape()
+stairHead.moveTo(-2.5,2.85);stairHead.lineTo(-2.5,0)
+stairHead.absellipse(0,0,2.23,1.78,P,0,true)
+stairHead.lineTo(2.5,0);stairHead.lineTo(2.5,2.85);stairHead.closePath()
+function archCourse(inner,outer,lo=0,hi=P){
+ const profile=new T.Shape()
+ profile.absellipse(0,0,2+inner,1.55+inner,lo,hi,false)
+ profile.absellipse(0,0,2+outer,1.55+outer,hi,lo,true)
+ profile.closePath()
+ return profile
+}
+const voussoir=0x93806a,keyStone=0x695343
+const courses=[
+ [stairHead,cream,.38],
+ [archCourse(0,.35),limestone,.48],
+ [archCourse(.037,.081),white,.528],
+ [archCourse(.259,.316),cream,.514],
+ [[archCourse(-.014,.38,.67,.82),archCourse(-.014,.38,P-.82,P-.67),
+   archCourse(-.022,.385,P/2-.186,P/2+.186)],voussoir,.57,4],
+ [archCourse(-.063,.44,P/2-.106,P/2+.106),keyStone,.625,4]
+].map(([shape,m,depth,curveSegments=20])=>[
+ new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments}).translate(0,0,-depth/2),m
+])
 for(let a of [-1,1]){
  const z=-18.5+8.5*a
  // Returns are outside the 4m stair aperture; the open west cheek on
@@ -15847,11 +16053,21 @@ for(let a of [-1,1]){
   for(let [y,b,h] of [[4.13,.53,.08],[4.27,.62,.2],[4.42,.74,.1],[4.54,.89,.14]])
    box(limestone,x,y,z0,b,h,b*.86)
  }
- // Fascia on the short, solid end of each well.
- box(cream,41,5.18,z,4.56,1.31,.24)
- for(const [y,b,m] of [[4.546,.184,limestone],[4.668,.091,white],[5.67,.24,white]])
-  box(m,41,y,z,4.57,b,.42)
- tablet('↑   VANDREHALLEN   ·   1. SAL',41,5.095,z-a*.186,3.62,a<0?0:P)
+ const axis=z-a*.13
+ for(const [g,m] of courses)obj(g,m,41,springLine,axis,1,1,1)
+ for(const side of [-1,1]){
+  const x=41+side*2.175
+  box(limestone,x,1.5,axis,.35,springLine,.48)
+  for(const [u,w,d,m] of [[.059,.044,.528,white],[.2875,.057,.514,cream]])
+   box(m,41+side*(2+u),1.5,axis,w,springLine,d)
+  for(const y of [1.86,springLine-.09])box(voussoir,x+side*.025,y,axis,.40,.207,.57)
+  box(voussoir,x+side*.03,.19,axis,.41,.35,.55)
+ }
+ // Taller key on the stair face; the direction tablet sits on the reverse.
+ box(keyStone,41,5.076,axis+a*.24,.51,.28,.16)
+ box(keyStone,41,5.313,axis+a*.221,.423,.203,.13)
+ box(white,41,5.632,axis+a*.21,4.57,.196,.24)
+ tablet('↑   VANDREHALLEN   ·   1. SAL',41,5.212,axis-a*.239,3.62,a<0?0:P)
 }
 south(38.72,43.28,4)
 // Groin vaults over the clear span, then smaller matching bays through
@@ -17238,8 +17454,7 @@ flush();S=ground
  const cream=new T.MeshStandardMaterial({color:0xf2eee8,emissive:0x7f899a})
  const gilt=new T.MeshStandardMaterial({color:0xe9a94f,metalness:.59,roughness:.29,envMap:sky,envMapIntensity:.74})
  const honey=0xc58445,shadeOak=0x713919
- const sawn=surface('wood_table',.68,.37)
- sawn.color.setRGB(2.79,2.05,1.27);sawn.normalScale.setScalar(.23);sawn.roughness=.39
+ const sawn=panelFinish(0xb9743f,.39)
  const pearl=new T.MeshBasicMaterial({color:0xfff8e0,toneMapped:false})
  const taupe=new T.MeshStandardMaterial({map:paint(128,192,c=>{
   const g=c.createLinearGradient(0,0,0,192)
@@ -17252,21 +17467,21 @@ flush();S=ground
  const lights=[-5.26,0,5.26]
  const parquet=surface('herringbone_parquet',7.4,5.4)
  parquet.vertexColors=true;parquet.roughness=.35;parquet.normalScale.setScalar(.32)
- const boards=new T.PlaneGeometry(22,16,64,40),p=boards.attributes.position,tones=[]
- for(let i=0;i<p.count;i++){
-  const x=p.getX(i),z=8-p.getY(i)
-  let wash=0
-  for(const u of lights){
-   const t=(x-u)/(1.46+.055*z)
-   wash+=Math.exp(-t*t*t*t-z*.245)
-  }
-  const base=.72+.27*Math.min(1,(11-Math.abs(x))*.6,(16-z)*.5)
-  tones.push(base+1.6*wash,base+2.6*wash,base+4.4*wash)
- }
- boards.setAttribute('color',new T.Float32BufferAttribute(tones,3))
+ // The linen throws a broad cool sheen across the open parquet. Break
+ // it at the four seat banks (the rows below face across the room).
+ const glassZ=-8.30
+ const boards=windowFloor(new T.PlaneGeometry(22,16,64,40),lights,glassZ,1.36,6.6,(x,z,d,pool)=>{
+  const a=Math.abs(x),b=Math.abs(z),smooth=T.MathUtils.smoothstep
+  const banks=smooth(a,.56,1.32)*(1-smooth(a,5.74,6.53))*
+   smooth(b,.46,1.11)*(1-smooth(b,5.28,5.97))
+  const base=(.42+.22*Math.min(1,(11-a)*.6,(8-z)*.5))*(1-.38*banks)
+  const sheen=pool*(1-.84*banks)*smooth(d,.8,2.35)
+  return [base+2.1*sheen,base+4.3*sheen,base+10.2*sheen]
+ })
  obj(boards,parquet,0,.03,0,1,1,1,0,-P/2)
  box(cream,0,5.91,0,22,.14,16)
- box(cream,0,2.93,-7.94,22,5.86,.12)
+ box(cream,0,2.93,-8.46,22,5.86,.12)
+ box(cream,0,5.51,-8.17,22,.696,.52)
  for(const a of [-1,1]){
   box(cream,a*10.94,2.93,0,.12,5.86,16)
   for(const [d,b,m] of [[.85,.22,sawn],[1.01,.024,shadeOak],[1.065,.038,honey]]){
@@ -17276,7 +17491,9 @@ flush();S=ground
  }
  // R-common1/2: honey raised fields, white dado cap, taut neutral
  // panels between deep white reveals. No projecting bars over the lights.
- function bay(x,z,r,w,panel=true,field=sawn){
+ const shadedSilk=taupe.clone()
+ shadedSilk.color.setScalar(.37);shadedSilk.emissive.set(0x211e21)
+ function bay(x,z,r,w,panel=taupe,field=sawn){
   const put=(m,u,y,d,b,h,t)=>box(m,x+u*Math.cos(r)+d*Math.sin(r),y,z-u*Math.sin(r)+d*Math.cos(r),b,h,t,r)
   put(cream,0,2.94,-.08,w,5.84,.16)
   put(shadeOak,0,.84,.019,w,1.62,.038)
@@ -17294,15 +17511,15 @@ flush();S=ground
      [sawn,1.625,.078,.152],[white,1.69,.06,.19],[white,1.74,.052,.23]])
    put(m,0,y,d/2,w,h,d)
   if(!panel)return
-  put(taupe,0,3.456,.01,w-.24,3.17,.036)
+  put(panel,0,3.456,.01,w-.24,3.17,.036)
   for(const a of [-1,1]){
    put(white,a*(w/2-.133),3.456,.043,.063,3.19,.052)
    put(white,0,3.456+a*1.562,.043,w-.24,.063,.052)
   }
  }
  for(const a of [-1,1]){
-  bay(a*8.77,-7.34,0,4.24)
-  bay(a*2.63,-7.34,0,2.48)
+  bay(a*8.77,-7.34,0,4.24,shadedSilk)
+  bay(a*2.63,-7.34,0,2.48,shadedSilk)
   bay(10.85,a*7.14,-P/2,1.72)
   bay(-10.85,a*4.477,P/2,6.746,false)
   bay(a*9.74,7.77,P,2.24)
@@ -17313,7 +17530,7 @@ flush();S=ground
  // Align the centre light with the entrance. Parquet and the passage
  // meet flush here; the stepped thresholds belong to side recesses.
  // Lowered shades glow at the centre, with a folded edge and a dim head.
- const linen=new T.MeshBasicMaterial({toneMapped:false,map:paint(256,256,c=>{
+ const linen=new T.MeshBasicMaterial({color:new T.Color().setScalar(1.85),map:paint(256,256,c=>{
   const g=c.createLinearGradient(0,0,0,256)
   for(const [t,col] of [[0,'#b3b8c2'],[.08,'#e6e9ef'],[.4,'#fafcff'],[.89,'#fffcf4'],[1,'#dedede']])g.addColorStop(t,col)
   c.fillStyle=g;c.fillRect(0,0,256,256)
@@ -17325,17 +17542,26 @@ flush();S=ground
   c.fillStyle='#acb0c033'
   for(let j=0;j<8;j++)c.fillRect(6+j*2,0,1,256)
  })})
- const reveal=new T.MeshStandardMaterial({color:0xfffcfa,emissive:0xd9eaff})
+ const reveal=windowReturn(new T.BoxGeometry(),.5,-.5,.87,3.8,true)
  const litOak=sawn.clone()
+ litOak.onBeforeCompile=sawn.onBeforeCompile
  litOak.emissive.set(0x86552c)
  for(const x of lights){
-  bay(x,-7.815,0,2.96,false,litOak)
-  face(linen,x,3.512,-7.765,2.91,3.495)
-  box(reveal,x,1.77,-7.55,3.09,.088,.63)
-  box(reveal,x,5.205,-7.55,3.09,.12,.63)
+  bay(x,glassZ-.05,0,2.96,false,litOak)
+  face(linen,x,3.512,glassZ,2.91,3.495)
+  obj(reveal,wellPlaster,x,1.77,-7.83,3.04,.088,1.14)
+  // Turn the same profile over so the lintel keeps its graded soffit.
+  obj(reveal,wellPlaster,x,5.205,-7.83,3.04,.12,1.14,0,0,P)
   for(const a of [-1,1]){
-   box(reveal,x+a*1.477,3.51,-7.59,.204,3.44,.66,a*.24)
-   box(litOak,x+a*1.477,.89,-7.59,.204,1.72,.66,a*.24)
+   obj(reveal,wellPlaster,x+a*1.39,3.51,-7.86,.19,3.44,1.12,a*.185)
+   box(litOak,x+a*1.39,.89,-7.86,.19,1.72,1.12,a*.185)
+  }
+  // Q-faelles-hall0: stepped bases inside the splays. Stop the lowest
+  // nosing behind the aisle and carry each tread into the side lining.
+  for(let i=0;i<3;i++){
+   const front=-7.15-i*.29,y=.033+i*.136
+   box(sawn,x,y+.068,(front+glassZ)/2,2.82-i*.09,.136,front-glassZ)
+   box(honey,x,y+.119,front,2.83-i*.09,.032,.054)
   }
  }
  // Double oak leaves with two crossed ogees in each upper light.
@@ -17648,6 +17874,8 @@ flush();S=ground
   stamp(40,66,399,11,11,.66)
   for(const x of [39,431])stamp(x,67,9,57,4,.85)
  })
+ const sawn=surface('wood_table',.68,.37)
+ sawn.color.setRGB(2.79,2.05,1.27);sawn.normalScale.setScalar(.23);sawn.roughness=.39
  // Q-faelles-hall1 and R-common2: slim, polished, pierced frames.
  // Run the grain along the piece, deepening it beneath the seat rail.
  const beech=new T.MeshStandardMaterial({map:sawn.map,vertexColors:true,roughness:.31,envMap:sky,envMapIntensity:.12})
@@ -17790,8 +18018,7 @@ function furnish(x,z,r){
  ground.add(group);S=group
 }
 const bronze=new T.MeshStandardMaterial({color:0xbd8b46,metalness:.52,roughness:.35,envMap:sky,envMapIntensity:.46})
-const honey=oak.clone()
-honey.color.setRGB(1.81,1.26,.81);honey.normalScale.setScalar(.2);honey.roughness=.45
+const honey=panelFinish(0x8e5432,.45)
 function print(w,h,draw){
  const map=paint(w,h,draw)
  map.anisotropy=4
@@ -19274,7 +19501,7 @@ if(d>6.43||hallFurniture(x,z))return false
 if(run>-.58&&run<14.4&&d<2.4)return run>13.94&&d<1.42
 if(Math.abs(x-liftX)<2.48&&z<liftFront+.46&&z>liftFront-2.16)return false
 const a=Math.abs(z+18.5)
-if([3,9,15,21].some(t=>Math.hypot(a-t,d-2.72)<.78))return false
+if(Math.hypot(a-3,d-2.72)<.78||Math.hypot(a-guardPier,d)<.78)return false
 if(Math.abs(a-9.6)<.61&&Math.abs(x-46.72)<.61)return false
 // Carry the Grundloven exclusion through to the wall behind the case.
 return !(Math.abs(z+24.5)<1.74&&x>=45.75)

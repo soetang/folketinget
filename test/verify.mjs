@@ -423,6 +423,31 @@ for (const side of [-1,1]) {
   trip(`Kongeporten raised aisle ${side}`,[[side*4,-74,null,.145],[side*4,-46,null,.145]].map(outside))
   trip(`Kongeporten edge ${side}`,[[side*1.6,-85],[side*1.6,-35]].map(outside))
 }
+for (const [name,dir] of [['north',-1],['south',1]]) {
+  test(`Vandrehallen / ${name} guard pier and both side aisles`,()=>{
+    app.visit(2)
+    at(step(),'upper',8.43,2)
+    const to = (x,run) => walk([x,-18.5+dir*run,'upper',8.43])
+    // The central pier stops a direct approach just before the cross-guard.
+    to(41,6)
+    push(dir<0?0:Math.PI,'z',-18.5+dir*6.8)
+    to(41,6)
+    // Follow the former column line past the lift, cross the high landing
+    // and return on the opposite side. Both inner rails must still hold.
+    to(38.28,6)
+    to(38.28,15)
+    push(-Math.PI/2,'x',38.6)
+    to(38.28,15)
+    to(38.28,24)
+    to(43.72,24)
+    to(43.72,15)
+    push(Math.PI/2,'x',43.4)
+    to(43.72,15)
+    to(43.72,6)
+    to(41,6)
+    to(41,0)
+  })
+}
 test('glancing contact slides past a Vandrehallen column and allows reversal',()=>{
   app.visit(2)
   app.face(-.61)
