@@ -379,9 +379,11 @@ function buildLightWells(geometry,timber,arcade,{mosaic},field){
     box(panelOak,u,.55,-13.198,2.15,1.04,.158)
     for(const b of [-1,1]){
       const x=u+1.09*b
-      box(lime,x,1.82,-12.63,.042,3.64,1.26)
-      box(panelOak,x,.56,-12.63,.099,1.07,1.26)
-      box(edge,x,1.093,-12.63,.123,.071,1.26)
+      // Keep the backs at -13.26. Step the returns past the wall finish
+      // so the plaster, oak and cap never share a room-facing plane.
+      box(lime,x,1.82,-12.625,.042,3.64,1.27)
+      box(panelOak,x,.56,-12.615,.099,1.07,1.29)
+      box(edge,x,1.093,-12.61,.123,.071,1.3)
       box(oak,u+.906*b,2.55,-13.15,.09,3.14,.161)
       box(panelOak,u+.52*b,.534,-13.095,.94,.717,.061)
       face(mosaic,x-.137*b,.036,-12.54,.999,.122,P/2,-P/2)
