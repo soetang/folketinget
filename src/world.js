@@ -172,6 +172,21 @@ function flush(){
 const box=(...a)=>obj(cube,...a),orb=(...a)=>obj(sphere,...a),face=(m,x,y,z,w,h,r=0,rx=0)=>obj(plane,m,x,y,z,w,h,1,r,rx)
 function cyl(m,x,y,z,r,h,t=r,n=16,rot=0){let k=[r,t,n].join();obj(shapes[k]??=new T.CylinderGeometry(t,r,1,n),m,x,y,z,1,h,1,rot)}
 function square(m,x,y,z,w,h,t){cyl(m,x,y,z,w*.7071,h,t*.7071,4,P/4)}
+function texturedTriangles(positions,uv){
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ g.computeVertexNormals()
+ return g
+}
+function tintedVaultGeometry(positions,normals,colors,indices){
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+ g.setAttribute('normal',new T.Float32BufferAttribute(normals,3))
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ g.setIndex(indices)
+ return g
+}
 function paint(w,h,draw){let el=document.createElement('canvas');el.width=w;el.height=h;draw(el.getContext('2d'));let t=new T.CanvasTexture(el);t.colorSpace=T.SRGBColorSpace;return t}
 const shade=new T.MeshBasicMaterial({map:paint(128,128,c=>{let g=c.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'#0009');g.addColorStop(1,'#0000');c.fillStyle=g;c.fillRect(0,0,128,128)}),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})
 const shadow=(x,z,w,d,y=.045)=>face(shade,x,y,z,w,d,0,-P/2)
@@ -597,11 +612,7 @@ const splitStone=(()=>{
     }
     tri(front[i],front[k],[.07,-.04,.526])
   }
-  const geo=new T.BufferGeometry()
-  geo.setAttribute('position',new T.Float32BufferAttribute(p,3))
-  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-  geo.computeVertexNormals()
-  return geo
+  return texturedTriangles(p,uv)
 })()
 const footing=[1,2,2,3,4,5,5,6,6,7,12,12,13,14,15,15]
 // Ridebanen: pale blinds in the end bays, much deeper rooms behind the fans.
@@ -1018,10 +1029,7 @@ for(let j=0;j<4;j++){
       box(m,...point(0,5.49,7.88),l,b,e,0,slope)
   }
 }
-const shell=new T.BufferGeometry()
-shell.setAttribute('position',new T.Float32BufferAttribute(positions,3))
-shell.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-shell.computeVertexNormals()
+const shell=texturedTriangles(positions,uv)
 obj(shell,sheet,0,0,0,1,1,1)
 box(oxide,x,h+H-.09,Z,2*(W-inset),.18,2*(D-inset))
 function stack(X,zz,k){
@@ -1805,10 +1813,7 @@ for(const k of [-1,1]){
       Math.atan2(k*(v-u),r-t),Math.atan2(diagonal,b-y))
   }
 }
-const shell=new T.BufferGeometry()
-shell.setAttribute('position',new T.Float32BufferAttribute(pos,3))
-shell.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-shell.computeVertexNormals()
+const shell=texturedTriangles(pos,uv)
 obj(shell,sheet,0,0,0,1,1,1)
 for(const [m,y,h,d] of [[fold,35,.16,.28],[oxide,35.09,.09,.19]]){
   box(m,0,y,Z,2*M+d,h,d)
@@ -2216,10 +2221,7 @@ for(const [l,r,d] of [[0,65,.32],[65,144,.29],[144,470,.025],[470,548,.29],[548,
     pos.push(15*u/616-7.5,H(p),d);uv.push(u/616,1-p/575)
   }
 }
-const skin=new T.BufferGeometry()
-skin.setAttribute('position',new T.Float32BufferAttribute(pos,3))
-skin.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-skin.computeVertexNormals()
+const skin=texturedTriangles(pos,uv)
 obj(skin,photo,0,0,Z,1,1,1)
 for(const [y,h,v,m] of [[7.57,.23,.46,lead],[7.77,.17,.66,grey],[7.94,.16,.74,stain],
   [8.11,.21,.89,pearl],[8.29,.16,.97,ash],[8.41,.09,.91,soot],
@@ -2448,10 +2450,7 @@ function corner(j,z){
   return [z-1.13*Math.cos(t),z-1.13*Math.sin(t)]
 }
 for(let j=0;j<4;j++)strip(...corner(j,5.65),...corner(j+1,5.65),413+11*j,424+11*j)
-const wraps=new T.BufferGeometry()
-wraps.setAttribute('position',new T.Float32BufferAttribute(strips,3))
-wraps.setAttribute('uv',new T.Float32BufferAttribute(coords,2))
-wraps.computeVertexNormals()
+const wraps=texturedTriangles(strips,coords)
 
 // Deep bronze reveals stay dark even when the sun reaches the far arch.
 box(soot,0,30.96,0,11.02,.32,11.02)
@@ -3024,10 +3023,7 @@ out.add(courtLeaf)
    }
   }
  }
- const groin=new T.BufferGeometry()
- for(const [name,data] of [['position',pos],['normal',normal],['color',tint]])
-  groin.setAttribute(name,new T.Float32BufferAttribute(data,3))
- groin.setIndex(index)
+ const groin=tintedVaultGeometry(pos,normal,tint,index)
 
  // Barrel strips above each double order, plus solid arch heads at the throats.
  function barrel(r,h){
@@ -17604,10 +17600,7 @@ for(const [u,v] of [[1,0],[0,1],[-1,0],[0,-1]]){
     }
   }
 }
-const bay=new T.BufferGeometry()
-for(const [key,data] of [['position',positions],['normal',normals],['color',colors]])
-  bay.setAttribute(key,new T.Float32BufferAttribute(data,3))
-bay.setIndex(indices)
+const bay=tintedVaultGeometry(positions,normals,colors,indices)
 function vault(a,b,c,d){
  const x=(a+b)/2,z=(c+d)/2
  obj(bay,plaster,x,0,z,(b-a)/2,1,(d-c)/2)

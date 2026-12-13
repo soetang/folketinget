@@ -25,6 +25,16 @@ function test(name, fn) {
   }
 }
 
+const assertHall = s => assert(s.hall, 'missing hall')
+const assertSceneForLayer = {
+  gallery: assertHall,
+  link: assertHall,
+  red: s => assert(s.red && s.sceneCount===1 && !s.gallery, 'red scene dispatch'),
+  outside: s => assert(s.outside, 'missing exterior'),
+  upper: s => assert((s.interior || s.place===5) && s.hall, 'upper scene dispatch'),
+  ground: s => assert(s.ground, 'ground scene dispatch'),
+}
+
 function at(s, expected, floor, id) {
   if (expected) assert.equal(layer(s), expected, 'wrong layer')
   if (floor != null) near(s.y, floor+1.67, .045, 'eye height')
@@ -32,11 +42,7 @@ function at(s, expected, floor, id) {
   else if (id != null) assert.equal(s.place, id, 'wrong location')
   assert(app.valid(s.x,s.z), 'invalid position')
   if (s.mode === 'visitor') assert(s.visitor && s.gallery, 'visitor dispatch')
-  if (expected === 'gallery' || expected === 'link') assert(s.hall, 'missing hall')
-  if (expected === 'red') assert(s.red && s.sceneCount===1 && !s.gallery,'red scene dispatch')
-  if (expected === 'outside') assert(s.outside, 'missing exterior')
-  if (expected === 'upper') assert((s.interior || s.place===5) && s.hall, 'upper scene dispatch')
-  if (expected === 'ground') assert(s.ground, 'ground scene dispatch')
+  assertSceneForLayer[expected]?.(s)
 }
 
 function selection(id) {
@@ -56,37 +62,53 @@ function chamber(s) {
   selection(5)
 }
 
-// Only seed the first point. Follow the real endpoint after every reversal,
-// dismount, stair transition and stand-up. No teleportation between legs.
-function walk([x,z,expected,floor,id], {boarding=false, precise=false, sprint=false}={}) {
-  target = `(${x}, ${z}) ${expected ?? ''}`
-  let s = state()
-  const exterior = expected === 'outside' && s.mode === 'outside'
-  const distance = () => Math.hypot(s.x-x,s.z-z)
-  const tolerance = precise ? .015 : .08
+function assertWalkingStep(prev, s, fast, exterior) {
+  assert(Math.hypot(s.x-prev.x,s.z-prev.z)>.001, 'blocked')
+  assert(Math.abs(s.y-prev.y)<(fast ? .46 : .4), 'abrupt height change')
+  assert(app.valid(s.x,s.z), 'invalid walking position')
+  if (exterior) assert.equal(layer(s),'outside','left exterior')
+}
+
+function walkingStep(prev, distance, exterior, {sprint, precise, boarding}) {
+  const fast = sprint && distance>.85
+  if (sprint && !fast) up('ShiftLeft')
+  const s = step(fast ? 90 : precise ? 10 : 25)
+  // Boarding hands control to the lift before the walker reaches the waypoint.
+  if (boarding && (s.waiting || s.riding)) return
+  assertWalkingStep(prev,s,fast,exterior)
+  return s
+}
+
+function approach(s, x, z, exterior, options) {
+  const tolerance = options.precise ? .015 : .08
+  let distance = Math.hypot(s.x-x,s.z-z)
   app.face(Math.atan2(s.x-x,s.z-z))
   down('KeyW')
-  if (sprint) down('ShiftLeft')
+  if (options.sprint) down('ShiftLeft')
   try {
-    for (let i=0; distance()>tolerance && i<2400; i++) {
-      const prev = s
-      const fast = sprint && distance()>.85
-      if (sprint && !fast) up('ShiftLeft')
-      s = step(fast ? 90 : precise ? 10 : 25)
-      if (boarding && (s.waiting || s.riding)) return
-      assert(Math.hypot(s.x-prev.x,s.z-prev.z)>.001, 'blocked')
-      assert(Math.abs(s.y-prev.y)<(fast ? .46 : .4), 'abrupt height change')
-      assert(app.valid(s.x,s.z), 'invalid walking position')
-      if (exterior) assert.equal(layer(s),'outside','left exterior')
+    for (let i=0; distance>tolerance && i<2400; i++) {
+      s = walkingStep(s,distance,exterior,options)
+      if (!s) return
+      distance = Math.hypot(s.x-x,s.z-z)
     }
   } finally {
     up('KeyW')
-    if (sprint) up('ShiftLeft')
+    if (options.sprint) up('ShiftLeft')
   }
-  assert(!boarding, 'walk did not trigger boarding')
-  assert(distance()<=tolerance, 'missed waypoint')
-  at(s,expected,floor,id)
+  assert(!options.boarding, 'walk did not trigger boarding')
+  assert(distance<=tolerance, 'missed waypoint')
   return s
+}
+
+// Only seed the first point. Follow the real endpoint after every reversal,
+// dismount, stair transition and stand-up. No teleportation between legs.
+function walk([x,z,expected,floor,id], options={}) {
+  target = `(${x}, ${z}) ${expected ?? ''}`
+  const start = state()
+  const exterior = expected === 'outside' && start.mode === 'outside'
+  const end = approach(start,x,z,exterior,options)
+  if (end) at(end,expected,floor,id)
+  return end
 }
 
 function trip(name, path, turn=()=>{}) {
