@@ -248,6 +248,10 @@ const courses=[[ashlar,.21,6.78,.23],[trim,.31,6.96,.14],[chalk,.42,7.11,.16],
 const backless=cube.clone()
 backless.setIndex([...cube.index.array].filter((_,i)=>i<6||i>=12))
 const streetEnd=107.5+hallLength/2,change=92.8,west=-(68+pitch)
+// At the shoulder the tall plaster return covers the cut end of the
+// copper roof. Keep the opposite end at the last pilaster.
+const hallStart=shoulder-.06,hallDepth=streetEnd-hallStart
+const bed=11.455,drip=11.7,stoneY=(bed+drip)/2,stoneH=drip-bed
 {
   // Commons: Thorvaldsens Museum buildings; Bertel Thorvaldsens Plads 01
   // and 2; 20180410 OK18 Demo DSF6984 and DSF6931-2. Fit the photographed
@@ -414,8 +418,9 @@ for(const side of [-1,1]){
     // Carry the mouldings past the arch ends at both corners of the return.
     for(const [m,w,y,h] of courses)
       run(m,off+.12,y,.24+2*w,h,off?near:near-w,off?far+w:far)
-    wall(plaster,9.42,4.44)
-    stretch(ashlar,8.5,11.58,9.42,.25)
+    // Butt the exposed end courses at the stone bed and the metal drip.
+    wall(plaster,(7.2+bed)/2,bed-7.2)
+    stretch(ashlar,8.5,stoneY,9.42,stoneH)
     stretch(seam,8.5,11.78,9.74,.16)
     obj(off?linkRoof:low,sheetMetal,x(8.5+off),12.845,(near+far)/2,1,1,1)
   }
@@ -433,15 +438,16 @@ for(const side of [-1,1]){
   // The landing and both arches must stay open in collision as well.
   block(x(pitch+.61),first,1.62,2.02)
   block(x(pitch+3.94),first,.69,1.05)
-  if(side>0)b(plaster,8.5,12.88,107.5,9.04,3.16,hallLength)
+  // Seat the return just inside the drip, clear of the ashlar below it.
+  if(side>0)run(plaster,8.5,13.155,9.04,2.61,hallStart,streetEnd)
   else{
-    obj(backless,plaster,x(8.5),12.88,107.5,9.04,3.16,hallLength)
+    obj(backless,plaster,x(8.5),13.155,hallStart+hallDepth/2,9.04,2.61,hallDepth)
     // The court mansard starts earlier than the street one. Continue
     // copper to the step, then carry slate and its cornice out to the wall.
     const delta=change-shoulder,span=streetEnd-change
-    face(plaster,-68.02,12.88,(shoulder+change)/2,delta,3.16,-P/2)
+    face(plaster,-68.02,13.155,(hallStart+change)/2,change-hallStart,2.61,-P/2)
     station(west,(41+walkEnd)/2,-P/2).window(0,9.45,1.81,2.77)
-    for(const [m,y,h,e] of [[ashlar,11.58,.25,.21],[seam,11.78,.16,.37]])
+    for(const [m,y,h,e] of [[ashlar,stoneY,stoneH,.21],[seam,11.78,.16,.37]])
       box(m,west+.31,y,shoulder+delta/2,.62+2*e,h,delta)
     obj(slope(9.74,delta,1.97,4.8,0),sheetMetal,west+4.5,12.845,shoulder+delta/2,1,1,1)
     face(plaster,west+pitch/2,12.77,change,pitch,2.63,P)
@@ -451,10 +457,11 @@ for(const side of [-1,1]){
       box(m,(west-e+inside)/2,y,change+span/2,inside-west+e,h,span)
     }
   }
-  // Recessed fields between the tall pilasters.
-  b(plaster,3.78,11.02,107.5,.51,6.84,hallLength)
-  for(const [m,y,h,w] of [[ashlar,14.18,.19,9.68],[chalk,14.37,.21,9.98],[slate,14.56,.18,10.26]])
-    b(m,8.28,y,107.5,w,h,hallLength+.74)
+  // Recess the infill behind the stone and copper ends at the first pilaster.
+  run(plaster,3.78,11.02,.51,6.84,shoulder+.04,streetEnd)
+  // Keep the projecting undersides; stop each course at the next one.
+  for(const [m,bottom,top,w] of [[ashlar,14.085,14.265,9.68],[chalk,14.265,14.47,9.98],[slate,14.47,14.65,10.26]])
+    b(m,8.28,(bottom+top)/2,107.5,w,top-bottom,hallLength+.74)
   // Split only the outward pitch at the street shoulder. Stretch the far
   // hip with it; the courtyard and ridge keep their established stations.
   function streetRoof(src,cap){

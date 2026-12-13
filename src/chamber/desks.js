@@ -77,7 +77,7 @@ const deskPaper=[false,true].map(notes=>new T.MeshStandardMaterial({roughness:.8
  }
  c.fillRect(22,332,212,1)
 })}))
-{
+function dutyPapers(){
  // R-desks1: spread the files either side of the clerk's terminal and
  // side by side at centre. Reuse the members' printed agenda and notes.
  const {white,leather,brass}=chamberFinish
@@ -93,6 +93,7 @@ const deskPaper=[false,true].map(notes=>new T.MeshStandardMaterial({roughness:.8
  for(const [x,y] of [[-1.32,1.89],[.04,2.12]])
   face(deskPaper[0],x,y+.019,-2.23,.222,.303,P+.11,-P/2)
 }
+dutyPapers()
 const deskLCD=paint(384,240,c=>{
  const bg=c.createLinearGradient(0,0,240,240)
  bg.addColorStop(0,'#79abc7');bg.addColorStop(1,'#a1d5e4')
@@ -159,7 +160,7 @@ const arm=seatProfile(new T.Shape()
  .closePath(),.047,.009)
 // Kongelogen: two ranks of four between the handrails. These face +X,
 // independently of the floor stations, occupants and visitor seat controls.
-{
+function royalChairs(){
  const {edge,walnut,leather}=chamberFinish
  const royalPad=seatProfile(new T.Shape()
   .moveTo(-.25,-.22).lineTo(.25,-.22).lineTo(.23,.22).lineTo(-.23,.22)
@@ -179,7 +180,9 @@ const arm=seatProfile(new T.Shape()
   shadow(x,z,.80,.76,y+.003)
  }
 }
-for(let [i,[x,z,t,occupied]] of seats.entries()){
+royalChairs()
+
+function memberDesk(i,[x,z,t,occupied,w,pitch,j,n]){
  const sin=Math.sin(t),cos=Math.cos(t),k=memberScale
  const at=(u,y,v)=>[x+k*(u*cos+v*sin),k*y,z+k*(v*cos-u*sin)]
  const part=(m,u,y,v,w,h,d,rx=0)=>box(m,...at(u,y,v),k*w,k*h,k*d,t,rx)
@@ -194,75 +197,114 @@ for(let [i,[x,z,t,occupied]] of seats.entries()){
   obj(arm,chamberFinish.edge,...at(s*.277,0,0),k,k,k,t-P/2)
  }
  shadow(x,z,1.6*k,1.45*k)
- const [,,,,w,pitch,j,n]=seats[i],slope=Math.tan(pitch/2)
+ const slope=Math.tan(pitch/2)
  const end=s=>j+s<0||j+s>=n
  deskRun.add(at,i,w,slope,end(-1),end(1))
  const {oak,edge,walnut,brass}=chamberFinish
- // Raised fields below the front rail; the moulded returns close the sweep
- // at each aisle, including the shortened last row.
- const field=w-.44*slope-.093
- part(walnut,0,.49,-.875,field,.60,.014)
- part(oak,0,.49,-.884,field-.031,.566,.017)
- for(const s of [-1,1])if(end(s)){
-  const u=s*w/2
-  part(oak,u,.544,-.66,.044,.98,.628)
-  part(walnut,u,.052,-.66,.066,.104,.649)
-  part(edge,u,.116,-.66,.059,.024,.641)
-  part(walnut,u+s*.023,.551,-.66,.012,.732,.534)
-  part(oak,u+s*.028,.551,-.66,.011,.694,.496)
-  part(walnut,u,.975,-.66,.058,.032,.64)
-  part(edge,u,1.035,-.66,.068,.04,.649)
-  part(oak,u,1.115,-.943,.043,.144,.048)
- }
- // Align the seam and the brass fitting with the ray between stations.
- if(!end(1)){
-  const joint=(v,y,m,b,h,d)=>box(m,...at(w/2+v*slope,y,v-.66),k*b,k*h,k*d,t+pitch/2)
-  joint(.019,1.02,walnut,.011,.007,.55)
-  joint(-.055,1.027,brass,.045,.009,.087)
-  joint(-.055,1.033,walnut,.026,.004,.046)
-  joint(-.055,1.037,brass,.052,.009,.013)
- }
- // Recessed monitor, heel and socket. Slightly vary the bend of the neck.
- const tilt=.60,u=w*.35,bend=.76+.24*Math.cos(i*13.9)
- part(walnut,0,1.081,-.867,.292,.184,.042,-tilt)
- part(iron,0,1.101,-.837,.269,.18,.032,-tilt)
  // Leave a few places ready beside each group, never across an aisle.
  const beside=step=>!end(step)&&seats[i+step][3]
  const ready=occupied||beside(-1)||beside(1)
- const lcd=deskDisplay[occupied||(ready&&Math.sin(i*4.9)>.36)?0:1]
- face(lcd,...at(0,1.101+.017*Math.sin(tilt),-.837+.017*Math.cos(tilt)),.225*k,.141*k,t,-tilt)
- part(iron,0,1.026,-.781,.249,.016,.047)
- // Low, bright voting lamp in its brass bezel below the LCD.
- part(brass,0,1.026,-.755,.036,.007,.009)
- part(chamberFinish.white,0,1.031,-.755,.024,.004,.006)
- part(iron,u,1.028,-.858,.056,.02,.061)
- part(brass,u,1.042,-.858,.031,.009,.032)
- obj(deskStem,iron,...at(u,1.045,-.858),k,k*bend,k,t)
- obj(deskMic,iron,...at(u-.044,1.045+.252*bend,-.741),k,k,k,t-.23,P/2-.35*bend)
+ joinery()
+ terminal()
+ stationery(i,t,at,part,occupied,ready)
 
- // A single, squared-up agenda may be waiting at a vacant desk.
- // Only members in place have opened files, pads and loose pens.
- if(!occupied){
-  if(ready||Math.cos(i*1.41)>.8)
-   face(deskPaper[0],...at(.014*Math.sin(i),1.02,-.56),.197*k,.28*k,t,-P/2)
-  continue
+ function joinery(){
+  // Raised fields below the front rail; the moulded returns close the sweep
+  // at each aisle, including the shortened last row.
+  const field=w-.44*slope-.093
+  part(walnut,0,.49,-.875,field,.60,.014)
+  part(oak,0,.49,-.884,field-.031,.566,.017)
+  for(const s of [-1,1])if(end(s)){
+   const u=s*w/2
+   part(oak,u,.544,-.66,.044,.98,.628)
+   part(walnut,u,.052,-.66,.066,.104,.649)
+   part(edge,u,.116,-.66,.059,.024,.641)
+   part(walnut,u+s*.023,.551,-.66,.012,.732,.534)
+   part(oak,u+s*.028,.551,-.66,.011,.694,.496)
+   part(walnut,u,.975,-.66,.058,.032,.64)
+   part(edge,u,1.035,-.66,.068,.04,.649)
+   part(oak,u,1.115,-.943,.043,.144,.048)
+  }
+  // Align the seam and the brass fitting with the ray between stations.
+  if(!end(1)){
+   const joint=(v,y,m,b,h,d)=>box(m,...at(w/2+v*slope,y,v-.66),k*b,k*h,k*d,t+pitch/2)
+   joint(.019,1.02,walnut,.011,.007,.55)
+   joint(-.055,1.027,brass,.045,.009,.087)
+   joint(-.055,1.033,walnut,.026,.004,.046)
+   joint(-.055,1.037,brass,.052,.009,.013)
+  }
  }
- const pad=Math.sin(i*4.16)>.69,spread=!pad&&Math.cos(i*7.9)>.48
- const dx=(pad?.044:spread?.072:0)+.032*Math.sin(i*2.7)
- const angle=t+.164*Math.sin(i*3.7)
- if(spread)face(deskPaper[1],...at(-.079,1.02,-.554),.178*k,.249*k,t-.081,-P/2)
- if(!pad||Math.cos(i)>.1)
-  face(deskPaper[0],...at(dx,1.022,-.552),.21*k,.297*k,angle,-P/2)
- if(pad){
-  const a=-.178
-  part(chamberFinish.leather,a,1.024,-.578,.127,.012,.19)
-  face(deskPaper[1],...at(a,1.031,-.576),.111*k,.174*k,t,-P/2)
- }
- if(pad||Math.cos(i*8.15)>.47){
-  const a=.219+.009*Math.sin(i),turn=.21*Math.sin(i*4.67)
-  box(0x243e61,...at(a,1.023,-.566),.009*k,.009*k,.148*k,t+turn)
-  box(brass,...at(a-.071*Math.sin(turn),1.023,-.566-.071*Math.cos(turn)),.01*k,.01*k,.014*k,t+turn)
+
+ function terminal(){
+  // Recessed monitor, heel and socket. Slightly vary the bend of the neck.
+  const tilt=.60,u=w*.35,bend=.76+.24*Math.cos(i*13.9)
+  part(walnut,0,1.081,-.867,.292,.184,.042,-tilt)
+  part(iron,0,1.101,-.837,.269,.18,.032,-tilt)
+  const lcd=deskDisplay[occupied||(ready&&Math.sin(i*4.9)>.36)?0:1]
+  face(lcd,...at(0,1.101+.017*Math.sin(tilt),-.837+.017*Math.cos(tilt)),.225*k,.141*k,t,-tilt)
+  part(iron,0,1.026,-.781,.249,.016,.047)
+  // Low, bright voting lamp in its brass bezel below the LCD.
+  part(brass,0,1.026,-.755,.036,.007,.009)
+  part(chamberFinish.white,0,1.031,-.755,.024,.004,.006)
+  part(iron,u,1.028,-.858,.056,.02,.061)
+  part(brass,u,1.042,-.858,.031,.009,.032)
+  obj(deskStem,iron,...at(u,1.045,-.858),k,k*bend,k,t)
+  obj(deskMic,iron,...at(u-.044,1.045+.252*bend,-.741),k,k,k,t-.23,P/2-.35*bend)
  }
 }
+
+function stationery(i,t,at,part,occupied,ready){
+ const k=memberScale,{brass}=chamberFinish
+ // R-desks1 (Dec 2025): prepared agendas in runs, bare oak between groups.
+ // Key the layout to the place alone, independent of the building RNG.
+ const layout=(Math.imul((i+1)*(i+17),0x9e3779b1)>>>0)/4294967296
+ const shift=Math.sin(i*2.7),turn=.15*Math.sin(i*3.7)
+ const side=shift<0?-1:1
+ function sheet(print,x,y,z,width,angle){
+  face(deskPaper[print],...at(x,y,z),width*k,width*1.414*k,t+angle,-P/2)
+ }
+ if(!occupied)return preparedPapers()
+ if(layout<.08)return
+ const depth=-.556+.014*Math.sin(i*1.63)
+ workingPapers()
+ if(layout<.24||Math.cos(i*8.15)>.47)pen()
+
+ function workingPapers(){
+  if(layout<.24){
+   part(chamberFinish.leather,side*.195,1.024,-.583,.116,.012,.185)
+   sheet(1,side*.195,1.031,-.583,.107,0)
+   sheet(0,-side*.042,1.02,depth,.203,turn)
+  }else if(layout<.49){
+   sheet(0,.075*shift,1.02,depth,.211+.014*Math.cos(i),turn)
+  }else if(layout<.72){
+   sheet(1,side*.117,1.02,-.574,.178,-turn)
+   sheet(0,-side*.087,1.022,depth,.216,turn)
+  }else{
+   // October 2025: fan a thin working stack out of a coloured folder.
+   const cover=Math.cos(i)>.35?0x243e61:chamberFinish.leather
+   box(cover,...at(side*.105,1.019,-.558),.247*k,.002*k,.319*k,t-turn*.5)
+   sheet(1,side*.047,1.021,-.56,.208,-turn)
+   sheet(0,-side*.033,1.022,depth,.212,turn)
+  }
+ }
+
+ function preparedPapers(){
+  if(layout<(ready?.24:.76))return
+  if(ready&&layout>.9){
+   part(chamberFinish.white,.075*shift,1.024,-.56,.212,.012,.3)
+   sheet(0,.086*shift,1.031,-.557,.207,turn*.65)
+  }else{
+   sheet(0,.085*shift,1.02,-.555+.029*Math.cos(i),.179+.034*layout,turn*.56)
+  }
+ }
+
+ function pen(){
+  const a=-side*.237,angle=.17*Math.sin(i*4.67)
+  box(0x243e61,...at(a,1.023,-.566),.009*k,.009*k,.148*k,t+angle)
+  box(brass,...at(a-.071*Math.sin(angle),1.023,-.566-.071*Math.cos(angle)),.01*k,.01*k,.014*k,t+angle)
+ }
+}
+
+for(const [i,seat] of seats.entries())memberDesk(i,seat)
 deskRun.submit()
 }

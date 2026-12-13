@@ -1,3 +1,4 @@
+import {tintedSurface} from '../render/tinted-surface.js'
 import * as T from 'three'
 
 const P=Math.PI
@@ -199,10 +200,7 @@ block(X,Z,5.6,7.6);shadow(X,Z,11,14)
     [2.745,.106,.13,.176,-.434],[3.019,-.041,.146,.138,-.402],
     [3.251,-.119,.16,.163,-.346],[3.384,-.161,.111,.114,-.303]])
   cast(body,[[2.418,.622,.058,.07,-.215],[2.495,.601,.102,.107,-.242],[2.561,.536,.079,.098,-.273]],10)
-  const casting=new T.BufferGeometry()
-  casting.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
-  casting.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-  casting.setIndex(indices);casting.computeVertexNormals()
+  const casting=tintedSurface(vertices,colors,indices)
   obj(casting,new T.MeshStandardMaterial({vertexColors:true,metalness:.27,roughness:.59}),X,level,Z,1,1,1)
 }
 const rod=new T.CylinderGeometry(1,1,1,8)

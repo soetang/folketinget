@@ -1,3 +1,4 @@
+import {tintedSurface} from '../render/tinted-surface.js'
 import * as T from 'three'
 
 const P=Math.PI
@@ -352,19 +353,11 @@ const bowl=new T.LatheGeometry([
 const metal=new T.MeshStandardMaterial({color:0x282728,metalness:.44,roughness:.65})
 let state=813
 const rnd=()=> (state=state*16807%2147483647)/2147483647
-function plantMesh(vertices,colors,indices){
- const g=new T.BufferGeometry()
- g.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
- g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
- g.setIndex(indices)
- g.computeVertexNormals()
- return g
-}
 const pigment=color=>new T.MeshStandardMaterial({color,vertexColors:true,side:T.DoubleSide})
 const leaves=[0x47632e,0x789244,0x315133,0x612438].map(pigment)
 const blooms=[0xc32964,0xef719c,0xfff9ef].map(pigment)
 // Fold each blade along its lighter midrib; local +Z grows out from the stem.
-const leaf=plantMesh([
+const leaf=tintedSurface([
  0,0,0, -.46,0,.4, 0,.14,.4, .46,0,.4,
  -.34,-.03,.76, 0,.09,.76, .34,-.03,.76, 0,-.17,1
 ],[.23,.23,.23, .62,.62,.62, .92,.92,.92, .48,.48,.48,
@@ -378,7 +371,7 @@ for(let i=0;i<15;i++){
  c.push(.59,.31,.25,1,.96,.96)
  tri.push(0,j,k,j,j+1,k,k,j+1,k+1)
 }
-const flower=plantMesh(v,c,tri)
+const flower=tintedSurface(v,c,tri)
 for(let z of [-25.5,-11.5]){
  const x=64.1
  block(x,z,1.9,1.9)

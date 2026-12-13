@@ -1,3 +1,4 @@
+import {tintedSurface} from '../render/tinted-surface.js'
 import {textureCanvas} from '../surfaces.js'
 import * as T from 'three'
 
@@ -1058,10 +1059,7 @@ const house=(()=>{
       }
     }
     for(const boat of boats)cruiser(...boat)
-    const geo=new T.BufferGeometry()
-    geo.setAttribute('position',new T.Float32BufferAttribute(positions,3))
-    geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-    geo.setIndex(indices);geo.computeVertexNormals()
+    const geo=tintedSurface(positions,colors,indices)
     obj(geo,enamel,0,0,0,1,1,1)
   }
   berths([[-36,3.8,0xe6e1d4,'launch'],[-29,3.5,green,'cabin'],[-25,3.3,0x385569,'cover']])

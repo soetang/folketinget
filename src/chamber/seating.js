@@ -1,3 +1,4 @@
+import {tintedSurface} from '../render/tinted-surface.js'
 import * as T from 'three'
 
 const P=Math.PI
@@ -83,15 +84,12 @@ function seated(x,z,t,y=0,duty='lap'){
   // Shared sections. Vertex tones describe folds, roots and recesses; the
   // per-instance colour supplies the palette without splitting draw calls.
   function geometry(points,indices){
-    const g=new T.BufferGeometry(),pos=[],colors=[]
+    const pos=[],colors=[]
     for(const [a,b,d,v=1] of points){
       pos.push(a,b,d)
       colors.push(v,v,v)
     }
-    g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
-    g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-    g.setIndex(indices);g.computeVertexNormals()
-    return g
+    return tintedSurface(pos,colors,indices)
   }
   function loft(n,rows,shape){
     const points=[],indices=[]

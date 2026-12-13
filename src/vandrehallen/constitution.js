@@ -1,3 +1,4 @@
+import {tintedSurface} from '../render/tinted-surface.js'
 import * as T from 'three'
 
 const P=Math.PI
@@ -112,10 +113,7 @@ let a=i*.83
 stroke(i%4?hair:bronze,1.6,[[9,84,10-a*.5],[5,88+a*.45,13-a],[-4,89+a*.45,13-a],[-11,85+a*.35,9-a],[-14,78,3-a*.75]])
 }
 }else for(let y of [80,82,84])stroke(bronze,.22,[[-8,y,12],[-4,y+.35,15-(y-80)*.28],[0,y,16-(y-80)*.28],[6,y+.3,14-(y-80)*.28],[9,y,11]])
-const g=new T.BufferGeometry()
-g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
-g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-g.setIndex(indices);g.computeVertexNormals()
+const g=tintedSurface(pos,colors,indices)
 obj(g,cast,X,.75,Z,.01,.01,.01)
 }
 }

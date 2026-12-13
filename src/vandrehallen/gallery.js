@@ -1,3 +1,4 @@
+import {tintedSurface} from '../render/tinted-surface.js'
 import * as T from 'three'
 
 // From the chamber toward the hearth: door, bust, door, bust. The spacing
@@ -22,7 +23,7 @@ function archLining(){
   // A rounded arris softens the transition into the dark soffit. One
   // indexed lining follows the ellipse and both jambs on all four bays.
   // Multiply the plaster tone towards the back without adding maps/lights.
-  const lining=new T.BufferGeometry(),points=[],colors=[],faces=[]
+  const points=[],colors=[],faces=[]
   for(const [z,inset,shade] of [[-4.209,.001,1],[-4.214,.015,.98],
     [-4.226,.025,.91],[-4.244,.029,.84],[-4.58,.029,.72],[-4.838,.029,.51]]){
     const row=points.length/3
@@ -37,16 +38,13 @@ function archLining(){
       }
     }
   }
-  lining.setAttribute('position',new T.Float32BufferAttribute(points,3))
-  lining.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-  lining.setIndex(faces);lining.computeVertexNormals()
-  return lining
+  return tintedSurface(points,colors,faces)
 }
 
 // Small anonymous stone study. Shape the brow, sockets, nose and beard
 // in the head profile rather than repeating the detailed bronze casting.
 function stoneBust(){
-  const g=new T.BufferGeometry(),points=[],colors=[],faces=[]
+  const points=[],colors=[],faces=[]
   // Centimetres above the cap: height, half width, front and back.
   function loft(n,rows,detail){
     let previous
@@ -77,10 +75,7 @@ function stoneBust(){
     return 5*bump(0,53,2,2.7)+1.4*bump(4,59,5,1.6)-1.9*bump(4,56.5,2.6,1.6)
       +1.4*bump(7,53,3,2)-bump(0,48,4,1)
   })
-  g.setAttribute('position',new T.Float32BufferAttribute(points,3))
-  g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-  g.setIndex(faces);g.computeVertexNormals()
-  return g
+  return tintedSurface(points,colors,faces)
 }
 
 export function buildGalleryWall(geometry,timber,rooms,{panelOak,niche,fan,relief}){
