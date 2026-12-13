@@ -3968,10 +3968,13 @@ function sculptHorse(src){
   return geo
 }
 new GLTFLoader().load('assets/horse.glb',g=>{
-  let horse=new T.Mesh(sculptHorse(g.scene.getObjectByProperty('isMesh',true).geometry),bronze)
+  // Both the statue and the herd build new geometry from the same source.
+  const source=g.scene.getObjectByProperty('isMesh',true).geometry
+  const horse=new T.Mesh(sculptHorse(source),bronze)
   horse.scale.setScalar(.021);horse.position.set(0,4.12,61.53)
   horse.castShadow=horse.receiveShadow=true;out.add(horse)
   horse.updateMatrixWorld(true) // Static statue loaded after scene construction.
+  addHerd(source)
 })
 
 // Batch the cast contours, locks of hair and tack by finish.
@@ -5329,11 +5332,12 @@ for(const s of [-1,1]){
   block(x,z,.85,.85)
  }
 }
-const herd=[[8.1,79.64,0,1,true],[-8.1,82.36,P,.96,true],[0,0,0,1.03,false],[0,0,0,.94,false],[0,0,0,1,false],[0,0,0,1.04,false]]
-const paths=[[21,86,9,7],[-21,86,9,7],[20,129,12,21],[-20,129,12,21]].map(
- ([x,z,rx,rz])=>new T.EllipseCurve(x,z,rx,rz,0,2*P,x<0))
-new GLTFLoader().load('assets/horse.glb',g=>{
- const source=g.scene.children[0].geometry
+}
+
+function addHerd(source){
+ const herd=[[8.1,79.64,0,1,true],[-8.1,82.36,P,.96,true],[0,0,0,1.03,false],[0,0,0,.94,false],[0,0,0,1,false],[0,0,0,1.04,false]]
+ const paths=[[21,86,9,7],[-21,86,9,7],[20,129,12,21],[-20,129,12,21]].map(
+  ([x,z,rx,rz])=>new T.EllipseCurve(x,z,rx,rz,0,2*P,x<0))
  // Weld duplicate vertices and smooth the entire morph sequence using one topology.
  let bind=source.attributes.position,remap=[],unique=[],byKey=new Map()
  for(let i=0;i<bind.count;i++){
@@ -5647,7 +5651,6 @@ new GLTFLoader().load('assets/horse.glb',g=>{
  }
  update(0);walkers.push(t=>{if(C.position.z>12&&mode==='outside')update(t)})
  })
-})
 }
 
 const lime=(()=>{
