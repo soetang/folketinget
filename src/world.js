@@ -16,7 +16,7 @@ function painting(i){
 }
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-const R=new T.WebGLRenderer({antialias:!mobile}),canvas=R.domElement,C=new T.PerspectiveCamera(54,1,.095,460),out=new T.Scene(),hall=new T.Scene(),P=Math.PI
+const R=new T.WebGLRenderer({antialias:true}),canvas=R.domElement,C=new T.PerspectiveCamera(54,1,.095,460),out=new T.Scene(),hall=new T.Scene(),P=Math.PI
 document.body.append(canvas)
 R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.04;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap
 C.rotation.order='YXZ'
@@ -10296,14 +10296,20 @@ for(let a of [-1,1])for(let i=0;i<8;i++)orb(chamberFinish.white,x+a*(.35+.117*i)
    c.font='bold '+size+'px Arial, sans-serif'
    c.fillText(text,28,y)
   }
-  line(74,64,'Eksempel på et møde')
-  line(163,54,'Dagsorden pkt. 1')
-  line(222,44,'1. behandling af et lovforslag')
-  line(446,44,'Forhandling')
-  line(506,48,'Taler: Ordføreren')
+  line(84,74,'Eksempel på et møde')
+  line(182,66,'Dagsorden pkt. 1')
+  line(258,62,'1. behandling')
+  line(418,58,'Forhandling')
+  line(501,66,'Taler: Ordføreren')
  })
  agenda.anisotropy=4
  const screen=new T.MeshBasicMaterial({map:agenda,toneMapped:false})
+ // Keep a little more of each glyph at aisle distance while retaining
+ // mipmaps for oblique views from the gallery.
+ screen.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',
+   'diffuseColor *= texture2D(map, vMapUv, -0.5);')
+ }
  for(const x of [-3.5,3.5]){
   // Recessed mounting rails, exposed side return and a narrow lip around the glass.
   for(const y of [4.5,5.26])box(iron,x,y,-4.62,1.84,.092,.7)

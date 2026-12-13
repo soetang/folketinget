@@ -60,27 +60,7 @@ const occlusion=`
 const finish=`
   varying vec2 coord;
   uniform sampler2D frame,depth,contacts;
-  uniform vec2 stepSize,clipPlanes,inverseSize;
-  float luma(vec3 c){
-    float y=dot(c,vec3(.2126,.7152,.0722));
-    return sqrt(y/(1.+y));
-  }
-  // Follow the edge rather than softening fine timber grain and lettering.
-  vec3 antialias(vec3 center){
-    vec2 h=inverseSize*.5;
-    float a=luma(texture2D(frame,coord-h).rgb);
-    float b=luma(texture2D(frame,coord+vec2(h.x,-h.y)).rgb);
-    float c=luma(texture2D(frame,coord+vec2(-h.x,h.y)).rgb);
-    float d=luma(texture2D(frame,coord+h).rgb);
-    float lo=min(min(a,b),min(c,d)),hi=max(max(a,b),max(c,d));
-    if(hi-lo<max(.04,.11*hi)) return center;
-    vec2 tangent=vec2((a+b)-(c+d),(c+a)-(d+b));
-    tangent*=inverseSize/max(.08,max(abs(tangent.x),abs(tangent.y)));
-    vec3 taps=.5*(texture2D(frame,coord+tangent*.65).rgb+texture2D(frame,coord-tangent*.65).rgb);
-    float y=luma(taps);
-    if(y<lo-.02||y>hi+.02) return center;
-    return mix(center,taps,.62);
-  }
+  uniform vec2 stepSize,clipPlanes;
   void main(){
     float z=texture2D(depth,coord).r;
     float d=clipPlanes.x/(1.-z*(1.-clipPlanes.x/clipPlanes.y));
@@ -94,7 +74,7 @@ const finish=`
       weight+=w;
       shadow+=tap.r*w;
     }
-    vec3 color=antialias(texture2D(frame,coord).rgb);
+    vec3 color=texture2D(frame,coord).rgb;
     color*=1.-vec3(.92,.97,1.)*shadow/weight;
     gl_FragColor=vec4(color,1.);
     #include <tonemapping_fragment>
@@ -103,8 +83,15 @@ const finish=`
 
 export function contactLighting(renderer,camera){
   if(!renderer.extensions?.has('EXT_color_buffer_float'))return null
+  // Canvas antialiasing only affects the default framebuffer. Resolve the
+  // scene itself with matching colour and depth sample counts instead of
+  // blurring the finished image (which also softens text and thin rails).
+  const gl=renderer.getContext()
+  const supported=format=>gl.getInternalformatParameter(gl.RENDERBUFFER,format,gl.SAMPLES)??[]
+  const depthSamples=supported(gl.DEPTH_COMPONENT24)
+  const samples=supported(gl.RGBA16F).find(n=>n>1&&n<=4&&depthSamples.includes(n))??0
   const scene=new WebGLRenderTarget(1,1,{
-    type:HalfFloatType,depthTexture:new DepthTexture(1,1),
+    samples,type:HalfFloatType,depthTexture:new DepthTexture(1,1),
     minFilter:LinearFilter,magFilter:LinearFilter
   })
   const mask=new WebGLRenderTarget(1,1,{
@@ -122,7 +109,12 @@ export function contactLighting(renderer,camera){
   return {
     begin(){
       const {width,height}=renderer.domElement
-      scene.setSize(width,height)
+      // Some mobile GPUs can render HDR but cannot multisample it. Keep the
+      // lighting there too, using extra spatial samples when size permits.
+      const supersample=!samples&&width*height<=1000000&&
+        2*Math.max(width,height)<=renderer.capabilities.maxTextureSize
+      const scale=supersample?2:1
+      scene.setSize(width*scale,height*scale)
       mask.setSize(Math.ceil(width/2),Math.ceil(height/2))
       renderer.setRenderTarget(scene)
     },
