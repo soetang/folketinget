@@ -8,6 +8,8 @@ Brug venstre tommelfinger til at gå i alle retninger. Jo længere du trækker f
 
 Vælg et sted på kortet og del adressen fra browseren. Linket åbner ved det valgte sted, fx [Tilhørerlogen](https://soetang.github.io/folketinget/#tilhoererlogen), [Vandrehallen](https://soetang.github.io/folketinget/#vandrehallen) eller [Kongeporten](https://soetang.github.io/folketinget/#kongeporten). Pilen på kortet viser, hvilken vej du kigger.
 
+I modellen kan du gå mellem Rigsdagsgården og Slotspladsen gennem den smalle passage langs slotsmuren. Passagens indvendige overflader og niveauer er skønnet.
+
 Dette er en uofficiel 3D-fortolkning. Historiske planer fra Rigsarkivet (Christiansborg Slots Byggeudvalg, *Rentegnede planer af søndre del*) og bygningsmål fra Trap Danmark har hjulpet med proportionerne. Rumforbindelser, indretning, udsmykning og adgangsveje er delvist skønnet. Modellen er ikke en vejviser til den virkelige bygning.
 
 ## Lokal kørsel

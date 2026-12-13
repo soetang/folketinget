@@ -840,11 +840,24 @@ function stack(X,zz,k){
 
 for(const sign of [-1,1])stack(x,Z+sign*(D-inset-.7),.76)
 }
+// Pedestrian link beside the palace. Half-widths in metres; the intermediate
+// partition on the lower plan (94618614) is nearer Rigsdagsgården.
+const footway={x:55.96,z:-72.5,end:4.75,mouth:.85,room:1.16,neck:.94,pier:-71.36}
 function eastBay(x,z,w,t){
 S=out
 const co=Math.cos(t),si=Math.sin(t),sides=[-1,1]
 const ash=stones[9],grey=stones[10],shade=0x302a27
-function put(g,m,u,y,v,l,h,d,a=0){obj(g,m,x+u*co+v*si,y,z-u*si+v*co,l,h,d,t,0,a)}
+function put(g,m,u,y,v,l,h,d,a=0){
+  // Stop the buried cellar courses, bars and projecting string courses
+  // inside the masonry at each mouth, before the passage widens.
+  if(y<3.1){
+    const side=Math.sign(z-footway.z)
+    const cut=footway.end-.2-side*(z-u-footway.z)+l/2
+    if(cut>=l)return
+    if(cut>0){l-=cut;u-=side*cut/2}
+  }
+  obj(g,m,x+u*co+v*si,y,z-u*si+v*co,l,h,d,t,0,a)
+}
 function B(m,u,y,v,l,h,d,a=0){put(cube,m,u,y,v,l,h,d,a)}
 function bead(m,u,y,v,l,h,d,a=0){put(sphere,m,u,y,v,l,h,d,a)}
 // Circular segments, shared across the wing. A solid cap has a flat underside.
@@ -9584,13 +9597,58 @@ for(const z of [north,finish]){
   // Rigsdagsgården 05 (rig23, rig30). Both elevations share a through vault.
   // The square face is set 1.25 m behind the palace front at z = -78.5.
   S=out
-  const left=54.5,right=92,cx=73,cz=-72.5,depth=9.5,r=2.6,spring=5.44
+  const {x:door,z:cz,end,mouth,room,neck,pier}=footway
+  const left=54.5,right=92,cx=73,depth=end*2,r=2.6,spring=5.44
   const cream=0xe0dcd2,joint=0x877e71,cut=0xcabda6
   const width=right-left,offset=(right+left)/2-cx
+  // Leave the rectangular way open under the first sash. Splayed stone
+  // returns lead into two plastered spaces with a narrower cross-wall.
+  const head=2.57,ceiling=3,cheeks=[]
+  const plaster=new T.MeshStandardMaterial({map:ashMaps[2],color:0xb6ac9c,roughness:.92})
+  box(cream,door,(ceiling+13.2)/2,cz,room*2,13.2-ceiling,depth)
+  box(stones[7],door,ceiling,cz,room*2,.06,depth-2)
   for(const s of [-1,1]){
-    const span=(s<0?cx-left:right-cx)-r,x=cx+s*(r+span/2)
+    const a=s<0?left:door+room,b=s<0?door-room:cx-r
+    box(cream,(a+b)/2,6.6,cz,b-a,13.2,depth)
+    block((a+b)/2,cz,b-a,depth)
+    const x=door+s*room
+    box(plaster,x+s*.04,1.5,cz,.09,3,depth-1)
+    for(const [y,h,w,m] of [[.14,.28,.05,mould],[.3,.04,.06,granite],[2.86,.09,.07,stones[9]]])
+      box(m,x,y,cz,w,h,depth-1)
+    box(stones[9],door+s*(room+neck)/2,1.5,pier,room-neck,3,.8)
+    box(mould,door+s*(room+neck)/2,.16,pier,room-neck+.04,.32,.84)
+    for(const side of [-1,1]){
+      // The angled cheek runs from the inner jamb to the full wall.
+      const cheek=new T.Shape()
+      cheek.moveTo(s*mouth,side*end)
+      cheek.lineTo(s*mouth,side*(end-.42))
+      cheek.lineTo(s*room,side*(end-1.24))
+      cheek.lineTo(s*room,side*end)
+      cheek.closePath()
+      cheeks.push(cheek)
+    }
+  }
+  obj(new T.ExtrudeGeometry(cheeks,{depth:head,bevelEnabled:false}),granite,door,0,cz,1,1,1,0,-P/2)
+  box(stones[7],door,2.85,pier,neck*2,.3,.8)
+  for(const side of [-1,1]){
+    const z=cz+side*end
+    box(granite,door,(ceiling+head)/2,z-side*.62,room*2,ceiling-head,1.24)
+    box(granite,door,0,z,mouth*2,.046,.56)
+  }
+  // Dressed flags, flush with the two exterior surfaces. Keep the existing
+  // cobbles beneath the joints and carry the paving to both thresholds.
+  const course=(depth-.56)/14
+  for(let i=0;i<14;i++)for(const s of [-1,1])
+    box(stones[8+(i+(s>0?1:0))%4],door+s*room/2,0,cz+(i-6.5)*course,room-.012,.04,course-.012)
+  shadow(door,cz,5,13,.028)
+  // The projecting palace plinth also flanks the approaches.
+  block(left+.29,-70.25,.58,16.5)
+  {
+    const span=right-cx-r,x=cx+r+span/2
     box(cream,x,6.6,cz,span,13.2,depth)
     block(x,cz,span,depth)
+  }
+  for(const s of [-1,1]){
     for(let i=0;i<9;i++)box(stones[8+i%4],cx+s*(r+.01),.28+i*.56,cz,.04,.55,depth-.01)
     for(const [y,h] of [[.18,.36],[3.07,.17],[spring-.1,.2]])
       box(granite,cx+s*(r+.02),y,cz,.15,h,depth)
@@ -9629,9 +9687,17 @@ for(const z of [north,finish]){
     }
     for(let s of [-1,1]){
       const edge=s<0?cx-left:right-cx,span=edge-r,mid=s*(r+span/2)
+      // Stop both the ashlar and the low plinth at the reveals.
+      function course(m,x,y,v,w,h,d){
+        const lo=x-w/2,hi=x+w/2,jamb=mouth+.04
+        if(s>0||y-h/2>=head||hi<=door-jamb||lo>=door+jamb)
+          return B(m,x-cx,y,v,w,h,d)
+        if(lo<door-jamb)B(m,(lo+door-jamb)/2-cx,y,v,door-jamb-lo,h,d)
+        if(hi>door+jamb)B(m,(hi+door+jamb)/2-cx,y,v,hi-door-jamb,h,d)
+      }
       for(let j=0;j<5;j++)for(let k=0;k<11;k++)
-        B(stones[8+(j+k)%4],s*(r+(k+.5)*span/11),.3+j*.6,.026,span/11-.012,.589,.07)
-      for(let [y,h,v] of [[.16,.32,.13],[2.91,.12,.13],[3.07,.17,.19]])B(granite,mid,y,.074,span,h,v)
+        course(stones[8+(j+k)%4],cx+s*(r+(k+.5)*span/11),.3+j*.6,.026,span/11-.012,.589,.07)
+      for(let [y,h,v] of [[.16,.32,.13],[2.91,.12,.13],[3.07,.17,.19]])course(granite,cx+mid,y,.074,span,h,v)
       // Fan the horizontal joints out of the curved opening.
       for(let i=0;i<16;i++){
         const y=3.2+i*.56,R=4.05
@@ -9646,7 +9712,10 @@ for(const z of [north,finish]){
       }
       for(let i=0;i<5;i++){
         let x=s*(4.52+i*3.13)
-        if(i===4){
+        if(i===4&&s<0){
+          for(const a of [-1,1])B(granite,x+a*(mouth+.09),head/2,.14,.18,head,.28)
+          B(granite,x,head+.09,.2,2.25,.18,.4)
+        }else if(i===4){
           B(iron,x,1.27,.1,1.66,2.54,.12)
           for(let a of [-1,1]){
             B(granite,x+a*.91,1.3,.16,.19,2.6,.24)
@@ -19120,6 +19189,13 @@ if(mode==='outside'){
  if(z>-46.8&&z< -41.7&&x< -1.615&&x> -2.35)return false
  // Rigsdagsgården: alternating through arches and blind bays.
  if(z>38.4&&z<41.55&&x>54&&![58.6,73,87.4].some(c=>Math.abs(x-c)<1.9))return false
+ // Ease the shoulder clearance into the splayed reveals and cross-wall.
+ if(x>=54.5&&x<footway.x+footway.room+.3&&Math.abs(z-footway.z)<footway.end+.58){
+  const {end,mouth,room,neck,pier}=footway
+  const reveal=mouth+Math.max(0,end-Math.abs(z-footway.z)-.48)*.36
+  const partition=neck+Math.max(0,Math.abs(z-pier)-.45)*.5
+  if(Math.abs(x-footway.x)>Math.min(room,partition,reveal)-.34)return false
+ }
  const offset=Math.abs(z+18.5)
  const doorway=x>=53.9&&offset<1.14
  // Include the projecting granite feet on the riding-ground fronts.

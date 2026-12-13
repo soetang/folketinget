@@ -393,6 +393,15 @@ test('courtyard blind bays and bridge parapets block passage',()=>{
   for(const x of [-5.3,5.3]) assert(!app.valid(x,211),'open parapet')
 })
 trip('all three south arches',[[73,44],[58.6,44],[58.6,36],[87.4,36],[87.4,44],[73,44],[73,36]].map(outside))
+trip('Rigsdagsgården corner passage to Slotspladsen',
+  [[56.4,-62.7,8],[55.96,-67.75],[55.96,-77.25],[56.6,-82,6]].map(outside))
+for(const x of [55.55,56.37])
+  trip(`pedestrian passage lane ${x}`,[[x,-65,8],[x,-81,6]].map(outside))
+test('corner passage keeps both returns and the other end door solid',()=>{
+  app.visit(0)
+  for(const x of [55,57,59.09,89.9])for(const z of [-67.75,-77.25])
+    assert(!app.valid(x,z),`open wall at ${x}, ${z}`)
+})
 trip('Slotspladsen to parliament entrance',[[73,-90],[73,-38],[73,-18.5]].map(outside).concat(foyer))
 test('Kongeporten opens on approach and closes after exit',()=>{
   app.visit(1)
