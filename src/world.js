@@ -419,6 +419,59 @@ const splitStone=(()=>{
   return geo
 })()
 const footing=[1,2,2,3,4,5,5,6,6,7,12,12,13,14,15,15]
+// Ridebanen: pale blinds in the end bays, much deeper rooms behind the fans.
+// Bake the light behind the glass once; the sky still reflects as the eye moves.
+const bayGlass=[94,161,116,132,73].map((horizon,i)=>{
+  const blind=i===3,lit=i===4,deep=i===0||lit
+  const image=paint(128,256,c=>{
+    function wash(x,y,u,v,stops){
+      const g=c.createLinearGradient(x,y,u,v)
+      for(const [t,col] of stops)g.addColorStop(t,col)
+      c.fillStyle=g;c.fillRect(0,0,128,256)
+    }
+    // Uneven folds behind the vertical meeting rails.
+    c.fillStyle=blind?'#bdb59e':deep?'#171619':'#30363a'
+    c.fillRect(0,0,128,256)
+    for(let x=0;x<128;x+=9){
+      if(!blind&&x>(i===2?53:18)&&x<114)continue
+      const w=7+2*Math.cos(x*3)
+      const g=c.createLinearGradient(x,0,x+w,0)
+      g.addColorStop(0,'#2c201a44');g.addColorStop(.63,'#ffe7c344');g.addColorStop(1,'#eedeca08')
+      c.fillStyle=g;c.fillRect(x,0,w,256)
+    }
+    if(lit){
+      for(const [x,y] of [[35,169],[45,180],[57,174],[74,169],[86,180],[97,172]]){
+        const g=c.createRadialGradient(x,y,0,x,y,5)
+        g.addColorStop(0,'#ffe4a9');g.addColorStop(.24,'#ffb85bd9');g.addColorStop(1,'#f88e3200')
+        c.fillStyle=g;c.fillRect(x-5,y-5,10,10)
+      }
+    }
+    // Cool high reflection above a broken eaves line. Slight changes in
+    // tilt between adjoining lights break up the reflection at the bars.
+    for(let j=0;j<4;j++){
+      const x=32*j,y=horizon+10*Math.sin(5*i+2*j)
+      const g=c.createLinearGradient(x,0,x+12,y)
+      g.addColorStop(0,deep?'#647e9c88':'#90aec9bf')
+      g.addColorStop(1,deep?'#abc0ca16':'#bed7e250')
+      c.fillStyle=g;c.fillRect(x,0,32,y)
+      c.fillStyle='#cec1af24';c.fillRect(x,y+3,32,3)
+      c.fillStyle='#b9defa1a';c.fillRect(x+4,0,2,y)
+    }
+    wash(0,0,128,0,[[0,'#070e1bc9'],[.13,'#070e1b00'],[.87,'#070e1b00'],[1,'#070e1bab']])
+    wash(0,0,0,256,[[0,'#100e192e'],[.12,'#100e1900'],[.84,'#100e1900'],[1,'#100e1977']])
+  })
+  return new T.MeshStandardMaterial({color:0x242729,emissive:0xffffff,emissiveMap:image,
+    emissiveIntensity:.75,envMap:sky,envMapIntensity:.85,metalness:.18,roughness:.2})
+})
+function bayPane(lo,front=false,round=false){
+  const k=Math.floor(rand()*4) // one draw per opening, including cellar lights
+  if(front&&lo===9.1){
+    if(!round)return bayGlass[3]
+    return k<2?bayGlass[4]:bayGlass[k-2]
+  }
+  if(lo<2)return bayGlass[0]
+  return bayGlass[k===3?(lo<8?0:1):k]
+}
 function bay(x,z,w,t,grand=true,door=false){
 const co=Math.cos(t),si=Math.sin(t)
 function B(m,u,y,v,l,h,d,angle=0){box(m,x+u*co+v*si,y,z-u*si+v*co,l,h,d,t,0,angle)}
@@ -459,7 +512,7 @@ for(let [lo,hi,b,round] of rows){
 if(door&&lo<8)continue
 let h=hi-lo,r=b/2,top=hi-(round?r:0),sy=(top+lo)/2
 B(0x302a27,0,(hi+lo)/2,.019,b+.34,h+.21,.06)
-B(panes[Math.floor(rand()*4)],0,(hi+lo)/2,.067,b,h,.095)
+B(bayPane(lo,z===41,round),0,(hi+lo)/2,.067,b,h,.095)
 for(let sign of [-1,1]){
 B(granite,sign*(r+.125),sy,.24,.25,top-lo+.14,.51)
 B(mould,sign*(r+.22),sy,.48,.074,top-lo,.11)
@@ -487,7 +540,7 @@ if(round){bead(sandstone,0,hi+.47,.62,.34,.45,.19);for(let a of [-1,1])obj(scrol
 if(lo===2.1&&courtyard){
   B(granite,0,hi+.27,.37,.45,.45,.42)
   B(iron,0,.81,.53,1.93,1.27,.1)
-  B(panes[2],0,.81,.59,1.78,1.14,.05)
+  B(bayGlass[0],0,.81,.59,1.78,1.14,.05)
   for(const u of [-.89,-.445,0,.445,.89])B(chalk,u,.81,.637,u===0?.085:.047,1.17,.08)
   for(const y of [.23,.61,1,1.39])B(chalk,0,y,.634,1.84,.054,.072)
   B(granite,0,.135,.58,2.09,.12,.37)
@@ -509,9 +562,9 @@ function facade(x,z,w,n,t=0){for(let i=0;i<n;i++){
 let u=w*((i+.5)/n-.5)
 bay(x+u*Math.cos(t),z-u*Math.sin(t),w/n,t,i>0&&i<n-1)
 }}
-const seamBox=new T.BoxGeometry()
+const seamBox=new T.BoxGeometry(),palaceSeam=new T.BoxGeometry()
 function palace(x,z,w,d){
-const h=25,oxide=0x70605d,fold=0x403839,lip=0x8c766b
+const h=25,oxide=0x645d59,fold=0x423e3e,lip=0x81796f
 box(fold,x,h+.095,z-d/2,w+1.72,.23,d+1.72)
 function urn(X,Y,Z){
   box(mould,X,Y+.12,Z,1.05,.24,1.05)
@@ -521,19 +574,19 @@ function urn(X,Y,Z){
 }
 const sheet=palace.sheet??=(()=>{
   const map=paint(1024,512,c=>{
-    c.fillStyle='#76625f';c.fillRect(0,0,1024,512)
+    c.fillStyle='#69625f';c.fillRect(0,0,1024,512)
     let seed=147,noise=()=>((seed=seed*16807%2147483647)/2147483647)
     for(let i=0;i<8;i++){
-      c.fillStyle=['#321e2633','#fec2a81a','#31464027','#481f2112'][i%4]
+      c.fillStyle=['#332e3029','#e2ccb214','#31464027','#30232615'][i%4]
       c.fillRect(i*128,0,128,512)
     }
     for(let i=0;i<11500;i++){
-      c.fillStyle=noise()<.5?'#f7bda60a':'#202f320c'
+      c.fillStyle=noise()<.5?'#e4d7b90a':'#202f320c'
       c.fillRect(noise()*1024,noise()*780-268,1+noise()*6,noise()*300)
     }
     for(let i=0;i<8;i++){
-      c.fillStyle='#291e2466';c.fillRect(128*i,0,6,512)
-      c.fillStyle='#ffceb54a';c.fillRect(128*i+6,0,3,512)
+      c.fillStyle='#231f22a6';c.fillRect(128*i,0,7,512)
+      c.fillStyle='#e6daca65';c.fillRect(128*i+7,0,3,512)
       for(let j=0;j<3;j++){
         c.fillStyle='#31212744';c.fillRect(128*i,45+j*170+(i%2)*62,128,1)
       }
@@ -589,7 +642,7 @@ for(let j=0;j<4;j++){
     for(let u=pitch-A;u<lo-.01;u+=pitch){
       if(u<=-lo+.01)continue
       const f=Math.min(1,(lo-Math.abs(u))/(t-r))
-      obj(seamBox,fold,...point(u,r+(t-r)*f/2,y+(b-y)*f/2),.034,length*f,.064,a,angle)
+      obj(palaceSeam,fold,...point(u,r+(t-r)*f/2,y+(b-y)*f/2),.034,length*f,.064,a,angle)
     }
     {
       const run=(t-r)*Math.SQRT2
@@ -650,8 +703,13 @@ const profiles=eastBay.profiles??=(()=>{
     shape.closePath()
     return new T.ExtrudeGeometry(shape,{depth:1,bevelEnabled:false,curveSegments:12})
   }
+  // Continue the upper strip into the shallow east fan. ExtrudeGeometry's
+  // default cap UVs are in metres, unlike the unit UVs of the pane below.
+  const fan=cap(1,rise),{position,uv}=fan.attributes
+  for(let i=0;i<position.count;i++)
+    uv.setXY(i,.5+.5*position.getX(i),1-position.getY(i)/(7.5-5.97-rise))
   return {
-    fan:cap(1,rise),sash:cap(1,rise,.073),arch:cap(1.33,rise,.37,R),
+    fan,sash:cap(1,rise,.073),arch:cap(1.33,rise,.37,R),
     lip:cap(1.39,rise+.332,.069,R+.332),field:cap(1.02,.52),
     hood:cap(1.05,.54,.16),crest:cap(1.11,.57,.086)
   }
@@ -694,7 +752,7 @@ courses(25)
 for(const [i,[lo,hi,b,n]] of rows.entries()){
   const cellar=i===0,arched=i===2,principal=i===3
   const r=b/2,top=arched?hi-rise:hi,h=top-lo,y=lo+h/2
-  const glass=panes[Math.floor(rand()*4)],bar=cellar?stones[6]:chalk
+  const glass=bayPane(lo),bar=cellar?stones[6]:chalk
   B(shade,0,(hi+lo)/2,.019,b+.34,hi-lo+.18,.06)
   B(glass,0,y,.067,b,h,.095)
   for(const s of sides){
@@ -1064,8 +1122,8 @@ S=out
 // Fold one continuous U-shaped mansard. The six eaves project beyond the cornices.
 const over=.86,F=-78.5-over,R=-50+over,W=54.5+over,I=31-over
 const Z=(F+R)/2,M=(W+I)/2,D=Z-F,L=W-M,end=8.24
-const fold=0x433a3a,lip=0x8c766b,oxide=0x71605c,bronze=0x45473c,edge=0x716b56
-const sheet=palace.sheet??new T.MeshStandardMaterial({color:0x805b59,metalness:.09,roughness:.72})
+const fold=0x423e3e,lip=0x81796f,oxide=0x645d59,bronze=0x45473c,edge=0x716b56
+const sheet=palace.sheet
 const pos=[],uv=[],pitch=.73
 // At each height the three runs meet on the same pair of hips and valleys.
 // The short return at z=22 dies inside the taller palace() pavilion.
@@ -1108,7 +1166,7 @@ function slope(x,z,a,run,span,cap=false,start=0){
       if(right>h)lo=Math.max(lo,(u-h)/(right-h))
       if((hi-lo)*length<.02)continue
       const f=(lo+hi)/2
-      obj(seamBox,fold,...point(u,v+(b-v)*f,d+(e-d)*f),.034,length*(hi-lo),.083,a,angle)
+      obj(palaceSeam,fold,...point(u,v+(b-v)*f,d+(e-d)*f),.034,length*(hi-lo),.083,a,angle)
     }
     if(cap)for(const [u,w] of [[l,left],[h,right]]){
       const diagonal=Math.hypot(e-d,w-u)
@@ -1285,7 +1343,9 @@ for(const s of signs){
       B(j===2||j===21||j===34?bond:rock[(j*3+2)%7],7.56*s,y,z,.27,.54,1.56)
     }
   }
-  for(const [y,h,v,m] of [[.23,.46,.21,slate],[.51,.1,.29,pearl],[.63,.14,.12,grey]]){
+  // Light string course turning the corner behind the sentry boxes.
+  for(const [y,h,v,m] of [[.105,.21,.115,lead],[1.73,.074,.112,grey],
+    [1.894,.256,.139,bond],[2.043,.042,.154,pale],[2.08,.032,.092,lead]]){
     ledge(m,y,h,4.34+v,v,s*(5.33+v*.5))
     B(m,s*(7.49+v*.5),y,-4.09,.02+v,h,7.82)
   }
@@ -1307,55 +1367,193 @@ slab(throat,soot,-.61,-.21)
 for(const [r,m] of [[2.215,umber],[2.389,lead]]){
   obj(archRing,m,0,3.75,Z-.173,r,r,1)
 }
-function outline(t){
-  const points=[[-2.1-t,0],[-2.1-t,5+t]]
-  for(let j=0;j<=24;j++){
-    const a=j*P/48,r=.85-t
-    points.push([-2.1+r*Math.sin(a),5.85-r*Math.cos(a)])
+// The inner arris follows the fanlight: 4.2 m opening, two re-entrant
+// quadrants and a short flat head. The outer mouldings sweep with it.
+{
+const xyz=[],texcoords=[],tint=[],indices=[]
+// Separate bands have sharp arrises; along each course the normals
+// follow the curve. Tone is linear light, darkened inside the rebates.
+function profile(sections,path){
+  let prev
+  for(const section of sections){
+    const row=path(...section)
+    if(prev)for(let i=0;i<row.length;i++){
+      const j=xyz.length/3
+      for(const [x,y,v,t] of [prev[i],row[i]]){
+        xyz.push(x,y,v)
+        texcoords.push(.81*x+.39*v,.83*y+.47*v)
+        tint.push(t,t*.94,t*.84)
+      }
+      if(i)indices.push(j-2,j,j+1,j-2,j+1,j-1)
+    }
+    prev=row
   }
-  points.push([-1.25,5.85+t])
-  return points.concat(points.slice().reverse().map(([x,y])=>[-x,y]))
 }
-const wall=[[-3.29,0],[-3.29,7.53],[3.29,7.53],[3.29,0]]
-for(const [inner,outer,v,m] of [
-  [0,.105,.15,umber],[.105,.18,.28,cut],[.18,.24,.21,stain],[.24,.39,.39,pale],
-  [.39,.48,.31,grey],[.48,.57,.45,buff],[.57,.625,.36,umber],[.625,null,.18,ash]
-]){
-  const edge=outline(inner).concat((outer?outline(outer):wall).reverse())
-  slab(new T.Shape(edge.map(([x,y])=>new T.Vector2(x,y))),m,-.22,v)
+function surround(t,v,light){
+  const x=2.1+t,y=5.85+t,r=.85+.08*t
+  const side=[[0,.35],[.36,.63],[.87,.94],[1.99,.85],[3.52,1],
+    [4.96,.89],[y-r,.87]].map(([p,k])=>[-x,p,v,light*k])
+  for(let j=1;j<=16;j++){
+    const a=j*P/32
+    side.push([-x+r*Math.sin(a),y-r*Math.cos(a),v,light*(.87-.2*Math.sin(a))])
+  }
+  side.push([-.62,y,v,light*.63])
+  return side.concat(side.slice().reverse().map(([u,...p])=>[-u,...p]))
+}
+// Deep soffit, rebated fascia, a rounded roll and the fine outside fillet.
+profile([[0,-.22,.045],[0,.115,.18],[.055,.217,.43],[.128,.217,.46],
+  [.136,.198,.18],[.153,.198,.13],[.166,.259,.4],[.314,.259,.42],
+  [.322,.282,.28],[.345,.282,.35],[.355,.234,.1],[.384,.234,.12],
+  [.392,.347,.25],[.411,.393,.35],[.444,.415,.42],[.486,.413,.41],
+  [.521,.387,.32],[.538,.337,.15],[.543,.283,.08],[.567,.283,.13],
+  [.577,.346,.37],[.61,.346,.31],[.61,.254,.16]],surround)
+const field=surround(.609,.27,1).map(([x,y])=>new T.Vector2(x,y))
+for(const [x,y] of [[3.29,0],[3.29,7.53],[-3.29,7.53],[-3.29,0]])field.push(new T.Vector2(x,y))
+slab(new T.Shape(field),cut,-.22,.27)
+
+// Carved stems share the stone batch. Shade the roots where the
+// relief meets the field, and bring up the bevel along each stem.
+function relief(path,v,r){
+  const normals=path.map((_,i)=>{
+    const a=path[Math.max(0,i-1)],b=path[Math.min(path.length-1,i+1)]
+    const angle=Math.atan2(b[1]-a[1],b[0]-a[0])
+    return [-Math.sin(angle),Math.cos(angle)]
+  })
+  // Bury both ends and both flanks, even over the curved boss.
+  profile([[-1,-2,.09],[-.64,.66,.28],[.13,1,.46],[.82,.54,.33],[1,-2,.11]],
+    (k,h,c)=>{
+      const row=path.map(([x,y],i)=>[x+r*k*normals[i][0],y+r*k*normals[i][1],v+h*r,c])
+      const end=(i,d)=>[row[i][0]+d*normals[i][1],row[i][1]-d*normals[i][0],v-r*2.1,c*.6]
+      return [end(0,-r*.27),...row,end(row.length-1,r*.27)]
+    })
+}
+function curl(x,y,v,hand,r){
+  const path=[]
+  for(let i=0;i<=17;i++){
+    const a=i*.43-.6,d=r*(1-.046*i)
+    path.push([x+hand*d*Math.cos(a),y+d*Math.sin(a)])
+  }
+  relief(path,v,r*.185)
 }
 for(const s of signs){
-  const x=s*3.13
-  ledge(grey,3.76,7.52,1.14,.355,x)
-  for(const [u,w,v,m] of [[0,.89,.54,cut],[.48,.076,.58,pearl],[-.48,.076,.58,pearl]])
-    ledge(m,4.1,4.53,w,v,x+u)
-  for(const [y,h,w,v,m] of [[.17,.34,1.45,.78,lead],[.42,.16,1.37,.72,ash],
-    [1.13,1.26,1.22,.61,grey],[1.8,.12,1.34,.73,stain],[1.94,.16,1.31,.72,cut],
-    [2.08,.12,1.19,.63,pearl],[6.26,.14,1.18,.61,umber],[6.42,.2,1.29,.72,ash],
-    [6.76,.49,1.36,.74,grey],[7.07,.15,1.55,.87,cut],[7.25,.21,1.63,.94,lead]])
-    ledge(m,y,h,w,v,x)
-  // Recessed panels, corner rosettes and pendant drops below the lintel.
-  B(stain,x,1.13,.621,.94,1.08,.045)
-  B(slate,x,1.13,.654,.81,.97,.053)
-  for(const u of signs){
-    ledge(ash,4.15,4.03,.047,.59,x+u*.36)
-    obj(scroll,lead,x+u*.42,6.76,Z+.78,1.45,1.37,2.3)
-    bead(buff,x+u*.42,6.76,.77,.1,.105,.094)
+  const x=s*3.22
+  // Three large dressed shaft stones above a darker continuous die.
+  ledge(lead,3.8,7.46,1.028,.36,x)
+  for(const [lo,hi,m] of [[2.075,3.52,pearl],[3.52,5.02,cut],[5.02,6.32,pale]]){
+    const y=(lo+hi)/2
+    ledge(m,y,hi-lo-.012,.826,.54,x)
+    for(const k of signs){
+      ledge(pearl,y,hi-lo-.014,.086,.51,x+k*.455)
+      ledge(ash,y,hi-lo-.014,.042,.467,x+k*.51)
+    }
   }
-  obj(masks[2],maskStone,x,6.7,Z+.79,.82,.69,.66)
-  for(let i=0;i<5;i++){
-    const a=.14+i*.3
-    bead(grey,s*(2.1-.27*Math.sin(a)),5.85-.27*Math.cos(a),.408,.061,.17,.065,s*a)
+  for(const [y,h,w,v,m] of [[.17,.34,1.25,.736,stain],[.385,.066,1.2,.702,lead],
+    [1.055,1.272,1.16,.66,grey],[1.73,.082,1.21,.716,lead],[1.826,.11,1.18,.696,stain],
+    [1.935,.109,1.11,.639,lead],[2.029,.079,1.15,.69,grey],
+    [6.337,.069,1.18,.603,lead],[6.399,.058,1.27,.69,pale],[6.46,.065,1.24,.67,stain],
+    [6.747,.51,1.32,.762,ash],[7.055,.109,1.39,.816,buff],[7.15,.086,1.5,.871,lead],
+    [7.28,.18,1.57,.95,grey]])ledge(m,y,h,w,v,x)
+  for(const k of signs){
+    curl(x+k*.385,6.756,.766,k,.209)
+    relief([[x,6.59],[x+k*.147,6.615],[x+k*.31,6.744],[x+k*.383,6.762]],.775,.061)
+    curl(x+k*.114,6.84,.77,k,.119)
   }
-  bead(buff,s*2.1,5.85,.33,.15,.15,.17)
-  ledge(ash,6.8,.47,1.89,.51,s*1.54)
-  obj(maskKey,buff,s*1.54,6.82,Z+.53,.84,.48,.28)
+  bead(buff,x,6.602,.798,.143,.111,.103)
+  bead(pearl,x,6.974,.785,.078,.115,.084)
+
+  // A fan of leaves inside each hollow shoulder, and stops on the roll.
+  const cx=s*2.345,cy=6.136
+  for(let j=0;j<7;j++){
+    const a=.27+j*P/3.5
+    relief([[cx,cy],[cx+.142*Math.cos(a-.43),cy+.142*Math.sin(a-.43)],
+      [cx+.265*Math.cos(a),cy+.265*Math.sin(a)]],.285,.064)
+  }
+  curl(cx,cy,.332,s,.13)
+  bead(ash,cx,cy,.294,.14,.14,.046)
+  for(const y of [.64,2.14,3.655,5.163]){
+    curl(s*2.56,y,.413,s,.073)
+    curl(s*2.56,y-.144,.413,-s,.065)
+  }
+  for(const [y,h,w,v,m] of [[.178,.356,.526,.47,lead],[.388,.062,.51,.5,grey],
+    [.472,.106,.483,.422,ash]])ledge(m,y,h,w,v,s*2.366)
+  for(const y of [2.068,3.52,5.02])B(grey,s*2.56,y,.415,.132,.013,.008)
+  ledge(ash,6.733,.457,1.95,.503,s*1.52)
+  ledge(lead,7.087,.251,1.95,.628,s*1.52)
+  obj(maskKey,buff,s*1.245,6.82,Z+.525,1.046,.508,.352)
 }
-for(const [y,h,w,v,m] of [[6.51,.13,2.15,.42,grey],[7.11,.16,5.02,.65,cut],[7.28,.19,7.82,.81,ash],
-  [7.42,.12,8.13,.95,stain],[7.56,.17,8.42,1.09,buff]])ledge(m,y,h,w,v)
-obj(maskKey,grey,0,6.65,Z+.52,1.31,.99,.58)
-obj(masks[0],maskStone,0,6.59,Z+.85,1.21,1.06,1.05)
-for(const s of signs)obj(scroll,umber,s*.57,6.72,Z+.77,1.42,1.65,2.6)
+
+// Tapered key, crowned C and crossed strokes on a convex central boss.
+obj(maskKey,grey,0,6.59,Z+.514,1.283,1.264,.597)
+for(const [y,h,w,v,m] of [[6.01,.077,1.044,.847,ash],[6.771,.061,1.202,.868,lead],
+  [6.827,.054,1.24,.912,buff],[7.185,.084,1.404,.99,ash]])ledge(m,y,h,w,v)
+bead(ash,0,6.389,.813,.4,.363,.156)
+for(const k of signs){
+  curl(k*.464,6.63,.838,k,.125)
+  relief([[k*.45,6.566],[k*.45,6.302],[k*.355,6.14],[k*.215,6.082]],.831,.066)
+  relief([[k*.116,6.233],[0,6.39],[-k*.116,6.544]],.963,.023)
+  relief([[k*.134,6.846],[k*.266,6.944],[k*.288,7.045],[k*.186,7.081],[0,7.057]],.843,.045)
+  relief([[k*.067,6.848],[k*.119,6.966],[k*.075,7.056]],.857,.033)
+  curl(k*.44,6.985,.818,k,.124)
+}
+const initial=[]
+for(let j=0;j<=22;j++){
+  const a=.655+j*(2*P-1.31)/22
+  initial.push([.245*Math.cos(a),6.39+.231*Math.sin(a)])
+}
+relief(initial,.941,.031)
+bead(pale,0,7.094,.891,.049,.058,.048)
+B(cut,0,6.872,.893,.39,.066,.094)
+
+// The apparent rise in the lower balcony in low views is a bow in plan.
+// A common projection keeps coping, square balusters and the continuous
+// mouldings on the underside in register.
+const bow=x=>.26*(1+Math.cos(P*Math.min(1,Math.abs(x)/2.54)))
+function gallery(w,section){
+  profile(section,(y,v,t)=>Array.from({length:33},(_,i)=>{
+    const x=w*(i/32-.5)
+    return [x,y,v+bow(x),t]
+  }))
+}
+gallery(7.68,[[7.157,.17,.073],[7.157,.996,.112],[7.21,1.051,.193],
+  [7.49,1.051,.216],[7.506,1.107,.12],[7.549,1.116,.224],[7.586,1.064,.108],
+  [7.616,1.121,.158],[7.68,1.154,.278],[7.775,1.167,.316],[7.839,1.149,.222],
+  [7.891,1.096,.106],[7.916,1.193,.114],[7.971,1.194,.263],[8.217,1.166,.212],
+  [8.263,1.211,.148],[8.311,1.221,.105],[8.436,1.19,.126],[8.436,.197,.133]])
+gallery(4.79,[[9.203,.763,.093],[9.203,1.155,.109],[9.264,1.187,.183],
+  [9.381,1.187,.124],[9.417,1.219,.071],[9.495,1.219,.092],
+  [9.495,.73,.11],[9.417,.73,.082],[9.381,.763,.115],[9.203,.763,.09]])
+for(const s of signs){
+  const x=s*3.052
+  ledge(lead,8.838,.824,1.576,1.092,x)
+  B(grey,x,8.827,1.096,1.361,.696,.045)
+  ledge(ash,9.295,.156,1.59,1.166,x)
+  ledge(stain,9.434,.124,1.607,1.222,x)
+  ledge(lead,7.806,1.258,.084,1.223,s*3.872)
+}
+// Twelve tapered square balusters. Only the centre gaps read bright
+// against the sash. Turn each pedestal with the tangent of the rail.
+for(let i=0;i<12;i++){
+  const x=(i-5.5)*.371,v=.968+bow(x)
+  const angle=Math.atan(.26*P/2.54*Math.sin(P*x/2.54))
+  const c=Math.cos(angle),s=Math.sin(angle)
+  for(let j=0;j<4;j++){
+    profile([[8.427,.126,.112],[8.522,.12,.224],[8.571,.084,.144],[8.619,.085,.116],
+      [8.693,.116,.241],[8.822,.136,.269],[8.852,.135,.197],[8.901,.096,.144],
+      [9.044,.075,.22],[9.083,.134,.167],[9.15,.135,.262],[9.15,.136,.135],[9.213,.136,.11]],
+    (y,r,t)=>signs.map(k=>{
+      const a=[k,1,-k,-1][j]*r,b=[1,-k,-1,k][j]*r
+      return [x+c*a+s*b,y,v-s*a+c*b,t]
+    }))
+  }
+}
+const carving=new T.BufferGeometry()
+for(const [name,data,size] of [['position',xyz,3],['uv',texcoords,2],['color',tint,3]])
+  carving.setAttribute(name,new T.Float32BufferAttribute(data,size))
+carving.setIndex(indices)
+carving.computeVertexNormals()
+const dressed=new T.MeshStandardMaterial({map:ashMaps[2],vertexColors:true,roughness:.94})
+obj(carving,dressed,0,0,Z,1,1,1)
+}
 
 // Soot collects under the capitals; rain carries it down the jambs.
 const runnels=paint(256,512,c=>{
@@ -1371,8 +1569,8 @@ const runnels=paint(256,512,c=>{
 })
 const runoff=new T.MeshBasicMaterial({map:runnels,transparent:true,depthWrite:false})
 for(const s of signs){
-  face(runoff,s*3.13,4.15,Z+.544,.884,4.16)
-  face(runoff,s*3.13,1.13,Z+.685,.809,.963)
+  face(runoff,s*3.22,4.185,Z+.544,.825,4.186)
+  face(runoff,s*3.22,1.055,Z+.664,1.156,1.269)
 }
 
 // From the piano nobile up, the two pairs of piers frame a darker central bay.
@@ -1472,10 +1670,9 @@ for(let j=-5;j<=5;j++){
 }
 obj(masks[1],maskStone,0,tympanum+.34,Z+.21,.79,.69,.76)
 
-// The lower balustrade continues into solid, stepped granite breast walls.
 // Only the five central stone balusters stand free on the upper balcony.
 function balcony(y,w,d,n){
-  const big=w>4,span=big?2.54:1.99
+  const span=1.99
   for(const [p,h,extra,v,m] of [[-.36,.16,-.21,d-.25,stain],[-.22,.16,0,d-.09,grey],
     [-.083,.13,.16,d+.04,ash],[.035,.112,.23,d+.12,lead]])
     ledge(m,y+p,h,w+extra,v)
@@ -1499,7 +1696,6 @@ function balcony(y,w,d,n){
   B(grey,0,y+.923,d-.15,span+.06,.164,.39)
   B(stain,0,y+1.041,d-.15,span+.06,.096,.52)
 }
-balcony(8.4,7.68,1.65,7)
 balcony(16.82,3.24,1.23,5)
 for(const s of signs){
   const x=s*5.77
@@ -1571,163 +1767,270 @@ for(const [y,h,m] of [[31,.5,mould],[32.96,.26,granite],[33.5,.75,mould],[34.8,.
 flush()
 tower=true
 {
-const low=31.12,high=41.1,shadow=0x392c30,edge=0x88645b
-function step(m,a,b,w){box(m,0,(a+b)/2,0,w,b-a,w)}
-step(green,27.8,28.27,13.4)
-step(shadow,28.27,28.55,13.6)
-step(copper,28.55,29.3,13.18)
-step(edge,29.3,29.52,12.95)
-step(copper,29.52,30.56,12.12)
-step(shadow,30.56,30.78,11.92)
-step(edge,30.78,low,11.7)
-step(copper,high,41.55,11.7)
-step(shadow,41.55,41.86,12.04)
-step(copper,41.86,42.34,12.3)
-step(edge,42.34,42.6,12.6)
+// Keep all heights in tower space; the common transform puts the cross at 104 m.
+const copper=0x6a5246,ridge=0x95745d,oxide=0x513f38,soot=0x281e21,dark=0x3e3531
+const verdigris=0x52947f,mint=0x93c6a0,bronze=0x254942
+const gilt=new T.MeshStandardMaterial({color:0xffc457,metalness:.29,roughness:.32})
+const small=new T.SphereGeometry(1,8,5)
+const pos=[],colors=[]
+function facet(m,a,b,c,d){
+  const tone=new T.Color(m)
+  for(const v of d?[a,b,c,a,c,d]:[a,b,c]){
+    pos.push(...v)
+    colors.push(tone.r,tone.g,tone.b)
+  }
+}
+function at(a,u,y,v){
+  const c=Math.cos(a),s=Math.sin(a)
+  return [u*c+v*s,y,v*c-u*s]
+}
 
-const w=11.3,h=high-low,r=1.28,spring=h*(1-144/403),sill=h*(1-371/403)
+// A continuous arch moulding. Sweep the same section up the jambs and over
+// the head so the rolled edges throw a shadow all the way to the sill.
+function surround(a,y,spring,profile,n=16){
+  function point(j,[r,v]){
+    if(j<0||j>n)return at(a,j<0?r:-r,y,v)
+    return at(a,r*Math.cos(j*P/n),spring+r*Math.sin(j*P/n),v)
+  }
+  for(let i=1;i<profile.length;i++)for(let j=-1;j<=n;j++){
+    const l=profile[i-1],r=profile[i]
+    facet(r[2],point(j,l),point(j,r),point(j+1,r),point(j+1,l))
+  }
+}
+
+{
+const low=31.12,high=41.1,h=high-low,w=11.3,r=1.25,spring=h*(1-144/403),sill=h*(1-371/403)
 const wall=new T.Shape(),opening=new T.Path()
-wall.moveTo(-w/2,0);wall.lineTo(w/2,0);wall.lineTo(w/2,h);wall.lineTo(-w/2,h);wall.closePath()
+wall.moveTo(-4.52,0);wall.lineTo(4.52,0);wall.lineTo(4.52,h);wall.lineTo(-4.52,h);wall.closePath()
 opening.moveTo(-r,sill);opening.lineTo(-r,spring)
 opening.absarc(0,spring,r,P,0,true)
 opening.lineTo(r,sill);opening.closePath()
 wall.holes.push(opening)
-const cheek=new T.ExtrudeGeometry(wall,{depth:.91,bevelEnabled:false,curveSegments:12})
-const skin=new T.ShapeGeometry(wall,12),{position,uv}=skin.attributes
+const cheek=new T.ExtrudeGeometry(wall,{depth:1.11,bevelEnabled:false,curveSegments:8})
+const skin=new T.ShapeGeometry(wall,8),{position,uv}=skin.attributes
 for(let i=0;i<position.count;i++)uv.setXY(i,.5+position.getX(i)/w,position.getY(i)/h)
+const cladding=mat('bell').clone()
+cladding.color.setRGB(1.37,1.56,1.48)
+cladding.roughness=.69
+
+// The paired pilasters stand proud of the bay. Return the sheet around
+// each shaft, retaining the procedural bell material's course registration.
+const strips=[],coords=[]
+function strip(x,z,u,v,l,t){
+  for(const [a,b,p,f] of [[x,z,l,0],[u,v,t,0],[u,v,t,1],[x,z,l,0],[u,v,t,1],[x,z,l,1]]){
+    strips.push(a,f*h,b)
+    coords.push(p/459,f)
+  }
+}
+for(const l of [47,101,315,369]){
+  const x=w*(l/459-.5),u=x+w*44/459
+  strip(x,5.65,x,5.87,l,l+1)
+  strip(x,5.87,u,5.87,l+1,l+43)
+  strip(u,5.87,u,5.65,l+43,l+44)
+}
+// The four corners scoop inwards between the projecting bays.
+function corner(j,z){
+  const t=j*P/8
+  return [z-1.13*Math.cos(t),z-1.13*Math.sin(t)]
+}
+for(let j=0;j<4;j++)strip(...corner(j,5.65),...corner(j+1,5.65),413+11*j,424+11*j)
+const wraps=new T.BufferGeometry()
+wraps.setAttribute('position',new T.Float32BufferAttribute(strips,3))
+wraps.setAttribute('uv',new T.Float32BufferAttribute(coords,2))
+wraps.computeVertexNormals()
+
+// Deep bronze reveals stay dark even when the sun reaches the far arch.
+box(soot,0,30.96,0,11.02,.32,11.02)
+box(soot,0,41.31,0,11.02,.42,11.02)
+box(green,0,28.01,0,13.4,.46,13.4)
 for(let i=0;i<4;i++){
-  const a=i*P/2,c=Math.cos(a),s=Math.sin(a)
-  const at=(u,y,v)=>[u*c+v*s,low+y,v*c-u*s]
-  obj(cheek,shadow,...at(0,0,4.74),1,1,1,a)
-  obj(skin,'bell',...at(0,0,5.668),1,1,1,a)
-  orb(dark,...at(5.58,-.93,5.58),.76,.66,.76)
-  for(const u of [-r,r])box(edge,...at(u,(spring+sill)/2,5.68),.105,spring-sill,.11,a)
-  obj(archRing,edge,...at(0,spring,5.68),r,r,1.52,a)
-  for(let j=-4;j<=4;j++)box(iron,...at(j*.27,sill+.54,5.4),.065,1.1,.075,a)
-  box(iron,...at(0,sill+1.1,5.4),2*r,.11,.13,a)
+  const a=i*P/2
+  const block=(m,u,y,v,b,k,d)=>box(m,...at(a,u,y,v),b,k,d,a)
+  obj(cheek,0x211c1e,...at(a,0,low,4.52),1,1,1,a)
+  obj(skin,cladding,...at(a,0,low,5.65),1,1,1,a)
+  obj(wraps,cladding,0,low,0,1,1,1,a)
+  for(const s of [-1,1]){
+    for(const x of [2.62,3.95]){
+      block(oxide,s*x,31.43,5.79,1.2,.37,.45)
+      block(ridge,s*x,31.65,5.84,1.23,.1,.48)
+      block(oxide,s*x,39.58,5.82,1.16,.16,.37)
+      block(ridge,s*x,40.86,5.82,1.27,.13,.56)
+    }
+    block(copper,s*1.48,low+sill+.61,5.81,.43,1.22,.42)
+    block(ridge,s*1.48,low+sill+1.23,5.84,.59,.16,.57)
+  }
+  surround(a,low+sill+1.28,low+spring,[[r,5.64],[r,5.83,soot],[1.3,5.91,ridge],
+    [1.4,5.87,oxide],[1.45,5.76,dark],[1.58,5.79,copper],[1.64,5.9,ridge],[1.69,5.64,oxide]])
+  // Crown and scrolls over the cartouche, just below the cornice shadow.
+  block(dark,0,40.31,5.8,1.04,.16,.4)
+  for(let j=-1;j<=1;j++){
+    obj(small,copper,...at(a,j*.43,40.57,5.8),.2,.3,.2)
+    if(j)obj(small,oxide,...at(a,j*.79,39.52,5.68),.3,.28,.16)
+  }
+  block(oxide,0,low+sill-.14,5.69,3.56,.29,.85)
+  block(ridge,0,low+sill-.02,5.78,3.6,.09,.83)
+  for(let j=-4;j<=4;j++)block(iron,j*.27,low+sill+.56,5.57,.078,1.13,.09)
+  for(const y of [.15,.98,1.12])block(y===1.12?ridge:dark,0,low+sill+y,5.57,2*r,.088,.14)
+  // Layer the cornice returns over the same hollow corners as the shaft.
+  function belt(rows){
+    function ring([y,z]){
+      const points=[at(a,1.13-z,y,z)]
+      for(let j=0;j<=4;j++){
+        const [u,v]=corner(j,z)
+        points.push(at(a,u,y,v))
+      }
+      return points
+    }
+    let prev=ring(rows[0])
+    for(const row of rows.slice(1)){
+      const next=ring(row)
+      for(let j=1;j<next.length;j++)facet(row[2],prev[j-1],prev[j],next[j],next[j-1])
+      prev=next
+    }
+  }
+  belt([[28.22,6.7],[28.42,6.68,soot],[28.62,6.86,copper],[28.95,6.86,ridge],
+    [29.21,6.56,copper],[29.24,6.24,oxide],[29.46,6.19,ridge],[29.55,5.94,soot],
+    [29.83,6.09,oxide],[30.39,6.09,copper],[30.61,5.84,ridge],[30.78,5.93,dark],
+    [30.94,6.03,ridge],[31.12,6.03,copper],[31.12,5.43,oxide]])
+  belt([[high,5.43],[high,6.07,soot],[41.22,6.07,dark],[41.32,6.06,copper],[41.53,5.96,oxide],
+    [41.66,6.22,ridge],[41.81,6.27,soot],[42.05,6.49,oxide],[42.26,6.55,ridge],
+    [42.43,6.55,dark],[42.6,6.65,ridge],[42.6,4.8,copper]])
+  obj(small,dark,...at(a,5.79,29.99,5.79),.81,.68,.81)
 }
 }
 
-{
 const Y=(80.5-42.6)/299,H=p=>42.6+(369-p)*Y,A=P/8,D=Math.cos(A)
 let X=.121/D
-const ridge=0x88645b,oxide=0x6a4948,soot=0x392c30,verdigris=0x579484,mint=0x87b6a0,bronze=0x28514a
-const gilt=new T.MeshStandardMaterial({color:0xffc15a,metalness:.38,roughness:.27})
 function panel(a,m,u,p,r,w,h,d,rx=0,rz=0){
-  box(m,X*(r*Math.sin(a)+u*Math.cos(a)),H(p),X*(r*Math.cos(a)-u*Math.sin(a)),X*w,Y*h,X*d,a,rx,rz)
+  box(m,...at(a,X*u,H(p),X*r),X*w,Y*h,X*d,a,rx,rz)
 }
 function bead(a,m,r,p,w,h=w,d=w){
-  orb(m,X*r*Math.sin(a),H(p),X*r*Math.cos(a),X*w,Y*h,X*d,a)
+  obj(small,m,...at(a,0,H(p),X*r),X*w,Y*h,X*d,a)
 }
-// One folded sheet mesh for all courses; radii measured to the arrises.
-const pos=[],colors=[]
+
+// Eight folded faces. Standing seams are integral to the sheet instead of
+// thousands of individual rods. Keep the wide raised folds at the arrises.
 function course(rows,n=8){
   for(let j=1;j<rows.length;j++){
-    const [p,r]=rows[j-1],[q,s,m=copper]=rows[j],c=new T.Color(m)
+    const [p,r]=rows[j-1],[q,s,m=copper,seams=0]=rows[j]
+    const b=P/n
     for(let i=0;i<n;i++){
-      const a=(2*i-1)*P/n,b=(2*i+1)*P/n
-      for(let [t,k,l] of [[a,r,p],[b,r,p],[b,s,q],[a,r,p],[b,s,q],[a,s,q]]){
-        pos.push(X*k*Math.sin(t),H(l),X*k*Math.cos(t));colors.push(c.r,c.g,c.b)
+      const a=i*2*b
+      function point(k,t,u,d=0){
+        return at(a,X*k*Math.sin(b)*u,H(t),X*(k*Math.cos(b)+d))
+      }
+      function band(l,v,h,d,color){
+        facet(color,point(r,p,l,v),point(r,p,h,d),point(s,q,h,d),point(s,q,l,v))
+      }
+      if(!r){facet(m,point(0,p,0),point(s,q,1),point(s,q,-1));continue}
+      if(!s){facet(m,point(r,p,-1),point(r,p,1),point(0,q,0));continue}
+      if(!seams){band(-1,0,1,0,m);continue}
+      const count=seams*2
+      for(let k=0;k<count;k++){
+        const l=-1+2*k/count,h=l+2/count
+        band(l,0,h-.024,0,k%2?m:0x896957)
+        band(h-.024,0,h-.012,.24,ridge)
+        band(h-.012,.24,h,0,oxide)
       }
     }
   }
 }
-function ribs(rows,fractions){
-  for(let i=0;i<8;i++)for(let f of fractions){
-    const t=Math.atan(f*Math.tan(A)),a=i*2*A+t,k=D/Math.cos(t)
-    for(let j=1;j<rows.length;j++){
-      let [p,r]=rows[j-1],[q,s]=rows[j],dr=(s-r)*k*X,dy=(p-q)*Y
-      if(dy<=0)continue
-      panel(a,f===1?ridge:oxide,0,(p+q)/2,(r+s)*k/2+.12,f===1?1.12:.32,
-        Math.hypot(dr,dy)/Y+.12,f===1?.96:.44,Math.atan2(dr,dy))
-    }
-  }
-}
-const dome=[[369,48],[367,48,soot],[366,46,ridge],[361,45],[360,46,ridge],[359,44],
-  [357,42],[353,40],[348,39],[346,42,soot],[344,42,ridge],[343,41,dark],
-  [335,42],[327,43,oxide],[322,42.6],[318,41.4],[315,39],[312,35],[309,33],
-  [304,32],[301,32.6,ridge],[300,32,dark],[296,31.5],[294,33],[292,33,ridge],
-  [291,32,soot],[290,30],[290,0,dark]]
+const dome=[[369,48],[367,48,soot],[366,46,ridge],[361,45,copper,4],[360,46,ridge],
+  [359,44],[357,42,copper,4],[353,40,copper,4],[348,39,copper,4],[346,42,soot],
+  [344,42,ridge],[343,41,dark],[335,42,copper,4],[327,43,copper,4],[322,42.6,copper,4],
+  [318,41.4,copper,4],[315,39,copper,4],[312,35,copper,4],[309,33,copper,4],
+  [304,32,copper,4],[301,32.6,ridge],[300,32,dark],[296,31.5],[294,33],
+  [292,33,ridge],[291,32,soot],[290,30],[290,0,dark]]
 const cap=[[255,0],[255,26,soot],[253,27],[252,28,ridge],[250,28,dark],[249,29],
-  [245,29.5,soot],[244,28,ridge],[242,26],[239,25],[232,25,oxide],[229,24],
-  [226,21],[224,21],[222,23,soot],[219,23],[218,22,ridge],[216,19],
-  [207,18],[205,19,ridge],[203,18,dark],[193,17,soot],[192,19],[188,19,dark],
-  [187,18,ridge],[183,17],[180,14],[178,12],[177,0,soot]]
+  [245,29.5,soot],[244,28,ridge],[242,26],[239,25,copper,3],[232,25,copper,3],
+  [229,24,copper,3],[226,21,copper,3],[224,21],[222,23,soot],[219,23],[218,22,ridge],
+  [216,19],[207,18],[205,19,ridge],[203,18,dark],[193,17,soot],[192,19],[188,19,dark],
+  [187,18,ridge],[183,17,copper,2],[180,14,copper,2],[178,12],[177,0,soot]]
 course(dome);course(cap)
-ribs(dome.slice(1,-1),[-.72,-.44,.44,.72,1])
-ribs(cap.slice(1,-1),[-.55,0,.55,1])
-const hoop=new T.TorusGeometry(1,.125,6,24)
+const hoop=new T.TorusGeometry(1,.125,4,14)
 for(let i=0;i<8;i++){
   const a=i*2*A,b=a+A
-  // Two tiers of hooded bull's eyes with rolled surrounds.
-  for(let [p,r,w,h] of [[354,38.5,4.4,4],[321,39.6,3.8,5]]){
-    bead(a,soot,r,p,w,h,1.8)
-    obj(hoop,ridge,X*(r+1.5)*Math.sin(a),H(p),X*(r+1.5)*Math.cos(a),X*w,Y*h,X*w,a)
-    for(let u of [-1,1]){
-      panel(a,oxide,u*(w+.8),p,r+.6,1.1,h*2,2)
-      panel(a,ridge,u*w*.62,p-h-.4,r+1.1,w*1.6,1.25,2.4,0,-u*.43)
-    }
-    panel(a,ridge,0,p+h+.5,r+1,2*w+3,1.15,3)
-    panel(a,dark,0,p,r+1.9,.55,h*1.85,.5)
-    panel(a,dark,0,p,r+1.9,w*1.85,.55,.5)
-    bead(a,ridge,r+1,p-h-2,.94,1.4)
+  for(let j=1;j<dome.length;j++){
+    const [p,r]=dome[j-1],[q,s]=dome[j]
+    if(q<301||q>343)continue
+    const dy=(p-q)*Y,dr=(s-r)*X
+    panel(b,oxide,0,(p+q)/2,(r+s)/2,3.7,Math.hypot(dr,dy)/Y+.12,1.26,Math.atan2(dr,dy))
+    panel(b,ridge,0,(p+q)/2,(r+s)/2+.61,.73,Math.hypot(dr,dy)/Y+.15,.52,Math.atan2(dr,dy))
   }
-  // Open lantern: corner piers, paired shafts, imposts and arched heads.
+  // Hooded oculi on the swelling roof; smaller dormers on the four axes.
+  function eye(p,r,w,h){
+    bead(a,soot,r+.46,p,w,h,1)
+    obj(hoop,ridge,...at(a,0,H(p),X*(r+1)),X*w,Y*h,X*w,a)
+    surround(a,H(p+1),H(p-1),[[w*1.16,r+.3],[w*1.24,r+2,oxide],
+      [w*1.47,r+2,ridge],[w*1.52,r-.5,dark]].map(([k,z,m])=>[k*X,z*X,m]),8)
+    panel(a,ridge,0,p+h+1,r+1,2*w+2,1.15,3)
+    panel(a,oxide,0,p,r+1.5,.51,h*1.85,.54)
+    panel(a,oxide,0,p,r+1.5,w*1.85,.51,.54)
+  }
+  eye(322,40,2.77,3.24)
+  if(i%2===0){
+    eye(354,39.7,3.14,3.42)
+    // Four urns on the lower square ledge.
+    const t=a+P/4
+    panel(t,oxide,0,367,57,7,5,7)
+    bead(t,copper,57,362,4.3,4)
+    bead(t,dark,57,358,5.1,1.35)
+    bead(t,ridge,57,356,3.7,1.63)
+    bead(t,oxide,57,353,1.51,2.1)
+  }
+  // Open lantern. The shaded back edge of each curved soffit is visible
+  // through the next arch, especially from the riding grounds.
   panel(b,dark,0,272,23.5,7.8,37,6)
-  for(let u of [-1,1]){
-    panel(b,oxide,u*2.7,272,26,1.85,34,2)
-    panel(b,ridge,u*2.7,272,27,.56,33,.52)
+  for(const u of [-1,1]){
+    panel(a,copper,u*7.7,272,22,5.05,36,6.1)
+    panel(a,ridge,u*5.42,272,25,.66,36,.57)
+    panel(a,oxide,u*7.7,263,22,5.55,1.45,6.7)
   }
-  for(let [p,w,h,m] of [[289,10,2,soot],[286,9,4,copper],[283,9.5,1.2,ridge],
-    [261,9,1.5,ridge],[259,9.6,2,copper],[256,11,4,dark]])
-    panel(b,m,0,p,23.5,w,h,8)
-  for(let j=0;j<12;j++){
-    let t=(j+.5)*P/12
-    panel(a,copper,6.6*Math.cos(t),261-6.6*Math.sin(t),22,3.3,2.22,5.6,0,t)
-    panel(a,ridge,5.25*Math.cos(t),261-5.25*Math.sin(t),25,.8,1.56,1,0,t)
+  for(const [p,w,h,m] of [[289,10,2,soot],[286,9,4,copper],[283,9.5,1.2,ridge],
+    [259,9.6,2,copper],[256,11,4,dark]])panel(b,m,0,p,23.5,w,h,8)
+  surround(a,H(264),H(263),[[5.13*X,18.9*X],[5.13*X,25*X,soot],[5.66*X,25.5*X,ridge],
+    [8.52*X,25.5*X,copper],[8.52*X,18.9*X,oxide]],10)
+  panel(a,copper,0,256,22,20,3.9,6)
+  for(const [p,r,w,h] of [[287,24,10.6,6],[213,22,18,6]]){
+    for(const s of [-1,1])panel(a,dark,0,p+s*h/2,r,w,.75,.9)
+    for(let j=-3;j<=3;j++)panel(a,iron,j*w/7,p,r,.5,h,.54)
   }
-  panel(a,ridge,0,255,25,2,4,1.8)
-  for(let p of [280,288])panel(a,dark,0,p,24,20,.75,.9)
-  for(let j=-3;j<=3;j++)panel(a,iron,j*2.45,284,24,.46,8,.54)
-  // Pinnacles on the outer gallery, gilt apples around the upper drum.
-  panel(b,dark,0,287,32,3.4,7,3.4)
-  bead(b,oxide,32,281,2,5);bead(b,soot,32,276,1.5,1.2)
-  bead(b,copper,32,273,1.1,2.7);bead(b,ridge,32,270,.78)
-  panel(b,dark,0,212,20,1.3,10,1.6)
-  bead(b,ridge,20,207,1.1)
-  bead(b,gilt,16.9,199,4.05,4.65)
-  bead(b,gilt,16.9,194.4,1.5,1.1)
+  // Draped silhouettes on projecting gallery plinths.
+  panel(b,oxide,0,295,32,6,13,6)
+  panel(b,ridge,0,288,32,6.7,1.8,6.7)
+  bead(b,oxide,32,281,2.35,6.75)
+  bead(b,copper,32,275,2.12,4.15)
+  bead(b,copper,32,270.2,1.57,1.94)
+  for(const s of [-1,1])panel(b,oxide,2*s,276,33,1.38,6,1.57,.2,s*.21)
+  bead(b,gilt,17.4,199,4.23,4.48)
+  bead(b,gilt,17.4,194.4,1.4,1)
 }
+
 X=.121
-// Three diminishing royal crowns: jewelled circlets, open fleurons,
-// bowed half arches and a pierced silhouette around the central stem.
-course([[180,3],[151,2.2,bronze],[120,1.6,verdigris],[101,1,bronze],[71,.46,bronze]],12)
+// The two upper circlets are open underneath. Radial stays connect them
+// to the staff, leaving daylight between the broad, bowed copper straps.
+course([[180,3],[151,2.2,bronze],[120,1.6,verdigris],[101,1,bronze],[71,.63,bronze]],12)
 function crown(p,s){
   const y=v=>p-v*s
-  course([[0,0],[0,11],[1.6,13],[3,12,bronze],[6,13.4],[7,14.4,mint],
-    [8,14,bronze],[8,11],[6,10,bronze],[1,9,bronze],[1,0,bronze]]
-    .map(([v,r,m])=>[y(v),r*s,m??verdigris]),24)
+  course([[0,10,bronze],[0,12,bronze],[1.6,13,mint],[3,12,bronze],[6,13.4,verdigris],
+    [7,14.4,mint],[8,14,bronze],[8,11,verdigris],[6,10,bronze],[0,10,bronze]]
+    .map(([v,r,m])=>[y(v),r*s,m]),16)
   for(let i=0;i<8;i++){
     const a=2*A*i
     const gem=(m,r,v,w,h=w,d=w)=>bead(a,m,r*s,y(v),w*s,h*s,d*s)
-    gem(mint,12.6,4.6,1.6,1.38,.86)
-    bead(a+A,bronze,13*s,y(5),1.1*s)
+    panel(a,bronze,0,y(2),6*s,1.18*s,1.4*s,12*s)
+    gem(mint,12.6,4.6,1.48,1.38,.86)
     bead(a+A,verdigris,14*s,y(9),1.5*s,2.6*s)
-    bead(a+A,mint,14.5*s,y(12),1.24*s)
     const bow=[[13,7],[15,11],[15.4,15],[14,18],[11,20],[7.5,20.5],[3,19],[0,19]]
     for(let j=1;j<bow.length;j++){
       const [r,v]=bow[j-1],[t,w]=bow[j],dr=(t-r)*X,dy=(w-v)*Y
-      panel(a,verdigris,0,y((v+w)/2),s*(r+t)/2,2*s,s*(Math.hypot(dr,dy)/Y+.45),1.45*s,Math.atan2(dr,dy))
-      if(j>2)gem(mint,r,v+.7,.8)
+      panel(a,j===4?mint:verdigris,0,y((v+w)/2),s*(r+t)/2,2.7*s,
+        s*(Math.hypot(dr,dy)/Y+.45),1.55*s,Math.atan2(dr,dy))
     }
-    gem(bronze,15,12,1.8,3,1)
-    gem(verdigris,16,15,1.5,4.3,1.5)
-    gem(mint,16,19,1.15)
-    for(let u of [-1,1]){
-      panel(a,verdigris,u*2*s,y(13.2),16*s,1.6*s,5.8*s,1.7*s,0,-u*.78)
-      const t=a+u*.205
-      bead(t,verdigris,16*s,y(15),1.64*s,1.86*s)
-      bead(t,mint,16.7*s,y(15.6),.83*s)
+    gem(verdigris,16,14,1.58,4.44,1.53)
+    for(const u of [-1,1]){
+      panel(a,verdigris,u*2*s,y(12.2),16*s,1.6*s,5.8*s,1.7*s,0,-u*.78)
+      bead(a+u*.205,mint,16*s,y(14),1.45*s,1.86*s)
     }
   }
   bead(0,bronze,0,y(20),3.7*s,1.5*s)
@@ -1735,19 +2038,19 @@ function crown(p,s){
   bead(0,mint,0,y(27.5),1.85*s,.85*s)
 }
 crown(177,1);crown(142,.59);crown(118,.445)
-// Copper weather vane and counterweight.
-panel(0,bronze,0,75,0,10,.64,.65)
-panel(0,verdigris,-5.4,75,0,1.3,1.6,.8,0,P/4)
+// Cross and vane, with the tapered fly raked away from the staff.
+panel(0,verdigris,0,75,0,10,.88,.86)
+for(const u of [-1,1])panel(0,mint,u*4.8,75,0,1.3,1.6,.85,0,P/4)
 bead(0,mint,0,71,1)
-panel(0,bronze,0,88,0,23,.85,.85,0,-.55)
-panel(0,verdigris,-5.5,85,0,11,8,.65,0,-.42)
-for(let v of [-1,1])panel(0,mint,-5.5+v*1.45,85+v*3.65,0,11.5,.7,.9,0,-.42)
-orb(verdigris,10*X,H(94),0,.19,.19,.19)
+panel(0,bronze,0,88,0,23,.88,.85,0,-.55)
+panel(0,verdigris,5.5,91,0,11,7.7,.74,0,-.55)
+for(const v of [-1,1])panel(0,mint,5.5+v*1.96,91-v*3.2,0,11.5,.66,.9,0,-.55)
+obj(small,verdigris,-10*X,H(82),0,.22,.21,.21)
 const folded=new T.BufferGeometry()
 folded.setAttribute('position',new T.Float32BufferAttribute(pos,3))
 folded.setAttribute('color',new T.Float32BufferAttribute(colors,3))
 folded.computeVertexNormals()
-obj(folded,new T.MeshStandardMaterial({vertexColors:true,roughness:.63,metalness:.14}),0,0,0,1,1,1)
+obj(folded,new T.MeshStandardMaterial({vertexColors:true,roughness:.64,metalness:.1}),0,0,0,1,1,1)
 }
 function flag(x,y,z,w,h){face(0xb50928,x,y,z,w,h);face(0xffffff,x-w*.15,y,z+.012,h*.13,h);face(0xffffff,x,y,z+.013,w,h*.13)}
 
@@ -1970,24 +2273,101 @@ out.add(courtLeaf)
  const sand=ash(0xc9b79e),edge=ash(0xdfceb7,2),base=ash(0x9b8a78,1)
  const shaft=ash(0xdacbb5,3),oak=surface('wood_table',1,1,0x985e3c),rail=0x4d291b
  const panes=new T.MeshStandardMaterial({color:0x211c19,roughness:.24,metalness:.27})
- const road=surface('cobblestone_floor_01',1.06,9.1,0x838182)
- face(road,0,.022,(front+rear)/2,4.84,rear-front,0,-P/2)
- const slabs=[ash(0x89796e),ash(0x776b63,1),ash(0x958477,3),ash(0x7d7774,2)]
- for(const s of sides){
-  // Raised flags, granite wheel kerbs and pale inlaid lines.
-  box(soot,s*3.79,.064,mid,3.12,.128,len)
-  box(base,s*2.345,.081,mid,.23,.162,len)
-  box(edge,s*2.58,.145,mid,.055,.012,len)
-  for(const x of [1.99,2.14])box(0x514b47,s*x,.027,mid,.068,.018,len)
-  for(let i=0;i<42;i++){
-   let step=len/42,z=start+step*(i+.5)
-   for(let j=0;j<4;j++)box(slabs[(i*3+j*j+(i*j%7))%4],s*(2.46+(j+.5)*.7225),.134,z,.716,.022,step-.008)
+ // Daylight from the two mouths; a smaller warm return at the hanging lanterns.
+ // Values multiply linear albedo. Keep the brightest path on the carriage axis.
+ function bounce(x,z){
+  const u=Math.abs(x),d=Math.min(z-front,rear-z)
+  const sky=Math.exp(-d/6.1)/(1+.085*u*u)
+  const lamp=Math.exp(-((z+59)**2)/6)+Math.exp(-((z+72.25)**2)/6)+Math.exp(-((z+46.95)**2)/6)
+  const amber=.105*lamp*(u<3.6?1:.6)
+  return new T.Color(.32+.73*sky+amber,.302+.78*sky+.63*amber,.29+.88*sky+.31*amber)
+ }
+
+ // Staggered timber blocks sawn across the trunk. One periodic tile supplies
+ // both the growth rings and a shallow relief map of the worn edges.
+ let state=31871
+ const grain=()=> (state=state*16807%2147483647)/2147483647
+ const nTex=512,relief=new Float32Array(nTex*nTex)
+ const grainMap=paint(nTex,nTex,c=>{
+  const image=c.createImageData(nTex,nTex),p=image.data
+  for(let j=0;j<16;j++)for(let i=0;i<8;i++){
+   const cx=grain()*76-6,cy=grain()*58-13,freq=1.36+grain()*.92
+   const body=109+25*(grain()+grain()-1),hue=grain()*10-5
+   for(let v=0;v<32;v++)for(let u=0;u<64;u++){
+    const k=(j*32+v)*nTex+(i*64+u+(j%2)*32)%nTex
+    const a=Math.min(u,63-u),b=Math.min(v,31-v)
+    const edge=Math.min(a,b,(a+b)*.71-1.3)+grain()*.78
+    const x=u-cx,y=v-cy,r=Math.sqrt(x*x+y*y*1.14)
+    const ring=Math.sin(freq*r+.77*Math.sin(.28*x+.16*y)+.43*grain())
+    const pore=grain()<.012?1:0
+    const t=edge<1?32+grain()*41:body+ring*11+32*(grain()-.5)-pore*45+(edge<2?12:0)
+    p[4*k]=t+hue;p[4*k+1]=t;p[4*k+2]=t+1-hue;p[4*k+3]=255
+    relief[k]=Math.min(1,Math.max(0,edge*.51))+.115*ring-.38*pore+.16*grain()
+   }
   }
-  box(lime,s*(wall+.13),4.03,mid,.26,8.06,len)
-  box(base,s*5.313,.346,mid,.105,.402,len)
-  box(sand,s*5.296,.557,mid,.14,.052,len)
+  c.putImageData(image,0,0)
+ })
+ const grainNormal=paint(nTex,nTex,c=>{
+  const image=c.createImageData(nTex,nTex),p=image.data
+  for(let y=0;y<nTex;y++)for(let x=0;x<nTex;x++){
+   const i=y*nTex+x
+   const dx=relief[x?i-1:i+nTex-1]-relief[x===nTex-1?i-nTex+1:i+1]
+   const dy=relief[(i+nTex)%relief.length]-relief[(i+relief.length-nTex)%relief.length]
+   const k=127/Math.sqrt(4+dx*dx+dy*dy)
+   p[4*i]=128+k*dx;p[4*i+1]=128+k*dy;p[4*i+2]=128+2*k;p[4*i+3]=255
+  }
+  c.putImageData(image,0,0)
+ })
+ grainNormal.colorSpace=T.NoColorSpace
+ for(const map of [grainMap,grainNormal]){
+  map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(3.5,26);map.anisotropy=8
+ }
+ const road=new T.MeshStandardMaterial({map:grainMap,normalMap:grainNormal,roughness:.52,vertexColors:true})
+ const paving=new T.PlaneGeometry(4.84,rear-front,20,64),points=paving.attributes.position,tones=[]
+ for(let i=0;i<points.count;i++){
+  const x=points.getX(i),z=(front+rear)/2-points.getY(i)
+  const spill=Math.exp(-x*x*.77)*Math.exp(-Math.min(z-front,rear-z)/9)
+  const c=bounce(x,z).multiplyScalar(1-.42*(x/2.42)**2)
+  tones.push(c.r+.55*spill,c.g+.65*spill,c.b+.83*spill)
+ }
+ paving.setAttribute('color',new T.Float32BufferAttribute(tones,3))
+ obj(paving,road,0,.022,(front+rear)/2,1,1,1,0,-P/2)
+
+ // Keep the baked colour local to each instance, sharing the stone surfaces
+ // with the adjacent door surrounds without changing their materials.
+ const masonry=new Map()
+ function place(g,m,x,y,z,w=1,h=1,d=1,ry=0,gain=1){
+  m=mat(m)
+  const key=g.uuid+m.uuid
+  if(!masonry.has(key))masonry.set(key,{g,m,parts:[]})
+  const matrix=new T.Matrix4().makeRotationY(ry)
+  matrix.scale(new T.Vector3(w,h,d)).setPosition(x,y,z)
+  masonry.get(key).parts.push([matrix,bounce(x,z).multiplyScalar(gain)])
+ }
+ const course=(m,x,y,z,w,h,d,gain=1)=>place(cube,m,x,y,z,w,h,d,0,gain)
+ const slabs=[ash(0x91857a),ash(0x786f6a,1),ash(0xa1927e,3),ash(0x827f7c,2)]
+ for(const s of sides){
+  // Square flags behind a narrow, pale inlay on the granite kerb.
+  course(soot,s*3.79,.064,mid,3.12,.128,len)
+  for(const x of [1.99,2.14])course(0x514b47,s*x,.027,mid,.068,.018,len)
+  for(let i=0;i<54;i++){
+   const step=len/54,z=start+step*(i+.5)
+   for(let j=0;j<5;j++){
+    const slab=slabs[Math.floor(grain()*4)]
+    course(slab,s*(2.46+(j+.5)*.578),.134,z,.573,.022,step-.005,.92+.15*grain())
+   }
+   if(i%2)continue
+   course(base,s*2.345,.081,z+step/2,.23,.162,step*2-.005)
+   course(edge,s*2.49,.148,z+step/2,.056,.01,step*2-.005,1.35)
+  }
+  for(let i=1;i<stations.length;i++){
+   const d=stations[i]-stations[i-1],z=stations[i]-d/2
+   course(lime,s*(wall+.13),4.03,z,.26,8.06,d,1.28)
+   for(let j=-1;j<=1;j++)course(base,s*5.313,.346,z+j*d/3,.105,.402,d/3-.006)
+   course(sand,s*5.296,.557,z,.14,.052,d)
+  }
   // Backing for the separately mounted 1659 memorial.
-  if(s<0)box(lime,-5.33,2.76,-59,.054,4.38,4.73)
+  if(s<0)course(lime,-5.33,2.76,-59,.054,4.38,4.73,1.28)
  }
 
  // Each solid vault has an elliptical edge on all four sides. The positions
@@ -2029,51 +2409,68 @@ out.add(courtLeaf)
  }
  const strip=barrel(1,rise),aisle=(wall-row)/2
  const spans=[[-row-aisle,aisle],[0,row],[row+aisle,aisle]]
- // The carved laurel runs along the soffit of each projecting plaster rib.
+ // The two branches climb towards one another at the crown. Leave a
+ // blank strip on the texture for the bevels either side of the carving.
  const leaves=paint(512,128,c=>{
-  c.fillStyle='#e7e1d7';c.fillRect(0,0,512,128)
+  c.fillStyle='#eee9e1';c.fillRect(0,0,512,128)
+  c.fillStyle='#a89e91';c.fillRect(0,61,512,6)
   for(let i=-1;i<=8;i++)for(const s of sides){
    c.save();c.translate(i*64,64);c.scale(1,s)
-   c.beginPath();c.moveTo(-2,0);c.bezierCurveTo(32,-5,51,13,72,48)
-   c.bezierCurveTo(48,40,9,38,-2,0)
-   let g=c.createLinearGradient(25,2,12,30)
-   for(const [p,col] of [[0,'#a49a89'],[.46,'#fffdf7'],[.56,'#c8beae'],[1,'#eee9df']])g.addColorStop(p,col)
-   c.shadowColor='#64594b';c.shadowBlur=4;c.shadowOffsetY=3;c.fillStyle=g;c.fill();c.restore()
+   c.beginPath();c.moveTo(-3,1);c.bezierCurveTo(13,-6,57,6,76,45)
+   c.bezierCurveTo(65,36,53,48,30,31);c.quadraticCurveTo(9,18,-3,1)
+   const g=c.createLinearGradient(36,1,13,35)
+   for(const [p,col] of [[0,'#908678'],[.27,'#f4efe6'],[.46,'#fffdf7'],[.5,'#ada496'],
+      [.61,'#d3cabf'],[.87,'#fffdf9'],[1,'#968c81']])g.addColorStop(p,col)
+   c.shadowColor='#594e42';c.shadowBlur=4;c.shadowOffsetY=3;c.fillStyle=g;c.fill()
+   c.shadowBlur=0;c.shadowOffsetY=0;c.beginPath();c.moveTo(6,3);c.quadraticCurveTo(35,12,65,37)
+   c.strokeStyle='#fffef6';c.lineWidth=2;c.stroke();c.restore()
   }
  })
- leaves.wrapS=T.RepeatWrapping
- const leafStone=new T.MeshStandardMaterial({map:leaves,roughness:.88})
+ leaves.wrapS=T.RepeatWrapping;leaves.anisotropy=8
+ const leafStone=new T.MeshStandardMaterial({map:leaves,vertexColors:true,roughness:.88})
  const ribs=new Map()
  function rib(x,z,r,w,side=false){
   const key=r+':'+w
   if(!ribs.has(key)){
-   const band=barrel(r-.115,rise-.135)
-   const film=new T.PlaneGeometry(1,1,48,1),p=film.attributes.position,uv=film.attributes.uv
-   let length=0
-   for(let i=0;i<=48;i++){
-    let a=P*(1-i/48),X=(r-.119)*Math.cos(a),Y=(rise-.139)*Math.sin(a)
-    if(i)length+=Math.hypot(X-p.getX(i-1),Y-p.getY(i-1))
-    for(let j=0;j<2;j++){
-     let k=i+49*j
-     p.setXYZ(k,X,Y,(.5-j)*w*.78);uv.setXY(k,length/1.26,j)
+   // Sweep the recessed frieze, shadow grooves and projecting lips together.
+   // First coordinate is transverse; the second is depth below the vault.
+   const lip=[[.5,-.025,.58],[.5,.105,.73],[.45,.131,1],[.39,.117,.64],[.36,.129,1.04]]
+   const profile=[...lip,...lip.slice().reverse().map(([u,d,k])=>[-u,d,k])]
+   const steps=36,g=new T.PlaneGeometry(1,1,steps,profile.length-1)
+   const {position:p,uv}=g.attributes,colors=new T.BufferAttribute(new Float32Array(p.count*3),3)
+   let length=0,px,py
+   for(let i=0;i<=steps;i++){
+    const a=P*(1-i/steps),ca=Math.cos(a),sa=Math.sin(a)
+    const X=(r-.119)*ca,Y=(rise-.119)*sa
+    if(i)length+=Math.hypot(X-px,Y-py)
+    px=X;py=Y
+    for(const [j,[u,d,k]] of profile.entries()){
+     const l=i+(steps+1)*j,v=u>0?0:1
+     // Extend the cheeks up into the vault, even where the groins turn away.
+     p.setXYZ(l,(r-d)*ca,d<0?rise+.12:(rise-d)*sa,u*w)
+     const tone=k*(.73+.27*sa)
+     uv.setXY(l,length,v);colors.setXYZ(l,tone,tone,tone)
     }
    }
-   film.computeVertexNormals()
-   ribs.set(key,[band,film])
+   const pairs=Math.round(length/(2*w*.63))
+   for(let i=0;i<uv.count;i++){
+    const t=uv.getX(i)/length
+    uv.setX(i,Math.min(t,1-t)*pairs/4)
+   }
+   g.setAttribute('color',colors);g.computeVertexNormals()
+   ribs.set(key,g)
   }
-  const [band,film]=ribs.get(key),a=side?P/2:0
-  obj(band,lime,x-(side?w/2:0),spring,z-(side?0:w/2),1,1,w,a)
-  obj(film,leafStone,x,spring,z,1,1,1,a)
+  place(ribs.get(key),leafStone,x,spring,z,1,1,1,side?P/2:0,1.64)
  }
  for(const [i,z] of stations.entries()){
-  let lo=i?z-pair:z,hi=i<stations.length-1?z+pair:z
+  const lo=i?z-pair:z,hi=i<stations.length-1?z+pair:z
   for(const [x,r] of spans){
-   obj(strip,lime,x,spring,lo,r,1,hi-lo)
-   if(i)rib(x,lo,r,.215)
-   if(i<stations.length-1)rib(x,hi,r,.215)
+   place(strip,lime,x,spring,lo,r,1,hi-lo,0,1.57)
+   if(i)rib(x,lo,r,.245)
+   if(i<stations.length-1)rib(x,hi,r,.245)
    if(i){
     const from=stations[i-1]+pair
-    obj(groin,plaster,x,spring,(lo+from)/2,r,1,(lo-from)/2)
+    place(groin,plaster,x,spring,(lo+from)/2,r,1,(lo-from)/2,0,1.57)
    }
   }
   if(i){
@@ -2092,11 +2489,29 @@ out.add(courtLeaf)
   [.392,.716],[.378,.746],[.388,.773],[.406,.788],[.403,.819],[.36,.846],[.348,.9]])
  const cap=turned([[.299,4.71],[.339,4.733],[.34,4.765],[.311,4.79],[.318,4.895],
   [.36,4.91],[.36,4.947],[.383,4.965],[.404,5.013],[.43,5.043],[.43,5.076]])
- const drum=turned([[.348,.84],[.346,1.66],[.337,2.47],[.322,3.34],[.298,4.76]])
+ // Shallow bed joints, with the grain scaled by height rather than by
+ // profile index. Local +Z faces the carriageway on both sides.
+ const beds=[[.348,.89],[.346,1.66],[.337,2.47],[.322,3.34],[.298,4.76]]
+ const rings=[[.348,.89,.61],[.348,1.04,.96]]
+ for(const [r,y] of beds.slice(1,-1))rings.push([r,y-.012,1],[r-.003,y,.37],[r,y+.012,.96])
+ rings.push([.301,4.48,.95],[.298,4.71,.56],[.298,4.76,.49])
+ const drum=turned(rings),stoneTint=[],drumStone=shaft.clone()
+ drumStone.vertexColors=true
+ for(let i=0;i<drum.attributes.position.count;i++){
+  const [,y,k]=rings[i%rings.length],uv=drum.attributes.uv
+  const light=k*(.87+.28*Math.cos(2*P*uv.getX(i)))
+  stoneTint.push(light,light,light)
+  uv.setY(i,(y-.89)/3.87)
+ }
+ drum.setAttribute('color',new T.Float32BufferAttribute(stoneTint,3))
  for(const s of sides){
   for(const [y,h,d,m] of [[5.21,.12,.32,base],[5.385,.23,.37,sand],[5.53,.06,.465,edge],
-    [5.647,.175,.44,sand],[5.76,.062,.56,base],[5.828,.087,.65,edge]])
-   box(m,s*wall,y,mid,d,h,len)
+    [5.647,.175,.44,sand],[5.76,.062,.56,base],[5.828,.087,.65,edge]]){
+   for(let i=1;i<stations.length;i++){
+    const step=(stations[i]-stations[i-1])/3
+    for(let j=0;j<3;j++)course(m,s*wall,y,stations[i-1]+(j+.5)*step,d,h,step-.005,.9+.2*grain())
+   }
+  }
   for(const [i,z] of stations.entries()){
    const free=i>0&&i<stations.length-1
    const center=free?z:z+(i?-1:1)*pair/2,L=free?2*pair:pair
@@ -2104,21 +2519,32 @@ out.add(courtLeaf)
    for(const [y,h,w,m] of [[.35,.41,1.005,base],[.567,.066,1.04,sand],
      [5.194,.118,.98,base],[5.32,.16,1.04,sand],[5.466,.154,1.12,sand],
      [5.565,.065,1.22,edge],[5.669,.15,1.16,sand],[5.765,.057,1.29,base],[5.83,.08,1.38,edge]]){
-    box(m,x,y,center,w,h,L+w)
-    box(m,s*5.335,y,center,w*.74,h,L+w)
+    course(m,x,y,center,w,h,L+w)
+    course(m,s*5.335,y,center,w*.74,h,L+w)
    }
    for(const dz of (free?[-pair,pair]:[i?-pair:pair])){
     const t=z+dz
     block(x,t,1.04,1.06)
     shadow(x,t,2.6,2.6,.165)
-    obj(foot,edge,x,0,t,1,1,1);obj(drum,shaft,x,0,t,1,1,1);obj(cap,edge,x,0,t,1,1,1)
-    box(sand,x,5.11,t,.925,.1,.925)
-    for(const [y,r] of [[1.66,.347],[2.47,.338],[3.34,.323]])cyl(base,x,y,t,r,.009,r,24)
-    box(shaft,s*5.251,2.904,t,.265,4.26,.674)
+    place(foot,edge,x,0,t)
+    place(drum,drumStone,x,0,t,1,1,1,-s*P/2,1.09)
+    place(cap,edge,x,0,t)
+    course(sand,x,5.11,t,.925,.1,.925)
+    for(let j=1;j<beds.length;j++){
+     const a=j===1?.77:beds[j-1][1],b=j===beds.length-1?4.91:beds[j][1]
+     course(shaft,s*5.251,(a+b)/2,t,.265,b-a-.006,.674,.91+.2*grain())
+    }
     for(const [y,h,w] of [[.65,.14,.862],[.75,.075,.774],[4.92,.072,.756],[5.006,.115,.833],[5.102,.1,.935]])
-     box(edge,s*5.194,y,t,.347,h,w)
+     course(edge,s*5.194,y,t,.347,h,w)
    }
   }
+ }
+ for(const {g,m,parts} of masonry.values()){
+  const mesh=new T.InstancedMesh(g,m,parts.length)
+  parts.forEach(([matrix,color],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color)})
+  mesh.castShadow=mesh.receiveShadow=true
+  mesh.userData.tower=false
+  out.add(mesh)
  }
 
  // Folded gate leaves are recessed into the reveals, keeping both apertures clear.
@@ -2980,9 +3406,22 @@ for(let side of [-1,1]){
 const turnX=38.5,turnZ=107.5+7.5*6.26
 {
 // Riding-ground loggias. Local depth runs from the courtyard into each wing.
-const plaster=0xe6d7bd, ashlar=0xc9b99f, chalk=0xf6edd8, recess=0x8c7c69,
-      oak=0x44332a, patina=0x52766d, seam=0x354e49, pitch=6.26, radius=2.31
-const extrude=(path,depth)=>new T.ExtrudeGeometry(path,{depth,bevelEnabled:false,curveSegments:10})
+const pitch=6.26,radius=2.31,spring=3.76,plaster=0xe6d7bd,chalk=0xf6edd8,
+      ashlar=0xc9b99f,patina=0x52766d,seam=0x354e49,slate=0x373a40
+const stonework=new T.MeshStandardMaterial({map:ashMaps[2],vertexColors:true,roughness:.92})
+// Fine-grained limewash. Bake the falloff beyond the imposts into the
+// repeated stone, including the underside of the arches outside the sun map.
+function finish(g,tint){
+  const p=g.attributes.position,uv=g.attributes.uv,colors=[]
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+    colors.push(...tint(x,y,z).toArray())
+    uv.setXY(i,(x+.52*z)/3,(y+.74*z)/2)
+  }
+  g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  return g
+}
+const extrude=(path,depth)=>new T.ExtrudeGeometry(path,{depth,bevelEnabled:false,curveSegments:8})
 const span=new T.Shape()
 span.moveTo(-pitch/2,0)
 span.lineTo(-radius,0)
@@ -2990,25 +3429,131 @@ span.absarc(0,0,radius,P,0,true)
 span.lineTo(pitch/2,0)
 span.lineTo(pitch/2,3.38)
 span.lineTo(-pitch/2,3.38)
-const vault=extrude(span,1.22)
-function band(r,w,d){
+const arch=finish(extrude(span,1.22),(x,y,z)=>new T.Color(0xfff6e8)
+  .multiplyScalar(.55+.37*z-.12*Math.max(0,y-2.42)))
+function band(r,w,d,angle=0){
   const s=new T.Shape()
-  s.absarc(0,0,r,0,P,false)
-  s.absarc(0,0,r+w,P,0,true)
+  s.absarc(0,0,r,angle,P-angle,false)
+  s.absarc(0,0,r+w,P-angle,angle,true)
   return extrude(s,d)
 }
-const rim=band(radius,.32,.19), bead=band(radius+.32,.075,.24)
-const sash=new T.MeshStandardMaterial({map:paint(192,288,c=>{
-  c.fillStyle='#eee4ce';c.fillRect(0,0,192,288)
-  for(let i=0;i<4;i++)for(let j=0;j<6;j++){
-    const x=8+i*44+(i>1?4:0),y=8+j*45+(j>1?4:0)
-    c.fillStyle='#514c41';c.fillRect(x,y,41,42)
-    const g=c.createLinearGradient(x,y,x+12,y+40)
-    g.addColorStop(0,j<2?'#78909a':'#44535a')
-    g.addColorStop(1,(i+j)%3?'#293135':'#38474c')
-    c.fillStyle=g;c.fillRect(x+2,y+3,39,39)
+const rim=band(radius,.34,.105),rib=band(1.31,.19,.38).translate(0,0,-.19).rotateY(P/2)
+const hood=band(1.92,.17,.34,.77).translate(0,-1.34,0)
+// Intersect the longitudinal and transverse barrel sections. Keep the
+// outer edge on the same semicircle as the open arcade, not a flat ceiling.
+const web=new T.PlaneGeometry(1,1,18,6),wp=web.attributes.position
+for(let i=0;i<wp.count;i++){
+  const j=i%19,k=Math.floor(i/19)
+  const x=j===0?-pitch/2:j===18?pitch/2:-radius*Math.cos((j-1)*P/16)
+  const depth=2.61-1.41*Math.cos(k*P/6)
+  const rise=Math.max(Math.sqrt(Math.max(0,radius*radius-x*x)),1.78*Math.sin(k*P/6))
+  wp.setXYZ(i,x,rise,-depth)
+}
+web.computeVertexNormals()
+finish(web,(x,y,z)=>new T.Color(0xffebcc).multiplyScalar(
+  (.48+.19*y)*(.98+.14*(z+1.2))*(Math.abs(x)>2.9?.64:1)))
+// The inside wall catches reflected light from the openings. The vertical
+// ramp is shared by the swept wall and the long runs, independent of UV width.
+const recess=new T.MeshStandardMaterial({map:paint(16,256,c=>{
+  const g=c.createLinearGradient(0,0,0,256)
+  for(const [t,col] of [[0,'#514137'],[.2,'#766253'],[.48,'#a89179'],[.74,'#b49d86'],[1,'#776457']])
+    g.addColorStop(t,col)
+  c.fillStyle=g;c.fillRect(0,0,16,256)
+  c.fillStyle='#705d50';c.fillRect(0,218,16,3)
+  c.fillStyle='#887666';c.fillRect(0,221,16,35)
+})})
+function glazing(rows){
+  const h=rows*46+20
+  return new T.MeshStandardMaterial({map:paint(204,h,c=>{
+    c.fillStyle='#f8f3e7';c.fillRect(0,0,204,h)
+    for(let i=0;i<4;i++)for(let j=0;j<rows;j++){
+      const x=8+i*46+(i>1?6:0),y=8+j*46+(j>1?6:0)
+      c.fillStyle='#796f60';c.fillRect(x,y,44,44)
+      const g=c.createLinearGradient(x,y,x+12,y+40)
+      g.addColorStop(0,j<2?'#8a9ba2':'#4c565a')
+      g.addColorStop(1,(i+j)%3?'#293135':'#38474c')
+      c.fillStyle=g;c.fillRect(x+2,y+3,42,41)
+    }
+    const shade=c.createLinearGradient(0,0,0,h)
+    shade.addColorStop(0,'#23191298');shade.addColorStop(.14,'#23191200')
+    c.fillStyle=shade;c.fillRect(0,0,204,h)
+  }),roughness:.45})
+}
+const sash=glazing(6),tall=glazing(8)
+const door=new T.MeshStandardMaterial({map:paint(256,320,c=>{
+  c.fillStyle='#534d47';c.fillRect(0,0,256,320)
+  for(let i=0;i<2;i++)for(let j=0;j<13;j++){
+    c.strokeStyle=j%2?'#3d3936':'#393735';c.lineWidth=2
+    const x=i*128,y=26*j
+    c.beginPath();c.moveTo(x,y);c.lineTo(x+64,y-52);c.lineTo(x+128,y);c.stroke()
+  }
+  c.fillStyle='#2c2927';c.fillRect(125,0,6,320)
+})})
+const fan=new T.CircleGeometry(1,16,0,P),globe=new T.SphereGeometry(1,8,6)
+const tiles=new T.MeshStandardMaterial({map:paint(256,256,c=>{
+  c.fillStyle='#28282d';c.fillRect(0,0,256,256)
+  for(let i=0;i<16;i++)for(let j=0;j<14;j++){
+    const x=16*i,y=18*j
+    c.fillStyle=['#45454b','#414148','#4a494e','#3e3f47'][(i*7+j*j)%4]
+    c.fillRect(x,y,15,16)
+    c.fillStyle='#62636a';c.fillRect(x+1,y+1,2,14)
   }
 })})
+tiles.map.wrapS=T.RepeatWrapping
+tiles.map.repeat.x=3
+// A common station frame keeps straight and swept bays on the same spring line.
+function station(X,Z,rot){
+  const sn=Math.sin(rot),cs=Math.cos(rot)
+  function put(g,m,u,y,w,h,d,v=0,roll=0){
+    obj(g,m,X-u*sn+v*cs,y,Z-u*cs-v*sn,w,h,d,rot,0,roll)
+  }
+  const b=(...a)=>put(cube,...a)
+  function pier(lamp,back){
+    b(plaster,.61,1.88,1.64,3.76,1.22)
+    for(const [y,h,w,m] of [[.42,.55,1.86,trim],[.79,.19,1.94,light],[.97,.17,1.77,chalk],
+          [3.46,.15,1.8,light],[3.67,.27,2.02,chalk]])
+      b(m,.61,y,w,h,w-.4)
+    // Projected rustication, with the recessed joints left in shadow.
+    b(trim,-.028,3.81,1.1,5.6,.07)
+    for(let j=0;j<9;j++)b(j%3===0?plaster:chalk,-.074,1.35+j*.615,1.08,.581,.13)
+    b(ashlar,-.12,7.69,1.18,.88,.34)
+    if(!back)return
+    b(light,3.94,1.92,.77,3.72,.35)
+    for(const y of [.66,3.64])b(ashlar,3.87,y,.98,y<1?.96:.29,.47)
+    b(trim,3.83,1.17,1.05,.12,.52)
+    put(rib,trim,2.61,spring,1,1.27,1)
+    if(lamp){
+      b(iron,1.48,2.76,.062,.07,.55)
+      b(iron,1.73,2.84,.072,.38,.07)
+      put(globe,chalk,1.73,3.1,.174,.18,.174)
+    }
+  }
+  function opening(parts){
+    for(const [g,m,u] of parts)put(g,m,u,spring,1,1,1)
+    b(plaster,-.075,6.37,.37,.57,.23)
+  }
+  function window(u,y,w,h,top=false){
+    b(dark,u-.046,y,w+.16,h+.16,.135)
+    put(plane,top?tall:sash,u-.126,y,w,h,1)
+    for(const k of [-1,1])b(ashlar,u-.126,y,.146,h+.3,.28,k*(w/2+.116))
+    for(const k of [-1,1])b(k<0?chalk:ashlar,u-.16,y+k*(h/2+.11),w+.54,.19,.4)
+    if(top){
+      b(trim,u-.16,y+h/2+.26,w+.76,.1,.48)
+      put(hood,ashlar,u-.075,y+h/2+.26,1,1,1)
+    }
+  }
+  function portal(){
+    b(iron,3.94,1.98,3.52,3.68,.22)
+    put(plane,door,3.803,1.96,3.26,3.54,1)
+    put(fan,iron,3.818,3.79,1.74,1.64,1)
+    for(let j=1;j<8;j++){
+      const a=P*j/8
+      b(trim,3.79,3.79+.79*Math.sin(a),1.6,.045,.045,.79*Math.cos(a),a)
+    }
+    for(const k of [-1,1])put(globe,trim,3.73,1.72,.065,.065,.065,.13*k)
+  }
+  return {pier,opening,window,portal}
+}
 // Folded copper sheets, with standing seams running up both roof pitches.
 const sheets=paint(512,256,c=>{
   for(let i=0;i<16;i++){
@@ -3034,85 +3579,76 @@ function slope(w,d,h,inset,hip){
   return g
 }
 const length=turnZ-41,mid=41+length/2
-const lower=slope(14.1,length,2.95,1.62,1.62), upper=slope(10.86,length-3.24,1.75,5.35,5.35),
-      crown=slope(15,19.5,4,1.65,1.65), cap=slope(11.7,16.2,2,5.8,5.8)
+const parts=[[arch,stonework,1.22],[rim,plaster,0],[web,stonework,0]]
+// Both turns share one set of deformed meshes. Map pitch to arc length
+// at each depth, so the web meets the rear wall even on the outside bend.
+const curved=parts.map(([src,m,u])=>{
+  const g=src.clone(),p=g.attributes.position,R=55-turnX
+  for(let i=0;i<p.count;i++){
+    const t=p.getX(i)*P/(10*pitch),r=R+u-p.getZ(i)
+    p.setXYZ(i,r*Math.sin(t),p.getY(i),R-r*Math.cos(t))
+  }
+  g.computeVertexNormals()
+  return [g,m,0]
+})
+// The high ranges sit behind the parapet. Their black tiled mansards
+// break to shallow green copper hips; the low returns have copper only.
+const hallLength=13*pitch,lower=slope(10.24,hallLength+.84,3.94,1.49,1.49),
+      upper=slope(7.26,hallLength-2.14,2.67,3.58,3.58),low=slope(9.74,length,1.97,4.8,0)
+const courses=[[ashlar,.21,6.78,.23],[trim,.31,6.96,.14],[chalk,.42,7.11,.16],
+      [ashlar,.15,7.63,.93],[trim,.28,8.12,.1]]
 for(const side of [-1,1]){
-  const x=u=>side*(55+u), rot=-side*P/2,
+  const x=u=>side*(55+u),rot=-side*P/2,
         b=(m,u,y,z,w,h,d)=>box(m,x(u),y,z,w,h,d),
         run=(m,u,y,w,h)=>b(m,u,y,mid,w,h,length)
   run(recess,8.5,3.62,9,7.24)
   run(trim,2,.09,4.7,.18)
-  run(plaster,6.5,9.3,13,4.6)
-  run(ashlar,6.5,7.14,13.42,.34)
-  run(chalk,6.5,7.39,13.69,.16)
-  run(ashlar,6.5,11.12,13.32,.22)
-  run(chalk,6.5,11.39,13.7,.32)
-  run(seam,6.5,11.61,14.14,.16)
-  obj(lower,sheetMetal,x(6.5),13.165,mid,1,1,1)
-  obj(upper,sheetMetal,x(6.5),15.515,mid,1,1,1)
-  b(patina,6.5,14.64,mid,11.1,.16,length-3.1)
-  b(seam,6.5,16.39,mid,.26,.18,length-13.8)
-  b(plaster,6.5,11.9,107.5,13.88,1.28,19.4)
-  b(chalk,6.5,12.42,107.5,14.56,.32,19.5)
-  b(seam,6.5,12.65,107.5,15,.16,19.6)
-  obj(crown,sheetMetal,x(6.5),14.73,107.5,1,1,1)
-  obj(cap,sheetMetal,x(6.5),17.73,107.5,1,1,1)
+  run(plaster,2.54,6.82,3,.65)
+  for(const [m,w,y,h] of courses)run(m,.12,y,.24+2*w,h)
+  run(plaster,8.5,9.42,9,4.44)
+  run(ashlar,8.5,11.58,9.42,.25)
+  run(seam,8.5,11.78,9.74,.16)
+  obj(low,sheetMetal,x(8.5),12.845,mid,1,1,1)
+  b(plaster,8.5,12.88,107.5,9.04,3.16,hallLength)
+  // Recessed fields between the tall pilasters.
+  b(plaster,3.78,11.02,107.5,.51,6.84,hallLength)
+  for(const [m,y,h,w] of [[ashlar,14.18,.19,9.68],[chalk,14.37,.21,9.98],[slate,14.56,.18,10.26]])
+    b(m,8.28,y,107.5,w,h,hallLength+.74)
+  obj(lower,tiles,x(8.28),16.62,107.5,1,1,1)
+  obj(upper,sheetMetal,x(8.28),19.925,107.5,1,1,1)
+  b(seam,8.28,18.6,107.5,7.55,.14,hallLength-1.9)
+  b(patina,8.28,21.27,107.5,.23,.12,hallLength-9.16)
   for(let i=0;i<=18;i++){
-    const z=107.5+(i-10.5)*pitch, end=i===0||i===18, center=i===9||i===12
-    b(ashlar,.61,1.88,z,1.22,3.76,1.64)
-    for(const [y,h,w,m] of [[.42,.55,1.86,trim],[.79,.19,1.94,light],[.97,.17,1.77,chalk],[3.46,.15,1.8,light],[3.67,.27,2.02,chalk]])
-      b(m,.61,y,z,w-.4,h,w)
-    b(plaster,-.08,9.28,z,.2,3.55,.65)
-    if(end||center){
-      b(ashlar,-.23,9.28,z,.5,3.56,1.24)
-      b(chalk,-.3,10.89,z,.65,.24,1.48)
-      b(chalk,-.3,7.72,z,.65,.44,1.43)
-    }
+    const z=107.5+(i-10.5)*pitch
+    station(x(0),z,rot).pier(i%4===2,true)
     shadow(x(.3),z,4.6,4.6,.19)
+    if(i>=4&&i<=17){
+      b(plaster,3.52,11.06,z,.27,5.98,1.36)
+      b(chalk,3.48,13.98,z,.42,.18,1.56)
+      if(i%4===0||i===17)b(trim,3.28,11.26,z,.11,6.25,.12)
+    }else b(ashlar,3.9,9.79,z,.29,3.61,.64)
     if(i===18)break
-    const a=z+pitch/2
-    for(const [g,m,u] of [[vault,plaster,1.22],[rim,ashlar,0],[bead,chalk,0]])
-      obj(g,m,x(u),3.76,a,1,1,1,rot)
-    b(chalk,-.15,6.32,a,.38,.76,.48)
-    b(ashlar,-.19,6.73,a,.42,.13,.61)
-    // Paired upper lights with rebated surrounds and projecting sills.
-    for(const offset of [-1.22,1.22]){
-      const q=a+offset
-      b(ashlar,-.056,9.26,q,.14,2.86,1.98)
-      b(dark,-.13,9.24,q,.08,2.59,1.72)
-      face(sash,x(-.18),9.24,q,1.58,2.46,rot)
-      b(chalk,-.19,7.91,q,.45,.16,2.12)
-      b(chalk,-.12,10.64,q,.29,.12,2.04)
+    const a=z+pitch/2,bay=station(x(0),a,rot)
+    bay.opening(parts)
+    if(i===4||i===10||i===16)bay.portal()
+    else bay.window(4,3.13,2.04,3.36)
+    if(i<4||i>16){
+      bay.window(4,9.86,2.18,2.72)
+      continue
     }
-    if(i%3===1){
-      b(iron,3.91,2.55,a,.19,4.8,3.94)
-      for(const s of [-1,1]){
-        b(oak,3.78,2.11,a+s*.91,.15,3.86,1.78)
-        for(const y of [1.13,3.05]){
-          b(dark,3.68,y,a+s*.91,.09,1.6,1.49)
-          b(iron,3.6,y,a+s*1.35,.1,.11,.84)
-        }
-        orb(gold,x(3.57),2,a+s*.18,.075,.075,.075)
-      }
-      face(sash,x(3.77),4.46,a,3.59,.72,rot)
-    }else{
-      b(ashlar,3.94,3.07,a,.22,3.82,2.9)
-      face(sash,x(3.81),3.07,a,2.55,3.55,rot)
-      b(trim,3.77,1.21,a,.48,.21,3.18)
-    }
-    if(i%2===0){
-      const y=i===10?14.12:12.95,u=i===10?-.57:-.09
-      b(patina,u+.65,y,a,1.68,1.88,1.98)
-      face(sash,x(u-.21),y,a,1.48,1.58,rot)
-      for(const s of [-1,1])box(seam,x(u+.58),y+1.14,a+s*.56,1.97,.14,1.26,0,s*.38)
+    bay.window(3.52,10.52,2.12,4.05,true)
+    if(i%2===1){
+      b(slate,3.89,16.18,a,1.44,1.88,1.69)
+      face(sash,x(3.15),16.18,a,1.31,1.61,rot)
+      obj(hood,seam,x(3.04),17.02,a,.64,.65,4.52,rot+P)
+      b(patina,3.27,15.23,a,.53,.13,1.86)
     }
   }
-  for(const k of [-8,-4,-1,1,4]){
-    const z=107.5+pitch*k,h=Math.abs(k)===1?20.1:17.65
-    b(ashlar,7.5,h-1.6,z,1.12,3.2,1.54)
-    b(trim,7.5,h-.28,z,1.31,.18,1.75)
-    b(dark,7.5,h,z,1.44,.2,1.86)
-    for(const t of [-.38,.38])cyl(iron,x(7.5),h+.3,z+t,.23,.45,.21,8)
+  for(const k of [-5,5]){
+    const z=107.5+pitch*k
+    b(ashlar,8.28,21.54,z,1.24,2.37,1.64)
+    b(trim,8.28,22.64,z,1.42,.18,1.8)
+    b(slate,8.28,22.84,z,1.47,.22,1.91)
   }
   // Tangent quarter-turns into the low end range. The ground-floor back
   // wall stops four metres short of the end face, leaving a continuous walk.
@@ -3135,72 +3671,47 @@ for(const side of [-1,1]){
     obj(g,m,side*turnX,0,turnZ,1,1,1)
   }
   sweep(trim,-.35,4.35,0,.18)
-  sweep(recess,4,13,0,7.04,0,4)
-  sweep(plaster,0,13,7,11.6)
-  for(const [m,w,y,h] of [[ashlar,.21,7.14,.34],[chalk,.345,7.39,.16],
-        [ashlar,.16,11.12,.22],[chalk,.35,11.39,.32],[seam,.57,11.61,.16]])
-    sweep(m,-w,13+w,y-h/2,y+h/2)
-  sweep(sheetMetal,-.55,13.55,11.69,13.75,6.99)
-  sweep(seam,6.38,6.62,13.71,13.86,0,6.95)
+  sweep(recess,4,13,0,7.24,0,4)
+  sweep(plaster,1.04,4.1,6.495,7.145)
+  for(const [m,w,y,h] of courses)sweep(m,-w,.24+w,y-h/2,y+h/2)
+  sweep(plaster,4,13,6.51,11.64)
+  sweep(ashlar,3.79,13.21,11.455,11.705)
+  sweep(seam,3.63,13.37,11.7,11.86)
+  sweep(sheetMetal,3.63,13.37,11.86,13.83,4.8)
   const point=(t,u)=>[side*(turnX+(R+u)*Math.cos(t)),turnZ+(R+u)*Math.sin(t)]
   const yaw=t=>-side*(P/2+t)
   function radial(m,t,u,y,w,h,d){
     const [X,Z]=point(t,u)
     box(m,X,y,Z,w,h,d,yaw(t))
   }
-  // Wrap the same voussoirs around the bend, including their soffits.
-  const curved=[[vault,plaster,1.22],[rim,ashlar,0],[bead,chalk,0]].map(([src,m,u])=>{
-    const g=src.clone(),p=g.attributes.position
-    for(let i=0;i<p.count;i++){
-      const t=p.getX(i)*step/pitch,r=R+u-p.getZ(i)
-      p.setXYZ(i,r*Math.sin(t),p.getY(i),R-r*Math.cos(t))
-    }
-    g.computeVertexNormals()
-    return [g,m]
-  })
+  const at=t=>station(...point(t,0),yaw(t))
+  // Bend the soffit and the plaster webs as well as the opening.
   for(let i=0;i<5;i++){
-    const t=(i+.5)*step,a=t+step/2,[X,Z]=point(t,0)
-    for(const [g,m] of curved)obj(g,m,X,3.76,Z,1,1,1,yaw(t))
-    radial(chalk,t,-.15,6.32,.48,.76,.38)
-    radial(ashlar,t,-.19,6.73,.61,.13,.42)
-    radial(ashlar,a,.61,1.88,1.57,3.76,1.24)
-    for(const [y,h,w,m] of [[.42,.55,1.86,trim],[.79,.19,1.94,light],[.97,.17,1.77,chalk],[3.46,.15,1.8,light],[3.67,.27,2.02,chalk]])
-      radial(m,a,.61,y,w,h,w-.4)
-    radial(ashlar,a,-.055,9.28,.47,3.55,.18)
-    const [px,pz]=point(a,.61)
+    const t=(i+.5)*step,a=t+step/2,[px,pz]=point(a,.61)
+    at(t).opening(i<4?curved:curved.slice(0,2))
+    at(a).pier(false,i<4)
     block(px,pz,1.72,1.72)
     shadow(px,pz,4.6,4.6,.19)
-    for(const q of [-1,1]){
-      const angle=t+q*step/4,[wx,wz]=point(angle,-.19)
-      radial(ashlar,angle,-.05,9.26,1.98,2.86,.14)
-      radial(dark,angle,-.13,9.24,1.72,2.59,.08)
-      face(sash,wx,9.24,wz,1.58,2.46,yaw(angle))
-      radial(chalk,angle,-.18,7.91,2.12,.16,.45)
-      radial(chalk,angle,-.12,10.64,2.04,.12,.29)
-      const [ox,oz]=point(angle,13.18)
-      if(i<4)for(const y of [3.36,9.26]){
-        radial(ashlar,angle,13.02,y,2.24,3.13,.26)
-        face(sash,ox,y,oz,1.91,2.84,yaw(angle)+P)
-        radial(chalk,angle,13.13,y-1.49,2.37,.19,.4)
-      }
-    }
     if(i<4){
-      const [wx,wz]=point(t,3.79)
-      radial(ashlar,t,3.94,3.07,2.9,3.82,.22)
-      face(sash,wx,3.07,wz,2.55,3.55,yaw(t))
-      radial(trim,t,3.77,1.21,3.18,.21,.48)
+      if(i===2)at(t).portal()
+      else at(t).window(4,3.13,2.04,3.36)
     }
     if(i===1||i===3){
-      radial(ashlar,t,6.5,14.01,1.11,2,1.33)
-      radial(trim,t,6.5,14.94,1.35,.2,1.53)
+      radial(ashlar,t,8.5,14.01,1.11,2,1.33)
+      radial(trim,t,8.5,14.94,1.35,.2,1.53)
     }
   }
-  // End elevation above the two perpendicular arches.
-  for(let i=0;i<3;i++){
-    const z=turnZ+R+(i+.5)*13/3
-    box(ashlar,side*(turnX-.06),9.33,z,.18,2.83,2.21)
-    face(sash,side*(turnX-.17),9.33,z,1.96,2.54,rot)
-    box(chalk,side*(turnX-.19),7.99,z,.47,.16,2.42)
+  for(let i=0;i<8;i++){
+    const angle=(i+.5)*P/16
+    at(angle).window(4,9.86,2.18,2.72)
+    if(i>0)radial(ashlar,i*P/16,3.88,9.81,.61,3.62,.31)
+    const outer=station(...point(angle,13),yaw(angle)+P)
+    outer.window(0,9.85,2.14,2.85)
+    if(i<7)outer.window(0,4.89,2.08,1.46)
+  }
+  for(let i=0;i<2;i++){
+    const z=turnZ+R+4+(i+.5)*4.5
+    station(side*turnX,z,rot).window(0,9.86,2.18,2.72)
   }
   for(let i=0;i<26;i++){
     const [X,Z]=point(i/25*Math.acos(4/(R+4)),4.6)
@@ -3212,44 +3723,139 @@ for(const side of [-1,1]){
 
 {
 // P-18/19 and F-aligned: paired turnout pens and one open schooling ground.
-paving(0,112.5,76,105)
-const sand=surface('sandy_gravel',17,20,0xffebd8)
-sand.normalScale.set(.48,.48)
-// Same outline for the sand, its wear overlay and the bridge-facing rail.
+// Same outline for the sand, cobble cutout and bridge-facing rail.
 const bow=i=>[37.7*Math.cos(i*P/48),149+15*Math.sin(i*P/48)]
 const edgePts=[[-37.7,100],[-35,97],[-35,77],[-32,74],[32,74],[35,77],[35,97],[37.7,100]]
 for(let i=0;i<=48;i++)edgePts.push(bow(i))
-const bed=new T.ShapeGeometry(new T.Shape(edgePts.map(([x,z])=>new T.Vector2(x,-z))))
+const outline=edgePts.map(([x,z])=>new T.Vector2(x,-z))
+const bed=new T.ShapeGeometry(new T.Shape(outline))
 const {position,uv}=bed.attributes
 for(let i=0;i<position.count;i++)uv.setXY(i,.5+position.getX(i)/76,(164+position.getY(i))/90)
-obj(bed,sand,0,.012,0,1,1,1,0,-P/2)
-let state=1753
-const noise=()=>((state=state*16807%2147483647)/2147483647)
-const wear=paint(1024,1216,c=>{
- c.scale(1024/76,1216/90)
- for(let i=0;i<440;i++){
-  const x=noise()*76,z=noise()*90,r=1+noise()*8,g=c.createRadialGradient(x,z,0,x,z,r)
-  g.addColorStop(0,i%2?'#fff1c32b':'#55352221');g.addColorStop(1,'#9b795000')
-  c.fillStyle=g;c.fillRect(x-r,z-r,r*2,r*2)
+// Leave a narrow lip under the raised edge instead of paving the entire bed.
+const apron=new T.Shape()
+apron.moveTo(-38,-60);apron.lineTo(38,-60);apron.lineTo(38,-165);apron.lineTo(-38,-165);apron.closePath()
+apron.holes.push(new T.Path(outline.map(p=>new T.Vector2(p.x*.99,-119+(p.y+119)*.99))))
+const rim=new T.ShapeGeometry(apron)
+const rp=rim.attributes.position
+for(let i=0;i<rp.count;i++)rim.attributes.uv.setXY(i,.5+rp.getX(i)/76,(165+rp.getY(i))/105)
+obj(rim,surface('cobblestone_floor_01',76/4.5,105/4.5,0xe9e5e2),0,0,0,1,1,1,0,-P/2)
+
+// Paint in metres. The compacted approach is pinker and finer than the
+// loose sand inside the pens; the schooling circuit darkens at the turns.
+const density=mobile?12:16
+const footing=paint(76*density,90*density,c=>{
+ let seed=1753
+ const roll=()=>((seed=seed*16807%2147483647)/2147483647)
+ c.scale(density,density);c.translate(38,-74)
+ c.lineJoin=c.lineCap='round'
+ c.fillStyle='#a89280';c.fillRect(-38,74,76,90)
+ function patch(x,z,r,color){
+  const g=c.createRadialGradient(x,z,0,x,z,r)
+  g.addColorStop(0,color);g.addColorStop(1,color.slice(0,7)+'00')
+  c.fillStyle=g;c.fillRect(x-r,z-r,2*r,2*r)
  }
- function track(x,z,w,h,r){
-  for(let i=0;i<46;i++){
-   let d=(noise()+noise()-1)*2
-   c.beginPath();c.roundRect(x+d,z+d,w-2*d,h-2*d,r-d)
-   c.lineWidth=.06+noise()*.36;c.strokeStyle='#583b2408';c.stroke()
+ function stroke(width,color,path){
+  c.lineWidth=width;c.strokeStyle=color
+  if(path)c.stroke(path);else c.stroke()
+ }
+ c.beginPath();c.moveTo(0,73);c.bezierCurveTo(-.45,86,.65,95,0,103)
+ for(const w of [9,8,7.3,6.6,5.6,4])stroke(w,'#744f4d24')
+ for(const s of [-1,1]){
+  c.beginPath();c.roundRect(s*4.6,74,s*30.4,24,2.5)
+  c.fillStyle='#b49b82';c.fill()
+  stroke(1.6,'#eed7b622');stroke(.48,'#80614929')
+  c.beginPath();c.moveTo(s*5,99);c.lineTo(s*37,99)
+  stroke(2,'#705a4c73')
+  for(const [x,z] of [[8.1,81-.32*s],[32,94],[35,105]]){
+   patch(s*x,z,2.6,'#674b39a0');patch(s*x,z,.83,'#302219cf')
+  }
+  patch(s*5,86,3.8,'#8463507c')
+ }
+ // Sample by distance so successive hoof impressions turn with the
+ // track. Lateral wander breaks up the paired wheel lines and hoof rows.
+ function run(points,width,closed=false,wheels=false){
+  const curve=new T.CatmullRomCurve3(points.map(([x,z])=>new T.Vector3(x,0,z)),closed)
+  const path=curve.getSpacedPoints(Math.ceil(curve.getLength()/.66))
+  const line=path.map(({x,z},i)=>{
+   const a=path[Math.max(0,i-1)],b=path[Math.min(path.length-1,i+1)]
+   return {x,z,angle:Math.atan2(b.z-a.z,b.x-a.x)}
+  })
+  for(let j=0;j<9;j++){
+   const shift=(roll()+roll()-1)*width*.59
+   c.beginPath()
+   for(const {x,z,angle} of line){
+    const d=shift+width*(roll()-.5)*.1
+    c.lineTo(x-d*Math.sin(angle),z+d*Math.cos(angle))
+   }
+   if(closed)c.closePath()
+   stroke(width*(.12+roll()*.76),'#513f3510')
+  }
+  if(wheels)for(const d of [-.74,.74]){
+   c.beginPath()
+   for(const {x,z,angle} of line)c.lineTo(x-d*Math.sin(angle),z+d*Math.cos(angle))
+   c.setLineDash([2.4,.28,5,.9,1.3,.32])
+   stroke(.12,'#e7d2b94d');stroke(.058,'#5d443979')
+   c.setLineDash([])
+  }
+  for(let row=0;row<4;row++){
+   const offset=(roll()-.5)*width
+   let i=0
+   const prints=new Path2D()
+   for(const {x,z,angle} of line){
+    const d=offset+(i++%2?.15:-.15)+(roll()-.5)*.23
+    if(roll()<.24)continue
+    const t=(roll()-.5)*.55
+    const u=x-d*Math.sin(angle)+t*Math.cos(angle),v=z+d*Math.cos(angle)+t*Math.sin(angle)
+    prints.moveTo(u+.08*Math.cos(angle-2),v+.08*Math.sin(angle-2))
+    prints.arc(u,v,.08,angle-2,angle+2)
+   }
+   c.save();c.translate(.035,-.045)
+   stroke(.065,'#f1debf92',prints);c.restore()
+   stroke(.08,'#4935289e',prints)
   }
  }
- track(3,29,70,57,15);track(6,3,24,18,6);track(46,3,24,18,6)
- for(let i=0;i<90;i++){
-  let x=noise()*76,z=noise()*90,a=noise()*2*P
-  for(let j=0;j<52;j++){
-   a+=(noise()-.5)*.24;x+=.57*Math.sin(a);z+=.57*Math.cos(a)
-   c.beginPath();c.arc(x+Math.cos(a)*(j%2?-.15:.15),z,.082,a,a+5)
-   c.strokeStyle='#50332248';c.lineWidth=.063;c.stroke()
-  }
+ run([[-34,115],[-29,105],[-7,103],[23,103],[34,110],[34,142],[27,154],[0,160],
+      [-26,155],[-34,144]],5.8,true,true)
+ run([[-36,128],[-22,116],[-7,107],[2,109],[14,134],[23,144],[32,140],[37,127]],2.6,false,true)
+ run([[0,164],[-2,151],[-15,143],[-26,130],[-20,118],[3,112],[0,96]],2.3)
+ for(const s of [-1,1]){
+  run([[4*s,86],[12*s,80],[23*s,79],[31*s,84],[26*s,92],[15*s,92],[9*s,87]],1.65)
+  run([[8*s,129],[17*s,108],[30*s,114],[32*s,133],[24*s,149],[13*s,145]],2.2,true)
+ }
+ // Mottled damp and dry patches carry across the wheel marks. Scatter
+ // loose clods most densely in the two turnout pens.
+ for(let i=0;i<890;i++){
+  const r=i<230?3+roll()*8:.4+roll()*3
+  patch(roll()*76-38,74+roll()*90,r,i%2?'#f7e6cb29':'#593e3324')
+ }
+ for(let i=0;i<11500;i++){
+  const x=roll()*76-38,z=74+roll()*(i<6000?24:90)
+  if(Math.abs(x)<4.4&&z<99&&i<6000)continue
+  const r=.045+.12*roll()**3
+  c.fillStyle=i%3?'#59433779':'#fff3da77'
+  c.fillRect(x,z,r,r*.65)
  }
 })
-obj(bed,new T.MeshBasicMaterial({map:wear,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),0,.015,0,1,1,1,0,-P/2)
+footing.anisotropy=4
+// Keep the centimetre-scale gravel in a repeating tile. Modulate albedo
+// before lighting so paths receive the same sunlight and shadows as sand.
+const sand=surface('sandy_gravel',17,20)
+sand.normalScale.set(.94,.94);sand.roughness=.94
+const grit=sand.map
+grit.anisotropy=4;sand.map=footing
+sand.onBeforeCompile=shader=>{
+ shader.uniforms.sandGrit={value:grit}
+ shader.fragmentShader='uniform sampler2D sandGrit;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+  #include <map_fragment>
+  float grain=texture2D(sandGrit,vNormalMapUv).g;
+  float clumps=texture2D(sandGrit,mat2(.24,.18,-.18,.24)*vNormalMapUv).g;
+  diffuseColor.rgb*=max(.25,1.+3.2*(grain-.37)+2.4*(clumps-.37));
+ `)
+}
+obj(bed,sand,0,.012,0,1,1,1,0,-P/2)
+// State after the original wear pass; keep the hedge stream independent.
+let state=216004008
+const noise=()=>((state=state*16807%2147483647)/2147483647)
 const steel=0x454549,cap=0x868485,posts=new Set()
 function rail(x,z,u,v,gate=false){
  const dx=u-x,dz=v-z,len=Math.hypot(dx,dz),yaw=Math.atan2(dx,dz),n=Math.ceil(len/2.6)
@@ -3388,8 +3994,8 @@ new GLTFLoader().load('assets/horse.glb',g=>{
 })
 }
 
-{
-  // Pollarded limes, independent of the scene's random stream.
+const lime=(()=>{
+  // Shared lime textures and geometry, with a private seed for the foliage.
   let seedL=3917
   const rnd=()=> (seedL=seedL*16807%2147483647)/2147483647
   const V=T.Vector3,tau=2*P
@@ -3426,73 +4032,126 @@ new GLTFLoader().load('assets/horse.glb',g=>{
     }
   })
   cover.wrapS=cover.wrapT=T.RepeatWrapping;cover.anisotropy=4
+  // One cutout of uneven shoots for both kinds of lime. The attachment
+  // is low in the tile so a spray can grow out past the solid leaf mass.
   const spray=paint(256,256,c=>{
-    for(let i=0;i<9;i++){
-      const a=(i-4)*.33,l=85+rnd()*62
-      c.save();c.translate(128,165);c.rotate(a)
+    for(let i=0;i<7;i++){
+      const a=(i-3)*.2+rnd()*.12,l=130+rnd()*65
+      c.save();c.translate(120,224);c.rotate(a)
       c.strokeStyle='#62592e';c.lineWidth=2;c.beginPath();c.moveTo(0,0);c.lineTo(0,-l);c.stroke()
-      for(let j=0;j<15;j++){
-        let s=j%2?1:-1
-        leaf(c,0,-l*j/16,-P/2+s*(.48+rnd()*1.75),21+rnd()*22,15+j*.95+rnd()*14)
+      for(let j=0;j<12;j++){
+        const s=j%2?1:-1
+        leaf(c,0,-l*j/12,-P/2+s*(.42+rnd()*1.55),20+rnd()*16,15+j*1.35+rnd()*13)
       }
       c.restore()
     }
   })
-  const dense=new T.MeshStandardMaterial({map:cover,vertexColors:true,roughness:1})
-  const shoots=new T.MeshLambertMaterial({map:spray,vertexColors:true,side:T.DoubleSide,alphaTest:.32})
-  const core=new T.BoxGeometry(7.6,4.35,10.8,14,9,20)
-  const {position,normal,uv}=core.attributes
-  const colors=[],points=[],normals=[],tints=[],coords=[],indices=[]
-  const limit=new V(3.12,1.495,4.72),low=limit.clone().negate()
-  for(let i=0;i<position.count;i++){
-    const p=new V().fromBufferAttribute(position,i),axis=new V().fromBufferAttribute(normal,i)
-    uv.setXY(i,uv.getX(i)*(axis.x?10.8:7.6)/3.2,uv.getY(i)*(axis.y?10.8:4.35)/3.2)
-    const base=p.clone().clamp(low,limit),n=p.clone().sub(base).normalize()
-    // Coordinate noise keeps coincident vertices on adjoining faces welded.
-    const ripple=Math.sin(38*p.x+56*p.y+29*p.z)
-    p.copy(base).addScaledVector(n,.68+.085*ripple+.055*Math.sin(base.x*3+base.z*4+base.y))
-    if(axis.y<0)p.y+=.86*Math.max(0,1-p.x*p.x/12-p.z*p.z/24)
-    position.setXYZ(i,p.x,p.y,p.z);normal.setXYZ(i,n.x,n.y,n.z)
-    const ao=(.75+.11*p.y+.15*ripple)*(axis.y<0?.55:1)
-    colors.push(ao,ao,ao)
-    if(axis.y<0 && Math.abs(p.x)<2.6 && Math.abs(p.z)<4)continue
-    // Tilt the sprays out of the surface to break up the clipped outline.
-    const side=new V(axis.z,axis.x,axis.y).applyAxisAngle(axis,rnd()*tau)
-    const up=new V().crossVectors(axis,side).addScaledVector(n,.25+rnd()*1.1).normalize()
-    const center=p.clone().addScaledVector(n,.035+rnd()*.12).addScaledVector(side,rnd()*.36-.18)
-    const w=.38+.25*rnd(),h=.36+.23*rnd(),k=points.length/3
-    for(let [s,t] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
-      const q=center.clone().addScaledVector(side,s*w).addScaledVector(up,t*h)
-      points.push(q.x,q.y,q.z);normals.push(n.x,n.y,n.z)
-      const light=(.93+.13*p.y+.23*t)*(axis.y<0?.68:1)
-      tints.push(light,light,light);coords.push((s+1)/2,(t+1)/2)
+  const dense=new T.MeshLambertMaterial({map:cover,vertexColors:true})
+  const shoots=new T.MeshLambertMaterial({map:spray,vertexColors:true,side:T.DoubleSide,alphaTest:.36})
+
+  // Make a single reusable bough, not a solid shell around the whole tree.
+  // The clipped ones spread just under the cut; the street ones taper to a tip.
+  function bough(clipped){
+    const rings=clipped?
+      [[1,0],[.92,.68],[.65,.91],[.27,1],[-.21,1],[-.6,.96],[-.86,.75],[-1,0]]:
+      [[1,0],[.65,.58],[.18,.92],[-.29,1],[-.72,.71],[-1,0]]
+    const sides=clipped?12:8
+    const core=new T.SphereGeometry(1,sides,rings.length-1)
+    const {position,normal,uv}=core.attributes
+    const colors=[],points=[],normals=[],tints=[],coords=[],indices=[]
+    for(let i=0;i<position.count;i++){
+      const row=Math.floor(i/(sides+1)),col=i%(sides+1),[y,r]=rings[row]
+      const a=tau*(col%sides)/sides,dx=-Math.cos(a),dz=Math.sin(a)
+      // Sample by position, including the duplicate UV seam and poles.
+      const ripple=Math.sin(9*r*dx+5*y-17*r*dz),fold=Math.cos(5*r*dz+7*y+3*r*dx)
+      const radius=r*(1+(.064*ripple+.083*fold)*(clipped?1:1.55))
+      const spread=t=>clipped?Math.sign(t)*Math.abs(t)**.72:t
+      const p=new V(radius*spread(dx),y+r*(.059*ripple-.043*fold),radius*spread(dz))
+      const n=new V(r*dx+.15*ripple,y*(clipped?Math.abs(y):1)+.21*fold,r*dz-.13*fold).normalize()
+      position.setXYZ(i,p.x,p.y,p.z);normal.setXYZ(i,n.x,n.y,n.z)
+      uv.setXY(i,col/sides*4,(1-row/(rings.length-1))*2)
+      const light=.71+.39*y+.16*fold+.12*ripple
+      colors.push(light*(.9+.08*y),light,light*(1.09-.12*y))
+      if(!r||col===sides||rnd()<(clipped?.3:.42))continue
+      // Fan out from the normal, with some shoots hanging below the skirt.
+      const side=new V(dz,0,-dx).applyAxisAngle(n,tau*rnd()).normalize()
+      const up=new V().crossVectors(n,side).normalize().addScaledVector(n,.55+rnd()).normalize()
+      const w=.19+rnd()*.14,h=.23+rnd()*.11,k=points.length/3
+      for(const [s,t] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+        const q=p.clone().addScaledVector(side,s*w).addScaledVector(up,(t+.14)*h)
+        points.push(q.x,q.y,q.z);normals.push(n.x,n.y,n.z)
+        const v=light*(1.16+.31*t)
+        tints.push(v*.97,v,v*1.04);coords.push((s+1)/2,(t+1)/2)
+      }
+      indices.push(k,k+1,k+2,k,k+2,k+3)
     }
-    indices.push(k,k+1,k+2,k,k+2,k+3)
+    core.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+    const fringe=new T.BufferGeometry()
+    for(const [name,data] of Object.entries({position:points,normal:normals,color:tints,uv:coords}))
+      fringe.setAttribute(name,new T.Float32BufferAttribute(data,name==='uv'?2:3))
+    fringe.setIndex(indices)
+    return (x,y,z,w,h,d,yaw,tilt)=>{
+      obj(core,dense,x,y,z,w,h,d,yaw,tilt)
+      obj(fringe,shoots,x,y,z,w,h,d,yaw,tilt)
+    }
   }
-  core.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-  const fringe=new T.BufferGeometry()
-  for(let [name,data] of Object.entries({position:points,normal:normals,color:tints,uv:coords}))
-    fringe.setAttribute(name,new T.Float32BufferAttribute(data,name==='uv'?2:3))
-  fringe.setIndex(indices)
-  const trunk=new T.CylinderGeometry(.235,.32,1,16),limb=new T.CylinderGeometry(.48,1,1,8)
-  for(let x of [-42,42])for(let z of [64,78,92,106,120,134,148,162]){
-    const a=tau*rnd(),r=.87+.24*rnd()
+  const clipped=bough(true),free=bough(false)
+  const trunk=new T.CylinderGeometry(.18,.31,1,11)
+  const limb=new T.CylinderGeometry(.56,1,1,5,1,true)
+  function wood(x,y,z,u,v,w,r){
+    const dx=u-x,dy=v-y,dz=w-z
+    obj(limb,bark,(x+u)/2,(y+v)/2,(z+w)/2,r,Math.hypot(dx,dy,dz)+.065,r,
+        Math.atan2(dx,dz),Math.atan2(Math.hypot(dx,dz),dy))
+  }
+  function stem(x,z,h){
+    const a=tau*rnd(),r=.87+.23*rnd()
+    obj(trunk,bark,x,h/2,z,r,h,r,a)
+    for(let i=0;i<5;i++){
+      const b=a+i*tau/5+.3*rnd()
+      wood(x+.41*Math.sin(b),-.06,z+.41*Math.cos(b),x,.45+.41*rnd(),z,.13+rnd()*.08)
+    }
+  }
+  // Ridebanen: low spreading forks under a shared pruning line. Stagger
+  // the six heads so daylight can enter between them, especially from below.
+  for(const x of [-42,42])for(const z of [64,78,92,106,120,134,148,162]){
     block(x,z,.68,.68)
     shadow(x,z,10,13);shadow(x,z,2.7,2.7,.016);shadow(x,z,1.5,1.5,.018)
-    obj(trunk,bark,x,1.67,z,r,3.38,r,a)
-    for(let j=0;j<7;j++){
-      const b=a+j*tau/7+.22*rnd(),dx=Math.sin(b),dz=Math.cos(b)
-      obj(limb,bark,x+.27*dx,.22,z+.27*dz,.16,.91,.16,b,-.83)
-      const reach=1.1+rnd()*1.6,rise=1.15+.45*rnd()
-      obj(limb,bark,x+dx*reach/2,2.21+.34*rnd()+rise/2,z+dz*reach/2,
-          .16,Math.hypot(reach,rise),.16,b,Math.atan2(reach,rise))
+    stem(x,z,4.9)
+    const cut=6.75+.39*rnd(),breadth=.93+.13*rnd()
+    for(const s of [-1,1])for(const j of [-1,0,1]){
+      const dx=s*(1.29+.41*rnd())*breadth,dz=j*3.13+rnd()*.53-.265
+      const u=x+.46*dx+.35*rnd()-.175,v=2.62+.49*rnd(),w=z+.51*dz
+      wood(x,2.23+.27*rnd(),z,u,v,w,.165)
+      wood(u,v,w,x+dx,3.8,z+dz,.106)
+      wood(u,v,w,x+dx*.74,3.54,z+dz*.82+(rnd()<.5?-.92:.92),.072)
+      const low=2.84+.37*rnd(),high=cut+.34*rnd()-.17
+      clipped(x+dx,(low+high)/2,z+dz,(1.93+.26*rnd())*breadth,(high-low)/2,
+              2.03+.27*rnd(),Math.floor(4*rnd())*P/2+.38*rnd()-.19,.13*rnd()-.065)
     }
-    const w=.96+.08*rnd(),h=.96+.07*rnd(),d=.95+.1*rnd(),yaw=(rnd()<.5?P:0)+.044*rnd()-.022
-    const y=2.64+2.175*h+.14*rnd()
-    obj(core,dense,x,y,z,w,h,d,yaw)
-    obj(fringe,shoots,x,y,z,w,h,d,yaw)
   }
-}
+
+  return (x,z)=>{
+    shadow(x,z,13,12);block(x,z,.76,.76)
+    cyl(iron,x,.017,z,1.23,.032)
+    stem(x,z,5.95)
+    const phase=tau*rnd(),height=.9+.18*rnd()
+    // Preserve the street seed: six four-draw boughs and three three-draw tips.
+    for(let i=0;i<9;i++){
+      const lower=i<6,start=lower?2.7+rand():4.5
+      const lift=rand(),width=rand(),length=rand()
+      const a=phase+i*2.4,r=lower?1.69+.67*rnd():i===8?.29:1.22
+      const dx=r*Math.sin(a),dz=r*Math.cos(a)
+      const y=(lower?5.48+lift*1.15:i===8?8.78+lift:7.25+lift)*height
+      if(lower){
+        const u=x+.61*dx+.22*rnd(),v=start+.47+rnd()*.48,w=z+.52*dz
+        wood(x,start,z,u,v,w,.14)
+        wood(u,v,w,x+dx,y,z+dz,.091)
+        if(i%2)wood(u,v,w,x+dx*.72-dz*.43,y+.14,z+dz*.72+dx*.43,.057)
+      }else wood(x,start,z,x+dx,y,z+dz,.12)
+      free(x+dx,y,z+dz,1.54+.7*width,(1.89+.83*length)*height,1.55+.58*rnd(),a,.13+rnd()*.28)
+    }
+  }
+})()
 
 {
   // The bridge pavilions have weathered grey limestone and darker plinths.
@@ -3901,57 +4560,206 @@ const bronze=new T.MeshStandardMaterial({color:0x36554c,metalness:.29,roughness:
 // Frederik VII, facing away from the palace
 const X=0,Z=-110
 block(X,Z,5.6,7.6);shadow(X,Z,11,14)
-let level=0
-for(let [w,d,h,m] of [[5.6,7.6,.18,tile],[5,7,.18,tile],[4.4,6.4,.2,tile],[3.6,5.6,.37,ash],[3.4,5.4,.12,trim],[3,5,2.52,tile],[3.15,5.15,.13,ash],[3.46,5.46,.21,tile],[3.22,5.22,.19,ash],[2.95,5.1,.12,bronze]]){
-box(m,X,level+h/2,Z,w,h,d);level+=h
+{
+  // Pale steps, reddish stone die, recessed tablets and projecting cornice.
+  const rock=surface('marble_01',1,1,0xc0adad),sand=surface('marble_01',1,1,0xfffcf4)
+  let level=0
+  function course(w,d,h,m=rock){
+    box(m,X,level+h/2,Z,w,h,d)
+    level+=h
+  }
+  course(5.6,7.6,.24,sand);course(4.65,6.65,.24,sand)
+  course(3.64,5.64,.12,sand);course(3.49,5.49,.14,sand)
+  course(3.61,5.61,.06,sand);course(3.74,5.74,.105,sand)
+  course(2.84,4.84,.12,sand);course(2.6,4.6,.56)
+  course(2.48,4.48,.085);course(2.38,4.38,.06);course(2.28,4.28,.32)
+  const mid=level+.6
+  course(2.17,4.17,1.2)
+  for(const s of [-1,1])for(const t of [-1,1]){
+    box(rock,X+1.105*s,mid,Z+t*1.595,.07,1.2,1.09)
+    box(rock,X+.855*s,mid,Z+t*2.11,.43,1.2,.06)
+  }
+  course(2.28,4.28,.32);course(2.36,4.36,.044);course(2.3,4.3,.15)
+  course(2.45,4.45,.065);course(2.69,4.69,.13);course(2.78,4.78,.054)
+  course(2.17,4.17,.08);course(2.03,4.03,.095);course(1.86,3.86,.15,bronze)
+
+  // Cast lettering and corner studs. Keep weathering independent of the scene seed.
+  function tablet(angle,lines,wreath=false){
+    const side=lines.length===2,W=side?528:320
+    const map=paint(W,320,c=>{
+      let n=731
+      const rnd=()=>(n=n*16807%2147483647)/2147483647
+      const wash=c.createLinearGradient(0,0,0,320)
+      wash.addColorStop(0,'#1c302c');wash.addColorStop(.24,'#48695c')
+      wash.addColorStop(.86,'#527d6c');wash.addColorStop(1,'#699581')
+      c.fillStyle=wash;c.fillRect(0,0,W,320)
+      for(let i=0;i<2200;i++){
+        c.fillStyle=i%2?'#b3d5ab12':'#16201c16'
+        c.fillRect(rnd()*W,rnd()*320,rnd()*6,3+rnd()*56)
+      }
+      c.lineWidth=5;c.strokeStyle='#25352e';c.strokeRect(2,2,W-4,316)
+      for(const x of [25,W-25])for(const y of [26,294]){
+        for(const [dy,col] of [[3,'#1b2c26'],[0,'#967747'],[-2,'#b4a675']]){
+          c.fillStyle=col;c.beginPath();c.arc(x,y+dy,8,0,2*P);c.fill()
+        }
+      }
+      if(wreath)for(const s of [-1,1]){
+        for(let i=0;i<25;i++){
+          const a=.1+i*.122
+          c.save();c.translate(160+s*102*Math.sin(a),160+123*Math.cos(a));c.rotate(s*a)
+          for(const j of [-1,1]){
+            c.fillStyle=j===1?'#bd9550':'#e0bc73'
+            c.beginPath();c.ellipse(6*j,-6,5,13,j*.68,0,P*2);c.fill()
+          }
+          c.restore()
+        }
+      }
+      c.textAlign='center';c.textBaseline='middle'
+      c.font=`bold ${wreath?40:side?38:34}px serif`
+      lines.forEach((text,i)=>{
+        const y=160+(i-(lines.length-1)/2)*(wreath?47:side?78:60)
+        for(const [dy,col] of [[3,'#1d2925'],[-2,'#90af90'],[0,wreath?'#f0ca7c':'#243b33']]){
+          c.fillStyle=col;c.fillText(text,W/2,y+dy,W-64)
+        }
+      })
+    })
+    map.anisotropy=4
+    const r=side?1.091:2.091
+    face(new T.MeshStandardMaterial({map,metalness:.24,roughness:.72}),
+      X+r*Math.sin(angle),mid,Z+r*Math.cos(angle),side?2.1:1.28,1.2,angle)
+  }
+  tablet(P,['5','IUNI','1849'],true)
+  tablet(P/2,['FOLKETS KIÆRLIGHED','MIN STYRKE'])
+  tablet(-P/2,['FREDERIK D: SYVENDE','GRUNDLOVENS GIVER.'])
+  tablet(0,['FØDT 1808.','KONGE 1848.','DØD 1863.'])
+
+  // One static casting. Sections are [height,forward,half-width,half-depth,lateral]
+  // in metres above the bronze slab. Longitudinal sections swap the first two axes.
+  const vertices=[],colors=[],indices=[]
+  const body=new T.Color(0x497e72),cloth=new T.Color(0x39675d),edge=new T.Color(0x639689),
+    recess=new T.Color(0x213f3b)
+  function vertex(x,y,z,color){
+    vertices.push(x,y,z)
+    const v=.96+.12*Math.sin(23*x+8*z)+.08*Math.sin(19*y-37*z)
+    colors.push(color.r*v,color.g*v,color.b*v)
+  }
+  function cast(color,rows,n=12,long=false){
+    const base=vertices.length/3
+    for(const [a,b,w,d,x=0] of rows){
+      const start=vertices.length/3
+      for(let j=0;j<n;j++){
+        const angle=2*P*j/n,u=x+w*Math.sin(angle),v=d*Math.cos(angle)
+        if(long)vertex(u,b+v,-a,color)
+        else vertex(u,a,v-b,color)
+        if(start>base){
+          const p=start+j,q=start+(j+1)%n
+          indices.push(p-n,q-n,p,q-n,q,p)
+        }
+      }
+    }
+    const last=vertices.length/3-n
+    for(let i=1;i<n-1;i++)indices.push(base,base+i+1,base+i,last,last+i,last+i+1)
+  }
+  function curve(color,r,...points){
+    const path=new T.CatmullRomCurve3(points.map(([x,y,f])=>new T.Vector3(x,y,-f)))
+    const g=new T.TubeGeometry(path,points.length*2,r,6,false),start=vertices.length/3
+    const p=g.attributes.position
+    for(let i=0;i<p.count;i++)vertex(p.getX(i),p.getY(i),p.getZ(i),color)
+    for(const i of g.index.array)indices.push(start+i)
+  }
+  // Barrel, withers and the deeply flexed neck and jaw.
+  cast(body,[[-1.53,1.76,.17,.23],[-1.44,1.78,.35,.4],[-1.22,1.79,.46,.51],
+    [-.92,1.81,.49,.52],[-.65,1.81,.43,.45],[-.42,1.75,.41,.44],
+    [-.12,1.7,.48,.54],[.28,1.71,.51,.59],[.64,1.75,.46,.57],
+    [.86,1.75,.39,.55],[1.09,1.76,.29,.43],[1.22,1.82,.12,.27]],18,true)
+  cast(body,[[.5,2,.34,.33],[.82,2.01,.4,.43],[1.1,2.1,.35,.41],[1.36,2.19,.28,.35],
+    [1.57,2.25,.25,.3],[1.77,2.22,.24,.28],[1.95,2.11,.2,.22],[2.12,1.97,.13,.13]],16,true)
+  cast(body,[[1.27,1.76,.102,.093],[1.32,1.755,.146,.14],[1.42,1.79,.137,.16],
+    [1.6,1.9,.13,.194],[1.76,1.936,.193,.26],[1.89,1.976,.179,.242],
+    [2,2.02,.16,.17],[2.1,2.02,.089,.085]],14)
+  // Three planted feet and a lifted near foreleg, with distinct hocks and fetlocks.
+  cast(body,[[.1,1.19,.063,.071,.23],[.21,1.09,.092,.09,.23],[.34,1.06,.062,.07,.23],
+    [.61,1,.065,.074,.23],[.71,.978,.094,.1,.23],[.8,.956,.084,.093,.23],
+    [1.12,.9,.13,.15,.23],[1.32,.856,.16,.21,.23],[1.7,.8,.205,.28,.23],[2,.77,.13,.19,.23]])
+  cast(body,[[.37,1.88,.07,.068,-.21],[.5,1.821,.09,.09,-.21],[.57,1.76,.06,.085,-.21],
+    [.84,1.55,.09,.106,-.21],[.92,1.48,.098,.129,-.21],[1.04,1.24,.119,.21,-.21],
+    [1.2,1,.143,.204,-.21],[1.53,.85,.196,.24,-.21],[1.94,.76,.14,.19,-.21]])
+  for(const s of [-1,1]){
+    const x=.235*s,f=s>0?-1.57:-.52,h=s>0?-1.6:-.79
+    cast(body,[[.1,f+.074,.076,.08,x],[.2,f,.096,.095,x],[.3,f-.012,.067,.078,x],
+      [.65,h,.085,.09,x],[.77,h,.11,.11,x],[.88,h+.02,.13,.145,x],
+      [1.16,s>0?-1.35:-.801,.172,.24,x],[1.41,-1.051,.22,.37,x],
+      [1.74,-1.082,.26,.409,x],[1.99,-1.105,.223,.368,x],[2.21,-1.07,.135,.194,x]])
+    for(const [u,y] of [[f+.13,0],[s>0?1.24:1.916,s>0?0:.25]]){
+      cast(cloth,[[y-.004,u,.108,.13,x],[y+.048,u,.105,.121,x],
+        [y+.12,u-.031,.087,.085,x],[y+.156,u-.05,.061,.071,x]],10)
+    }
+    cast(body,[[1.975,2.118,.068,.071,s*.1],[2.082,2.19,.058,.068,s*.116],[2.174,2.274,.01,.014,s*.145]],8)
+    for(const [y,f,x,r] of [[1.823,2.066,.165,.035],[1.357,1.818,.133,.035]]){
+      cast(recess,[[y-r,f,.012,.02,x*s],[y,f,r,r*1.28,x*s],[y+r,f,.01,.02,x*s]],8)
+    }
+    curve(cloth,.024,[s*.132,2.046,2.126],[s*.188,1.88,1.964],[s*.155,1.51,1.705])
+    curve(edge,.019,[0,1.942,2.187],[s*.182,1.895,2.015],[s*.124,1.912,1.803])
+    curve(cloth,.019,[s*.155,1.51,1.705],[s*.264,1.61,1.38],[s*.355,2.06,1.05],[-.236,2.46,.601])
+  }
+  cast(cloth,[[.79,-2.259,.018,.02],[1.058,-2.18,.091,.143],[1.32,-2,.143,.178],
+    [1.741,-1.85,.133,.172],[2.026,-1.752,.128,.173],[2.14,-1.603,.095,.213],[2.2,-1.611,.05,.106]])
+  for(let i=-2;i<=2;i++){
+    const x=i*.044
+    curve(i%2?edge:cloth,.029,[x,2.074,-1.347],[x,2.181,-1.74],[x,1.61,-1.875],[x,1.21,-2.104],[x,.84+.04*i,-2.27])
+    curve(i%2?cloth:body,.039,[x,2.318,.632],[x,2.478,1.192],[x,2.564,1.581],[x,2.371,1.881])
+  }
+  // Saddle blanket, long open coat, belt, turned head, beard and crested helmet.
+  cast(cloth,[[1.667,0,.543,.403],[2.077,0,.547,.536],[2.295,0,.391,.562],[2.36,.029,.273,.412]])
+  cast(cloth,[[1.758,-.31,.604,.328],[1.976,-.283,.579,.312],[2.242,-.208,.524,.338],
+    [2.414,-.111,.395,.421],[2.654,-.018,.335,.363],[2.82,-.044,.331,.338],
+    [3.11,-.129,.388,.292],[3.32,-.179,.408,.233],[3.435,-.192,.229,.167]],16)
+  cast(edge,[[2.679,-.025,.348,.365],[2.726,-.031,.351,.361]])
+  cast(body,[[3.337,-.171,.158,.146],[3.475,-.153,.15,.161],[3.539,-.108,.163,.16,.024],
+    [3.667,-.106,.163,.18,.036],[3.784,-.132,.144,.158,.031],[3.82,-.139,.112,.129,.03]])
+  cast(body,[[3.575,.066,.047,.061,.082],[3.608,.091,.043,.06,.086],[3.689,.038,.027,.039,.08]],8)
+  cast(cloth,[[3.369,.063,.032,.031,.083],[3.436,.036,.103,.08,.078],[3.52,.012,.124,.104,.062],[3.571,.036,.097,.067,.075]])
+  cast(cloth,[[3.669,-.138,.18,.18,.034],[3.728,-.09,.198,.257,.034],
+    [3.752,-.123,.177,.176,.034],[3.872,-.151,.131,.137,.028],[3.902,-.172,.076,.086,.024]],16)
+  cast(edge,[[3.801,-.211,.045,.099,.022],[3.931,-.216,.055,.076,.02],[3.996,-.218,.026,.046,.016]],10)
+  for(const s of [-1,1]){
+    const x=.077+s*.065,f=.047-s*.026
+    curve(recess,.013,[x-.02,3.636,f+.012],[x,3.637,f+.018],[x+.024,3.634,f-.008])
+    curve(body,.018,[.079,3.555,.102],[x,3.552,f+.03],[x+s*.032,3.515,f-.023])
+    curve(body,.029,[s*.151,3.411,-.235],[s*.201,3.38,-.046],[s*.105,3.107,.145],[s*.239,2.744,.207])
+    // Draped coat folds, bent knees and feet in the irons.
+    for(let i=0;i<3;i++){
+      const f=-.075-i*.155
+      curve(i===1?body:cloth,.042,[s*.282,3.277,-.022],[s*.327,2.63,f*.45],
+        [s*.515,2.241,f-.041],[s*(i===0?.493:.593),1.755,f-.059])
+    }
+    cast(body,[[1.373,.18,.107,.116,s*.611],[1.611,.199,.109,.137,s*.61],
+      [1.863,.234,.14,.166,s*.605],[2.116,.275,.14,.174,s*.565],[2.246,.239,.159,.217,s*.496],
+      [2.359,.113,.177,.259,s*.389],[2.476,.023,.129,.181,s*.263]])
+    cast(cloth,[[1.297,.279,.124,.222,s*.608],[1.355,.285,.13,.216,s*.608],[1.443,.191,.103,.12,s*.611]],10)
+    curve(edge,.021,[s*.575,2.152,.417],[s*.691,1.314,.415],[s*.571,1.276,.407],[s*.501,1.322,.404],[s*.513,2.161,.395])
+  }
+  // Right arm opens to the square; the other hand gathers the reins.
+  cast(body,[[2.793,.147,.144,.139,.731],[2.93,.077,.124,.127,.642],
+    [3.035,.004,.143,.144,.509],[3.279,-.121,.158,.173,.375],[3.386,-.171,.097,.145,.313]])
+  cast(body,[[2.682,.21,.056,.087,.887],[2.743,.194,.091,.092,.843],[2.864,.122,.079,.081,.732]],10)
+  for(let i=-1;i<=1;i++)curve(body,.026,[.866,2.732,.212+i*.043],[.93,2.664,.227+i*.043],[.97,2.635+i*.014,.252+i*.045])
+  cast(cloth,[[2.494,.498,.102,.156,-.283],[2.591,.359,.099,.217,-.364],
+    [2.745,.106,.13,.176,-.434],[3.019,-.041,.146,.138,-.402],
+    [3.251,-.119,.16,.163,-.346],[3.384,-.161,.111,.114,-.303]])
+  cast(body,[[2.418,.622,.058,.07,-.215],[2.495,.601,.102,.107,-.242],[2.561,.536,.079,.098,-.273]],10)
+  const casting=new T.BufferGeometry()
+  casting.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+  casting.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  casting.setIndex(indices);casting.computeVertexNormals()
+  obj(casting,new T.MeshStandardMaterial({vertexColors:true,metalness:.27,roughness:.59}),X,level,Z,1,1,1)
 }
-const marble=surface('marble_01',1,1,0xe4ddca),blackMarble=surface('marble_01',1,1,0x444144),parquet=surface('herringbone_parquet',5,5)
-function plaque(text){
-return new T.MeshStandardMaterial({map:paint(768,384,c=>{
-c.fillStyle='#34463f';c.fillRect(0,0,768,384);c.strokeStyle=c.fillStyle='#ddb974';c.lineWidth=5;c.strokeRect(12,12,744,360)
-c.textAlign='center';c.font='72px serif';c.fillText('♛',384,111);c.font='bold 54px serif';c.fillText(text,384,207);c.font='38px serif';c.fillText('5. JUNI 1849',384,289)
-})})
-}
-const inscription=plaque('FREDERIK VII')
-for(let s of [-1,1]){
-face(inscription,X,2.33,Z+s*2.508,2.26,1.13,s<0?P:0)
-box(bronze,X+s*1.52,2.28,Z,.08,1.49,3.8)
-for(let i=-5;i<=5;i++){
-let z=Z+i*.313,y=2.24+.12*Math.cos(i*3)
-orb(green,X+s*1.58,y,z,.09,.38,.16);orb(green,X+s*1.59,y+.43,z,.09,.13,.11)
-}
-}
-new GLTFLoader().load('assets/horse.glb',g=>{
-let h=g.scene;h.scale.setScalar(.0155);h.position.set(X,level-.015,Z-.38);h.rotation.y=P
-h.traverse(o=>{if(o.isMesh){o.geometry.computeVertexNormals();o.material=bronze;o.castShadow=true}})
-out.add(h)
-})
 const rod=new T.CylinderGeometry(1,1,1,8)
 function line(m,a,b,r){
 let v=new T.Vector3(...b).sub(new T.Vector3(...a)),l=v.length()
 let e=new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.normalize()),'YXZ')
 obj(rod,m,...a.map((n,i)=>(n+b[i])/2),r,l,r,e.y,e.x,e.z)
 }
-const Y=level+1.82
-orb(bronze,X,Y,Z,.52,.2,.69)
-orb(bronze,X,Y+.55,Z,.42,.76,.32,0,-.09)
-cyl(bronze,X,Y+.39,Z,.43,.09)
-orb(bronze,X,Y+1.39,Z-.1,.236,.315,.24)
-orb(bronze,X,Y+1.36,Z-.322,.065,.09,.07)
-cyl(bronze,X,Y+1.62,Z-.1,.34,.058)
-cyl(bronze,X,Y+1.72,Z-.1,.234,.18,.27)
-orb(green,X,Y+1.91,Z+.03,.075,.22,.11,0,.62)
-for(let s of [-1,1]){
-let x=X+s*.47
-orb(bronze,x,Y+.01,Z-.24,.18,.56,.2,0,.84)
-line(bronze,[x,Y-.32,Z-.59],[x,Y-.99,Z-.39],.115)
-orb(bronze,x,Y-.99,Z-.49,.13,.11,.24)
-orb(green,x,Y+1,Z,.19,.09,.23)
-line(bronze,[x,Y+.98,Z],[x,Y+.49,Z-.18],.139)
-line(bronze,[x,Y+.49,Z-.18],[X+s*.24,Y+.56,Z-.72],.115)
-line(bronze,[X+s*.24,Y+.56,Z-.72],[X+s*.22,Y+.27,Z-2.27],.024)
-}
-line(bronze,[X-.55,Y+.25,Z],[X-.61,Y-.69,Z+1.17],.047)
 // The inset kerb follows the arc of granite balls on Slotspladsen.
 // Survey points in map metres, from the chapel to the Rigsdagsgården approach.
 const edge=[[-91,-71],[-80,-81],[-65,-91],[-45,-99],[-28,-106],[-8,-110],
@@ -4027,7 +4835,6 @@ box(grey,x,7.06,z+.29,.095,.085,.61)
 box(slate,x,7.01,z+.61,.3,.105,.48)
 box(glass,x,6.95,z+.61,.25,.02,.41)
 }
-const leaves=[0x495e2e,0x617a3a,0x788c45,0x526e33], crown=new T.DodecahedronGeometry(1,1)
 // Map: the city-bank trees stop short of the bridge apron.
 {
   const saved=seed
@@ -4037,15 +4844,6 @@ const leaves=[0x495e2e,0x617a3a,0x788c45,0x526e33], crown=new T.DodecahedronGeom
     cyl(iron,x,.083,227.56,.86,.036,.86,12)
   }
   seed=saved
-}
-function lime(x,z){
-shadow(x,z,13,12);block(x,z,.76,.76)
-cyl(iron,x,.017,z,1.23,.032);cyl(dark,x,2.4,z,.34,4.8,.18,9)
-for(let i=0;i<9;i++){
-let a=i*2.4,r=i<6?2:1,dx=r*Math.sin(a),dz=r*Math.cos(a)
-if(i<6)line(dark,[x,2.7+rand(),z],[x+dx,5.7,z+dz],.113)
-obj(crown,leaves[i%4],x+dx,6.1+rand()+2.1*(i>=6),z+dz,2+rand(),2.45+rand(),2.12,a)
-}
 }
 // Limes flank the two arch approaches; keep their axes open.
 for(let mapX of [-83.5,-78.5,-63,-56,70,80,92,99])lime((mapX-8)/1.07,(-76-14)/1.07)
@@ -5207,16 +6005,33 @@ C.updateProjectionMatrix()
 // Frederiksholms Kanal. Reflect the skyline in a rippled surface without a second scene pass.
 let state=1744
 const random=()=>((state=state*16807%2147483647)/2147483647)
+// Bake the slopes of a periodic height field once. Keep two random draws
+// per texel: the buildings along the bank continue the same sequence.
 const noise=paint(256,256,c=>{
   const im=c.createImageData(256,256)
-  for(let i=0;i<im.data.length;i+=4){
-    im.data[i]=random()*256;im.data[i+1]=random()*256;im.data[i+3]=255
+  const h=new Float32Array(256*256),tmp=new Float32Array(h.length)
+  for(let i=0;i<h.length;i++)h[i]=random()-random()
+  // Transpose on each pass for a separable blur with wrapped neighbours.
+  function blur(src,dst){
+    for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+      const row=y*256
+      dst[x*256+y]=(src[row+((x-2)&255)]+4*src[row+((x-1)&255)]+6*src[row+x]
+        +4*src[row+((x+1)&255)]+src[row+((x+2)&255)])/16
+    }
+  }
+  blur(h,tmp);blur(tmp,h)
+  for(let i=0;i<h.length;i++){
+    const row=i&0xff00
+    im.data[i*4]=127.5+350*(h[row+((i-1)&255)]-h[row+((i+1)&255)])
+    im.data[i*4+1]=127.5+350*(h[(i-256)&65535]-h[(i+256)&65535])
+    im.data[i*4+3]=255
   }
   c.putImageData(im,0,0)
 })
-noise.colorSpace=T.NoColorSpace;noise.wrapS=noise.wrapT=T.RepeatWrapping
+noise.flipY=false;noise.colorSpace=T.NoColorSpace;noise.wrapS=noise.wrapT=T.RepeatWrapping
 const water=new T.ShaderMaterial({
-  uniforms:{ripples:{value:noise},skyMap:{value:sky},time:{value:0}},
+  uniforms:{ripples:{value:noise},skyMap:{value:sky},time:{value:0},
+    sunDir:{value:sun.position.clone().sub(sun.target.position).normalize()}},
   vertexShader:`varying vec3 world;
     void main(){
       world=(modelMatrix*vec4(position,1.)).xyz;
@@ -5224,32 +6039,64 @@ const water=new T.ShaderMaterial({
     }`,
   fragmentShader:`varying vec3 world;
     uniform sampler2D ripples,skyMap;
+    uniform vec3 sunDir;
     uniform float time;
+    vec2 slope(vec2 uv){
+      return texture2D(ripples,uv,-.4).rg-.5;
+    }
     void main(){
       vec2 p=world.xz-vec2(0.,211.);
-      vec2 uv=p*vec2(.012,.036);
-      vec2 n=texture2D(ripples,uv+time*vec2(.002,.003)).rg
-           +.52*texture2D(ripples,uv*2.7-time*.006).gr-.76;
+      // Wind along the canal, crossing wavelets and short capillary ripples.
+      mat2 turn=mat2(.8,.6,-.6,.8);
+      vec2 n=vec2(.24,.13)*slope(p*vec2(.064,.035)-time*vec2(.031,.002));
+      n+=.21*(slope(turn*p*.145+time*vec2(.032,-.023))*turn);
+      n+=vec2(.14,.09)*slope(p*vec2(.41,.26)-time*vec2(.074,.018));
+      vec3 normal=normalize(vec3(n.x,1.,n.y));
       vec3 v=normalize(cameraPosition-world);
-      vec3 r=reflect(-v,normalize(vec3(n.x*.085,1.,n.y*.15)));
-      vec3 skyCol=texture2D(skyMap,vec2(.5+atan(r.z,r.x)*.159155+.255,.5+asin(clamp(r.y,0.,1.))*.31831)).rgb;
+      vec3 r=reflect(-v,normal);
+      vec2 uv=vec2(.755+atan(r.z,r.x)*.159155,.5+asin(clamp(r.y,0.,1.))*.31831);
+      vec3 skyCol=textureLod(skyMap,uv,2.).rgb;
+
+      // Intersect the quay and the recessed street fronts. The pale palace
+      // stone faces darker plaster and slate across the channel.
       float dz=max(.001,abs(r.z));
       float bank=(13.-p.y*sign(r.z))/dz;
-      float street=bank+16./dz;
+      float street=min(125.,bank+(r.z>0.?14.:10.)/dz);
       float x=p.x+street*r.x;
       float h=street*r.y-1.9;
-      float roofline=(r.z>0.?19.:10.)+2.*sin(floor(x/15.)*5.);
-      float win=step(.51,fract(x*.35))*step(.4,fract(h*.27));
-      vec3 wall=mix(vec3(.29,.215,.15),vec3(.11,.14,.16),win);
-      if(h>roofline-4.)wall=vec3(.09,.08,.07);
-      vec3 refl=mix(wall,skyCol,smoothstep(roofline-1.,roofline+1.,h+30.*(1.-smoothstep(4.,8.,abs(x)))));
-      if(bank*r.y<2.)refl=vec3(.08,.069,.056);
-      float nearEdge=13.-abs(p.y);
-      float shade=.42+.58*smoothstep(0.,3.,nearEdge);
-      shade*=.28+.72*smoothstep(5.,9.,abs(p.x));
-      float fresnel=.24+.57*pow(1.-max(v.y,0.),4.);
-      vec3 col=mix(vec3(.018,.096,.097),refl*vec3(.64,.82,.86),fresnel);
-      col+=vec3(2.,1.8,1.4)*pow(max(0.,dot(r,normalize(vec3(-65.,84.,63.)))),320.);
+      float frontage=sin(floor(x/17.)*5.);
+      float roof=(r.z>0.?18.+2.*frontage:11.)*smoothstep(4.,8.,abs(x));
+      float win=step(.55,fract(x*.34))*step(.42,fract(h*.27));
+      vec3 wall=r.z>0.?vec3(.21+.08*frontage,.15,.115):vec3(.37,.33,.28);
+      wall=mix(wall,vec3(.055,.067,.078),win);
+      wall=mix(wall,vec3(.075,.078,.08),smoothstep(roof-4.,roof-3.,h));
+      float openSky=smoothstep(roof-.8,roof+.8,h);
+      vec3 refl=mix(wall,skyCol,openSky);
+      float quay=bank*r.y;
+      vec3 stone=vec3(.16,.15,.128)*(.32+.68*smoothstep(.15,1.35,quay));
+      refl=mix(stone,refl,smoothstep(1.75,2.,quay));
+
+      // B-31/36: the three reflected arches interrupt the silver sky streaks.
+      // Test the near face only, using the vault profile above the waterline.
+      float edge=abs(p.x)-6.;
+      float toward=-sign(p.x)*r.x;
+      float span=max(edge,0.)/max(.001,toward);
+      if(toward>0. && span<bank){
+        float z=p.y+span*r.z;
+        float u=(z-8.66*floor(z/8.66+.5))/3.91;
+        float arch=1.43-1.57*u*u;
+        float y=span*r.y;
+        vec3 face=mix(vec3(.021,.026,.026),vec3(.21,.19,.16),smoothstep(arch-.04,arch+.14,y));
+        float above=smoothstep(2.87,3.06,y);
+        refl=mix(face,refl,above);
+        openSky*=above;
+      }
+      float daylight=smoothstep(-1.5,.4,edge);
+      refl=mix(vec3(.021,.026,.026),refl,daylight);
+      float shade=(.27+.73*smoothstep(-1.,3.,edge))*(.55+.45*smoothstep(0.,1.8,13.-abs(p.y)));
+      float fresnel=.12+.65*pow(1.-clamp(dot(v,normal),0.,1.),3.5);
+      vec3 col=mix(vec3(.018,.044,.036),refl*vec3(.83,.91,.94),fresnel);
+      col+=vec3(2.4,2.16,1.8)*pow(max(0.,dot(r,sunDir)),850.)*openSky*daylight;
       float dist=length(cameraPosition-world)*.0027;
       gl_FragColor=vec4(mix(col*shade,vec3(.73,.74,.83),1.-exp(-dist*dist)),1.);
       #include <tonemapping_fragment>
@@ -5914,42 +6761,74 @@ for(let s of sides)for(let u of [s*2.03,s*2.91]){
 }
 ledge(0,1.1,13.6,24.83)
 ledge(0,1.52,6.72,24.83)
-// The four corbels and the central keystone share the palace's carved reliefs.
-function mask(u,y,v,k){
- const style=u===0?2:Math.abs(u)<4?0:1
- obj(maskKey,ash,54.5+v,y,-18.5-u,1.04*k,1.29*k,.47,P/2)
- obj(masks[style],maskStone,54.5+v+.28,y,-18.5-u,1.16*k,1.32*k,1.05*k,P/2)
- for(let s of sides){
-  ring(grey,u+s*.46*k,y+.36*k,v+.25,1.23,1.47)
-  for(let i=0;i<3;i++)O(grey,u+s*(.41-i*.093)*k,y-(.24+i*.15)*k,v+.212,.095,.24,.093,-s*.54)
- }
+// Bowed bearers above the rusticated piers, with small shields at their feet.
+const shield=new T.Shape()
+shield.moveTo(-.5,.5)
+shield.lineTo(.5,.5)
+shield.bezierCurveTo(.47,-.15,.42,-.34,0,-.52)
+shield.bezierCurveTo(-.42,-.34,-.47,-.15,-.5,.5)
+const escutcheon=new T.ExtrudeGeometry(shield,{depth:.07,bevelSize:.034,bevelThickness:.03,bevelSegments:1,curveSegments:5})
+function arms(u,y,v,k){
+ obj(escutcheon,mould,54.5+v,y,-18.5-u,.79*k,.84*k,1,P/2)
+ obj(escutcheon,ash,54.6+v,y,-18.5-u,.65*k,.7*k,1,P/2)
+ for(let s of sides)ring(grey,u+s*.41*k,y+.23*k,v+.09,1.02*k,1.4*k)
 }
+// One pierced scroll mirrored about the urn in each stone screen.
+const curl=new T.Shape()
+curl.moveTo(.04,.04)
+curl.bezierCurveTo(.24,.56,.68,.24,.53,-.05)
+curl.bezierCurveTo(.46,-.2,.27,-.11,.36,-.03)
+curl.bezierCurveTo(.41,-.09,.51,.09,.38,.13)
+curl.quadraticCurveTo(.27,.18,.13,-.04)
+curl.lineTo(.04,.04)
+const frond=new T.ExtrudeGeometry(curl,{depth:.082,bevelEnabled:false,curveSegments:6}).translate(0,0,-.041)
 for(let s of sides){
  for(let u of [3.02,6.39]){
- for(let i=0;i<8;i++)B(stones[2+i%6],s*u,2.72+i*.65,.68,i%2?.91:1.04,.59,i%2?.89:1.04)
- for(let y of [2.57,5.89,6.15,7.53,7.77])B(ash,s*u,y,.67,1.13,.185,1.21)
- mask(s*u,6.95,1.12,.96)
+  const x=s*u,a=u>4?s:-s
+  for(let i=0;i<6;i++)B(stones[2+i%6],x,2.77+i*.59,.66,.91,.58,.88)
+  for(let i=0;i<3;i++)obj(splitStone,mould,55.58,3.24+i*.955,-18.5-x,1.07,.39,.39,P/2)
+  for(let y of [2.57,5.89,6.15,7.77])B(ash,x,y,.67,1.13,.185,1.21)
+  B(grey,x,6.97,.85,.98,1.46,.65)
+  arms(x,6.54,1.18,.88)
+  O(mould,x,7.25,1.24,.57,.45,.36,a*.25)
+  O(grey,x+a*.39,7.27,1.48,.152,.39,.162,-a*.22)
+  O(ash,x-a*.28,7.1,1.49,.33,.13,.148,a*.39)
+  obj(masks[u>4?1:0],maskStone,56.09,7.43,-18.5-x-a*.22,.68,.72,.72,P/2+a*.45,.45)
  }
  for(let y of [4.57,6.79]){
- let u=s*4.71
- B(grey,u,y,.485,2.37,1.88,.21)
- B(soot,u,y,.604,1.13,1.36,.06)
- for(let a of sides){
- B(ash,u+a*.62,y,.65,.14,1.51,.19)
- B(ash,u,y+a*.722,.65,1.39,.14,.21)
- for(let b of sides){
- ring(ash,u+a*.28,y+b*.31,.713,1.56,1.84)
- O(pale,u+a*.211,y+b*.17,.735,.109,.282,.088,-a*b*.79)
- }}
- O(granite,u,y,.74,.116,.55,.09)
+  const u=s*4.71,k=y<5?1:.8
+  B(grey,u,y,.485,2.37,1.88,.21)
+  B(panes[2],u,y,.604,1.13,1.36*k,.06)
+  for(let a of sides){
+   B(ash,u+a*.62,y,.65,.14,1.51*k,.19)
+   B(ash,u,y+a*.722*k,.65,1.39,.14*k,.21)
+   for(let b of sides)
+    obj(frond,ash,55.17,y,-18.5-u,1,1.25*k,1,a*P/2,b<0?P:0)
+  }
+  O(ash,u,y-.22*k,.71,.18,.205*k,.095)
+  for(let [dy,w,h] of [[-.59,.33,.11],[-.47,.15,.15],[-.11,.41,.067],[.06,.36,.069],[.29,.115,.44],[.54,.28,.18]])
+   B(ash,u,y+dy*k,.729,w,h*k,.126)
  }
  ledge(s*4.71,.89,2.42,5.82,.64)
- for(let j=0;j<7;j++)B(j%2?mould:ash,s*2.024,2.72+j*.63,.648,.923,.599,.85)
- for(let [u,d,w,m] of [[1.63,.67,.16,grey],[1.77,.91,.12,ash],[1.92,1.04,.14,mould],[2.12,1.12,.18,ash]])B(m,s*u,4.6,d/2,w,4.4,d)
+ // Deep, stepped stone reveal. Keep the rear fillet visible inside each course.
+ for(let j=0;j<7;j++)B(j%2?granite:ash,s*2.274,2.72+j*.63,.65,j%2?.55:.468,.614,1.06)
+ B(stones[14],s*1.86,2.534,.67,.614,.268,1.16)
 }
-for(let i=-5;i<=5;i++)B(i%2?grey:ash,i*.442,7.34,.71,.421,1.035,1.01,-i*.048)
-B(mould,0,6.91,.73,3.63,.22,1.24)
-mask(0,7.56,1.31,.963)
+for(let [u,d,w,m] of [[1.61,.704,.12,mould],[1.698,.89,.061,grey],[1.776,.956,.095,ash],
+ [1.874,1.025,.102,mould],[1.971,1.185,.101,grey]]){
+ const head=6.8+u-1.55,top=head-w/2
+ for(let s of sides)B(m,s*u,(2.4+top)/2,d/2,w,top-2.4,d)
+ B(m,0,head,d/2,2*u+w,w,d)
+}
+B(mould,0,7.51,.717,4.91,.73,.85)
+for(let s of sides)for(let u of [.696,1.57])
+ obj(maskKey,granite,55.63,7.423,-18.5-s*u,.458,.943,.382,P/2,0,-s*.18)
+obj(maskKey,mould,55.81,7.53,-18.5,1.095,1.186,.47,P/2)
+arms(0,7.48,1.55,1.12)
+for(let i=-1;i<=1;i++){
+ B(mould,0,7.47+i*.147,1.766,.39+i*.054,.048,.052)
+ ring(grey,i*.194,7.91,1.668,.74,.9)
+}
 ledge(0,1.48,13.53,8.29)
 ledge(0,2.06,5.64,8.29)
 for(let i=-18;i<=18;i++)B(ash,i*.364,7.99,Math.abs(i)<8?1.97:1.39,.2,.222,.31)
@@ -6011,66 +6890,59 @@ O(mould,0,15.42,1.43,.57,.79,.181)
 O(ash,0,15.42,1.56,.391,.538,.121)
 ring(grey,0,15.4,1.675,1.67,2.4)
 for(let i=-2;i<=2;i++)O(grey,i*.177,16.037,1.491,.093,.194,.091,-i*.21)
-// Fixed oak fanlight behind the stone reveal. Clip both runs of diamond glazing
-// bars to the same segmental head used for the carved spandrels.
-const oak=surface('wood_table',1,1,0xc17a58),walnut=0x512719,caramel=0x975236
-const fanBase=5.39,half=1.36,rise=.62,crown=6.66
+// Flat transom: seven scallops across, with the half bays buried in the jambs.
+const oak=surface('wood_table',1,1,0xffd5bd),walnut=0x512719,caramel=0x975236
+const brass=new T.MeshStandardMaterial({color:0xe1b365,metalness:.55,roughness:.29,envMap:sky,envMapIntensity:.68})
 B(walnut,0,6.025,.225,3.12,1.56,.36)
-B(panes[1],0,6.035,.419,2*half,1.32,.048)
+B(panes[1],0,6.035,.419,2.72,1.32,.048)
+const pitch=2.72/7
+const scallop=new T.TorusGeometry(pitch/2,.021,5,12,P)
+for(let row=0;row<6;row++){
+ const n=7+row%2
+ for(let j=0;j<n;j++)
+  obj(scallop,walnut,54.967,5.405+row*.211,-18.5-(j-(n-1)/2)*pitch,1,1,1.24,P/2)
+}
 for(let s of sides){
  B(oak,s*1.467,4.59,.31,.208,4.4,.396)
  B(caramel,s*1.388,6.01,.514,.051,1.29,.061)
  B(walnut,s*1.536,4.61,.523,.088,4.39,.092)
 }
-const spandrel=new T.Shape()
-spandrel.moveTo(-half,crown-rise)
-spandrel.quadraticCurveTo(0,crown+rise,half,crown-rise)
-spandrel.lineTo(half,6.8)
-spandrel.lineTo(-half,6.8)
-spandrel.closePath()
-obj(new T.ExtrudeGeometry(spandrel,{depth:.087,bevelEnabled:false,curveSegments:36}),oak,54.95,0,-18.5,1,1,1,P/2)
-function bar(m,a,b,x,y,v,h,d){
- B(m,(a+x)/2,(b+y)/2,v,Math.hypot(x-a,y-b)+.004,h,d,Math.atan2(y-b,x-a))
-}
-const k=rise/(half*half)
-for(let s of sides)for(let i=-3;i<=6;i++){
- const h=fanBase+i*.392,slope=s*1.04,D=slope*slope+4*k*(crown-h)
- if(D<=0)continue
- const a=Math.max(-half,(-slope-Math.sqrt(D))/(2*k),s>0?(fanBase-h)/slope:-half)
- const b=Math.min(half,(-slope+Math.sqrt(D))/(2*k),s<0?(fanBase-h)/slope:half)
- if(a<b)bar(walnut,a,h+a*slope,b,h+b*slope,.469+s*.004,.034,.048)
-}
-for(let i=0;i<36;i++){
- const a=half*(i/18-1),b=a+half/18
- for(let [m,dy,v,h] of [[walnut,.016,.533,.142],[caramel,-.026,.568,.032],[oak,.064,.576,.051]])
-  bar(m,a,crown-k*a*a+dy,b,crown-k*b*b+dy,v,h,.064)
-}
-for(let [m,y,h,d] of [[walnut,5.254,.099,.52],[oak,5.314,.116,.61],[caramel,5.385,.033,.646]])
+for(let [m,y,h,d] of [[walnut,5.22,.082,.55],[oak,5.274,.101,.61],[walnut,5.349,.06,.57],
+ [caramel,5.39,.034,.646],[walnut,6.697,.11,.58],[oak,6.764,.065,.63]])
  B(m,0,y,d/2,3.12,h,d)
-column(iron,0,6.734,1.24,.088,.141)
-O(new T.MeshBasicMaterial({color:0xffeed2}),0,6.616,1.24,.086,.117,.086)
-// Two open, raised-panel doors. Keep the hardware tight to the inner faces.
+for(let i=-21;i<=21;i++)B(oak,i*.067,5.347,.589,.034,.045,.048)
+// Hanging globe under a spun shade.
+column(iron,0,6.797,.85,.027,.32)
+column(iron,0,6.628,.85,.195,.074,.061)
+column(bronze,0,6.584,.85,.201,.018)
+O(new T.MeshBasicMaterial({color:0xffeed2}),0,6.506,.85,.096,.125,.096)
+// Open leaves: one tall field between block stiles, kick plate and brass furniture.
+// x runs from hinge to free edge; d is measured out from the leaf centreline.
 for(let s of sides){
  const leaf=(m,x,y,d,w,h,t)=>box(m,54.97+x,y,-18.5-s*(1.448+d),w,h,t)
- leaf(oak,.707,3.812,0,1.414,2.788,.126)
+ leaf(oak,.707,3.803,0,1.414,2.77,.126)
  for(let f of sides){
-  for(let x of [.067,.707,1.347])leaf(walnut,x,3.812,f*.07,.117,2.788,.04)
-  for(let y of [2.508,3.041,4.25,5.125])leaf(walnut,.707,y,f*.072,1.406,.137,.049)
-  for(let x of [.389,1.025])for(let [y,h] of [[2.776,.388],[3.643,1.062],[4.687,.721]]){
-   leaf(walnut,x,y,f*.071,.509,h,.046)
-   leaf(oak,x,y,f*.088,.409,h-.1,.038)
-   for(let a of sides){
-    leaf(caramel,x+.225*a,y,f*.105,.034,h-.028,.026)
-    leaf(caramel,x,y+a*(h/2-.026),f*.105,.463,.032,.026)
-   }
+  for(let x of [.163,1.251]){
+   leaf(walnut,x,3.803,f*.07,.326,2.77,.04)
+   leaf(oak,x,3.803,f*.091,.294,2.747,.036)
+   for(let i=0;i<4;i++)leaf(oak,x,2.625+i*.795,f*.108,.32,.322,.035)
   }
+  leaf(walnut,.707,3.837,f*.071,.771,2.036,.035)
+  leaf(oak,.707,3.837,f*.087,.692,1.916,.034)
+  for(let a of sides){
+   leaf(caramel,.707+a*.359,3.837,f*.101,.023,1.966,.025)
+   leaf(caramel,.707,3.837+a*.979,f*.112,.745,.034,.027)
+   leaf(oak,.707,3.837+a*1.049,f*.095,.76,.072,.054)
+  }
+  leaf(brass,.707,2.518,f*.076,.756,.183,.035)
  }
  for(let y of [2.69,3.82,4.917])column(bronze,s*1.524,y,.511,.034,.194)
- for(let y of [3.39,3.827]){
-  leaf(bronze,1.316,y,-.101,.113,.154,.034)
-  O(gold,s*1.303,y,1.786,.054,.047,.047)
- }
- column(bronze,s*1.274,3.609,1.786,.028,.44)
+ leaf(bronze,.98,3.494,-.115,.078,.204,.026)
+ leaf(brass,.98,3.532,-.151,.046,.048,.077)
+ leaf(brass,.918,3.535,-.18,.163,.032,.031)
+ leaf(brass,1.097,3.538,-.129,.052,.477,.026)
+ for(let y of [3.336,3.74])leaf(brass,1.097,y,-.149,.035,.038,.058)
+ column(brass,s*1.268,3.538,1.567,.018,.455)
 }
 // Broad terrace with a continuous dressed-stone plinth and recessed side doors.
 const run=7/16,span=3.36,front=3.62,edge=9.6,pole=6.71
@@ -6100,7 +6972,31 @@ for(let s of sides){
   B(soot,s*(edge+.18),1.036,2.016+a*.788,.274,2.072,.095)
   B(bronze,s*(edge+.106),1.016,2.016+a*.039,.071,1.988,.044)
  }
- B(soot,s*(edge+.161),2.055,2.016,.316,.158,1.672)
+ B(soot,s*(edge+.161),2.031,2.016,.316,.104,1.672)
+ // Gilt bilingual lettering on the two short returns, facing along the court.
+ B(grey,s*(edge+.291),2.189,2.016,.15,.208,1.685)
+ const letters=paint(512,64,c=>{
+  const label=s>0?'INDGANG  ENTRANCE':'UDGANG  EXIT'
+  c.font='bold 44px "Times New Roman",serif'
+  c.textAlign='center'
+  c.fillStyle='#46362a';c.fillText(label,258,50,478)
+  c.fillStyle='#e3be75';c.fillText(label,256,47,478)
+ })
+ letters.anisotropy=4
+ const inscription=new T.MeshStandardMaterial({map:letters,alphaTest:.4,roughness:.47})
+ face(inscription,56.516,2.189,-18.5-s*(edge+.371),1.68,.208,s>0?P:0)
+ for(let a of sides)column(brass,s*(edge+.167),1.055,2.016+a*.104,.018,.55)
+ if(s>0){
+  const notice=paint(192,256,c=>{
+   c.fillStyle='#95233b';c.fillRect(0,0,192,256)
+   c.fillStyle='#fff4e3';c.textAlign='center'
+   c.font='bold 31px Georgia,serif';c.fillText('Folketinget',96,77,166)
+   c.font='19px Arial,sans-serif';c.fillText('Indgang',96,135);c.fillText('Entrance',96,161)
+   c.fillRect(64,202,64,5)
+   c.beginPath();c.moveTo(124,193);c.lineTo(140,204);c.lineTo(124,216);c.fill()
+  })
+  face(new T.MeshStandardMaterial({map:notice}),57.731,1.535,-18.5-edge-.208,.498,.664,P)
+ }
  rail(s*4.06,s*(pole-.43),2.4,front,6)
  rail(s*(pole+.43),s*(edge-.35),2.4,front,5)
  rail(s*edge,front-.35,2.4,.48,7,true)
@@ -12691,6 +13587,13 @@ const updateOutdoorRounds=(()=>{
  }
 })()
 const raisedSeams=out.children.filter(o=>o.geometry===seamBox)
+const roofSeams=out.children.filter(o=>o.geometry===palaceSeam)
+for(const mesh of roofSeams){
+ mesh.computeBoundingBox()
+ // The sheet already carries the seam shadow. At distance, tiny raised
+ // ribs break up into a dotted line instead of a continuous metal fold.
+ mesh.castShadow=false
+}
 // Change the relief on whole static batches, keeping their original culling bounds.
 const maskBatches=out.children.filter(o=>o.material===maskStone).map(mesh=>{
  const full=mesh.geometry,far=distantMasks[masks.indexOf(full)]
@@ -12764,6 +13667,9 @@ if(near!==C.near){
  for(const mesh of raisedSeams)mesh.visible=near===walkNear
 }
 R.clear()
+const seamRange=.034*canvas.height*.5*C.projectionMatrix.elements[5]
+for(const mesh of roofSeams)
+ mesh.visible=near===walkNear&&mesh.boundingBox.distanceToPoint(p)<seamRange*(mesh.visible?2.1:1.8)
 
 const {x,z}=p
 // The gallery and the visitor stairs overlap the upper hall in plan.

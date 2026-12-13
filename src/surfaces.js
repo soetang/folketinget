@@ -73,16 +73,38 @@ function pair(key, n, seed, paint) {
   cache.set(key+'nor_gl', normal.canvas)
 }
 
-// Individual blocks already carry the palace's varied stone colours.
+// One UV island per cut block, including long string courses and carved trim.
+// Keep the broad value in the instance colour; bake shallow, broken facets
+// into the grain since these instances share just four diffuse maps.
 function ashlar(index) {
   const w = 256, h = 160, c = context(w,h), rand = random(78641 + 7919*index)
   const image = c.createImageData(w,h), p = image.data
-  const body = field(w,h,rand,[6,5,21],[14,11,23],[42,32,25],[109,87,23])
-  const mica = field(w,h,rand,[98,72,1],[174,126,.64])
-  for (let i = 0; i < body.length; i++) {
-    const grain = 220 + body[i] + 42*(rand()-.5) - 77*Math.max(0, mica[i]-.43)
-    p[i*4] = p[i*4+1] = p[i*4+2] = grain
-    p[i*4+3] = 255
+  const bloom = field(w,h,rand,[5,4,1],[13,9,.72],[39,23,.46])
+  const split = field(w,h,rand,[17,12,1],[43,28,.54],[96,71,.23])
+  const mineral = field(w,h,rand,[68,49,1],[157,103,.92])
+  const base = [225,205,216,212][index], slope = [.28,-.48,.61,-.19][index]
+  const height = new Float32Array(w*h)
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+    // Shear the cleavage planes, breaking their edges with mineral grains.
+    const u = Math.floor(x + w + slope*y + 4*bloom[i] + mineral[i]) % w
+    height[i] = Math.abs(split[y*w+u]) + .13*mineral[i]
+  }
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+    const grit = rand()-.5
+    const light = height[y ? i-w : i] - height[y+1<h ? i+w : i]
+      + .42*(height[x ? i-1 : i] - height[x+1<w ? i+1 : i])
+    const chip = 2.8 + 3.2*height[i] + split[i]*2 + grit
+    const edge = Math.min(x,w-1-x,y,h-1-y)
+    const bevel = clamp((chip-edge)*.48)
+    const rim = (edge === y ? 21 : edge === x ? 8 : -24)*bevel - 21*clamp(1-edge*.6)
+    const mica = clamp((-mineral[i]-.55+.24*bloom[i])*2.4)
+    const quartz = clamp((mineral[i]-.42)*2)
+    const f = base + 15*bloom[i] + 30*light + rim + 32*grit + 26*quartz - 68*mica
+    const tint = 6*split[i] + 4*bloom[i] - 3*mica
+    p[4*i] = f+tint
+    p[4*i+1] = f
+    p[4*i+2] = f-tint+3
+    p[4*i+3] = 255
   }
   c.putImageData(image,0,0)
   return c.canvas
@@ -249,36 +271,58 @@ function facade(name) {
     ledge(-18,29,36,5,'#866658')
     c.restore()
   }
+  // Returning pilasters are full-width stones. Between them the beds
+  // continue through the stepped panels, with staggered, unequal headers.
   function courses(x,y,a,b,rows,cols) {
     const dx = a/cols, dy = b/rows
-    rect('#63524b',x,y,a,b)
+    rect('#766d64',x,y,a,b)
     for (let j = 0; j < rows; j++) {
-      for (let i = -(j%2)*.5; i < cols; i++) {
-        const u = x+Math.max(i,0)*dx, v = y+j*dy
-        const l = Math.min(x+a,u+(i<0?.5:1)*dx)-u
-        const m = 136 + Math.round((rand()+rand()-1)*31)
-        rect(`rgb(${m+14},${m-5},${m-18})`,u,v,l-.84,dy-.92)
-        rect('#ffe6cc53',u,v,l,1)
-        rect('#ffe6cc3d',u,v,.85,dy)
+      let u = x
+      const v = y+j*dy, offset = cols === 1 ? 0 : j%2*.5
+      const count = offset ? cols+1 : cols
+      for (let i = 1; i <= count; i++) {
+        const end = i === count ? x+a : x+dx*(i-offset+(rand()-.5)*.49)
+        const m = 139 + Math.round((rand()+rand()-1)*31)
+        const warm = Math.round((rand()-.5)*11)
+        rect(`rgb(${m+10+warm},${m},${m-8-warm})`,u,v,end-u-.6,dy-.8)
+        rect('#fff3db5c',u,v,end-u,.92)
+        rect('#ffefdf47',u,v,.89,dy)
+        rect('#3728302e',u,v+dy-2,end-u,1.1)
+        u = end
       }
+    }
+  }
+  function runoff(x,y,a,b) {
+    rect(blend(0,y,0,b,'#261e22a8','#30242933','#25202a00'),x,y,a,b)
+    for (let u = x; u < x+a; u += 3+rand()*12) {
+      const length = b*(.48+rand()*1.27)
+      rect(blend(0,y,0,length,'#291d233d','#231e2600'),u,y,1+rand()*5,length)
     }
   }
   if (name === 'tower') {
     courses(0,0,w,h,31,14)
-    for (const x of [0,65,470,548]) {
-      const a = x===0 ? 65 : x===548 ? 68 : x===65 ? 79 : 78
+    for (const [x,a] of [[0,65],[65,79],[470,78],[548,68]]) {
       courses(x,0,a,h,26,1)
-      rect(blend(x,0,a,0,shade,shine,'#43373226','#32242a80'),x,0,a,h)
-      ledge(x+2,98,a-4,19,'#bfb0a1')
-      ledge(x+2,413,a-4,17,'#b8aa9a')
+      rect(blend(x,0,a,0,'#2d2726ab','#ffe4c038','#43373212','#32242a79'),x,0,a,h)
+      for (const y of [98,413]) {
+        ledge(x+1,y,a-2,19,'#c7beb0')
+        rect('#53443d87',x+a*.47,y,1,18)
+        runoff(x,y+19,a,23)
+      }
       capital(x+a/2,6,1.14)
       rosette(x+a/2,54,17)
       rosette(x+a/2,77,11)
       rect(shade,x+a-2,0,3,h)
+      rect('#f5e6cf59',x+2,0,2,h)
     }
-    for (const [y,b] of [[0,52],[289,79],[354,69],[424,151]]) {
-      rect(blend(0,y,0,b,'#251d20a6','#39252200'),0,y,w,b)
+    for (const s of [-1,1]) {
+      const x = s<0 ? 144 : 470
+      rect(blend(x,0,-s*28,0,'#271d2377','#201a2200'),x,0,-s*28,h)
     }
+    // Sheltered beds darken towards the balcony and under the sill ends.
+    for (const [y,b] of [[0,47],[289,72],[354,40]]) runoff(0,y,w,b)
+    for (const [y,b] of [[117,225],[432,145]])
+      rect(blend(0,y,0,b,'#271f2600','#231e246c'),0,y,w,b)
     // Radial voussoirs follow the modelled fan above the upper sash.
     for (let j = 0; j < 13; j++) {
       c.save()
@@ -288,8 +332,11 @@ function facade(name) {
       c.arc(0,0,102,-Math.PI/2-.117,-Math.PI/2+.117)
       c.arc(0,0,69,-Math.PI/2+.117,-Math.PI/2-.117,true)
       c.closePath()
-      c.fillStyle = blend(0,-102,0,32,j%2 ? '#a9907c' : '#927969','#675248')
+      c.fillStyle = blend(0,-102,0,32,rand()<.52 ? '#ac9e8d' : '#978b80','#60554f')
       c.fill()
+      c.strokeStyle = '#e6d5bd85'
+      c.lineWidth = 1.4
+      c.stroke()
       c.restore()
     }
     for (const [r,b,color] of [[76,4,shade],[73,2,shine],[46,5,shade]])
@@ -297,31 +344,45 @@ function facade(name) {
     for (const [y,b,a] of [[150,135,86],[418,131,70]]) {
       rect('#352c2c',308-a/2-2,y-2,a+4,b+4)
       ledge(293-a/2,y-24,a+30,9,'#675650')
-      rect(blend(0,y-15,0,27,shade,'#29212a00'),288-a/2,y-15,a+40,27)
+      runoff(281-a/2,y-15,a+54,37)
+      for (const s of [-1,1]) runoff(291+s*(a/2+20),y-13,34,b)
     }
     ledge(144,286,326,9,'#604f48')
     rect(blend(0,510,0,65,'#35242300',shade),231,510,154,65)
   } else if (name === 'bell') {
-    const copper = blend(0,0,w,0,'#47343b','#875e5b','#9c7169','#805957','#392d36')
+    const copper = blend(0,0,w,0,'#493739','#966e66','#a27c70','#966e67','#473539')
     rect(copper,0,0,w,h)
     for (let j = 0; j < 19; j++) {
-      rect('#2214244d',0,j*21,459,1.8)
-      rect('#ffd9bd44',0,j*21+2,459,1.3)
+      const y = j*21
+      rect('#26182654',0,y,w,1.8)
+      rect('#ffdec64a',0,y+2,w,1.3)
+      for (let x = 132+rand()*39; x < 340; x += 39+rand()*16) {
+        rect('#331c282f',x,y,1.4,21)
+        rect('#f6d5bd35',x+1.4,y,.9,21)
+      }
     }
-    for (const x of [0,413]) rect('#20172770',x,0,46,h)
-    for (const x of [47,101,315,369]) {
+    for (const x of [0,413]) {
+      rect('#20172770',x,0,46,h)
+      const u = x ? x : x+46
+      rect(blend(u,0,x ? 34 : -34,0,'#211624b3','#26132700'),u,0,x ? 34 : -34,h)
+    }
+    for (const x of [48,102,315,369]) {
       rect('#311e27bc',x,0,44,h)
       for (let j = 0; j < 15; j++) {
-        const y = 63+j*21
-        ledge(x+2,y,40,20,blend(0,y,0,19,'#aa7e74','#835c59','#634348'))
+        const y = 64+j*21
+        rect(blend(0,y,0,21,'#c7a093','#966e69','#805d5b','#67464c'),x+2,y,40,21)
+        rect('#f5d6b850',x+2,y,40,1.4)
+        rect(rand()<.5 ? '#49303b26' : '#f7d8bb10',x+2,y,40,21)
       }
+      rect(blend(x,0,44,0,'#ffe2ce54','#48343800','#361e2b43'),x,64,44,315)
       capital(x+22,21,.94)
       ledge(x-4,11,52,10,'#785150')
       ledge(x-2,55,48,7,'#91655f')
+      runoff(x,62,44,40)
       ledge(x-3,379,50,12,'#825651')
     }
     // The opening is cut by the mesh: 2.56 m wide, spring line at row 144.
-    for (const [r,b,v] of [[67,5,shade],[63,3,shine],[59,6,'#513639'],[54,5,'#32262c']]) {
+    for (const [r,b,v] of [[68,5,shade],[65,2,shine],[61,6,'#513639'],[56,5,'#32262c']]) {
       hoop(229.5,144,r,b,v)
       for (const s of [-1,1]) rect(v,229.5+s*r-b/2,144,b,228)
     }
@@ -335,41 +396,64 @@ function facade(name) {
       rosette(229.5+36*s,79,8)
     }
     capital(229.5,0,.91)
+    runoff(0,0,w,49)
     ledge(0,391,w,10,'#916259')
   } else {
-    // Folded sheet roof and a recessed, round-headed dormer.
+    // Folded sheets: soft roll, pinched seam and a staggered transverse lap.
     const pitch = w/4
     for (let j = 0; j < 4; j++) {
-      const x = j*pitch
-      rect(j%2 ? '#69585c' : '#715e62',x,0,pitch,h)
-      rect('#30202e80',x,0,2,h)
+      const x = j*pitch, y = Math.floor(h*(.16+.42*(j%2)+rand()*.23))
+      rect(blend(x,0,pitch,0,'#584449','#796567','#716062','#69585c'),x,0,pitch,h)
+      rect('#30202eac',x,0,2,h)
       rect(shine,x+2,0,1,h)
-      rect('#31222c55',x,42+j%2*77,pitch,2)
+      rect('#31222c59',x,y,pitch,1.4)
+      rect('#eabda645',x,y+1.4,pitch,1)
     }
     if (name === 'dorm') {
-      rect('#382e2e',23,97,146,143)
-      for (const [r,b,v] of [[71,10,'#342527'],[64,9,'#866960'],[56,8,'#393231']])
-        hoop(96,97,r,b,v)
-      rect('#393c37',41,92,110,146)
+      // Rolled metal hood; the dark blind fan sits above the glazed leaves.
+      c.beginPath()
+      c.arc(96,98,72,Math.PI,tau)
+      c.lineTo(168,237)
+      c.lineTo(24,237)
+      c.fillStyle = '#30342f'
+      c.fill()
+      for (const [r,b,v] of [[75,9,'#342527'],[69,8,'#82635b'],[63,5,'#383532'],[59,3,'#696756']])
+        hoop(96,98,r,b,v)
+      for (const x of [51,100]) ledge(x,72,41,5,'#414636')
       for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
-        const x = 45+i*26, y = 100+j*31
-        rect('#9e9685',x-1,y-1,24,30)
-        rect(blend(0,y,1,29,j%2 ? '#535d5f' : '#6a6e68','#30353a'),x,y,22,28)
+        const x = 44+i*27, y = 102+j*31
+        rect('#958e78',x-1,y-1,25,30)
+        rect(blend(x,y,6,28,rand()<.52 ? '#576569' : '#687171','#323940'),x,y,23,28)
+        rect('#17192283',x,y,23,3)
+        rect('#e6dfc141',x,y+27,23,1)
       }
-      for (const x of [22,153]) ledge(x,95,17,134,'#64514a')
-      ledge(92,46,8,183,'#52483f')
-      ledge(13,89,166,9,'#564640')
+      for (const x of [22,153]) {
+        ledge(x,95,17,134,'#515447')
+        for (let y = 102; y < 130; y += 7) ledge(x-1,y,19,5,'#454438')
+      }
+      ledge(92,39,8,190,'#424735')
+      ledge(13,89,166,10,'#524e3d')
+      runoff(22,99,148,19)
       ledge(0,229,w,23,'#524543')
     }
   }
+
+  // Broad stains survive minification. Narrow washes pick up cooler oxides
+  // on the folded metal and warm lime deposits on the dressed granite.
   const image = c.getImageData(0,0,w,h), p = image.data
-  const patina = field(w,h,rand,[17,11,12],[49,8,13],[139,6,7],[95,81,12])
-  const gain = name === 'roof' ? .48 : 1
-  for (let i = 0; i < patina.length; i++) {
-    const f = gain*(patina[i]+(rand()-.5)*24)
-    p[i*4] += f
-    p[i*4+1] += f
-    p[i*4+2] += f
+  const stone = name === 'tower'
+  const scale = w/256
+  const stain = field(w,h,rand,[7,6,1],[27,19,.72],[Math.round(w*.4),Math.round(h*.4),stone ? .86 : .5])
+  const rain = field(w,h,rand,[Math.round(24*scale),5,1],[Math.round(88*scale),8,.74])
+  for (let i = 0; i < stain.length; i++) {
+    const k = i*4
+    const deposit = clamp((rain[i]+.5*stain[i]-.7)*1.6)
+    const f = 13*stain[i]+8*rain[i]+(rand()-.5)*(stone ? 29 : 15)
+    const tint = stone ? 3*stain[i]+7*deposit : -9*deposit
+    const gain = .4+.6*clamp(p[k+1]/95)
+    p[k] += gain*(f+tint)
+    p[k+1] += gain*(f+6*deposit)
+    p[k+2] += gain*(f-.6*tint)
   }
   c.putImageData(image,0,0)
   return c.canvas

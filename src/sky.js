@@ -1,38 +1,37 @@
-// Build cloud relief once, then sample it along the rays of the panorama.
-function cloudField() {
-  const field = new Float32Array(512 * 512)
-  let seed = 6211
-  const jitter = () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
-    return seed / 2147483648 - 1
-  }
-  const at = (x, y) => field[(x & 511) + ((y & 511) << 9)]
-  for (let y = 0; y < 512; y += 32)
-    for (let x = 0; x < 512; x += 32) field[x + y * 512] = jitter()
-
-  let amplitude = 0.85
-  for (let d = 16; d >= 1; d /= 2) {
-    for (let y = d; y < 512; y += 2 * d) {
-      for (let x = d; x < 512; x += 2 * d) {
-        field[x + y * 512] = amplitude * jitter() + 0.25 * (
-          at(x - d, y - d) + at(x + d, y - d) + at(x - d, y + d) + at(x + d, y + d))
+// A small tile of turbulence, amortized over all the samples through the cloud layer.
+function turbulence() {
+  const field = new Float32Array(256 * 256)
+  let seed = 7167
+  let amplitude = 1
+  for (let step = 32; step >= 1; step /= 2) {
+    const n = 256 / step
+    const lattice = new Float32Array(n * n)
+    for (let i = 0; i < lattice.length; i++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+      lattice[i] = (seed / 2147483648 - 1) * amplitude
+    }
+    for (let y = 0; y < 256; y++) {
+      const row = Math.floor(y / step) * n, next = (row + n) % lattice.length
+      const t = (y % step) / step, v = t * t * (3 - 2 * t)
+      for (let x = 0; x < 256; x++) {
+        const i = Math.floor(x / step), j = (i + 1) % n
+        const s = (x % step) / step, u = s * s * (3 - 2 * s)
+        field[y * 256 + x] += (lattice[row + i] * (1 - u) + lattice[row + j] * u) * (1 - v)
+          + (lattice[next + i] * (1 - u) + lattice[next + j] * u) * v
       }
     }
-    for (let y = 0; y < 512; y += d) {
-      for (let x = y & d ? 0 : d; x < 512; x += 2 * d) {
-        field[x + y * 512] = amplitude * 0.8 * jitter() + 0.25 * (
-          at(x - d, y) + at(x + d, y) + at(x, y - d) + at(x, y + d))
-      }
-    }
-    amplitude *= 0.64
+    amplitude *= 0.62
   }
   return (x, y) => {
     const i = Math.floor(x), j = Math.floor(y)
     const u = x - i, v = y - j
-    return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v)
-      + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v
+    const a = i & 255, b = (i + 1) & 255, c = (j & 255) << 8, d = ((j + 1) & 255) << 8
+    return (field[c + a] * (1 - u) + field[c + b] * u) * (1 - v)
+      + (field[d + a] * (1 - u) + field[d + b] * u) * v
   }
 }
+
+const clamp = x => Math.max(0, Math.min(1, x))
 
 export function skyCanvas() {
   const canvas = document.createElement('canvas')
@@ -43,8 +42,7 @@ export function skyCanvas() {
   const ctx = canvas.getContext('2d', { alpha: false })
   const image = ctx.createImageData(width, rows)
   const pixels = image.data
-  const noise = cloudField()
-  const clamp = n => Math.min(1, Math.max(0, n))
+  const noise = turbulence()
   const east = new Float32Array(width), north = new Float32Array(width)
   for (let x = 0; x < width; x++) {
     const angle = 2 * Math.PI * ((x + 0.5) / width - 0.5)
@@ -55,34 +53,47 @@ export function skyCanvas() {
   for (let y = 0, p = 0; y < rows; y++) {
     const elevation = (rows - y - 0.5) * 2 * Math.PI / width
     const h = Math.sin(elevation), r = Math.cos(elevation)
-    const haze = Math.exp(-5.4 * h)
-    const radius = 92 * r / (0.34 + 0.66 * h)
+    const haze = Math.exp(-4.2 * h)
+    // Use the direction of each ray, continuous at the wrap and the zenith.
+    // Limit the distance through the layer as the ray approaches the horizon.
+    const radius = 52 * r / (0.18 + 0.82 * h)
     for (let x = 0; x < width; x++) {
       const dx = east[x], dz = north[x]
+      // Directional light in panorama space after the scene background rotation.
       const sun = h * 0.778 - r * (0.195 * dx + 0.597 * dz)
-      const glow = clamp(0.27 + 0.73 * sun)
-      const aureole = 1 / (1 + 38 * (1 - sun))
-      const light = 80 * glow * glow + 117 * aureole
-      let red = 49 + light + haze * (105 - light * 0.55)
-      let green = 68 + light * 1.12 + haze * (94 - light * 0.67)
-      let blue = 121 + light * 1.14 + haze * (59 - light * 0.75)
+      const glow = clamp(0.35 + 0.65 * sun)
+      const aureole = 1 / (1 + 29 * (1 - sun))
+      // Roll off the blue and green channels around the sun to preserve detail.
+      const light = 44 * glow * glow + 126 * aureole
+      let red = 25 + light + haze * (172 - 0.65 * light)
+      let green = 85 + 0.94 * light - 16 * aureole + haze * (132 - 0.68 * light)
+      let blue = 164 + 0.59 * light - 17 * aureole + haze * (65 - 0.57 * light)
 
-      // Intersect a gently curved layer so distant banks flatten toward the horizon.
-      const u = 256 + radius * dx, v = 256 + radius * dz
-      const mass = noise(u, v)
-      let density = mass - 0.18 + 0.38 * haze
-      if (density > -0.36) density += 0.16 * noise(3 * u - 2 * v, 2 * u + 3 * v)
+      const u = radius * dx, v = radius * dz
+      // Thin, wind-stretched streaks above the broken cloud deck.
+      const streak = noise(0.65 * u + 0.48 * v, 2.8 * v - 1.4 * u + 70)
+      const veil = clamp(0.42 + 0.64 * streak) * (0.102 - 0.088 * haze)
+      red += (236 - red) * veil
+      green += (242 - green) * veil
+      blue += (249 - blue) * veil
+
+      // Bend the banks on two scales to break up regular shapes along the wind.
+      const weather = noise(0.54 * u - 0.36 * v + 80, 0.36 * u + 0.54 * v - 40)
+      const detail = noise(3.2 * u + 2.6 * v, 3.2 * v - 2.6 * u)
+      const a = u + 21 + 5 * weather + 1.45 * detail
+      const b = v + 88 + 2.3 * detail
+      const mass = noise(a, b)
+      const density = mass + 0.41 * weather + 0.10 * detail - 0.37 + 0.47 * haze
       if (density > 0) {
-        // Sample toward the light at two depths for warm rims and cool, shaded bases.
-        const du = -1.4 - 3.8 * r * dx, dv = -4.3 - 3.8 * r * dz
-        const shade = 0.56 * noise(u + du, v + dv) + 0.44 * noise(u + 3 * du, v + 3 * dv)
-        const lit = clamp(0.58 + 0.62 * (mass - shade) - 0.62 * density + 0.16 * glow)
-        const cloud = 117 + 96 * lit + 23 * glow + 46 * aureole
-        const t = clamp(density * 3.5)
-        const alpha = t * (2 - t) * (1 - haze * 0.68)
-        red += (cloud - red) * alpha
-        green += (cloud + 7 - 6 * lit - green) * alpha
-        blue += (cloud + 29 - 23 * lit - 12 * aureole - blue) * alpha
+        // Estimate self-shadowing toward the light, with cool, denser undersides.
+        const base = noise(a - 5 * dx * r - 1.6, b - 5 * dz * r - 4.9)
+        const lit = clamp(0.83 + 0.51 * (mass - base) - 0.53 * density + 0.17 * glow)
+        const depth = clamp(density * 1.65)
+        const opacity = depth * (2 - depth) * (1 - 0.79 * haze)
+        const bright = 147 + 12 * glow + 6 * aureole
+        red += opacity * (bright + 86 * lit - red)
+        green += opacity * (bright + 19 + 69 * lit - green)
+        blue += opacity * (bright + 42 + 47 * lit - blue)
       }
       pixels[p++] = red
       pixels[p++] = green
