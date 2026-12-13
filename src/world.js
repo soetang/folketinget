@@ -9436,16 +9436,20 @@ const column=(m,u,y,v,r,h,t=r,n=12)=>cyl(m,54.5+v,y,-18.5-u,r,h,t,n)
 const ring=(m,u,y,v,w,h=w)=>obj(scroll,m,54.5+v,y,-18.5-u,w,h,1.3,P/2)
 const ash=stones[9],pale=stones[8],grey=stones[10],soot=0x514b47,bronze=0x735136
 const sides=[-1,1]
-function ledge(u,v,w,y,scale=1){
- for(let [dy,h,d,m] of [[-.19,.18,.12,mould],[-.07,.08,.23,soot],[.02,.12,.33,ash],[.12,.09,.46,grey]])
- B(m,u,y+dy*scale,v/2,w+d*scale,h*scale,v+d*scale)
+function ledge(u,v,w,y,scale=1,extendFrom=0){
+ for(let [dy,h,d,m] of [[-.19,.18,.12,mould],[-.07,.08,.23,soot],[.02,.12,.33,ash],[.12,.09,.46,grey]]){
+  // A projecting centre continues each fillet from its dressed front edge.
+  const back=extendFrom?extendFrom+d*scale/2:-d*scale/2,front=v+d*scale/2
+  B(m,u,y+dy*scale,(back+front)/2,w+d*scale,h*scale,front-back)
+ }
 }
-// Deep-set granite courses with continuous reveals at the opening
-for(let s of sides)B(soot,s*4.275,3.4,.02,5.45,6.8,.14)
+// Leave an 80 mm rebate behind the first 120 mm stone reveal.
+const rough=1.63
+for(let s of sides)B(soot,s*(7+rough)/2,3.4,.02,7-rough,6.8,.14)
 B(soot,0,15.9,.02,14,18.2,.14)
 for(let j=0;j<36;j++){
  let lo=j<10?j*.68:6.8+(j-10)*.7,h=j<10?.68:.7
- let start=j<10?1.55:0,n=j%2?4:5,w=(7-start)/n
+ let start=j<10?rough:0,n=j%2?4:5,w=(7-start)/n
  for(let s of sides)for(let k=0;k<n;k++){
  let v=.38+.035*rand()
  B(stones[(j<12?0:8)+Math.floor(rand()*(j<12?8:4))],s*(start+(k+.5)*w),lo+h/2,v/2,w-.014,h-.014,v)
@@ -9529,12 +9533,15 @@ for(let s of sides){
   for(let a of sides){
    B(ash,u+a*.62,y,.65,.14,1.51*k,.19)
    B(ash,u,y+a*.722*k,.65,1.39,.14*k,.21)
+   // The lower curl passes behind the upper one where the tips cross.
    for(let b of sides)
-    obj(frond,ash,55.17,y,-18.5-u,1,1.25*k,1,a*P/2,b<0?P:0)
+    obj(frond,ash,b<0?55.158:55.17,y,-18.5-u,1,1.25*k,1,a*P/2,b<0?P:0)
   }
   O(ash,u,y-.22*k,.71,.18,.205*k,.095)
-  for(let [dy,w,h] of [[-.59,.33,.11],[-.47,.15,.15],[-.11,.41,.067],[.06,.36,.069],[.29,.115,.44],[.54,.28,.18]])
-   B(ash,u,y+dy*k,.729,w,h*k,.126)
+  // Fit each stem between its foot and cap.
+  for(let [lo,hi,w] of [[-.645,-.535,.33],[-.535,-.395,.15],[-.1435,-.0765,.41],
+   [.0255,.0945,.36],[.0945,.45,.115],[.45,.63,.28]])
+   B(ash,u,y+(lo+hi)*k/2,.729,w,(hi-lo)*k,.126)
  }
  ledge(s*4.71,.89,2.42,5.82,.64)
  // Deep, stepped stone reveal. Keep the rear fillet visible inside each course.
@@ -9543,9 +9550,10 @@ for(let s of sides){
 }
 for(let [u,d,w,m] of [[1.61,.704,.12,mould],[1.698,.89,.061,grey],[1.776,.956,.095,ash],
  [1.874,1.025,.102,mould],[1.971,1.185,.101,grey]]){
- const head=6.8+u-1.55,top=head-w/2
- for(let s of sides)B(m,s*u,(2.4+top)/2,d/2,w,top-2.4,d)
- B(m,0,head,d/2,2*u+w,w,d)
+ // Set the stone returns just beyond the back of the oak transom.
+ const head=6.8+u-1.55,top=head-w/2,back=.012
+ for(let s of sides)B(m,s*u,(2.4+top)/2,(d+back)/2,w,top-2.4,d-back)
+ B(m,0,head,(d+back)/2,2*u+w,w,d-back)
 }
 B(mould,0,7.51,.717,4.91,.73,.85)
 for(let s of sides)for(let u of [.696,1.57])
@@ -9557,7 +9565,7 @@ for(let i=-1;i<=1;i++){
  ring(grey,i*.194,7.91,1.668,.74,.9)
 }
 ledge(0,1.48,13.53,8.29)
-ledge(0,2.06,5.64,8.29)
+ledge(0,2.06,5.64,8.29,1,1.48)
 for(let i=-18;i<=18;i++)B(ash,i*.364,7.99,Math.abs(i)<8?1.97:1.39,.2,.222,.31)
 // Repeated lathe profile: square shoes, torus, bell, waist and flared neck.
 // Darken the recessed fillets where the large courtyard shadow map loses detail.
@@ -9634,9 +9642,10 @@ for(let s of sides){
  B(caramel,s*1.388,6.01,.514,.051,1.29,.061)
  B(walnut,s*1.536,4.61,.523,.088,4.39,.092)
 }
-for(let [m,y,h,d] of [[walnut,5.22,.082,.55],[oak,5.274,.101,.61],[walnut,5.349,.06,.57],
- [caramel,5.39,.034,.646],[walnut,6.697,.11,.58],[oak,6.764,.065,.63]])
- B(m,0,y,d/2,3.12,h,d)
+// Build the two rails to the stepped profile, with one continuous back.
+for(let [m,lo,hi,d] of [[walnut,5.179,5.2235,.55],[oak,5.2235,5.3245,.61],[walnut,5.3245,5.373,.57],
+ [caramel,5.373,5.407,.646],[walnut,6.642,6.7315,.58],[oak,6.7315,6.7965,.63]])
+ B(m,0,(lo+hi)/2,d/2,3.12,hi-lo,d)
 for(let i=-21;i<=21;i++)B(oak,i*.067,5.347,.589,.034,.045,.048)
 // Hanging globe under a spun shade.
 column(iron,0,6.797,.85,.027,.32)
@@ -9647,10 +9656,11 @@ O(new T.MeshBasicMaterial({color:0xffeed2}),0,6.506,.85,.096,.125,.096)
 // x runs from hinge to free edge; d is measured out from the leaf centreline.
 for(let s of sides){
  const leaf=(m,x,y,d,w,h,t)=>box(m,54.97+x,y,-18.5-s*(1.448+d),w,h,t)
- leaf(oak,.707,3.803,0,1.414,2.77,.126)
+ // Full-depth end stiles frame the panel, including the exposed end grain.
+ leaf(oak,.707,3.803,0,.762,2.77,.126)
+ for(let x of [.163,1.251])leaf(walnut,x,3.803,0,.326,2.77,.18)
  for(let f of sides){
   for(let x of [.163,1.251]){
-   leaf(walnut,x,3.803,f*.07,.326,2.77,.04)
    leaf(oak,x,3.803,f*.091,.294,2.747,.036)
    for(let i=0;i<4;i++)leaf(oak,x,2.625+i*.795,f*.108,.32,.322,.035)
   }
@@ -9728,7 +9738,8 @@ for(let s of sides){
  rail(s*(pole+.43),s*(edge-.35),2.4,front,5)
  rail(s*edge,front-.35,2.4,.48,7,true)
  for(let [u,w] of [[3.71,.7],[pole,.86],[edge,.71]]){
-  B(ash,s*u,2.92,front,w,1.04,.71)
+  // Seat the pier on its projecting grey foot.
+  B(ash,s*u,3.021,front,w,.838,.71)
   for(let [y,h,e,m] of [[2.501,.202,.084,grey],[2.619,.043,.039,mould],
    [3.311,.088,.063,grey],[3.38,.054,.123,pale],[3.443,.074,.171,stones[14]]])
    B(m,s*u,y,front,w+e,h,.72+e)
@@ -9758,7 +9769,9 @@ for(let i=0;i<16;i++){
   }
  }
  const straight=u=>(r,h)=>[u,y+h,frontV+r]
- sweep(straight(-span),straight(span))
+ // The last straight riser fits between the two wider terminal posts.
+ const half=frontV===bend?span+.335-.776/2:span
+ sweep(straight(-half),straight(half))
  if(!radius)continue
  for(let s of sides){
   const arc=a=>(r,h)=>[s*(span+(radius+r)*Math.sin(a)),y+h,bend+(radius+r)*Math.cos(a)]
@@ -9780,8 +9793,10 @@ obj(flight,turned,54.5,0,-18.5,1,1,1,P/2)
 // Granite cheek walls, canted coping and a slim continuous iron handrail.
 const cheek=new T.Shape()
 cheek.moveTo(front,0)
-cheek.lineTo(bend,0)
-cheek.lineTo(bend,1.37)
+// House the sloped wall in the terminal post, under its projecting cap.
+const endV=bend-.28
+cheek.lineTo(endV,0)
+cheek.lineTo(endV,1.37+1.15*(bend-endV)/(bend-front))
 cheek.lineTo(front,2.52)
 cheek.closePath()
 const wall=new T.ExtrudeGeometry(cheek,{depth:.67,bevelEnabled:false})
@@ -10533,15 +10548,18 @@ for(let i=0;i<5;i++){
   box(joint,x,11.86,39.93,pitch,2.72,depth)
   for(const s of [-1,1]){
     let w=3.6-r+(s<0&&i===0||s>0&&i===4?1:0),u=x+s*(r+w/2)
-    box(joint,u,4.6,39.93,w,4.8,depth)
-    box(base,u,1.1,39.93,w,2.2,depth)
+    // Stop the pier cores at the solid shoe and string course. Both
+    // stones wrap the full depth of the passage, including the returns.
+    const shoe=.34,belt=2.19,half=.055
+    box(joint,u,(spring+belt+half)/2,39.93,w,spring-belt-half,depth)
+    box(base,u,(shoe+belt-half)/2,39.93,w,belt-half-shoe,depth)
     for(let k=0;k<12;k++){
       const plinth=k<4,h=plinth?.55:.6,y=plinth?(k+.5)*h:2.2+(k-3.5)*h
       const d=plinth?2.16:2.025
       box((plinth?red:ash)[(k*3+i+s+4)%4],u,y,39.93,w-.011,h-.021,d)
     }
-    box(mould,u,2.19,39.93,w,.11,2.27)
-    box(red[i%4],u,.17,39.93,w,.34,2.3)
+    box(mould,u,belt,39.93,w,2*half,2.27)
+    box(red[i%4],u,shoe/2,39.93,w,shoe,2.3)
     shadow(u,39.55,w+2,4.5)
   }
   for(const s of [-1,1]){
@@ -11652,7 +11670,12 @@ for(let a of [-1,1])for(let i=0;i<8;i++)orb(chamberFinish.white,x+a*(.35+.117*i)
   }
  }
 }
-for(let a of [-1,1]){box(chamberFinish.wood,a*1.94,2,10.84,.36,4,.65);box(chamberFinish.brass,a*1.77,2,10.57,.05,4,.06)}
+for(let a of [-1,1]){
+ box(chamberFinish.wood,a*1.94,2,10.84,.36,4,.65)
+ box(chamberFinish.brass,a*1.77,2,10.57,.05,4,.06)
+ // Oak end boards close the cut frieze against the jambs below the law tablet.
+ box(chamberFinish.oak,a*1.98,3.56,10.31,.04,1.46,.5)
+}
 box(chamberFinish.oak,0,4.52,10.92,4.32,1.09,.4)
 const memberBounds=[]
 let seats=[]
@@ -12321,7 +12344,8 @@ for(let side=0;side<4;side++){
  if(side===2&&Math.abs(u)<3)continue
  if(side){
  if(side!==3){
- for(let s of [-1,1])rail(chamberFinish.edge,u+s*.77,1.37,.17,.047,2.1,.045)
+ // Stop the raised panel stiles between the two 50 mm rails.
+ for(let s of [-1,1])rail(chamberFinish.edge,u+s*.77,1.37,.17,.047,2.03,.045)
  for(let y of [.33,2.41])rail(chamberFinish.edge,u,y,.17,1.58,.05,.045)
  }
  }
@@ -13207,9 +13231,12 @@ for(let season of [-1,1]){
  painting.anisotropy=8
  box(chamberFinish.walnut,x,1.51,10.47,3.83,2.54,.18)
  face(new T.MeshStandardMaterial({map:painting,roughness:.92}),x,1.51,10.37,3.55,2.27,P)
- for(let s of [-1,1])for(let [d,w,m] of [[.023,.053,chamberFinish.brass],[.085,.087,chamberFinish.edge],[.14,.043,chamberFinish.wood]]){
- box(m,x+s*(1.775+d),1.51,10.35,w,2.27+2*d,.099)
- box(m,x,1.51+s*(1.135+d),10.35,3.55+2*d+w,w,.099)
+ // Butt the stiles between full-width rails. The raised middle bead
+ // laps the edges of the brass liner and the outer wood by 8 and 10 mm.
+ for(const s of [-1,1])for(const [d,w,m] of [[.023,.053,chamberFinish.brass],[.085,.087,chamberFinish.edge],[.14,.043,chamberFinish.wood]]){
+  const lip=m===chamberFinish.edge?.012:0
+  box(m,x+s*(1.775+d),1.51,10.35-lip/2,w,2.27+2*d-w,.099+lip)
+  box(m,x,1.51+s*(1.135+d),10.35-lip/2,3.55+2*d+w,w,.099+lip)
  }
 }
 
@@ -13413,8 +13440,9 @@ S=publicGallery
 // Rear public gallery. Each bank has a full riser; the three aisles split it in two.
 const bronze=0x392d26,tread=0xd4cabc,trim=0xb38252
 const cloth=new T.MeshStandardMaterial({color:0x9c9081,roughness:1})
-box(walnut,0,6.96,12.2,24,.24,4.6)
-box(cloth,0,7.09,12.2,24,.02,4.6)
+// House the deck and carpet in the back of the painted fascia at 10.01.
+box(walnut,0,6.96,12.255,24,.24,4.49)
+box(cloth,0,7.09,12.255,24,.02,4.49)
 for(let i=0;i<2;i++){
  const y=7.1+i*.34,z=11.42+i*1.25
  for(const [x,w,aisle] of [[-10.8,2.4,true],[-5.25,8.7,false],[0,1.8,true],[5.25,8.7,false],[10.8,2.4,true]]){
@@ -13822,9 +13850,11 @@ box(cream,0,top+.08,5.5,3.4,.16,18)
 const tiles=mosaic.clone()
 tiles.map=mosaic.map.clone()
 tiles.map.wrapT=T.RepeatWrapping
-tiles.map.repeat.set(3.4/4,18/4)
+// End the mosaic at the flush oak sill, keeping the tile pitch from the foyer.
+const tileStart=-3.41,tileLength=14.5-tileStart
+tiles.map.repeat.set(3.4/4,tileLength/4)
 tiles.map.needsUpdate=true
-face(tiles,0,base,5.5,3.4,18,0,-P/2)
+face(tiles,0,base,tileStart+tileLength/2,3.4,tileLength,0,-P/2)
 for(const side of [-1,1]){
  // Butt the passage walls against the gallery partition at z=-3.40.
  run(side*1.65,5.55,17.9,-side*P/2,15)
@@ -13847,7 +13877,9 @@ for(const side of [-1,1]){
  box(cream,side*wing,11.849,-3.53,span,.162,.062)
  box(oak,side*wing,8.38,-3.52,span,1.22,.04)
  box(edge,side*wing,9.02,-3.53,span,.095,.07)
- for(let i=1;i<=9;i++)box(walnut,side*(1.1+1.18*i),8.38,-3.55,.055,1.22,.03)
+ // Stop the walnut strips under the chair rail.
+ const stripHeight=9.02-.095/2-7.77
+ for(let i=1;i<=9;i++)box(walnut,side*(1.1+1.18*i),7.77+stripHeight/2,-3.55,.055,stripHeight,.03)
  // Return past the gallery chair rail to the passage-side face trim.
  box(walnut,side*1.205,9.295,-3.42,.21,3.03,.3)
  box(edge,side*1.225,9.31,-3.24,.25,3,.06)
@@ -17429,7 +17461,8 @@ west(34,-21.5,-11.5)
   B(m,0,y,w,h,.256,.298)
 }
 
-east(54.5,-25.5,-20.1);east(54.5,-16.9,-11.5)
+const eastHalf=1.6+.04
+east(54.5,-25.5,-18.5-eastHalf);east(54.5,-18.5+eastHalf,-11.5)
 // Cut the plaster and all dado courses 40 mm back from each finished
 // jamb. The plaster over the lintel fills the same rough opening.
 const gateHalf=1.4+.04
@@ -17479,7 +17512,7 @@ function gate(x,z,r,w,label,rough=w+.01){
   B(m,0,y,0,w+b,h,b*.89)
  tablet(label,x+.35*Math.sin(r),3.939,z+.35*Math.cos(r),w-.09,r)
 }
-gate(54.5,-18.5,-P/2,3.2,'RIGSDAGSGÅRDEN')
+gate(54.5,-18.5,-P/2,3.2,'RIGSDAGSGÅRDEN',2*eastHalf)
 gate(48,-25.5,0,2.8,'TILHØRERLOGEN',2*gateHalf)
 gate(48,-11.5,P,2.8,'SIDEGANG',2*gateHalf)
 gate(41,-61,0,2.8,'FÆLLESSALEN',2*gateHalf)
