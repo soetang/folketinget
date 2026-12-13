@@ -15,9 +15,24 @@ const meshOnly = {
     })
   }
 }
+// Three r174 normally resolves colour and depth after *every* render().
+// Our room layers share a multisample buffer and only the last layer is
+// sampled. Make deferral opt-in for that buffer alone. A different Three
+// version must not silently skip a resolve if its render loop has changed.
+const layeredTarget = {
+  name: 'layered-target',
+  setup(builder) {
+    builder.onLoad({filter: /\/three\/build\/three\.module\.js$/}, async ({path}) => {
+      const code = await readFile(path, 'utf8')
+      const resolve = 'textures.updateMultisampleRenderTarget( _currentRenderTarget );'
+      if (code.split(resolve).length !== 2) throw Error('Review Three.js multisample resolve hook')
+      return {contents: code.replace(resolve, 'if ( ! _currentRenderTarget.deferResolve ) ' + resolve), loader: 'js'}
+    })
+  }
+}
 const result = await build({
   entryPoints: ['src/world.js'], bundle: true, minify: true,
-  write: false, plugins: [meshOnly]
+  write: false, plugins: [meshOnly, layeredTarget]
 })
 const bundle = result.outputFiles[0].text
 if (/data:image\/[^;]+;base64,/.test(bundle)) throw Error('Embedded image in bundle')

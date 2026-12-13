@@ -26,8 +26,9 @@ intercept(/draw\(el\.getContext\(['"]2d['"]\)\)/g, 'if (!host.fast) $&')
 intercept(/\bskyCanvas\(\)/g, 'host.fast ? host.blank : $&')
 intercept(/\btextureCanvas\(n\)/g, 'host.fast ? host.blank : $&')
 intercept(/\blandscape\(i\)/g, 'host.fast ? host.blank : $&')
-source = source.replace(/\bcullRooms\(C,/g, 'if (!host.fast) $&')
+source = source.replace(/\bcullRoom\(C,/g, 'if (!host.fast) $&')
   .replace(/^updateOutdoorRounds\(p\)/gm, 'if (!host.fast) $&')
+intercept(/for\(const root of movingRoots\.get\(scene\)\)/g, 'if (!host.fast) $&')
 intercept(/walkers\.forEach\(/g, 'if (!host.fast) $&')
 source += `
 host.app = {

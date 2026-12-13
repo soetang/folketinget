@@ -107,6 +107,11 @@ export function contactLighting(renderer,camera){
   }))
   const shade=quad(occlusion),compose=quad(finish)
   return {
+    // Keep multisample colour and depth intact between room layers. Only
+    // the final layer must resolve them for the two full-screen passes.
+    setFinalLayer(final){
+      scene.deferResolve=!final
+    },
     begin(){
       const {width,height}=renderer.domElement
       // Some mobile GPUs can render HDR but cannot multisample it. Keep the

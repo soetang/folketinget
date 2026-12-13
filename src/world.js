@@ -3,7 +3,7 @@ import {addLamps} from './lamp.js'
 import {textureCanvas} from './surfaces.js'
 import {landscape} from './art.js'
 import {outsideMap} from './map.js'
-import {cullRooms} from './visibility.js'
+import {clipped,cullRoom} from './visibility.js'
 import {contactLighting} from './lighting.js'
 
 const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<768
@@ -3440,6 +3440,7 @@ new GLTFLoader().load('assets/horse.glb',g=>{
   let horse=new T.Mesh(sculptHorse(g.scene.getObjectByProperty('isMesh',true).geometry),bronze)
   horse.scale.setScalar(.021);horse.position.set(0,4.12,61.53)
   horse.castShadow=horse.receiveShadow=true;out.add(horse)
+  horse.updateMatrixWorld(true) // Static statue loaded after scene construction.
 })
 
 // Batch the cast contours, locks of hair and tack by finish.
@@ -4633,6 +4634,7 @@ new GLTFLoader().load('assets/horse.glb',g=>{
  patches.setAttribute('uv',new T.Float32BufferAttribute(texcoords,2));patches.setAttribute('color',fade)
  patches.boundingSphere=new T.Sphere(new T.Vector3(),2.9)
  const contact=new T.Mesh(patches,shadowMat);out.add(contact)
+ movingRoots.get(out).push(horse,contact)
  function spot(id,x,z,w,d,opacity){
   for(let j=0;j<4;j++){
    corners.setXYZ(id*4+j,x+(j<2?-w:w),0,z+(j===0||j===3?-d:d))
@@ -17407,6 +17409,7 @@ S=visitor
 }
 }
 const walkers=[]
+const movingRoots=new Map([[out,[]],[ground,lifts.map(car=>car.cabin)],[interior,[]],[visitor,[]],[hall,[]]])
 
 function person(scene,x,z,t,range=0){
   const {sin,cos,abs,max,min}=Math, tau=2*P, pick=a=>a[Math.floor(rand()*a.length)]
@@ -17725,6 +17728,9 @@ function person(scene,x,z,t,range=0){
     skinIdx.setY(i,limbs[px>0?1:0].thigh.slot)
     skinW.setXY(i,1-k,k)
   }
+  // Three has copied the mesh data. The animation closure can otherwise
+  // keep the builders' scratch arrays alive for the lifetime of each walker.
+  pos.length=uv.length=rgb.length=idx.length=joints.length=weights.length=seams.length=0
   const contact=new T.Mesh(plane,shade)
   contact.rotation.x=-P/2;contact.scale.set(1.05,1.42,1);contact.position.y=.014
   root.add(mesh,contact);root.scale.setScalar(scale);scene.add(root)
@@ -17763,6 +17769,7 @@ function person(scene,x,z,t,range=0){
   }
   animate(0)
   walkers.push(animate)
+  movingRoots.get(scene===raisedWalk?out:scene).push(root)
 }
 
 
@@ -18406,15 +18413,29 @@ if(contactPass)out.fog.density=.00155
 interior.position.set(41,8.4,-18.5)
 interior.rotation.y=-P/2
 hall.position.set(41,8.4,-73)
+// All scene placements are final. Bake even hidden objects and manually
+// sheared stair runs; only animated roots need propagation on later draws.
+for(const scene of movingRoots.keys()){
+ scene.updateMatrixWorld(true)
+ scene.matrixWorldAutoUpdate=false
+}
+// Trim moves rigidly with its cabin. Keep its local matrices baked.
+for(const {cabin} of lifts)cabin.traverse(o=>{if(o!==cabin)o.matrixAutoUpdate=false})
+
 // The outdoor shell and the visitor route share space with the main rooms.
 const courtyardClip=[new T.Plane(new T.Vector3(1,0,0),-54.5)]
 const lowerClip=[new T.Plane(new T.Vector3(0,-1,0),8.4)]
 const westClip=[new T.Plane(new T.Vector3(-1,0,0),44.11)]
-function renderSlice(scene,planes){
+function drawLayer(scene,final,planes){
+ contactPass?.setFinalLayer(final)
  const previous=R.clippingPlanes
- R.clippingPlanes=planes
+ if(planes)R.clippingPlanes=planes
+ if(scene!==out&&(scene!==hall||!daylight.shadow.needsUpdate)){
+  cullRoom(C,scene,planes?.[0])
+ }
+ for(const root of movingRoots.get(scene))root.updateMatrixWorld(true)
  R.render(scene,C)
- R.clippingPlanes=previous
+ if(planes)R.clippingPlanes=previous
 }
 const walkNear=C.near
 const updateOutdoorRounds=(()=>{
@@ -18483,7 +18504,7 @@ function boundExterior(batch){
 }
 // Three has updated world matrices here, for both full and sliced views.
 // Off-camera casters must participate on the initial bake and any rebake.
-out.onBeforeRender=(_renderer,_scene,camera)=>{
+out.onBeforeRender=(renderer,_scene,camera)=>{
  if(sun.shadow.needsUpdate||sun.shadow.autoUpdate)return
  exteriorProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
  exteriorFrustum.setFromProjectionMatrix(exteriorProjection)
@@ -18491,7 +18512,8 @@ out.onBeforeRender=(_renderer,_scene,camera)=>{
   const {mesh}=batch
   if(!mesh.visible||!mesh.frustumCulled)continue
   if(batch.geometry!==mesh.geometry)boundExterior(batch)
-  if(exteriorFrustum.intersectsBox(batch.box))continue
+  if(exteriorFrustum.intersectsBox(batch.box)&&
+     (mesh.material.isShaderMaterial||!clipped(batch.box,renderer.clippingPlanes[0])))continue
   mesh.visible=false
   hiddenExterior.push(mesh)
  }
@@ -18511,7 +18533,11 @@ for(const {mesh,full,far} of maskBatches){
 }
 // Open from either approach, including a fast wheel or map arrival.
 const proximity=Math.hypot(p.x,p.z-courtLeaf.position.z)
-courtLeaf.rotation.y=P/2-1.48*T.MathUtils.smoothstep(proximity,4.6,12)
+const angle=P/2-1.48*T.MathUtils.smoothstep(proximity,4.6,12)
+if(courtLeaf.rotation.y!==angle){
+ courtLeaf.rotation.y=angle
+ courtLeaf.updateMatrixWorld(true)
+}
 // At 300 m, near=.095 gives ~56 mm per 24-bit depth step. Above the
 // 104 m spire, fit even the near-plane corners inside the free headroom.
 let near=walkNear
@@ -18541,41 +18567,39 @@ if(chamber&&z< -63.2){
  C.updateMatrix()
  const m=C.matrix.elements,e=C.projectionMatrix.elements
  if(m[10]>Math.abs(m[2]/e[0])+Math.abs(m[6]/e[5])){
-  if(!daylight.shadow.needsUpdate)cullRooms(C,[hall])
-  R.render(hall,C)
+  drawLayer(hall,true)
   return
  }
 }
-if(mode!=='outside'||x>53.8&&Math.abs(z+18.5)<24){
- cullRooms(C,[ground,interior,visitor])
- if(!daylight.shadow.needsUpdate)cullRooms(C,[hall])
-}
 if(visitorLayer){
- if(visitorLayer==='lower'&&z> -29)renderSlice(out,courtyardClip)
- if(visitorLayer==='lower'||visitorLayer==='return')R.render(ground,C)
- R.render(visitor,C)
- if(visitorLayer==='gallery'||visitorLayer==='link'||visitorLayer==='return'&&z> -31)R.render(hall,C)
+ const showHall=visitorLayer==='gallery'||visitorLayer==='link'||visitorLayer==='return'&&z> -31
+ if(visitorLayer==='lower'&&z> -29)drawLayer(out,false,courtyardClip)
+ if(visitorLayer==='lower'||visitorLayer==='return')drawLayer(ground,false)
+ drawLayer(visitor,!showHall)
+ if(showHall)drawLayer(hall,true)
  return
 }
 const outside=mode==='outside'
 if(outside){
- R.render(out,C)
- if(x<=53.8||Math.abs(z+18.5)>=24)return
+ const exteriorOnly=x<=53.8||Math.abs(z+18.5)>=24
+ drawLayer(out,exteriorOnly)
+ if(exteriorOnly)return
 }
 const foyer=!upper&&!riding&&z> -32&&z< -7&&(!stair||z>=-10)
-if(!outside&&foyer)renderSlice(out,courtyardClip)
-R.render(ground,C)
+if(!outside&&foyer)drawLayer(out,false,courtyardClip)
+drawLayer(ground,false)
+// A narrow view through both stair wells reaches the chamber on the first step.
+const showHall=upper||stair||riding||z> -15&&z<=-10&&Math.abs(x-41)<1.5
 // From the east vestibule the full visitor stair is visible. Its upper
 // flights overlap Vandrehallen; keep the main stair view west of the shaft.
 if(!upper&&!stair&&!riding&&x>43.5&&z> -26){
- R.render(visitor,C)
- renderSlice(interior,westClip)
+ drawLayer(visitor,false)
+ drawLayer(interior,!showHall,westClip)
 }else{
- if(foyer)renderSlice(visitor,lowerClip)
- R.render(interior,C)
+ if(foyer)drawLayer(visitor,false,lowerClip)
+ drawLayer(interior,!showHall)
 }
-// A narrow view through both stair wells reaches the chamber on the first step.
-if(upper||stair||riding||z> -15&&z<=-10&&Math.abs(x-41)<1.5)R.render(hall,C)
+if(showHall)drawLayer(hall,true)
 }
 
 const updateArtView = (() => {
