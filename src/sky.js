@@ -33,13 +33,7 @@ function turbulence() {
 
 const clamp = x => Math.max(0, Math.min(1, x))
 
-export function skyCanvas() {
-  const canvas = document.createElement('canvas')
-  const width = matchMedia('(pointer: coarse)').matches ? 1024 : 2048
-  canvas.width = width
-  const rows = width / 4
-  canvas.height = rows * 2
-  const ctx = canvas.getContext('2d', { alpha: false })
+function drawUpperSky(ctx, width, rows) {
   const image = ctx.createImageData(width, rows)
   const pixels = image.data
   const noise = turbulence()
@@ -50,14 +44,14 @@ export function skyCanvas() {
     north[x] = Math.sin(angle)
   }
 
-  for (let y = 0, p = 0; y < rows; y++) {
+  function shadeRow(y) {
     const elevation = (rows - y - 0.5) * 2 * Math.PI / width
     const h = Math.sin(elevation), r = Math.cos(elevation)
     const haze = Math.exp(-4.2 * h)
     // Use the direction of each ray, continuous at the wrap and the zenith.
     // Limit the distance through the layer as the ray approaches the horizon.
     const radius = 52 * r / (0.18 + 0.82 * h)
-    for (let x = 0; x < width; x++) {
+    for (let x = 0, p = y * width * 4; x < width; x++) {
       const dx = east[x], dz = north[x]
       // Directional light in panorama space after the scene background rotation.
       const sun = h * 0.778 - r * (0.195 * dx + 0.597 * dz)
@@ -101,9 +95,13 @@ export function skyCanvas() {
       pixels[p++] = 255
     }
   }
-  ctx.putImageData(image, 0, 0)
 
-  // A subdued lower hemisphere for glazing reflections.
+  for (let y = 0; y < rows; y++) shadeRow(y)
+  ctx.putImageData(image, 0, 0)
+}
+
+// A subdued lower hemisphere for glazing reflections.
+function drawReflection(ctx, canvas, width, rows) {
   ctx.save()
   ctx.translate(0, canvas.height)
   ctx.scale(1, -1)
@@ -115,5 +113,16 @@ export function skyCanvas() {
   fade.addColorStop(1, 'rgba(24,30,46,0.55)')
   ctx.fillStyle = fade
   ctx.fillRect(0, rows, width, rows)
+}
+
+export function skyCanvas() {
+  const canvas = document.createElement('canvas')
+  const width = matchMedia('(pointer: coarse)').matches ? 1024 : 2048
+  canvas.width = width
+  const rows = width / 4
+  canvas.height = rows * 2
+  const ctx = canvas.getContext('2d', { alpha: false })
+  drawUpperSky(ctx, width, rows)
+  drawReflection(ctx, canvas, width, rows)
   return canvas
 }

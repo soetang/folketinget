@@ -34,17 +34,39 @@ export function portrait(person = {}) {
     seed = (Math.imul(seed, 1664525) + 1013904223) | 0
     return (seed >>> 0) / 4294967296
   }
-  const pick = a => a[Math.floor(rnd() * a.length)]
-  const clamp = x => Math.max(0, Math.min(1, x))
-  const rad = Math.PI / 180
-  function mix(a, b, t) {
-    const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16)
-    const channel = s => Math.round(((x >> s) & 255) * (1 - t) + ((y >> s) & 255) * t)
-    return '#' + (0x1000000 + (channel(16) << 16) + (channel(8) << 8) + channel(0)).toString(16).slice(1)
+  const brush = createBrush(c, rnd)
+
+  // A wider composition needs a finer brush to keep the smaller features legible.
+  if (p.paint) {
+    p.paint(brush)
+    finish(c, rnd, .55)
+  } else {
+    paintBust(p, brush)
+    finish(c, rnd)
   }
-  const black = '#100d15', ivory = '#fff3ce'
-  const dark = (a, t = .55) => mix(a, black, t)
-  const pale = (a, t = .45) => mix(a, ivory, t)
+  return canvas
+}
+
+function mix(a, b, t) {
+  const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16)
+  const channel = s => Math.round(((x >> s) & 255) * (1 - t) + ((y >> s) & 255) * t)
+  return '#' + (0x1000000 + (channel(16) << 16) + (channel(8) << 8) + channel(0)).toString(16).slice(1)
+}
+
+const black = '#100d15', ivory = '#fff3ce'
+const dark = (a, t = .55) => mix(a, black, t)
+const pale = (a, t = .45) => mix(a, ivory, t)
+
+function palette({ skin, light, hair }) {
+  const face = mix(skin, light < 0 ? '#d5dfe6' : '#ffbd5b', Math.abs(light) * .2)
+  const lit = pale(face, .64), sun = pale(face, .88), red = mix(face, '#a33829', .56)
+  const half = mix(face, '#6d3029', .46), shade = mix(face, '#391820', .78), deep = '#371819'
+  const ash = mix(face, '#40404c', .48)
+  const hairD = dark(hair, .72), hairL = pale(hair, .5)
+  return { face, lit, sun, red, half, shade, deep, ash, hairD, hairL }
+}
+
+function createBrush(c, rnd) {
   function ramp(g, colors) {
     colors.forEach((v, i) => g.addColorStop(i / (colors.length - 1), v))
     return g
@@ -88,29 +110,56 @@ export function portrait(person = {}) {
   const dab = (x, y, rx, ry, color, a, angle) => spot(x, y, rx, ry, color, a, angle, false)
   c.lineCap = 'round'
   c.lineJoin = 'round'
+  return { c, grad, fill, wash, line, spot, dab, rnd }
+}
 
-  // A wider composition needs a finer brush to keep the smaller features legible.
-  if (p.paint) {
-    p.paint({ c, grad, fill, wash, line, spot, dab, rnd })
-    finish(.55)
-    return canvas
-  }
-
+function paintBust(p, brush) {
+  const { c, grad, fill, wash, line, spot, dab, rnd } = brush
+  const pick = a => a[Math.floor(rnd() * a.length)]
+  const clamp = x => Math.max(0, Math.min(1, x))
+  const rad = Math.PI / 180
   const {
     female, age, width, length, jaw, chin, cheeks, ears, nose, nostril, eyes, spacing, lid, brow,
     arch, mouth, lips, smile, style, hairline, volume, beard, beardSize, glasses, rim, collar,
-    turn, tilt, scale, setting, light, iris, hair, facial, skin, suit, tie, shirt,
+    turn, tilt, scale, setting, iris, hair, facial, suit, tie, shirt,
     bg = pick(['#646151','#704b3b','#515b55'])
   } = p
   const side = turn < 0 ? -1 : 1, t = Math.abs(turn), pose = (p.pose ?? -turn * .7) * side
   const old = clamp((age - 36) / 45)
-  const face = mix(skin, light < 0 ? '#d5dfe6' : '#ffbd5b', Math.abs(light) * .2)
-  const lit = pale(face, .64), sun = pale(face, .88), red = mix(face, '#a33829', .56)
-  const half = mix(face, '#6d3029', .46), shade = mix(face, '#391820', .78), deep = '#371819'
-  const ash = mix(face, '#40404c', .48)
-  const hairD = dark(hair, .72), hairL = pale(hair, .5)
+  const { face, lit, sun, red, half, shade, deep, ash, hairD, hairL } = palette(p)
   const silkPattern = Math.floor(rnd() * 3)
-  if (side < 0) { c.translate(400, 0); c.scale(-1, 1) }
+
+  // Underpainting and planes of the skull. The near temple and far cheek
+  // move at different rates as the sitter turns.
+  const axis = 31 * t, tip = axis + 14 * t, ny = 39 * nose
+  const mx = axis * .92, my = 65 + (ny - 39) * .63
+  const cx = axis * .7, j = (female ? 54 : 60) * jaw, ch = 24 * chin
+  const left = -80 + t * 7, right = 79 - t * 3, z = (cheeks - 1) * 32
+  const eyeX = s => axis * .85 + s * 33 * spacing * (1 - .12 * t)
+  const eyeW = s => eyes * (s < 0 ? 1 : 1 - .25 * t)
+  const { comb, height, peakOffset, receding, ends } = haircut()
+
+  paintLayers()
+
+  function paintLayers() {
+    if (side < 0) { c.translate(400, 0); c.scale(-1, 1) }
+    ground()
+    c.translate(200 - t * 9, 181)
+    c.scale(scale, scale)
+    c.save()
+    costume()
+    c.restore()
+    c.rotate(tilt * side * rad)
+    c.scale(width, length)
+    backHair()
+    model()
+    eye(-1)
+    eye(1)
+    noseAndMouth()
+    coiffure()
+    whiskers()
+    spectacles()
+  }
 
   // Coloured ground, scumbled over the darker corners of the room.
   function ground() {
@@ -263,12 +312,6 @@ export function portrait(person = {}) {
     }
   }
 
-  // Underpainting and planes of the skull. The near temple and far cheek
-  // move at different rates as the sitter turns.
-  const axis = 31 * t, tip = axis + 14 * t, ny = 39 * nose
-  const mx = axis * .92, my = 65 + (ny - 39) * .63
-  const cx = axis * .7, j = (female ? 54 : 60) * jaw, ch = 24 * chin
-  const left = -80 + t * 7, right = 79 - t * 3, z = (cheeks - 1) * 32
   function ear(s) {
     c.save()
     c.translate(s < 0 ? left + 9 * t : right - 4, 17)
@@ -283,6 +326,7 @@ export function portrait(person = {}) {
     if (female) dab(6, 25, 3.5, 4.2, ivory, .94)
     c.restore()
   }
+
   function model() {
     ear(1)
     c.save()
@@ -305,25 +349,7 @@ export function portrait(person = {}) {
     spot(left + 3, -38, 17, 66, lit, .38, .13)
     spot(66, 64, 42, 87, shade, .87)
     spot(74, 30, 8, 66, red, .6, .12)
-    const cheek = axis - 42
-    spot(cheek - 4, 22, 47, 42, red, .65)
-    spot(cheek, 20, 33, 22, lit, .62, .2)
-    spot(cheek - 3, 18, 19, 10, sun, .31, .15)
-    wash(lit, .23, [cheek - 29, 11], [cheek + 17, 19], [cheek + 21, 31], [cheek + 4, 38], [cheek - 20, 24])
-    spot(cheek - 20, 46, 37, 19, shade, .45, -.43)
-    spot(cheek - 15, 71, 29, 24, face, .64, .5)
-    spot(cheek - 26, 69, 20, 54, ash, .5, -.43)
-    spot(axis + 31 - t * 9, 23, 24, 21, red, .7)
-    spot(axis + 33 - t * 9, 18, 18, 9, face, .72, -.2)
-    spot(mx - 2, 67, 45, 37, female ? face : ash, .53)
-    spot(mx - 5, my - 9, 29, 16, face, .95)
-    spot(cx - 2, 94, 37, 22, face, .84)
-    spot(cx - 8, 91, 23, 11, lit, .68, -.1)
-    spot(cx + 2, 109, 44, 10, shade, .8)
-    spot(cx - 43, 92, 48, 14, shade, .63, .51)
-    spot(cx + 39, 93, 30, 17, shade, .71, -.66)
-    spot(cheek - 24, 37, 19, 41, lit, .26, -.41)
-    spot(mx - 23, 72, 10, 19, face, .62, -.26)
+    shadeCheeksAndChin()
     // Short, broken forehead furrows and crow's feet sit below the final glaze.
     for (let i = 0; i < 4; i++) {
       const x = axis - 46 - rnd() * 9, y = -29 - i * 7 + rnd() * 3
@@ -346,8 +372,28 @@ export function portrait(person = {}) {
     ear(-1)
   }
 
-  const eyeX = s => axis * .85 + s * 33 * spacing * (1 - .12 * t)
-  const eyeW = s => eyes * (s < 0 ? 1 : 1 - .25 * t)
+  function shadeCheeksAndChin() {
+    const cheek = axis - 42
+    spot(cheek - 4, 22, 47, 42, red, .65)
+    spot(cheek, 20, 33, 22, lit, .62, .2)
+    spot(cheek - 3, 18, 19, 10, sun, .31, .15)
+    wash(lit, .23, [cheek - 29, 11], [cheek + 17, 19], [cheek + 21, 31], [cheek + 4, 38], [cheek - 20, 24])
+    spot(cheek - 20, 46, 37, 19, shade, .45, -.43)
+    spot(cheek - 15, 71, 29, 24, face, .64, .5)
+    spot(cheek - 26, 69, 20, 54, ash, .5, -.43)
+    spot(axis + 31 - t * 9, 23, 24, 21, red, .7)
+    spot(axis + 33 - t * 9, 18, 18, 9, face, .72, -.2)
+    spot(mx - 2, 67, 45, 37, female ? face : ash, .53)
+    spot(mx - 5, my - 9, 29, 16, face, .95)
+    spot(cx - 2, 94, 37, 22, face, .84)
+    spot(cx - 8, 91, 23, 11, lit, .68, -.1)
+    spot(cx + 2, 109, 44, 10, shade, .8)
+    spot(cx - 43, 92, 48, 14, shade, .63, .51)
+    spot(cx + 39, 93, 30, 17, shade, .71, -.66)
+    spot(cheek - 24, 37, 19, 41, lit, .26, -.41)
+    spot(mx - 23, 72, 10, 19, face, .62, -.26)
+  }
+
   function eye(s) {
     c.save()
     c.translate(eyeX(s), s * -.8 * t)
@@ -356,7 +402,6 @@ export function portrait(person = {}) {
       ? { glint: 1, browLight: sun, crease: lit, lidLight: lit, white: '#c9b9a2' }
       : { glint: .68, browLight: face, crease: half, lidLight: face, white: '#ab8976' }
     const h = (female ? 6.25 : 5.2) * lid * (1 - old * .24) * (1 - Math.max(0, smile) * .15)
-    const browColor = dark(hair, .41)
     spot(1, -3, 31, 22, deep, .91, -.1)
     spot(11, -7, 13, 14, deep, .44)
     spot(-14, -2, 12, 17, '#6d241e', .62)
@@ -387,6 +432,12 @@ export function portrait(person = {}) {
     line(lidLight, .68, 1.6, [-9, 4], [-1, h + 1.6, 7, h, 11, 2])
     line(shade, .26 + old * .44, 1.3, [-14, 4], [-10, 12, 5, 14, 14, 5])
     for (let i = 0; i < 3; i++) line(shade, .12 + old * .42, 1, [14, i], [19, i + 1, 26, 5 * i - 4])
+    eyebrow()
+    c.restore()
+  }
+
+  function eyebrow() {
+    const browColor = dark(hair, .41)
     c.translate(0, -11 - (female ? 5 : 0) - arch)
     c.scale(1, brow * .87)
     const rise = 4 + 5 * arch
@@ -395,7 +446,6 @@ export function portrait(person = {}) {
       const u = rnd(), bx = -19 + 39 * u, y = -rise * u - 4 * Math.sin(u * Math.PI) + rnd() * 5
       line(i % 5 ? browColor : hairL, .58, .85, [bx, y], [bx + 6, y + u * 7 - 4])
     }
-    c.restore()
   }
 
   function noseAndMouth() {
@@ -461,7 +511,6 @@ export function portrait(person = {}) {
       default: return { comb: sidePart, height: 14, peakOffset: 8 }
     }
   }
-  const { comb, height, peakOffset, receding, ends } = haircut()
 
   function backHair() {
     if (!ends) return
@@ -631,54 +680,35 @@ export function portrait(person = {}) {
     }
     line(rim, 1, wire + .5, [eyeX(-1) + 23, 0], [axis, -7, eyeX(1) - 22 * eyeW(1), -1])
   }
+}
 
-  ground()
-  c.translate(200 - t * 9, 181)
-  c.scale(scale, scale)
-  c.save()
-  costume()
-  c.restore()
-  c.rotate(tilt * side * rad)
-  c.scale(width, length)
-  backHair()
-  model()
-  eye(-1)
-  eye(1)
-  noseAndMouth()
-  coiffure()
-  whiskers()
-  spectacles()
-  finish()
-  return canvas
-
-  // Broken colour. Across the weave, clusters of parallel bristle marks
-  // carry a little pigment from a neighbouring stroke into the wet paint.
-  function finish(brushScale = 1) {
-    const falloff = .158 * brushScale * brushScale
-    const image = c.getImageData(0, 0, 400, 500)
-    const out = image.data, src = out.slice()
-    const brush = new Float32Array(65536)
-    for (let i = 0; i < brush.length; i++) brush[i] = rnd() - .5
-    for (let y = 0; y < 500; y++) {
-      const v = (y - 206) / 320
-      for (let x = 0; x < 400; x++) {
-        const u = (x - 200) / 240
-        const edge = u * u + v * v
-        const relief = Math.min(1, edge * 3)
-        const coarse = (((x + (y >> 1)) >> 3) + ((y - (x >> 2)) >> 4) * 211) & 65535
-        const n = (((x + (y >> 1)) >> 1) + ((y - (x >> 1)) >> 3) * 257) & 65535
-        const b = brush[n] + .64 * brush[coarse], r = brush[(n + 1779) & 65535] + .6 * brush[(coarse + 713) & 65535]
-        const i = (x + y * 400) * 4
-        const reach = (2.3 + relief * 4) * brushScale
-        const dx = Math.min(399, Math.max(0, x + Math.round(reach * b)))
-        const dy = Math.min(499, Math.max(0, y + Math.round(reach * r)))
-        const j = (dx + dy * 400) * 4
-        const grain = (brush[(i * 13 + y) & 65535] + .02) * 13 + ((x ^ y) & 1) * 3 - 1.5 + b * 9 + r * 5 + brush[coarse] * 5
-        const value = 1.035 - edge * edge * falloff
-        const amount = .33 + relief * .16
-        for (let k = 0; k < 3; k++) out[i + k] = (src[i + k] + (src[j + k] - src[i + k]) * amount) * value + grain * brushScale
-      }
+// Broken colour. Across the weave, clusters of parallel bristle marks
+// carry a little pigment from a neighbouring stroke into the wet paint.
+function finish(c, rnd, brushScale = 1) {
+  const falloff = .158 * brushScale * brushScale
+  const image = c.getImageData(0, 0, 400, 500)
+  const out = image.data, src = out.slice()
+  const brush = new Float32Array(65536)
+  for (let i = 0; i < brush.length; i++) brush[i] = rnd() - .5
+  for (let y = 0; y < 500; y++) {
+    const v = (y - 206) / 320
+    for (let x = 0; x < 400; x++) {
+      const u = (x - 200) / 240
+      const edge = u * u + v * v
+      const relief = Math.min(1, edge * 3)
+      const coarse = (((x + (y >> 1)) >> 3) + ((y - (x >> 2)) >> 4) * 211) & 65535
+      const n = (((x + (y >> 1)) >> 1) + ((y - (x >> 1)) >> 3) * 257) & 65535
+      const b = brush[n] + .64 * brush[coarse], r = brush[(n + 1779) & 65535] + .6 * brush[(coarse + 713) & 65535]
+      const i = (x + y * 400) * 4
+      const reach = (2.3 + relief * 4) * brushScale
+      const dx = Math.min(399, Math.max(0, x + Math.round(reach * b)))
+      const dy = Math.min(499, Math.max(0, y + Math.round(reach * r)))
+      const j = (dx + dy * 400) * 4
+      const grain = (brush[(i * 13 + y) & 65535] + .02) * 13 + ((x ^ y) & 1) * 3 - 1.5 + b * 9 + r * 5 + brush[coarse] * 5
+      const value = 1.035 - edge * edge * falloff
+      const amount = .33 + relief * .16
+      for (let k = 0; k < 3; k++) out[i + k] = (src[i + k] + (src[j + k] - src[i + k]) * amount) * value + grain * brushScale
     }
-    c.putImageData(image, 0, 0)
   }
+  c.putImageData(image, 0, 0)
 }

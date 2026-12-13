@@ -29,6 +29,7 @@ export default [
     plugins: { readability },
     rules: {
       'readability/complexity': ['warn', 9],
+      'max-statements': ['warn', 40],
       'max-lines': ['error', 2000],
     },
   },

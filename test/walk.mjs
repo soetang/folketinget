@@ -51,6 +51,36 @@ async function site() {
   })
 }
 
+async function walkDevice(browser, origin, suite, directory, run, signal, aborted) {
+  console.log(`${suite}: ${run.device}`)
+  const context = await Promise.race([browser.newContext({ ...devices[run.device], serviceWorkers:'block' }), aborted])
+  try {
+    context.setDefaultTimeout(0)
+    context.setDefaultNavigationTimeout(0)
+    signal.throwIfAborted()
+    await Promise.race([walk(context, origin, suite, directory, run), aborted])
+  } finally {
+    await Promise.race([context.close(), aborted])
+  }
+}
+
+async function closeSite(server, browser, errors) {
+  try {
+    if (server?.listening) {
+      const closed = once(server, 'close')
+      server.close()
+      server.closeAllConnections()
+      await closed
+    }
+  } finally {
+    try {
+      await browser?.close()
+    } catch (error) {
+      errors.push(error.message)
+    }
+  }
+}
+
 async function run({ suite, device, directory }) {
   console.log(`Walk results: ${directory}`)
   const results = { suite, device, runs:[], errors:[], ok:false }
@@ -88,35 +118,15 @@ async function run({ suite, device, directory }) {
       signal.throwIfAborted()
       const run = { device:name, ...devices[name], views:[], errors:[] }
       results.runs.push(run)
-      console.log(`${suite}: ${name}`)
-      let context
-      try {
-        context = await Promise.race([browser.newContext({ ...devices[name], serviceWorkers:'block' }), aborted])
-        context.setDefaultTimeout(0)
-        context.setDefaultNavigationTimeout(0)
-        signal.throwIfAborted()
-        await Promise.race([walk(context, origin, suite, directory, run), aborted])
-      } finally {
-        if (context) await Promise.race([context.close(), aborted])
-      }
+      await walkDevice(browser, origin, suite, directory, run, signal, aborted)
     }
   } catch (error) {
     results.errors.push(error.message)
   } finally {
     clearTimeout(timer)
     try {
-      if (server?.listening) {
-        const closed = once(server, 'close')
-        server.close()
-        server.closeAllConnections()
-        await closed
-      }
+      await closeSite(server, browser, results.errors)
     } finally {
-      try {
-        await browser?.close()
-      } catch (error) {
-        results.errors.push(error.message)
-      }
       process.off('SIGINT', stop)
       process.off('SIGTERM', stop)
       if (signal.aborted && !results.errors.includes(signal.reason.message)) results.errors.push(signal.reason.message)

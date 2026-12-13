@@ -30,13 +30,13 @@ Brug Node.js, `npm ci` og `npm start`. Åbn http://127.0.0.1:8220/ i en browser 
 
 Kør `npm run lint` med Node 24 efter `npm ci`. ESLint kontrollerer JavaScript og Three.js, bl.a. allokeringer i tegneløkken, kameraopdateringer og instansdata. Oxlint viser mulige ydelsesproblemer i appen og byggescriptet. Vurdér advarslerne i forhold til, hvor ofte koden kører. Mål ændringer på samme rute med samme kamera før og efter.
 
-ESLint tillader højst 2.000 linjer pr. JavaScript-fil, inklusive kommentarer og tomme linjer. Den genererede `docs/bundle.js` er undtaget. ESLint advarer, når en funktions cyklomatiske kompleksitet overstiger 9. Overvej at dele funktionen op, og vælg navne, der fortæller læseren, hvad hver del gør, uden at læseren behøver at kende implementeringen.
+ESLint tillader højst 2.000 linjer pr. JavaScript-fil, inklusive kommentarer og tomme linjer. Den genererede `docs/bundle.js` er undtaget. ESLint advarer, når en funktion har mere end 40 udsagn eller en cyklomatisk kompleksitet over 9. Overvej at dele funktionen op, og vælg navne, der fortæller læseren, hvad hver del gør, uden at læseren behøver at kende implementeringen.
 
 HTML-filer må ikke indeholde indlejret JavaScript. Brug eksterne scriptfiler og `addEventListener`. `npm run lint:html` kontrollerer også hændelsesattributter og `javascript:`-adresser og er en del af `npm run lint`.
 
 ### Find koden
 
-- `src/world.js` samler scenerne og styrer bevægelse, betjening og genveje. Kortets etager og stednavne ligger i `src/navigation/map.js`. `src/navigation/red-route.js` knytter Den Røde Gangs lokale koordinater til Logetrappen.
+- `src/world.js` samler scenerne og styrer gåturen. Under `src/navigation/` ligger betjeningen i `controls.js`, højderne i `elevation.js` og kortets etager og stednavne i `map.js`. `red-route.js` knytter Den Røde Gangs lokale koordinater til Logetrappen.
 - `src/exterior/`, `src/ridebanen/` og `src/city/` indeholder henholdsvis slottets ydre, rideanlægget og byen omkring slottet.
 - `src/chamber/` indeholder Folketingssalen og logerne. `src/vandrehallen/` indeholder Vandrehallen og Grundloven. Øvrige rum, trapper og elevatorer ligger i `src/interior/`.
 - `src/actors/` indeholder de gående personer. `src/render/` har de fælles geometrifunktioner og tegner scenelagene.

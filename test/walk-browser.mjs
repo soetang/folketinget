@@ -6,6 +6,7 @@ import { join } from 'node:path'
 function observeGL() {
   const proto = WebGL2RenderingContext.prototype
   const views = new WeakSet()
+  const modelViews = new WeakSet()
   let camera, calls = 0, hdrSamples = 0, lost = false
   addEventListener('webglcontextlost', () => {
     lost = true
@@ -15,21 +16,41 @@ function observeGL() {
   proto.getUniformLocation = function(program, name) {
     const location = find.call(this, program, name)
     if (location && name === 'viewMatrix') views.add(location)
+    if (location && name === 'modelViewMatrix') modelViews.add(location)
     return location
+  }
+  // Only modelViewMatrix is active for some indoor materials. For those
+  // rooms use their static model-to-world transform, including the half
+  // turn of the red corridor. Never use a destination's expected camera.
+  // Origin followed by cosine and sine of the rotation about Y.
+  const world = [0,0,0,1,0]
+  const rooms = {
+    '#landstingssalen':[41,8.4,35,1,0],
+    '#den-roede-gang':[45.45,0,10.62,-1,0],
+    '#logens-foyer':[41,8.4,-55,1,0],
+    '#statsministerportraetter':[41,8.4,-18.5,0,-1],
   }
   const upload = proto.uniformMatrix4fv
   proto.uniformMatrix4fv = function(location, transpose, m) {
-    if (views.has(location) && this.canvas.dataset.position) {
-      // Inverse rigid view transform. Ignore shadow cameras; the walk
-      // supplies its own horizontal position to centimetre precision.
-      const axis = i => -(m[i]*m[12] + m[i+1]*m[13] + m[i+2]*m[14])
-      const [x,z] = this.canvas.dataset.position.split(',').map(Number)
-      if (Math.hypot(axis(0)-x, axis(8)-z) < .01) {
-        camera = { x:axis(0), y:axis(4), z:axis(8),
-          yaw:Math.atan2(m[2],m[10]), pitch:-Math.asin(m[6]) }
-      }
+    if (views.has(location)) recordCamera(this.canvas, m, world)
+    else if (modelViews.has(location)) {
+      const room = rooms[window.location.hash]
+      if (room) recordCamera(this.canvas, m, room)
     }
     return upload.apply(this, arguments)
+  }
+
+  function recordCamera(canvas, m, [ox,oy,oz,c,s]) {
+    if (!canvas.dataset.position) return
+    // Inverse rigid transform. Ignore shadow cameras; the walk supplies
+    // its own horizontal position to centimetre precision.
+    const axis = i => -(m[i]*m[12] + m[i+1]*m[13] + m[i+2]*m[14])
+    const [x,z] = canvas.dataset.position.split(',').map(Number)
+    const eyeX = ox+c*axis(0)+s*axis(8), eyeZ = oz+c*axis(8)-s*axis(0)
+    if (Math.hypot(eyeX-x, eyeZ-z) < .01) {
+      camera = { x:eyeX, y:oy+axis(4), z:eyeZ,
+        yaw:Math.atan2(c*m[2]+s*m[10],c*m[10]-s*m[2]), pitch:-Math.asin(m[6]) }
+    }
   }
   const storage = proto.renderbufferStorageMultisample
   proto.renderbufferStorageMultisample = function(target, samples, format) {
@@ -133,42 +154,48 @@ export async function walk(context, origin, suite, directory, run) {
     return { stick:await $('#stick').isVisible(), pad, keys:keys.join('') }
   }
 
+  async function touchAndLook() {
+    // CDP retains both touch ids during the look gesture. Two synthetic
+    // mouse drags would not test pointer capture or concurrent movement.
+    const ring = await $('#stick').boundingBox()
+    assert(ring && ring.width > 100, 'Missing joystick')
+    const cdp = await context.newCDPSession(page)
+    const send = (type,...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+    const centre = { id:1, x:ring.x+ring.width/2, y:ring.y+ring.height/2 }
+    const forward = { ...centre, y:centre.y-ring.width*.29 }
+    await send('touchStart', centre)
+    await send('touchMove', forward)
+    await page.waitForFunction(() => +document.querySelector('body > canvas').dataset.position.split(',')[1] < -64.18)
+    await send('touchStart', forward, { id:2, x:305, y:300 })
+    const beforeLook = +(await $('body > canvas').getAttribute('data-position')).split(',')[1]
+    await send('touchMove', forward, { id:2, x:261, y:329 })
+    await frames(2)
+    const moving = await sample('stick-and-look')
+    await send('touchEnd')
+    assert(moving.held && moving.camera.z < beforeLook-.005, 'Stick stopped during look')
+    assert(moving.camera.yaw > .04 && moving.camera.pitch < -.015, 'Second touch failed to turn camera')
+
+  }
+
+  async function keyboardAndLook() {
+    await page.keyboard.down('w')
+    await page.waitForFunction(() => +document.querySelector('body > canvas').dataset.position.split(',')[1] < 118.75)
+    await page.keyboard.up('w')
+    const { width, height } = run.viewport
+    await page.mouse.move(width/2, height/2)
+    await page.mouse.down()
+    await page.mouse.move(width/2-60, height/2)
+    await page.mouse.up()
+  }
+
   async function smoke() {
     run.controls = await movementUI()
     assert.deepEqual(run.controls, { stick:mobile, pad:false, keys:mobile ? '' : 'WASD' })
     const initial = await sample(mobile ? 'folketingssalen' : 'ridebanen', true)
     assert.equal(initial.position, mobile ? '41.00,-64.10' : '0.00,119.00')
     assert.equal(initial.hash, start)
-    if (mobile) {
-      // CDP retains both touch ids during the look gesture. Two synthetic
-      // mouse drags would not test pointer capture or concurrent movement.
-      const ring = await $('#stick').boundingBox()
-      assert(ring && ring.width > 100, 'Missing joystick')
-      const cdp = await context.newCDPSession(page)
-      const send = (type,...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
-      const centre = { id:1, x:ring.x+ring.width/2, y:ring.y+ring.height/2 }
-      const forward = { ...centre, y:centre.y-ring.width*.29 }
-      await send('touchStart', centre)
-      await send('touchMove', forward)
-      await page.waitForFunction(() => +document.querySelector('body > canvas').dataset.position.split(',')[1] < -64.18)
-      await send('touchStart', forward, { id:2, x:305, y:300 })
-      const beforeLook = +(await $('body > canvas').getAttribute('data-position')).split(',')[1]
-      await send('touchMove', forward, { id:2, x:261, y:329 })
-      await frames(2)
-      const moving = await sample('stick-and-look')
-      await send('touchEnd')
-      assert(moving.held && moving.camera.z < beforeLook-.005, 'Stick stopped during look')
-      assert(moving.camera.yaw > .04 && moving.camera.pitch < -.015, 'Second touch failed to turn camera')
-    } else {
-      await page.keyboard.down('w')
-      await page.waitForFunction(() => +document.querySelector('body > canvas').dataset.position.split(',')[1] < 118.75)
-      await page.keyboard.up('w')
-      const { width, height } = run.viewport
-      await page.mouse.move(width/2, height/2)
-      await page.mouse.down()
-      await page.mouse.move(width/2-60, height/2)
-      await page.mouse.up()
-    }
+    if (mobile) await touchAndLook()
+    else await keyboardAndLook()
     await frames(2)
     const released = await sample('released')
     if (!mobile) assert(released.camera.yaw > .1, 'Canvas drag failed to turn camera')
@@ -193,11 +220,13 @@ export async function walk(context, origin, suite, directory, run) {
     while (Math.abs(current-target) > .015) {
       const delta = Math.max(-2, Math.min(2, target-current))
       const next = current+delta
-      await page.mouse.wheel(0, -direction*delta/.011)
+      // Chromium receives device pixels from Playwright but dispatches
+      // CSS pixels to the canvas (half the delta on the 2x phone).
+      await page.mouse.wheel(0, -direction*delta*run.deviceScaleFactor/.011)
       await page.waitForFunction(({axis,next}) => {
         const value = +document.querySelector('body > canvas').dataset.position.split(',')[axis]
         return Math.abs(value-next) <= .015
-      }, {axis,next})
+      }, {axis,next}, {timeout:30000})
       current = next
     }
   }
