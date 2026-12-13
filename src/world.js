@@ -4639,6 +4639,154 @@ const hallLength=13*pitch,lower=slope(10.24,hallLength+.84,3.94,1.49,1.49),
       linkRoof=slope(9.74,short,1.97,4.8,0)
 const courses=[[ashlar,.21,6.78,.23],[trim,.31,6.96,.14],[chalk,.42,7.11,.16],
       [ashlar,.15,7.63,.93],[trim,.28,8.12,.1]]
+// Bertel Thorvaldsens Plads. Keep the dark recess finish inside the arcade.
+// Remove the west faces replaced by the street wall, retaining both returns.
+const backless=cube.clone()
+backless.setIndex([...cube.index.array].filter((_,i)=>i<6||i>=12))
+const streetEnd=107.5+hallLength/2,change=92.8,west=-(68+pitch)
+{
+  // Commons: Thorvaldsens Museum buildings; Bertel Thorvaldsens Plads 01
+  // and 2; 20180410 OK18 Demo DSF6984 and DSF6931-2. Fit the photographed
+  // rhythm between the walk-through and the bend; gate seven in each run.
+  const belt=6.57,base=1.38,fanY=4.34,gate=1.39
+  const bays=[
+    {start:walkEnd,n:12,w:(change-walkEnd)/12,h:11.46,lights:[[4.29,5.83,.83,3],[7.4,10.48,.84,6]]},
+    {start:change,n:13,w:(streetEnd-change)/13,h:14.1,lights:[[2.04,5.83,.96,8],[7.54,11.98,.97,9]]}
+  ]
+  // One strip per bay type. Paint joints, glazing bars and fine mouldings
+  // in elevation coordinates; turn the masonry into each reveal below.
+  const W=192,H=640
+  const map=paint(4*W,H,c=>{
+    let seed=341
+    const random=()=>(seed=seed*16807%2147483647)/2147483647
+    for(let i=0;i<4;i++){
+      const high=i>=2,door=i%2,{w,h,lights}=bays[+high],a=w/2
+      c.save()
+      c.setTransform(W/w,0,0,-H/h,(i+.5)*W,H)
+      c.beginPath();c.rect(-a,0,w,h);c.clip()
+      const rect=(color,x,y,b,d)=>{c.fillStyle=color;c.fillRect(x,y,b,d)}
+      rect('#d3cabb',-a,0,w,h)
+      rect('#c8beae',-a,0,w,belt)
+      rect('#ada799',-a,0,w,base)
+      for(let j=0;j<3200;j++)rect(j%2?'#f8f3e712':'#635b4d10',w*random()-a,h*random(),.035+random()*.13,.09)
+      for(let j=1;j<8;j++){
+        const y=base+(belt-base)*j/8,b=door?Math.sqrt(Math.max(0,gate**2-(y-fanY)**2)):lights[0][2]+.21
+        for(const s of [-1,1]){
+          rect('#807668',s*b,y,s*(a-b),.042)
+          rect('#ede4d3',s*b,y+.042,s*(a-b),.024)
+        }
+      }
+      for(const y of [base,belt]){
+        rect('#867966',-a,y-.11,w,.11)
+        rect('#e2d9c8',-a,y,w,.085)
+        rect('#a39480',-a,y+.085,w,.052)
+      }
+      if(door){
+        rect('#aaaead',-gate,0,2*gate,fanY)
+        for(let j=0;j<4;j++){
+          const x=(j-2)*gate/2
+          for(let y=.04;y<fanY-.74;y+=.22){
+            c.strokeStyle='#82898b';c.lineWidth=.025;c.beginPath()
+            c.moveTo(x,y+(j%2?0:.69));c.lineTo(x+gate/2,y+(j%2?.69:0));c.stroke()
+          }
+        }
+        rect('#515455',-.019,0,.038,fanY)
+        rect('#7e8685',-gate,fanY-.19,2*gate,.19)
+        c.fillStyle='#41494b';c.beginPath();c.arc(0,fanY,gate,0,P);c.fill()
+        rect('#c6c5bb',-.052,fanY,.104,gate)
+      }
+      for(const [j,[b,t,r,rows]] of lights.entries()){
+        if(!j&&door)continue
+        const frame=(col,p)=>rect(col,-r-p,b-p,2*(r+p),t-b+2*p)
+        frame('#8b7d6a',.203);frame('#c0b29d',.162);frame('#ede3d2',.095);frame('#786e5e',.064)
+        rect('#9e9381',-r-.28,b-.23,2*r+.56,.12)
+        rect('#e2d8c6',-r-.28,b-.14,2*r+.56,.073)
+        if(high&&j){
+          for(const [R,l,col] of [[1.48,.21,'#8e806b'],[1.49,.12,'#e1d5bc'],[1.36,.06,'#847563']]){
+            c.strokeStyle=col;c.lineWidth=l;c.beginPath();c.arc(0,t-.43,R,.47,P-.47);c.stroke()
+          }
+          rect('#998972',-1.42,t+.18,2.84,.14);rect('#e3d8c2',-1.42,t+.32,2.84,.066)
+        }
+        frame('#f4f0e5',0)
+        for(let u=0;u<4;u++)for(let v=0;v<rows;v++){
+          const x=-r+.07+u*(r-.1)/2+(u>=2?.067:0)
+          const dy=(t-b-.2)/rows,y=b+.07+v*dy+(v>=(rows>6?5:3)?.1:0)
+          rect(['#536064','#455158','#637079','#42494c'][(u+3*v)%4],x,y,(r-.1)/2-.044,dy-.042)
+        }
+      }
+      c.restore()
+    }
+  })
+  map.anisotropy=8
+  const pos=[],uv=[],rgb=[],idx=[]
+  for(const [high,{start,w,h,n,lights}] of bays.entries())for(let j=0;j<n;j++){
+    const door=j===6,a=w/2,center=start+(j+.5)*w
+    function quad(A,B,C,D,tone=1){
+      const k=pos.length/3
+      for(const [u,y,d] of [A,B,C,D]){
+        pos.push(west-d,y,center+u)
+        uv.push((2*high+Number(door)+.5+u/w*(1-2/W))/4,(.5+y/h*(H-1))/H)
+        rgb.push(tone,tone,tone)
+      }
+      idx.push(k,k+1,k+2,k,k+2,k+3)
+    }
+    function strip(l,r,b,t,d=0,tone=1){
+      quad([l,b,d],[r,b,d],[r,t,d],[l,t,d],tone)
+    }
+    function lip(l,r,y,t,d){
+      if(y)quad([l,y,0],[r,y,0],[r,y,d],[l,y,d],.61)
+      strip(l,r,y,t,d)
+      if(!high&&!j)quad([l,y,0],[l,y,d],[l,t,d],[l,t,0],.78)
+      if(high&&j===n-1)quad([r,y,d],[r,y,0],[r,t,0],[r,t,d],.78)
+      quad([l,t,d],[r,t,d],[r,t,0],[l,t,0],1.13)
+    }
+    lip(-a,a,belt-.11,belt+.15,.125)
+    for(const [k,[b,t,r]] of lights.entries()){
+      const bottom=k?belt+.15:base+.15,top=k?h:belt-.11
+      if(!k&&door){
+        for(const s of [-1,1]){
+          const u=s*gate,l=s<0?-a:u,v=s<0?u:a
+          lip(l,v,0,bottom,.086)
+          strip(l,v,bottom,top)
+          quad([u,0,s<0?.086:-.38],[u,0,s<0?-.38:.086],[u,bottom,s<0?-.38:.086],[u,bottom,s<0?.086:-.38],.58)
+          quad([u,bottom,s<0?0:-.38],[u,bottom,s<0?-.38:0],[u,fanY,s<0?-.38:0],[u,fanY,s<0?0:-.38],.58)
+        }
+        strip(-gate,gate,0,fanY,-.38,.8)
+        const arc=i=>[-gate*Math.cos(P*i/14),fanY+gate*Math.sin(P*i/14)]
+        for(let i=0;i<14;i++){
+          const [l,y]=arc(i),[u,v]=arc(i+1)
+          quad([l,y,0],[u,v,0],[u,top,0],[l,top,0])
+          quad([l,y,-.38],[u,v,-.38],[u,v,0],[l,y,0],.49)
+          quad([l,fanY,-.38],[u,fanY,-.38],[u,v,-.38],[l,y,-.38],.72)
+        }
+        continue
+      }
+      const d=k?-.095:0,depth=d-.24,m=k?a-.48:a
+      if(k){
+        for(const s of [-1,1]){
+          const u=s*m
+          strip(s<0?-a:m,s<0?-m:a,bottom,top)
+          quad([u,bottom,s<0?0:d],[u,bottom,s<0?d:0],[u,top,s<0?d:0],[u,top,s<0?0:d],.67)
+        }
+        quad([-m,bottom,0],[m,bottom,0],[m,bottom,d],[-m,bottom,d])
+      }else lip(-a,a,0,bottom,.086)
+      strip(-m,-r,bottom,top,d);strip(r,m,bottom,top,d)
+      strip(-r,r,bottom,b,d);strip(-r,r,t,top,d)
+      strip(-r,r,b,t,depth,.89)
+      quad([-r,b,d],[-r,b,depth],[-r,t,depth],[-r,t,d],.62)
+      quad([r,b,depth],[r,b,d],[r,t,d],[r,t,depth],.63)
+      quad([-r,b,d],[r,b,d],[r,b,depth],[-r,b,depth],1.2)
+      quad([-r,t,depth],[r,t,depth],[r,t,d],[-r,t,d],.42)
+    }
+    if((high?[1,5,8,12]:[4,9]).includes(j))
+      box(0x484742,west-.215,h/2,start+j*w,.119,h,.127)
+  }
+  const g=new T.BufferGeometry()
+  g.setIndex(idx)
+  for(const [attr,v,n] of [['position',pos,3],['uv',uv,2],['color',rgb,3]])g.setAttribute(attr,new T.Float32BufferAttribute(v,n))
+  g.computeVertexNormals()
+  obj(g,new T.MeshStandardMaterial({map,vertexColors:true,roughness:.89}),0,0,0,1,1,1)
+}
 for(const side of [-1,1]){
   const x=u=>side*(55+u),rot=-side*P/2,
         b=(m,u,y,z,w,h,d)=>box(m,x(u),y,z,w,h,d),
@@ -4648,13 +4796,21 @@ for(const side of [-1,1]){
   for(const off of [0,pitch]){
     const near=off?41:shoulder,far=off?shoulder:turnZ
     const stretch=(m,u,y,w,h,start=near)=>run(m,u+off,y,w,h,start,far)
-    stretch(recess,8.5,3.62,9,7.24,off?walkEnd:shoulder+1.29)
+    function wall(m,y,h,start=near){
+      if(side>0)stretch(m,8.5,y,9,h,start)
+      else{
+        obj(backless,m,x(8.5+off),y,(start+far)/2,9,h,far-start)
+        const l=off?41:streetEnd,r=off?walkEnd:turnZ
+        if(start<r)face(m,x(13+off),y,(l+r)/2,r-l,h,-P/2)
+      }
+    }
+    wall(recess,3.62,7.24,off?walkEnd:shoulder+1.29)
     stretch(trim,2,.09,4.7,.18,off?walkEnd:near)
     stretch(plaster,2.54,6.82,3,.65)
     // Carry the mouldings past the arch ends at both corners of the return.
     for(const [m,w,y,h] of courses)
       run(m,off+.12,y,.24+2*w,h,off?near:near-w,off?far+w:far)
-    stretch(plaster,8.5,9.42,9,4.44)
+    wall(plaster,9.42,4.44)
     stretch(ashlar,8.5,11.58,9.42,.25)
     stretch(seam,8.5,11.78,9.74,.16)
     obj(off?linkRoof:low,sheetMetal,x(8.5+off),12.845,(near+far)/2,1,1,1)
@@ -4673,13 +4829,66 @@ for(const side of [-1,1]){
   // The landing and both arches must stay open in collision as well.
   block(x(pitch+.61),first,1.62,2.02)
   block(x(pitch+3.94),first,.69,1.05)
-  b(plaster,8.5,12.88,107.5,9.04,3.16,hallLength)
+  if(side>0)b(plaster,8.5,12.88,107.5,9.04,3.16,hallLength)
+  else{
+    obj(backless,plaster,x(8.5),12.88,107.5,9.04,3.16,hallLength)
+    // The court mansard starts earlier than the street one. Continue
+    // copper to the step, then carry slate and its cornice out to the wall.
+    const delta=change-shoulder,span=streetEnd-change
+    face(plaster,-68.02,12.88,(shoulder+change)/2,delta,3.16,-P/2)
+    station(west,(41+walkEnd)/2,-P/2).window(0,9.45,1.81,2.77)
+    for(const [m,y,h,e] of [[ashlar,11.58,.25,.21],[seam,11.78,.16,.37]])
+      box(m,west+.31,y,shoulder+delta/2,.62+2*e,h,delta)
+    obj(slope(9.74,delta,1.97,4.8,0),sheetMetal,west+4.5,12.845,shoulder+delta/2,1,1,1)
+    face(plaster,west+pitch/2,12.77,change,pitch,2.63,P)
+    face(plaster,west+pitch/2,7.05,streetEnd,pitch,14.1)
+    for(const [m,y,h,e] of [[ashlar,14.18,.19,.12],[chalk,14.375,.2,.27],[slate,14.5625,.175,.41]]){
+      const inside=-68-e
+      box(m,(west-e+inside)/2,y,change+span/2,inside-west+e,h,span)
+    }
+  }
   // Recessed fields between the tall pilasters.
   b(plaster,3.78,11.02,107.5,.51,6.84,hallLength)
   for(const [m,y,h,w] of [[ashlar,14.18,.19,9.68],[chalk,14.37,.21,9.98],[slate,14.56,.18,10.26]])
     b(m,8.28,y,107.5,w,h,hallLength+.74)
-  obj(lower,tiles,x(8.28),16.62,107.5,1,1,1)
-  obj(upper,sheetMetal,x(8.28),19.925,107.5,1,1,1)
+  // Split only the outward pitch at the street shoulder. Stretch the far
+  // hip with it; the courtyard and ridge keep their established stations.
+  function streetRoof(src,cap){
+    if(side>0)return src
+    const g=src.clone(),p=g.attributes.position,tex=g.attributes.uv
+    const pos=[...p.array],uv=[...tex.array],idx=[...backless.index.array]
+    const step=change-107.5
+    for(let i=0;i<p.count;i++){
+      if(i>=16&&i<20)continue // bottom face
+      if(p.getX(i)<0&&p.getZ(i)>0&&(!cap||p.getY(i)<0))pos[i*3]-=pitch
+    }
+    // The soffit also steps at change; a stretched box bottom would
+    // cut diagonally across the low copper pitch.
+    const bottom=pos.length/3
+    for(const i of [6,7])for(const offset of [0,pitch]){
+      pos.push(p.getX(i)-offset,p.getY(i),i===6?step:p.getZ(i))
+      uv.push(offset/11,i-6)
+    }
+    idx.push(bottom,bottom+2,bottom+1,bottom+2,bottom+3,bottom+1)
+    // Local -X face, progressing towards the bend (+Z).
+    function panel(l,r,d,e){
+      const k=pos.length/3
+      for(const i of [4,5,6,7]){
+        const a=i%2?r:l,u=i%2?e:d
+        pos.push(p.getX(i)-(cap&&i<6?0:u),p.getY(i),a??p.getZ(i))
+        uv.push(((a??p.getZ(i))+hallLength/2)/11,i<6?1:0)
+      }
+      idx.push(k,k+2,k+1,k+2,k+3,k+1)
+    }
+    panel(null,step,0,0);panel(step,step,0,pitch);panel(step,null,pitch,pitch)
+    g.setIndex(idx)
+    for(const [key,data,size] of [['position',pos,3],['uv',uv,2],['normal',new Float32Array(pos.length),3]])
+      g.setAttribute(key,new T.Float32BufferAttribute(data,size))
+    g.computeVertexNormals()
+    return g
+  }
+  obj(streetRoof(lower,false),tiles,x(8.28),16.62,107.5,1,1,1)
+  obj(streetRoof(upper,true),sheetMetal,x(8.28),19.925,107.5,1,1,1)
   b(seam,8.28,18.6,107.5,7.55,.14,hallLength-1.9)
   b(patina,8.28,21.27,107.5,.23,.12,hallLength-9.16)
   for(let i=0;i<=18;i++){
