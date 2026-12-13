@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {buildReadingCase,readingBay} from './reading.js'
 import {buildGalleryWall} from './gallery.js'
 import {buildPortraitBay} from './portrait-bay.js'
 
@@ -566,9 +567,10 @@ function buildColonnade(geometry,timber,{guardPier,hearthPier},{vault,halfVault}
   }
 
   function wallCorbel(x,a){
+    const v=a>0?6.71:x<=-9?-4.16:x>=9?-5.66:-6.71
     for(const [y,h,w,d,m] of [[4.32,.052,.79,.43,fillet],[4.381,.07,.87,.55,ashlar],
       [4.54,.254,.87,.5,carved],[4.55,.21,.71,.575,ashlar],[4.691,.058,.94,.58,fillet],
-      [4.748,.068,1,.64,carved]])box(m,x,y,a<0&&x<=-9?-4.16:a*6.71,w,h,d)
+      [4.748,.068,1,.64,carved]])box(m,x,y,v,w,h,d)
   }
 }
 
@@ -577,7 +579,7 @@ function buildWainscot({box},{panelFinish,raisedField,cream,walnut,edge,white}){
   // sill. Keep a clean return beside the paternoster at the missing bay.
   const panelOak=panelFinish(0x8e5736,.4)
   const raisedOak=raisedField(panelOak,.006/.044)
-  for(const [a,b,side] of [[-26.49,-13.02,1],[-9.8,26.49,1],[-10.8,-3,-1],[3,10.8,-1]]){
+  for(const [a,b,side] of [[-26.49,-13.02,1],[-9.8,26.49,1],[-10.8,-3,-1],[3,8.2,-1]]){
     const front=side>0?6.48:6.744, w=b-a, count=Math.round(w/1.26)
     if(side>0)box(cream,(a+b)/2,1.97,6.67,w,.35,.39)
     for(const [y,h,off,m] of [[.135,.19,.015,walnut],[.269,.066,.03,edge],
@@ -1327,15 +1329,10 @@ function lineChamberSill({box},{oak,edge,walnut,brass},{marble}){
 
 // Recessed portrait surrounds and the pale two-leaf joinery seen behind
 // Grundloven. All trim stays within the wall zone behind the exhibits.
-function buildGalleryExhibits({obj,box,face,orb},{walnut,cream,brass},{fan,relief,niche}){
-  for(const x of [-38,-30,9.6,-6,29.5]){
+function buildGalleryExhibits({obj,box,orb},{walnut,cream,brass},{niche}){
+  for(const x of [-38,-30,-6]){
     obj(niche,lime,x,2.7,-6.84,1,1,1)
     for(const a of [-1,1])box(lime,x+a*1.13,1.36,-6.735,.22,2.69,.21)
-    if(x===9.6){
-      face(relief,x,1.95,-6.74,2.06,1.5)
-      obj(fan,relief,x,2.7,-6.74,1.026,1.026,1)
-      continue
-    }
     box(walnut,x,1.484,-6.755,2.08,2.91,.145)
     for(const a of [-1,1]){
       const u=x+a*.496
@@ -1352,27 +1349,26 @@ function buildGalleryExhibits({obj,box,face,orb},{walnut,cream,brass},{fan,relie
   }
 }
 
-// Læsesalen is an interpretation within the existing hall bays. Narrow
-// cases of matched bindings, with the oak and blue seats of the hall.
+// Keep the virtual newspaper at the reading stop, below the lunette.
 function buildReadingRoom(geometry,timber,{plaque},panelOak){
   const {paint,box,face}=geometry
   const {walnut,cream,edge,brass}=timber
   const newsprint=paint(600,800,paintFrontPage)
   newsprint.anisotropy=8
   const paper=new T.MeshStandardMaterial({map:newsprint,roughness:1})
-  buildBookcases(geometry,timber,panelOak)
+  buildReadingCase(geometry,timber,panelOak)
 
   // The stop looks east at the middle bay. Face the current issue out
   // on a raked board, above its retaining ledge and below the name rail.
   const tilt=-.29
-  box(panelOak,17.5,2.333,-5.83,.75,.22,.38)
-  plaque('LÆSESALEN',17.5,2.333,-5.637,.727)
-  box(walnut,17.5,1.836,-5.84,.687,.792,.084,0,tilt)
-  box(honey,17.5,1.848,-5.795,.633,.748,.016,0,tilt)
-  box(cream,17.5,1.851,-5.777,.522,.696,.018,0,tilt)
-  face(paper,17.5,1.854,-5.766,.522,.696,0,tilt)
-  box(edge,17.5,1.475,-5.757,.742,.101,.334)
-  box(brass,17.5,1.539,-5.62,.686,.034,.021)
+  box(panelOak,readingBay,2.333,-5.83,.75,.22,.38)
+  plaque('LÆSESALEN',readingBay,2.333,-5.637,.727)
+  box(walnut,readingBay,1.836,-5.84,.687,.792,.084,0,tilt)
+  box(honey,readingBay,1.848,-5.795,.633,.748,.016,0,tilt)
+  box(cream,readingBay,1.851,-5.777,.522,.696,.018,0,tilt)
+  face(paper,readingBay,1.854,-5.766,.522,.696,0,tilt)
+  box(edge,readingBay,1.475,-5.757,.742,.101,.334)
+  box(brass,readingBay,1.539,-5.62,.686,.034,.021)
   return paper
 }
 
@@ -1441,100 +1437,6 @@ function paintFrontPage(c){
 // One indexed mesh and one sheet of bindings for all five cases. A
 // gathering of five shares the tooling, but each volume has its own
 // shoulders, depth and head.
-function buildBookcases({paint,box,rand,obj},{walnut,brass,edge},panelOak){
-  const bindings=paint(1024,1024,c=>{
-    const cloth=['#6c2e26','#294448','#926044','#493838','#303a50','#584c30','#76383a','#3e5040']
-    c.textAlign='center'
-    for(let i=0;i<16;i++)for(let n=0;n<5;n++){
-      c.save();c.translate(i%4*256+n*51,Math.floor(i/4)*256)
-      c.fillStyle=cloth[i%8];c.fillRect(0,0,51,256)
-      c.fillStyle=i%3?'#301e1a':'#521724';c.fillRect(2,42,47,63)
-      c.fillStyle='#edca82';c.font='bold 9px Georgia,serif'
-      c.fillText(i<8?'RIGSDAGS':'FOLKETINGS',26,62,43)
-      c.fillText('TIDENDE',26,74,43)
-      c.font='bold 13px Georgia,serif'
-      c.fillText((i<8?1900:1955)+i*4,26,94)
-      c.fillText(['I','II','III','IV','V'][n],26,141)
-      for(const y of [12,38,103,166,224,242]){
-        c.fillStyle='#22130692';c.fillRect(0,y,51,5)
-        c.fillStyle='#e3ba70';c.fillRect(0,y,51,2)
-      }
-      const roll=c.createLinearGradient(0,0,51,0)
-      for(const [p,col] of [[0,'#000b'],[.19,'#fff2'],[.46,'#fff0'],[.88,'#0003'],[1,'#000e']])roll.addColorStop(p,col)
-      c.fillStyle=roll;c.fillRect(0,0,51,256);c.restore()
-    }
-    c.fillStyle='#c9ac78';c.fillRect(0,253,16,6)
-  })
-  const pos=[],uv=[],idx=[]
-
-  for(let j=-2;j<=2;j++){
-    const x=17.5+j*2.52
-    casework(x)
-    for(let k=0;k<7;k++)buildShelf(x,j,k)
-  }
-  const books=new T.BufferGeometry()
-  finishIndexedGeometry(books,pos,idx,{uv})
-  obj(books,new T.MeshStandardMaterial({map:bindings}),0,0,0,1,1,1)
-
-  function casework(x){
-    box(walnut,x,2.41,-6.43,2.52,4.8,.72)
-    box(panelOak,x,.43,-5.89,2.49,.78,.46)
-    for(const a of [-1,0,1]){
-      const u=x+a*.8
-      box(walnut,u,.436,-5.652,.718,.581,.042)
-      box(panelOak,u,.436,-5.626,.665,.521,.042)
-      box(brass,u,.584,-5.596,.118,.043,.027)
-      box(walnut,u,.584,-5.578,.076,.022,.015)
-    }
-    for(const y of [.119,.822,4.73])box(panelOak,x,y,-6,2.52,.125,.9)
-    for(const a of [-1,1]){
-      box(panelOak,x+a*1.216,2.774,-5.846,.088,3.83,.568)
-      box(honey,x+a*1.216,2.774,-5.557,.046,3.82,.014)
-      box(edge,x+a*.4,2.774,-5.86,.049,3.83,.564)
-    }
-  }
-
-  function buildShelf(x,j,k){
-    const y=.8845+.54*k
-    if(k){
-      if(j===0&&k===2){
-        for(const a of [-1,1])box(edge,x+a*.8,y-.03,-5.86,.78,.06,.592)
-      }else box(edge,x,y-.03,-5.86,2.43,.06,.592)
-    }
-    stockShelf(x,y,j,k)
-  }
-
-  function stockShelf(x,y,j,k){
-    // Preserve 8 x 14 x 2 samples per case, including the news bay.
-    const r=Array.from({length:32},()=>rand())
-    for(let a=0;a<6;a++){
-      if(j===0&&(k===1||k===2)&&(a===2||a===3))continue
-      const u=x+.8*(Math.floor(a/2)-1)+(a%2?.1825:-.1825)
-      row(u,y,(k*5+(j+2)*7+a)%16,r,5*a)
-    }
-  }
-
-  function row(x,y,k,r,start){
-    const h=.318+.103*r[start]
-    for(let n=0;n<5;n++){
-      const left=x+(n-2.5)*.073,right=left+.072
-      const top=y+h+.012*r[start+n+1],front=-5.69+.043*r[start+n+2],back=front-.26
-      const u=(k%4*256+n*51+1)/1024,v=1-(Math.floor(k/4)*256+2)/1024
-      function quad(a,b,c,d,s,t,w=0,l=0){
-        const o=pos.length/3
-        pos.push(...a,...b,...c,...d);idx.push(o,o+1,o+2,o,o+2,o+3)
-        uv.push(s,t-l,s+w,t-l,s+w,t,s,t)
-      }
-      quad([left,y,front],[right,y,front],[right,top,front],[left,top,front],u,v,49/1024,252/1024)
-      quad([left,top,front],[right,top,front],[right,top,back],[left,top,back],.008,.75)
-      for(const side of [-1,1]){
-        const a=side<0?back:front,b=side<0?front:back,X=side<0?left:right
-        quad([X,y,a],[X,y,b],[X,top,b],[X,top,a],u+.036,v-.69)
-      }
-    }
-  }
-}
-
 // Plan 10 locates the end of the hall at +14 m. Carry the groined
 // aisles, cross gallery and terrazzo one more bay beyond the landing.
 function buildLandstingBay({box,face},{cream},{wall},{slab,mosaic}){

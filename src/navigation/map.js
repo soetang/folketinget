@@ -164,7 +164,7 @@ function indoorMap(layer,projection){
     // Door reveals at both ends of Vandrehallen, two tables in
     // Landstingssalen and the centre aisle facing the dais.
     drawing=`
-     <path d="M34 -51.8H48V-45H45.21V-26.5H48V14H34Z"/>
+     <path d="M34 -51.8H48V-45H45.21V-26.5H48V-10.3H46.71V14H34Z"/>
      <path fill="#efdcc2" d="M39.5 -51.8V-54H34.4V-59H39.5V-63H42.5V-59H47.6V-54H42.5V-51.8Z
       M36.5 14V23.7H39.4V24H42.6V23.7H53V16.1H45.3V14Z"/>
      <path fill="#d1e6dd" d="M33.5 24H48.5V40H33.5Z M28.6 -63V-77.5H53.4V-63Z"/>
@@ -173,14 +173,14 @@ function indoorMap(layer,projection){
      <path d="M30.6 -75Q31 -65 40 -64 M51.4 -75Q51 -65 42 -64
       M33 -75Q33 -67.7 40 -66.5 M49 -75Q49 -67.7 42 -66.5
       M35.4 -75Q35.4 -70 40 -69 M46.6 -75Q46.6 -70 42 -69" fill="none" stroke="#36685d" stroke-width="1.1"/>
-     <path fill="#92623e" stroke="none" d="M45.8 -26H48V-23H45.8Z M46.5 -7H48V5H46.5Z"/>
+     <path fill="#92623e" stroke="none" d="M45.8 -26H48V-23H45.8Z M46.6 -2H47.34V0H46.6Z"/>
      <path d="M44.87 19.47h.86v.86h-.86Z" fill="#70655a"/>
      <circle cx="41" cy="15.5" r=".48" fill="#70655a"/>
      <circle cx="41" cy="-45" r=".48" fill="#70655a"/>
      ${lift}${stairs}`
     labels=[[18,14,'Landstingssalen',31.6,33.5,32],[50,14,'Vandrehallen',25,34,-18.5],
             [90,14,'Folketingssalen',30.2,28.6,-71],[67,18.5,'Paternoster',21,33.3,-30.5],
-            [17,46,'Portrætter',20,53,19.9],[40,43,'Læsesalen',20.5,48,-1],
+            [17,46,'Portrætter',20,53,19.9],[40,43,'Læsesalen',20.5,47,-1],
             [55,51.5,'Grundloven',22.4,48,-24.4],[70,43,'Galleriet',16,45.21,-36],[85,43,'Foyer',10.6,47.6,-53]]
    }else{
     // Behind the paternoster the corridor turns twice to pass the landing.

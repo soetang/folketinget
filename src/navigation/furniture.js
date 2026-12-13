@@ -20,6 +20,8 @@ export function roomClearances({memberBounds,memberScale,windowPlaces,windowResp
   }
 
   function windowObstruction(u,v){
+    if(atReadingDesk(u,v))return true
+    if(v<=revealFront-.32)return false
     for(const [c,w,front=revealFront] of windowResponds){
       if(v>front-.32&&Math.abs(u-c)<w/2+.31)return true
     }
@@ -40,8 +42,9 @@ export function roomClearances({memberBounds,memberScale,windowPlaces,windowResp
     const u=z+18.5,v=41-x
     if(v>6.19||Math.hypot(u-hearthPier,v)<.81)return true
     if(Math.abs(u)<2.66&&v< -1.78&&atHearth(u,v))return true
-    if(atReadingDesk(u,v))return true
-    return v>revealFront-.32&&windowObstruction(u,v)
+    // Pad the Landsting wall, including the calendar return and reading ledge.
+    if(v< -5.32&&u>7.87)return true
+    return windowObstruction(u,v)
   }
 
   return {chamberOpen,hallFurniture,assemblyFurniture}
@@ -70,8 +73,6 @@ function atHearth(u,v){
 
 const windowBenches=[-6,0,6,29.5]
 function atReadingDesk(u,v){
-  // Projecting shelf lips: u=17.5 +/- 6.30, v=-5.55.
-  if(v< -5.32&&Math.abs(u-17.5)<6.53)return true
   if(v>5.065&&windowBenches.some(c=>Math.abs(u-c)<1.86))return true
   const d=Math.abs(u-18)
   return d<2.71&&v>4.36||d<3.005&&v>5.025
