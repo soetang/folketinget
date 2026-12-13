@@ -1,36 +1,60 @@
 import * as T from 'three'
 
-const P=Math.PI
+const {sin,cos,abs,max,min}=Math, P=Math.PI, tau=2*P
+const dark=0x252327
+const tint=(c,k)=>new T.Color(c).multiplyScalar(k)
 
-export function populateScenes(geometry,rooms,{out,hall,pmPreview,ground,lifts,visitor,redHall}){
-const {rand,plane,shade}=geometry
-const {interior}=rooms
-
-const actorView=new T.Frustum(),actorMatrix=new T.Matrix4()
-const bodyPose=new WeakMap()
-const walkers=[pmPreview]
-const movingRoots=new Map([[out,[]],[ground,lifts.map(car=>car.cabin)],[interior,[]],[visitor,[]],[hall,[]],[redHall,[]]])
-
-function person(scene,x,z,t,range=0,speaker=false){
-  const {sin,cos,abs,max,min}=Math, tau=2*P, pick=a=>a[Math.floor(rand()*a.length)]
-  // Shared woven twill, with a little irregularity in the yarn.
-  if(!person.cloth){
-    const data=new Uint8Array(128*128*4)
-    for(let i=0;i<16384;i++){
-      const u=i%128,v=i>>7,k=218+13*sin((u+v)*P/2)+8*cos(v*P)+15*sin(i*127.31)
-      data.set([k,k,k,255],4*i)
-    }
-    const map=new T.DataTexture(data,128,128)
-    map.wrapS=map.wrapT=T.RepeatWrapping
-    map.generateMipmaps=true
-    map.minFilter=T.LinearMipmapLinearFilter
-    map.magFilter=T.LinearFilter
-    map.needsUpdate=true
-    person.cloth=new T.MeshStandardMaterial({map,vertexColors:true,roughness:.83})
+// Shared woven twill, with a little irregularity in the yarn.
+function wovenCloth(){
+  const data=new Uint8Array(128*128*4)
+  for(let i=0;i<16384;i++){
+    const u=i%128,v=i>>7,k=218+13*sin((u+v)*P/2)+8*cos(v*P)+15*sin(i*127.31)
+    data.set([k,k,k,255],4*i)
   }
-  const root=new T.Group(),mesh=new T.SkinnedMesh(new T.BufferGeometry(),person.cloth)
+  const map=new T.DataTexture(data,128,128)
+  map.wrapS=map.wrapT=T.RepeatWrapping
+  map.generateMipmaps=true
+  map.minFilter=T.LinearMipmapLinearFilter
+  map.magFilter=T.LinearFilter
+  map.needsUpdate=true
+  return new T.MeshStandardMaterial({map,vertexColors:true,roughness:.83})
+}
+
+function drawPerson(rand){
+  const pick=a=>a[Math.floor(rand()*a.length)]
+  const slim=rand()<.49, scale=(slim?.91:.96)+rand()*.09, breadth=(slim?.91:.98)+rand()*.09
+  const skin=pick([0xe5ae8a,0xd39872,0xa66848,0xf2c5a6,0xc48561,0x80503b,0xe9b495])
+  const hair=pick([0x36251f,0x231e1a,0x805439,0xcaa776,0x544238,0x29211e,0x998e81])
+  const coat=pick([0x283a54,0x56614c,0x995137,0xb69b77,0x842e40,0x22252c,0x436575,0x79736e,0x28504c])
+  const pants=pick([0x222630,0x465b73,0x333333,0x314459,0x716558]),shoe=pick([0x392c27,0x242529,0xddd8ce])
+  const accent=pick([0xc69b59,0x653842,0x324855,0xb4afa0])
+  const style=Math.floor(rand()*3),pack=rand()<.36,longHair=slim&&rand()<.72,hat=rand()<.22
+  const glasses=rand()<.23
+  const phase=rand()*tau,speed=(.98+rand()*.26)*scale,stride=1.09+rand()*.05,rest=rand()-.5
+  return {slim,scale,breadth,skin,hair,coat,pants,shoe,accent,style,pack,longHair,hat,glasses,phase,speed,stride,rest}
+}
+
+function chooseLook(rand,speaker){
+  const look=drawPerson(rand)
+  if(speaker){
+    // Retain the former floor pair's sequence, including the conditional hair draw.
+    drawPerson(rand)
+    Object.assign(look,{slim:true,scale:1.032,breadth:.98,skin:0xe5ae8a,hair:0x594236,
+      coat:0x283255,pants:0x262b40,shoe:0x242529,accent:0xf5f2e8,
+      style:1,pack:false,longHair:false,hat:false,glasses:false})
+  }
+  // Derive the fit from the existing draw so later actors keep their sequence.
+  look.shoulder=look.slim?179:196
+  look.cropped=look.style===2
+  look.quilt=look.style===1&&!look.slim
+  look.collar=look.cropped?tint(look.coat,.79):look.accent
+  return look
+}
+
+// Bind coordinates in millimetres. Each profile is stitched directly into the same indexed mesh.
+function skinBuilder(mesh){
   const bones=[],pos=[],uv=[],rgb=[],idx=[],joints=[],weights=[]
-  // Bind coordinates in millimetres. Each profile is stitched directly into the same indexed mesh.
+  const seams=[]
   function bone(parent,x,y,z=0){
     const b=new T.Bone()
     b.position.set(x,y,z)
@@ -38,30 +62,7 @@ function person(scene,x,z,t,range=0,speaker=false){
     parent.add(b)
     return b
   }
-  const hip=bone(mesh,0,920),chest=bone(hip,0,120),head=bone(chest,0,480,24)
-  function drawPerson(){
-    const slim=rand()<.49, scale=(slim?.91:.96)+rand()*.09, breadth=(slim?.91:.98)+rand()*.09
-    const skin=pick([0xe5ae8a,0xd39872,0xa66848,0xf2c5a6,0xc48561,0x80503b,0xe9b495])
-    const hair=pick([0x36251f,0x231e1a,0x805439,0xcaa776,0x544238,0x29211e,0x998e81])
-    const coat=pick([0x283a54,0x56614c,0x995137,0xb69b77,0x842e40,0x22252c,0x436575,0x79736e,0x28504c])
-    const pants=pick([0x222630,0x465b73,0x333333,0x314459,0x716558]),shoe=pick([0x392c27,0x242529,0xddd8ce])
-    const accent=pick([0xc69b59,0x653842,0x324855,0xb4afa0])
-    const style=Math.floor(rand()*3),pack=rand()<.36,longHair=slim&&rand()<.72,hat=rand()<.22
-    const glasses=rand()<.23
-    const phase=rand()*tau,speed=(.98+rand()*.26)*scale,stride=1.09+rand()*.05,rest=rand()-.5
-    return {slim,scale,breadth,skin,hair,coat,pants,shoe,accent,style,pack,longHair,hat,glasses,phase,speed,stride,rest}
-  }
-  const look=drawPerson(),dark=0x252327
-  if(speaker){
-    // Retain the former floor pair's sequence, including the conditional hair draw.
-    drawPerson()
-    Object.assign(look,{slim:true,scale:1.032,breadth:.98,skin:0xe5ae8a,hair:0x594236,
-      coat:0x283255,pants:0x262b40,shoe:0x242529,accent:0xf5f2e8,
-      style:1,pack:false,longHair:false,hat:false,glasses:false})
-  }
-  const {slim,scale,breadth,skin,hair,coat,pants,shoe,accent,style,pack,longHair,hat,glasses,phase,speed,stride,rest}=look
-  const tint=(c,k)=>new T.Color(c).multiplyScalar(k)
-  const seams=[]
+
   // Rows: height, half width, half depth, depth offset, shade, optional lateral shift.
   function cut(b,c,X,rows,n=12,shape){
     const col=new T.Color(c),start=pos.length/3
@@ -98,21 +99,60 @@ function person(scene,x,z,t,range=0,speaker=false){
       p[0]=x+s*w*dx;p[1]=y-s*w*dy
     })
   }
-  // Tailored waist, folded hems, dropped shoulders and a raised collar.
-  // Derive extra wardrobe choices from the existing draw; keep the route RNG identical.
-  const part=hair%2?1:-1, cropped=style===2, quilt=style===1&&!slim
+
+  function bind(chest,limbs){
+    const g=mesh.geometry
+    for(const [name,data,size] of [['position',pos,3],['color',rgb,3],['uv',uv,2],['skinWeight',weights,4]])
+      g.setAttribute(name,new T.Float32BufferAttribute(data,size))
+    // Joint slots are unsigned, unnormalized integers (0–12 on this rig).
+    const Joints=bones.length<=256?T.Uint8BufferAttribute:T.Uint16BufferAttribute
+    g.setAttribute('skinIndex',new Joints(joints,4))
+    g.setIndex(idx);g.computeVertexNormals()
+    // UVs wrap on the centre front. Share the normals there, including across the face.
+    const normals=g.attributes.normal,v0=new T.Vector3(),v1=new T.Vector3()
+    for(let i=0;i<seams.length;i+=2){
+      const l=seams[i],r=seams[i+1]
+      v0.fromBufferAttribute(normals,l).add(v1.fromBufferAttribute(normals,r)).normalize()
+      normals.setXYZ(l,v0.x,v0.y,v0.z);normals.setXYZ(r,v0.x,v0.y,v0.z)
+    }
+    mesh.bind(new T.Skeleton(bones))
+    mesh.boundingSphere=new T.Sphere(new T.Vector3(0,900,0),1100)
+    mesh.castShadow=false;mesh.receiveShadow=true
+    mesh.scale.setScalar(.001)
+    // Carry the lower coat with the stepping thigh rather than letting it pierce the skirt.
+    const skinIdx=g.attributes.skinIndex,skinW=g.attributes.skinWeight
+    for(let i=0;i<pos.length/3;i++){
+      if(joints[i*4]!==chest.slot||pos[i*3+1]>=980)continue
+      const px=pos[i*3],k=min(.83,(980-pos[i*3+1])*.004)*min(1,abs(px)/70)
+      skinIdx.setY(i,limbs[px>0?1:0].thigh.slot)
+      skinW.setXY(i,1-k,k)
+    }
+  }
+  return {bone,cut,oval,piping,bind}
+}
+
+// Tailored waist, folded hems, dropped shoulders and a raised collar.
+function coatProfile({style,cropped,shoulder,quilt},waist){
   const hem=style===0?717:cropped?942:860
-  const waist=slim?151:176,shoulder=slim?179:196
-  cut(hip,pants,0,[[847,156,95,-7],[914,192,132,-10],[1025,168,113]],16)
-  const torso=[[hem,style?214:237,style?162:196,0,.62],[hem+12,style?215:238,style?163:197],
-    [hem+36,style?211:235,style?161:192],[1001,186,138,0,.82],[1022,187,139],
+  const torso=style
+    ?[[hem,214,162,0,.62],[hem+12,215,163],[hem+36,211,161]]
+    :[[hem,237,196,0,.62],[hem+12,238,197],[hem+36,235,192]]
+  torso.push([1001,186,138,0,.82],[1022,187,139],
     [1055,waist+7,131,0,.85],[1110,waist,125],[1205,waist+13,133,4],
-    [1300,shoulder,139,8],[1362,shoulder+7,117,0,.96],[1397,shoulder-13,100],[1424,122,87],[1455,71,68,6,.68]]
+    [1300,shoulder,139,8],[1362,shoulder+7,117,0,.96],[1397,shoulder-13,100],[1424,122,87],[1455,71,68,6,.68])
   if(quilt)for(let y=1328;y>910;y-=87){
     const j=torso.findIndex(r=>r[0]>y), [Y,W,D]=torso[j-1], [Z,U,V]=torso[j]
     const f=(y-Y)/(Z-Y), w=W+(U-W)*f,d=D+(V-D)*f
     torso.splice(j,0,[y,w-8,d-7,0,.64],[y+5,w,d])
   }
+  return torso
+}
+
+function tailorCoat(builder,chest,look,speaker){
+  const {cut,oval,piping}=builder
+  const {slim,style,breadth,coat,quilt,cropped,pack}=look
+  const waist=slim?151:176
+  const torso=coatProfile(look,waist)
   // Bias the folds at the waist, then let the cloth hang nearly straight at the hem.
   function drape(p,s,f,r,q){
     const y=p[1],tension=max(0,1-abs(y-1070)/180)
@@ -153,8 +193,12 @@ function person(scene,x,z,t,range=0,speaker=false){
     piping(chest,tint(coat,.52),welt)
   }
   if(cropped&&!pack)cut(chest,tint(coat,.73),0,[[1240,56,31,-122],[1300,125,72,-116],[1404,137,102,-76],[1450,114,93,-65],[1466,86,66,-52]],14)
+  addNeckwear(builder,chest,look,speaker,torso,front)
+  if(pack)addBackpack(builder,chest)
+}
+
+function addNeckwear({cut,oval},chest,{skin,cropped,collar,accent},speaker,torso,front){
   cut(chest,tint(skin,.81),0,[[1425,69,72,8],[1510,57,62,20],[1580,66,66,18]])
-  const collar=cropped?tint(coat,.79):accent
   if(speaker){
     // Open shirt between the jacket revers. Follow the front's curved cross-section.
     const bib=[.025,.22,.33,.41,.54,.87]
@@ -178,11 +222,25 @@ function person(scene,x,z,t,range=0,speaker=false){
   if(!speaker&&!cropped)cut(chest,accent,0,[[1161,28,8,145,.65,48],[1170,30,9,146,1,47],[1230,31,11,147,1,42],
     [1322,36,14,149,1,35],[1374,42,18,126,1,16],[1415,44,21,106,1,-17]],12,
     (p,s,f,r,q)=>{p[2]+=5*cos(q*4+r*.39)-s*9;p[1]+=17*s;p[3]*=1+.18*cos(q*4+r*.39)})
-  if(pack){
-    cut(chest,dark,0,[[982,122,55,-169],[1008,155,83,-176],[1290,152,87,-170],[1360,131,72,-160],[1388,84,54,-148]],16)
-    cut(chest,0x423e3d,0,[[1010,108,23,-246],[1030,124,32,-245],[1130,124,32,-245],[1142,113,28,-245,.45]])
-    oval(chest,0xb1976e,0,1255,-258,28,17,4)
+}
+
+function addBackpack({cut,oval},chest){
+  cut(chest,dark,0,[[982,122,55,-169],[1008,155,83,-176],[1290,152,87,-170],[1360,131,72,-160],[1388,84,54,-148]],16)
+  cut(chest,0x423e3d,0,[[1010,108,23,-246],[1030,124,32,-245],[1130,124,32,-245],[1142,113,28,-245,.45]])
+  oval(chest,0xb1976e,0,1255,-258,28,17,4)
+}
+
+function shapeSocket(p,s,f,r,eye){
+  p[2]+=s*s*f*(r<6?13:r<11?20:11)
+  if(r>=7&&r<=9){
+    const inset=eye*(r===8?1:.56)
+    p[2]-=inset*3.4;p[3]*=1-.21*inset
   }
+  if(r===6)p[3]*=1+.07*eye
+  if(r===10)p[3]*=1-.08*eye
+}
+
+function sculptSkull({cut},head,{slim,hair,coat,skin}){
   // Shape the lower jaw separately from the skull. The sockets, brow,
   // cheeks and chin share the same continuous surface.
   const jaw=slim?54:64, stubble=!slim&&(hair+coat)%3===0
@@ -193,17 +251,13 @@ function person(scene,x,z,t,range=0,speaker=false){
   cut(head,skin,0,skull,32,(p,s,f,r)=>{
     const side=abs(s),eye=max(0,1-abs(side-.4)*3.1)
     if(r<=4)p[1]+=(5-r)*(9*max(0,-f)+1.4*side*side)
-    if(f>0){
-      p[2]+=s*s*f*(r<6?13:r<11?20:11)
-      if(r>=7&&r<=9){
-        const inset=eye*(r===8?1:.56)
-        p[2]-=inset*3.4;p[3]*=1-.21*inset
-      }
-      if(r===6)p[3]*=1+.07*eye
-      if(r===10)p[3]*=1-.08*eye
-    }
+    if(f>0)shapeSocket(p,s,f,r,eye)
     if(stubble&&r<=5)p[3]*=min(1,.7+.08*r-.16*side)
   })
+  return skull
+}
+
+function facialFeatures({cut,oval,piping},head,{slim,skin,hair,glasses}){
   // Tapered bridge, tip and alae; warm shadows under the nose and at the lips.
   cut(head,skin,0,[[1577,5,8,125,.52],[1582,11,12,128,.71],[1588,12,15,133,.99],
     [1594,10,14,134],[1615,8,10,126],[1632,9,8,122],[1644,11,6,122]],12,
@@ -245,6 +299,10 @@ function person(scene,x,z,t,range=0,speaker=false){
         (p,s,f,r)=>{p[1]=[1626,1628,1626,1612][r]+2*f;p[2]-=2*f})
     }
   }
+}
+
+function combHair({cut},head,{hair,style,slim,longHair,hat,accent},skull){
+  const part=hair%2?1:-1
   // Trace the hairline from the nape, over each ear to the temples.
   // Sink the roots into the skull and comb the outer rows across the part.
   const sweep=part*(style===2?-.32:.34)
@@ -265,14 +323,7 @@ function person(scene,x,z,t,range=0,speaker=false){
     p[1]-=s*part*max(0,min(r-3,9-r))*2.4
     p[3]*=(r===0?.46:r===1?.73:.97)+.15*wave-.32*max(0,1-abs(s-sweep)*8)*max(0,f)
   })
-  for(const a of [-1,1]){
-    const loose=longHair&&!hat
-    cut(head,hair,0,[[loose?1445:1599,4,6,loose?42:49,.65,a*(loose?108:80)],
-      [loose?1536:1605,loose?14:8,loose?26:12,loose?39:57,.83,a*(loose?89:85)],[1619,11,19,53,1,a*84],[1650,13,23,48,1,a*82],
-      [1689,13,24,46,1,a*78],[1716,8,16,38,1,a*72]],9,(p,s,f,r,q)=>{
-        p[3]*=.9+.21*cos(q*4+r*.52);p[0]+=a*3*sin(q*3+r*.78)
-      })
-  }
+  sideLocks(cut,head,hair,longHair&&!hat)
   if(longHair)cut(head,hair,0,[[1370,94,38,-77,.76],[1401,110,55,-71],[1458,115,76,-49],
     [1540,101,72,-51],[1620,96,79,-39],[1680,88,68,-38],[1719,62,48,-32]],24,
     (p,s,f,r,q)=>{
@@ -288,6 +339,21 @@ function person(scene,x,z,t,range=0,speaker=false){
       p[1]+=f*18+s*part*8;p[0]+=part*max(0,r-4)*3
       p[3]*=1+(r<5?.16:.08)*cos(14*q)
     })
+}
+
+function sideLocks(cut,head,hair,loose){
+  for(const a of [-1,1]){
+    const rows=loose
+      ?[[1445,4,6,42,.65,a*108],[1536,14,26,39,.83,a*89]]
+      :[[1599,4,6,49,.65,a*80],[1605,8,12,57,.83,a*85]]
+    rows.push([1619,11,19,53,1,a*84],[1650,13,23,48,1,a*82],[1689,13,24,46,1,a*78],[1716,8,16,38,1,a*72])
+    cut(head,hair,0,rows,9,(p,s,f,r,q)=>{
+      p[3]*=.9+.21*cos(q*4+r*.52);p[0]+=a*3*sin(q*3+r*.78)
+    })
+  }
+}
+
+function buildLimbs({bone,cut},hip,chest,{shoulder,breadth,pack,coat,skin,pants,shoe,collar}){
   const limbs=[]
   for(const a of [-1,1]){
     const X=a*94,A=a*(shoulder+7)*breadth
@@ -335,62 +401,96 @@ function person(scene,x,z,t,range=0,speaker=false){
     cut(foot,tint(shoe,1.35),X,[[72,35,5,136],[88,30,7,102],[101,26,5,79]],6)
     limbs.push({a,thigh,shin,foot,arm,elbow})
   }
-  const g=mesh.geometry
-  for(const [name,data,size] of [['position',pos,3],['color',rgb,3],['uv',uv,2],['skinWeight',weights,4]])
-    g.setAttribute(name,new T.Float32BufferAttribute(data,size))
-  // Joint slots are unsigned, unnormalized integers (0–12 on this rig).
-  const Joints=bones.length<=256?T.Uint8BufferAttribute:T.Uint16BufferAttribute
-  g.setAttribute('skinIndex',new Joints(joints,4))
-  g.setIndex(idx);g.computeVertexNormals()
-  // UVs wrap on the centre front. Share the normals there, including across the face.
-  const normals=g.attributes.normal,v0=new T.Vector3(),v1=new T.Vector3()
-  for(let i=0;i<seams.length;i+=2){
-    const l=seams[i],r=seams[i+1]
-    v0.fromBufferAttribute(normals,l).add(v1.fromBufferAttribute(normals,r)).normalize()
-    normals.setXYZ(l,v0.x,v0.y,v0.z);normals.setXYZ(r,v0.x,v0.y,v0.z)
-  }
-  mesh.bind(new T.Skeleton(bones))
-  mesh.boundingSphere=new T.Sphere(new T.Vector3(0,900,0),1100)
-  mesh.castShadow=false;mesh.receiveShadow=true
-  mesh.scale.setScalar(.001)
-  // Carry the lower coat with the stepping thigh rather than letting it pierce the skirt.
-  const skinIdx=g.attributes.skinIndex,skinW=g.attributes.skinWeight
-  for(let i=0;i<pos.length/3;i++){
-    if(joints[i*4]!==chest.slot||pos[i*3+1]>=980)continue
-    const px=pos[i*3],k=min(.83,(980-pos[i*3+1])*.004)*min(1,abs(px)/70)
-    skinIdx.setY(i,limbs[px>0?1:0].thigh.slot)
-    skinW.setXY(i,1-k,k)
-  }
-  // Three has copied the mesh data. The animation closure can otherwise
-  // keep the builders' scratch arrays alive for the lifetime of each walker.
-  pos.length=uv.length=rgb.length=idx.length=joints.length=weights.length=seams.length=0
-  const contact=new T.Mesh(plane,shade)
-  contact.rotation.x=-P/2;contact.scale.set(1.05,1.42,1);contact.position.y=.014
-  root.add(mesh,contact);root.scale.setScalar(scale);scene.add(root)
+  return limbs
+}
+
+// Only the finished rig survives construction. The builder owns all scratch arrays.
+function buildRig(cloth,rand,speaker){
+  const root=new T.Group(),mesh=new T.SkinnedMesh(new T.BufferGeometry(),cloth)
+  const builder=skinBuilder(mesh)
+  const {bone,cut}=builder
+  const hip=bone(mesh,0,920),chest=bone(hip,0,120),head=bone(chest,0,480,24)
+  const look=chooseLook(rand,speaker)
+  cut(hip,look.pants,0,[[847,156,95,-7],[914,192,132,-10],[1025,168,113]],16)
+  tailorCoat(builder,chest,look,speaker)
+  const skull=sculptSkull(builder,head,look)
+  facialFeatures(builder,head,look)
+  combHair(builder,head,look,skull)
+  const limbs=buildLimbs(builder,hip,chest,look)
+  builder.bind(chest,limbs)
+  return {root,mesh,hip,chest,head,limbs,look}
+}
+
+function speakerPose({root,hip,chest,head,limbs,look:{phase}},x,z){
   // Right wing: soles on the .80 m landing, left fingertips on the 1.89 m desk.
-  if(speaker){
-    root.position.set(x,.8,z)
-    hip.position.y=954
-    chest.rotation.x=.115
-    for(const {a,foot} of limbs)foot.rotation.y=a*.1
-    limbs[1].arm.rotation.x=-.46
-    limbs[1].elbow.rotation.set(-1.2105,-P/2,0)
+  root.position.set(x,.8,z)
+  hip.position.y=954
+  chest.rotation.x=.115
+  for(const {a,foot} of limbs)foot.rotation.y=a*.1
+  limbs[1].arm.rotation.x=-.46
+  limbs[1].elbow.rotation.set(-1.2105,-P/2,0)
+  const {arm,elbow}=limbs[0]
+  return function animate(time){
+    const v=time+phase,notes=max(0,cos(.65*v))**12
+    const beat=(.5+.5*sin(1.47*v))**3*(1-notes)
+    head.rotation.set(-.065+.36*notes+.024*sin(3*v),-.18+.32*sin(.57*v)*(1-notes),.025*cos(v))
+    arm.rotation.set(-.38-.12*beat,.24+.09*sin(.94*v),-.12)
+    elbow.rotation.set(-1.52-.36*beat+.16*notes,-.25-.27*beat,.08)
   }
-  function animate(time,check=true){
-    if(speaker){
-      const v=time+phase,notes=max(0,cos(.65*v))**12
-      const beat=(.5+.5*sin(1.47*v))**3*(1-notes)
-      head.rotation.set(-.065+.36*notes+.024*sin(3*v),-.18+.32*sin(.57*v)*(1-notes),.025*cos(v))
-      const {arm,elbow}=limbs[0]
-      arm.rotation.set(-.38-.12*beat,.24+.09*sin(.94*v),-.12)
-      elbow.rotation.set(-1.52-.36*beat+.16*notes,-.25-.27*beat,.08)
-      return
-    }
-    const v=time*speed+phase,cycle=range?v%(4*range):0
-    const offset=range-abs(cycle-2*range),turn=range?min(1,abs(cycle-2*range)/.32,cycle/.32,(4*range-cycle)/.32):0
-    root.position.set(x+sin(t)*offset,0,z+cos(t)*offset)
+}
+
+function walkerPose({root,mesh,hip,chest,head,limbs,look},contact,actorView,x,z,t,range){
+  const {phase,speed,scale,stride,rest,pack}=look
+  const dx=sin(t),dz=cos(t),swing=pack?.225:.31
+
+  // Slow the gait as the walker turns at each end of the route.
+  function place(v){
+    const cycle=range?v%(4*range):0
+    const distance=abs(cycle-2*range),offset=range-distance
+    const turn=range?min(1,distance/.32,cycle/.32,(4*range-cycle)/.32):0
+    root.position.set(x+dx*offset,0,z+dz*offset)
     const ease=turn*turn*(3-2*turn)
-    root.rotation.y=t+(range?(cycle<2*range?0:P)+(cycle<range||cycle>=2*range&&cycle<3*range?-1:1)*(1-ease)*P/2:0)
+    const heading=cycle<2*range?0:P
+    const direction=cycle<range||cycle>=2*range&&cycle<3*range?-1:1
+    root.rotation.y=t+(range?heading+direction*(1-ease)*P/2:0)
+    return turn
+  }
+
+  function poseLeg({a,thigh,shin,foot},u,turn,sway,height){
+    // Roll from heel onto sole, then pivot on the toe before lifting the knee.
+    const f=(u+(a<0?.5:0))%1,h=max(0,(f-.56)/.44),lift=sin(P*h)
+    const pitch=turn*(h?.205*cos(P*h)+.24*lift+.055:.26*max(0,(f-.42)/.14)**2-.15*max(0,1-f/.12)**2)
+    const angle=pitch<0?-pitch:pitch
+    const pivot=pitch<0?-77:195
+    const ankle=84*cos(angle)+pivot*sin(pitch)+turn*lift*(69+24*cos(P*h))
+    const reach=h?(h*h*(3-2*h)-.28)-.44*h:.28-f
+    const forward=(range?stride*1000*reach*turn:rest*a*110)+pivot*(1-cos(angle))+84*sin(pitch)
+    const down=height-ankle, side=-sway-a*turn*22
+    const radial=Math.sqrt(down*down+side*side)
+    const bend=Math.acos(min(1,Math.sqrt(radial*radial+forward*forward)/870))
+    thigh.rotation.set(-Math.atan2(forward,radial)-bend,0,Math.atan2(side,down),'ZXY')
+    shin.rotation.x=2*bend
+    foot.rotation.x=pitch-thigh.rotation.x-shin.rotation.x
+  }
+
+  function pose(time,v,turn){
+    const u=(v/(scale*stride)+phase)%1,wave=cos(tau*(u-.035)),breath=sin(time*2.15+phase)
+    const travel=sin(tau*u),sway=range?29*travel*turn:rest*45
+    const height=range?943-(43-33*travel*travel)*turn:944
+    hip.position.set(sway,height,0)
+    chest.rotation.set(.046*turn+.009*breath,.135*wave*turn+.04*sin(v),-.043*travel*turn+rest*.034)
+    head.rotation.set(.02+.032*sin(1.6*v),.18*sin(.83*v)+.072*sin(1.73*v)-chest.rotation.y,.036*cos(v))
+    for(const limb of limbs){
+      const {a,arm,elbow}=limb
+      poseLeg(limb,u,turn,sway,height)
+      arm.rotation.set(.138+a*swing*wave*turn+.021*breath,-a*.13,a*(.122+.025*cos(v+a)))
+      elbow.rotation.set(-.31-.13*turn*(1-a*wave)+.045*sin(v+a),0,-a*.092)
+      if(!range&&a===1){arm.rotation.x=-.17+.08*sin(v);elbow.rotation.x=-1.05+.19*cos(v);arm.rotation.y=-.42}
+    }
+  }
+
+  return function animate(time,check=true){
+    const v=time*speed+phase,turn=place(v)
     // Test the same fixed sphere as Three, after placing the root for this frame.
     // The contact plane can still be visible outside the body's frustum.
     if(check&&mesh.frustumCulled&&!mesh.castShadow){
@@ -401,66 +501,71 @@ function person(scene,x,z,t,range=0,speaker=false){
         return false
       }
     }
-    const u=(v/(scale*stride)+phase)%1,wave=cos(tau*(u-.035)),breath=sin(time*2.15+phase)
-    const travel=sin(tau*u),sway=range?29*travel*turn:rest*45
-    const height=range?943-(43-33*travel*travel)*turn:944
-    hip.position.set(sway,height,0)
-    chest.rotation.set(.046*turn+.009*breath,.135*wave*turn+.04*sin(v),-.043*travel*turn+rest*.034)
-    head.rotation.set(.02+.032*sin(1.6*v),.18*sin(.83*v)+.072*sin(1.73*v)-chest.rotation.y,.036*cos(v))
-    for(const {a,thigh,shin,foot,arm,elbow} of limbs){
-      // Roll from heel onto sole, then pivot on the toe before lifting the knee.
-      const f=(u+(a<0?.5:0))%1,h=max(0,(f-.56)/.44),lift=sin(P*h)
-      const pitch=turn*(h?.205*cos(P*h)+.24*lift+.055:.26*max(0,(f-.42)/.14)**2-.15*max(0,1-f/.12)**2)
-      const angle=pitch<0?-pitch:pitch
-      const pivot=pitch<0?-77:195
-      const ankle=84*cos(angle)+pivot*sin(pitch)+turn*lift*(69+24*cos(P*h))
-      const reach=h?(h*h*(3-2*h)-.28)-.44*h:.28-f
-      const forward=(range?stride*1000*reach*turn:rest*a*110)+pivot*(1-cos(angle))+84*sin(pitch)
-      const down=height-ankle, side=-sway-a*turn*22
-      const radial=Math.sqrt(down*down+side*side)
-      const bend=Math.acos(min(1,Math.sqrt(radial*radial+forward*forward)/870))
-      thigh.rotation.set(-Math.atan2(forward,radial)-bend,0,Math.atan2(side,down),'ZXY')
-      shin.rotation.x=2*bend
-      foot.rotation.x=pitch-thigh.rotation.x-shin.rotation.x
-      arm.rotation.set(.138+a*(pack?.225:.31)*wave*turn+.021*breath,-a*.13,a*(.122+.025*cos(v+a)))
-      elbow.rotation.set(-.31-.13*turn*(1-a*wave)+.045*sin(v+a),0,-a*.092)
-      if(!range&&a===1){arm.rotation.x=-.17+.08*sin(v);elbow.rotation.x=-1.05+.19*cos(v);arm.rotation.y=-.42}
-    }
+    pose(time,v,turn)
   }
-  animate(0,false)
-  bodyPose.set(root,animate)
-  movingRoots.get(scene===raisedWalk?out:scene).push(root)
 }
 
-const raisedWalk=new T.Group()
-raisedWalk.position.y=.023
-out.add(raisedWalk)
-for(let a of [-1,1]){
-// Ridebanen: outside the limes, inside the bicycle stands; then the centre lane.
-person(out,46.86*a,105-19*a,a<0?P:0,a<0?19:14)
-person(out,2.4*a,88,a<0?0:P,12)
-person(out,19*a,48+a,1.48*a,12)
-person(out,12*a,56+2*a,1.5)
-person(out,12*a+1.3,56+2*a,-1.5)
-// Iron screen at z=25: pass between the two folded leaves, clear of parked cars.
-person(out,.8*a,25,a<0?P:0,14)
-person(out,13*a,-14,.08*a,18)
-// The passage roadway and Prins Jørgens Gård flags sit 22–23 mm above grade.
-person(raisedWalk,.96*a,-60,a<0?0:P,16)
-// Slotskirke and archive links have different axes and depths.
-person(out,a<0?-73.5:73,a<0?-74:-69,a<0?P:0,a<0?12:18)
-person(a<0?raisedWalk:out,69*a,-15,a<0?-.09:P,19)
-person(hall,11.67*a,3,0,4)
-person(hall,4*a,9.7,a*1.57,2)
+export function populateScenes(geometry,rooms,{out,hall,pmPreview,ground,lifts,visitor,redHall}){
+  const {rand,plane,shade}=geometry
+  const {interior}=rooms
+
+  const actorView=new T.Frustum(),actorMatrix=new T.Matrix4()
+  const bodyPose=new WeakMap()
+  const walkers=[pmPreview]
+  const movingRoots=new Map([[out,[]],[ground,lifts.map(car=>car.cabin)],[interior,[]],[visitor,[]],[hall,[]],[redHall,[]]])
+  const raisedWalk=new T.Group()
+  raisedWalk.position.y=.023
+  out.add(raisedWalk)
+  const cloth=wovenCloth()
+
+  function person(scene,x,z,t,range=0,speaker=false){
+    const rig=buildRig(cloth,rand,speaker)
+    const {root,mesh,look}=rig
+    const contact=new T.Mesh(plane,shade)
+    contact.rotation.x=-P/2;contact.scale.set(1.05,1.42,1);contact.position.y=.014
+    root.add(mesh,contact);root.scale.setScalar(look.scale);scene.add(root)
+    const animate=speaker?speakerPose(rig,x,z):walkerPose(rig,contact,actorView,x,z,t,range)
+    animate(0,false)
+    bodyPose.set(root,animate)
+    movingRoots.get(scene===raisedWalk?out:scene).push(root)
+  }
+
+  placePeople(person,{out,raisedWalk,hall,interior,ground})
+  return {actorView,actorMatrix,bodyPose,walkers,movingRoots}
 }
-person(hall,1.74,-3,0,0,true)
-for(let a of [-1,1]){
-person(interior,7*a,a<0?-3.12:-4.12,1.57,5)
-person(ground,45+a*4,-22.8,1.57,2)
-person(ground,49+a*1.1,5,0,9)
-// Cross the apron behind the approach lanes, inside the arc of granite balls.
-person(out,18*a,-98+2*a,1.47*a,12)
-person(out,9*a,-88,a<0?0:P,4)
-}
-return {actorView,actorMatrix,bodyPose,walkers,movingRoots}
+
+function placePeople(person,{out,raisedWalk,hall,interior,ground}){
+  for(const a of [-1,1]){
+    const heading=a<0?P:0,reverse=P-heading
+    // Ridebanen: outside the limes, inside the bicycle stands; then the centre lane.
+    person(out,46.86*a,105-19*a,heading,a<0?19:14)
+    person(out,2.4*a,88,reverse,12)
+    person(out,19*a,48+a,1.48*a,12)
+    person(out,12*a,56+2*a,1.5)
+    person(out,12*a+1.3,56+2*a,-1.5)
+    // Iron screen at z=25: pass between the two folded leaves, clear of parked cars.
+    person(out,.8*a,25,heading,14)
+    person(out,13*a,-14,.08*a,18)
+    // The passage roadway and Prins Jørgens Gård flags sit 22–23 mm above grade.
+    person(raisedWalk,.96*a,-60,reverse,16)
+    // Slotskirke and archive links have different axes and depths.
+    if(a<0){
+      person(out,-73.5,-74,P,12)
+      person(raisedWalk,-69,-15,-.09,19)
+    }else{
+      person(out,73,-69,0,18)
+      person(out,69,-15,P,19)
+    }
+    person(hall,11.67*a,3,0,4)
+    person(hall,4*a,9.7,a*1.57,2)
+  }
+  person(hall,1.74,-3,0,0,true)
+  for(const a of [-1,1]){
+    person(interior,7*a,a<0?-3.12:-4.12,1.57,5)
+    person(ground,45+a*4,-22.8,1.57,2)
+    person(ground,49+a*1.1,5,0,9)
+    // Cross the apron behind the approach lanes, inside the arc of granite balls.
+    person(out,18*a,-98+2*a,1.47*a,12)
+    person(out,9*a,-88,a<0?0:P,4)
+  }
 }

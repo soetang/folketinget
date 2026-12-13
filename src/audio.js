@@ -5,8 +5,54 @@ function redCarpet(x,z){
   return inGroupRoom(x) || Math.abs(redX-x)<.9 && z>redZ-35.63
 }
 
+function onCarpet(state, x, z) {
+  if (state.mode==='red') return redCarpet(x,z)
+  if (state.mode!=='inside' || state.stair || state.riding) return false
+  if (state.upper) return z< -62
+  return Math.abs(x-49)<1.84 && z> -10.62 && z< -7.88
+}
+
+function visitorSteps(layer, x, z) {
+  if (layer==='link') return z< -31.5 && z> -33.5
+  if (layer==='gallery') return z< -58.5
+  return !!layer && x<50 && z< -30 && z> -41
+}
+
+function onTimber(state, x, z) {
+  if (state.mode==='outside') return Math.abs(x)<2.23 && z> -78.5 && z< -42
+  if (state.mode!=='inside') return false
+  if (state.upper) return z>24
+  return z< -61.6 || x>45 && z> -11.5
+}
+
+function onSand(x, z) {
+  return z>74 && Math.abs(x)<(z<98 ? 35 : 37.7)
+    && (x/37.7)**2 + (Math.max(0,z-149)/15)**2 < 1
+}
+
+const hardFloor = {
+  heelHz: 193, contact: 1, heelAttack: .004, edgeLevel: .06,
+  rollHz: 940, rollLevel: .059, rollAttack: .011, rollDuration: .19,
+}
+const woodFloor = {...hardFloor, heelHz: 172}
+const stairTread = {...hardFloor, heelHz: 237, contact: 1.11}
+const carpetFloor = {
+  ...hardFloor, heelHz: 119, contact: .41, heelAttack: .014, edgeLevel: .008,
+  rollHz: 495, rollLevel: .024,
+}
+const sand = {
+  heelHz: 132, contact: .62, heelAttack: .004, edgeLevel: .014,
+  rollHz: 1890, rollLevel: .047, rollAttack: .035, rollDuration: .38,
+}
+
+function footstepProfile(carpet, steps, timber, sandy) {
+  if (carpet) return carpetFloor
+  if (steps) return stairTread
+  if (timber) return woodFloor
+  return sandy ? sand : hardFloor
+}
+
 export function createAudio(walkState,{C,height}){
-;const updateAudio = (() => {
   const Audio = window.AudioContext || window.webkitAudioContext
   if (!Audio) return () => {}
   const button = document.createElement('button'), style = document.createElement('style')
@@ -147,18 +193,26 @@ export function createAudio(walkState,{C,height}){
     return Math.max(gate, .83 * arch)
   }
 
-  let wet = -1
-  function ambience(time, x, z, outside, stone, carpet, reset) {
-    // Bleed a little street air through the east doorway on both sides.
+  // Bleed a little street air through the east doorway on both sides.
+  function streetExposure(x, z, outside) {
     const door = Math.hypot(x-54.5, z+18.5)
-    const open = outside ? .5 + .5*smooth(door, 0, 4)
-      : walkState.mode==='inside' && !walkState.upper ? .5 * (1-smooth(door, 0, 7)) : 0
+    if (outside) return .5 + .5*smooth(door, 0, 4)
+    if (walkState.mode==='inside' && !walkState.upper) return .5 * (1-smooth(door, 0, 7))
+    return 0
+  }
+
+  function ambience(time, x, z, outside, stone, carpet, reset) {
+    const open = streetExposure(x, z, outside)
     const road = smooth(-z, 85, 140)
     const room = carpet ? .74 : 1
     rumble(time, .032*room + open*(.031 + .026*road - .019*stone), reset)
     air(time, .008*room + open*(.011 - .009*stone), reset)
     breeze(time, .0008 + open*.006*(1-.89*stone), reset)
+    waterside(time, x, z, outside, stone, reset)
+  }
 
+  let wet = -1
+  function waterside(time, x, z, outside, stone, reset) {
     // The bridge spans z=198..224. Sound comes from either open side,
     // biased towards the nearer rail; the far quay at -152.5 is more distant.
     const south = z > 0
@@ -169,13 +223,21 @@ export function createAudio(walkState,{C,height}){
       water.gain.setTargetAtTime(wet, time, .12)
     }
     if (proximity < .015 || time < nextLap) return
-    const dx = south ? (Math.random() < .5+x*.06 ? 7 : -7) - x : vary(-12, 12)
+    playLap(time, x, z, south, d)
+    nextLap = time + vary(.32, 1.27)
+  }
+
+  function playLap(time, x, z, south, d) {
+    let dx
+    if (south) {
+      const rail = Math.random() < .5+x*.06 ? 7 : -7
+      dx = rail - x
+    } else dx = vary(-12, 12)
     const dz = south ? T.MathUtils.clamp(211-z, -d, d) : -d
     const pan = .73 * (dx*Math.cos(walkState.yaw) - dz*Math.sin(walkState.yaw)) / Math.max(1, Math.hypot(dx,dz))
     const wash = vary(.48, 1)
     pulse(water, time, vary(330,580), .051*wash, .12, 1.55, pan)
     pulse(water, time+vary(.04,.21), vary(1150,2100), .017*wash, .048, .91, pan)
-    nextLap = time + vary(.32, 1.27)
   }
 
   function onSteps(x, z, outside) {
@@ -184,49 +246,49 @@ export function createAudio(walkState,{C,height}){
       const run = Math.abs(z+18.5)-8.5
       return run<3 || run>5
     }
-    if (walkState.visitorLayer==='link') return z< -31.5 && z> -33.5
-    if (walkState.visitorLayer==='gallery') return z< -58.5
-    return !!walkState.visitorLayer && x<50 && z< -30 && z> -41
+    return visitorSteps(walkState.visitorLayer, x, z)
+  }
+
+  function reflectionLevel(outside, stone, carpet, timber) {
+    if (outside) return stone
+    if (carpet) return .12
+    return timber ? .44 : .72
   }
 
   function footfall(time, x, z, outside, stone, carpet, steps) {
-    const timber = outside ? Math.abs(x)<2.23 && z> -78.5 && z< -42
-      : walkState.mode==='inside' && (walkState.upper ? z>24 : z< -61.6 || x>45 && z> -11.5)
-    const sand = outside && z>74 && Math.abs(x)<(z<98 ? 35 : 37.7)
-      && (x/37.7)**2 + (Math.max(0,z-149)/15)**2 < 1
+    const timber = onTimber(walkState, x, z)
+    const floor = footstepProfile(carpet, steps, timber, outside && onSand(x,z))
     const pitch = vary(.91, 1.09), weight = vary(.88, 1.09)
     const pan = (foot = -foot) * .12
-    const heel = carpet ? 119 : steps ? 237 : timber ? 172 : sand ? 132 : 193
-    const contact = carpet ? .41 : sand ? .62 : steps ? 1.11 : 1
     // Weight transfer: low heel, a harder edge, then the sole rolling off.
-    pulse(master, time, heel*pitch, .39*weight*contact, carpet ? .014 : .004, .225, pan)
+    pulse(master, time, floor.heelHz*pitch, .39*weight*floor.contact, floor.heelAttack, .225, pan)
+    // The timber underneath carpet or stairs still colours the edge.
     pulse(master, time+.003, (timber ? 795 : 1490)*pitch,
-      (carpet ? .008 : sand ? .014 : .06)*weight, .002, steps ? .078 : .12, pan)
-    pulse(master, time+vary(.043,.085), (carpet ? 495 : sand ? 1890 : 940)*pitch,
-      (carpet ? .024 : sand ? .047 : .059)*weight, sand ? .035 : .011, sand ? .38 : .19, pan)
+      floor.edgeLevel*weight, .002, steps ? .078 : .12, pan)
+    pulse(master, time+vary(.043,.085), floor.rollHz*pitch,
+      floor.rollLevel*weight, floor.rollAttack, floor.rollDuration, pan)
     // Diffuse, decorrelated returns rather than a repeating delayed footstep.
-    const reflection = outside ? stone : carpet ? .12 : timber ? .44 : .72
+    const reflection = reflectionLevel(outside, stone, carpet, timber)
     if (reflection > .15) {
       pulse(master, time+vary(.017,.029), 710*pitch, .047*reflection, .009, .23, -pan*4)
       pulse(master, time+vary(.036,.054), 365*pitch, .064*reflection, .021, .44+.36*stone, pan*3)
     }
   }
 
-  return function updateAudio() {
-    if (muteAt && ctx.currentTime >= muteAt) silence()
-    if (!enabled || document.hidden || ctx.state !== 'running') return
-    const {x,z} = C.position, time = ctx.currentTime, outside = walkState.mode==='outside'
-    const stone = outside ? vault(x,z) : 0
-    const carpet = walkState.mode==='red' ? redCarpet(x,z) : walkState.mode==='inside' && !walkState.stair && !walkState.riding &&
-      (walkState.upper ? z< -62 : Math.abs(x-49)<1.84 && z> -10.62 && z< -7.88)
-    ambience(time, x, z, outside, stone, carpet, prevWalk===undefined)
-
+  function walkingDistance(x, z) {
     const distance = Math.hypot(x-prevX, z-prevZ), travel = walkState.walk-prevWalk
     prevX = x
     prevZ = z
     prevWalk = walkState.walk
     // Integrate actual travel, excluding map/seat changes and lift motion.
-    if (!(travel>0 && distance>.0001 && distance<=travel+.001) || walkState.riding || walkState.waiting || walkState.seatView) {
+    if (!(travel>0 && distance>.0001 && distance<=travel+.001)) return 0
+    if (walkState.riding || walkState.waiting || walkState.seatView) return 0
+    return distance
+  }
+
+  function footsteps(time, x, z, outside, stone, carpet) {
+    const distance = walkingDistance(x,z)
+    if (!distance) {
       stride = .5
       return
     }
@@ -238,6 +300,14 @@ export function createAudio(walkState,{C,height}){
       stride = Math.min(.25, stride-1)
     }
   }
-})();
-return updateAudio
+
+  return function updateAudio() {
+    if (muteAt && ctx.currentTime >= muteAt) silence()
+    if (!enabled || document.hidden || ctx.state !== 'running') return
+    const {x,z} = C.position, time = ctx.currentTime, outside = walkState.mode==='outside'
+    const stone = outside ? vault(x,z) : 0
+    const carpet = onCarpet(walkState, x, z)
+    ambience(time, x, z, outside, stone, carpet, prevWalk===undefined)
+    footsteps(time, x, z, outside, stone, carpet)
+  }
 }
