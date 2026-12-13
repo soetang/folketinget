@@ -4,13 +4,20 @@ import {buildSkejten} from './skejten.js'
 const P=Math.PI
 
 export function buildRearGallery(geometry,timber,{hall,balconyCarving}){
-const {batch,cube,sphere,obj,box,orb,face,cyl,paint}=geometry
-const {chamberFinish}=timber
+ const {chamberFinish}=timber
+ buildRearBenches(geometry,chamberFinish)
+ buildGalleryPiers(geometry,chamberFinish)
+ buildLawTablet(geometry,chamberFinish)
+ buildSkejten(geometry,chamberFinish)
+ buildSoffit(geometry,chamberFinish)
+ buildClocks(geometry,chamberFinish,balconyCarving)
+ geometry.batch.scene=hall
+ buildFlags(geometry,chamberFinish)
+}
 
-{
+function buildRearBenches({box,obj},{cream,oak,walnut,edge}){
 // R-audience3, F-aac9: stepped chestnut benches between four pale
 // piers. The recess stops short of the lobby wall behind the lintel.
-const {cream,white,oak,walnut,edge}=chamberFinish
 const lining=0x625a53
 box(lining,0,5.55,11.77,26,2.58,.12)
 box(walnut,0,4.282,10.98,26,.056,1.58)
@@ -42,18 +49,22 @@ for(const x of [-6.4,0,6.4]){
   }
  }
 }
-// Solid recessed jambs below the deck, then a shallow outward-facing
-// plaster relief at the guard. Keep the public view through the back
-// of the upper shafts clear from every row.
+}
+
+function buildGalleryPiers({box,face},{cream,white,oak,edge}){
 for(const x of [-9.6,-3.2,3.2,9.6]){
  box(oak,x,4.75,10.94,1.03,.91,1.57)
  box(edge,x,5.096,10.16,1.15,.106,.56)
  box(cream,x,5.957,10.76,1,1.616,1.94)
  box(white,x,5.226,10.02,1.11,.15,.56)
- face(cream,x,9.145,9.774,1,4.89,P)
+ // R-audience3, X31-plaster-public: the same shafts divide both tiers.
+ // Stop 5 mm beyond the rail cap to bury its edge and leave 23 cm
+ // to the front walk at z=10.27. Depth inferred from the model rail.
+ box(cream,x,9.125,9.907,1,4.72,.266)
  for(const s of [-1,1]){
   face(white,x+s*.409,8.429,9.761,.063,6.35,P)
   face(white,x+s*.345,8.429,9.758,.031,6.35,P)
+  for(const z of [9.818,9.996])box(white,x+s*.505,9.125,z,.014,4.72,.031)
   for(let k=0;k<3;k++){
    const d=.082+k*.065
    box(white,x+s*(.49+d/2),6.476+.1*k,10.203,d,.103,.42)
@@ -67,7 +78,7 @@ box(cream,0,12.112,10.208,26,.29,.954)
 box(white,0,11.988,10.107,26,.08,.936)
 }
 
-{
+function buildLawTablet({box,paint,face},chamberFinish){
 // Rear gallery: the law tablet, with three laurel swags over the lintel.
 box(chamberFinish.walnut,0,4.62,10.06,4.32,.82,.16)
 for(let y of [4.22,5.02])box(chamberFinish.edge,0,y,9.96,4.48,.085,.23)
@@ -84,13 +95,16 @@ const law=paint(1536,256,c=>{
  c.fillText('MED LOV SKAL MAN LAND BYGGE',768,191,1430)
 })
 face(new T.MeshStandardMaterial({map:law}),0,4.62,9.973,4.16,.693,P)
+}
 
-buildSkejten(geometry,chamberFinish)
-
+function buildSoffit({obj,box,orb},chamberFinish){
 // Modelled plaster soffit: stepped coffers, laurel wreaths, corner
 // palmettes and the deeper pendant roses at the eight suspension points.
 const rope=new T.TorusGeometry(1,.052,6,36),leaf=new T.SphereGeometry(1,6,4)
 for(let x=-11;x<=11;x+=2)for(let z=-4;z<=10;z+=2){
+ coffer(x,z)
+}
+function coffer(x,z){
  const pendant=[3,9].includes(Math.abs(x))&&(z===0||z===6)
  box(chamberFinish.cream,x,12.832,z,1.61,.101,1.61)
  for(let s of [-1,1]){
@@ -103,7 +117,9 @@ for(let x=-11;x<=11;x+=2)for(let z=-4;z<=10;z+=2){
  obj(leaf,chamberFinish.white,x+s*.511+t*.106*Math.sin(a),12.752,z+t*.511+t*.106*Math.cos(a),.046,.072,.143,a)
  }
  }}
- if(pendant)continue
+ if(!pendant)rosette(x,z)
+}
+function rosette(x,z){
  for(let r of [.49,.642])obj(rope,chamberFinish.white,x,12.75,z,r,r,1.75,0,P/2)
  for(let j=0;j<20;j++){
  let a=j*P/10
@@ -124,7 +140,7 @@ for(const x of [-9,-3,3,9])for(const z of [0,6]){
 }
 }
 
-{
+function buildClocks({obj,cube,sphere,cyl,paint},chamberFinish,balconyCarving){
 // The clocks above the press and in front of the royal seats face each
 // other. Share the dial and case geometry, turning the whole assembly.
 const mount=(geo,m,u,v,d,w,h,b,rx=0,rz=0)=>{
@@ -142,6 +158,20 @@ for(let s of [-1,1]){
  for(let j=0;j<3;j++)
   mount(balconyCarving.spindle,balconyCarving.cup,s*(.516+j*.303),-.327,.012,.222,.654,.208)
 }
+clockCase(block,mount,chamberFinish)
+for(const s of [-1,1]){
+ for(const side of [-1,1])cyl(black,side*11.998,4.62+s*.119,3-side*.255,.005,.081)
+ for(const k of [-1,1])bead(black,-.255,s*.119+k*.039,.092,.006,.005,.006)
+}
+bead(black,.241,0,.111,.009,.009,.014)
+clockBezel(mount,chamberFinish)
+const dial=paint(768,768,paintDial)
+dial.anisotropy=4
+mount(new T.CircleGeometry(.19,80),new T.MeshStandardMaterial({map:dial,roughness:.27}),0,0,.113,1,1,1)
+bead(black,0,0,.115,.008,.008,.005)
+}
+
+function clockCase(block,mount,chamberFinish){
 // Mortised frame: run the oak across the rails and up the two stiles.
 block(chamberFinish.walnut,0,0,-.006,.657,.658,.146)
 for(const s of [-1,1]){
@@ -158,12 +188,9 @@ panel.absarc(-.245,.245,.065,-P/2,0,false)
 const lid=new T.ExtrudeGeometry(panel,{depth:.009,curveSegments:5,bevelSegments:2,bevelThickness:.003,bevelSize:.003})
 for(const [m,size,d] of [[chamberFinish.walnut,1.03,.076],[chamberFinish.edge,1.012,.084],[chamberFinish.wood,.99,.092]])
  mount(lid,m,0,0,d,size,size,1)
-for(const s of [-1,1]){
- for(const side of [-1,1])cyl(black,side*11.998,4.62+s*.119,3-side*.255,.005,.081)
- for(const k of [-1,1])bead(black,-.255,s*.119+k*.039,.092,.006,.005,.006)
 }
-bead(black,.241,0,.111,.009,.009,.014)
 
+function clockBezel(mount,chamberFinish){
 // One continuous turned section, outer rebate to inner brass sight edge.
 // The oak grain runs across the moulding, independent of the lathe seam.
 const profile=[
@@ -184,8 +211,9 @@ for(let i=0;i<position.count;i++){
 }
 bezel.setAttribute('color',tint)
 mount(bezel,new T.MeshStandardMaterial({map:chamberFinish.wood.map,vertexColors:true,roughness:.36}),0,0,0,1,1,1,P/2)
+}
 
-const dial=paint(768,768,c=>{
+function paintDial(c){
  c.translate(384,384);c.scale(.75,.75)
  const enamel=c.createRadialGradient(-32,-42,90,0,0,505)
  for(const [t,col] of [[0,'#fffefa'],[.76,'#eff0ec'],[.93,'#e1e3df'],[.98,'#bbb9ad'],[1,'#716656']])
@@ -196,22 +224,7 @@ const dial=paint(768,768,c=>{
  for(let i=0;i<60;i++){
   c.fillRect(-6,-487,12,13);c.rotate(P/30)
  }
- // Condensed upright strokes, clockmaker's IIII and square minute punches.
- const advance=ch=>ch==='I'?20:43
- for(const num of ['XII','I','II','III','IIII','V','VI','VII','VIII','IX','X','XI']){
-  let x=0
-  for(const ch of num)x-=advance(ch)/2
-  for(const ch of num){
-   if(ch==='I')c.fillRect(x+5,-458,10,148)
-   else{
-    c.beginPath();c.moveTo(x+5,-458);c.lineTo(x+(ch==='X'?38:22),-310)
-    c.moveTo(x+38,-458);c.lineTo(x+(ch==='X'?5:22),-310)
-    c.lineWidth=9;c.stroke()
-   }
-   x+=advance(ch)
-  }
-  c.rotate(P/6)
- }
+ paintNumerals(c)
  // Pierced steel hands, fixed at 11:20. Bake the stand-off shadow into
  // the enamel, with the longer hand crossing the four o'clock batons.
  const hand=(angle,path,y,w,h)=>{
@@ -237,14 +250,28 @@ const dial=paint(768,768,c=>{
   }
   c.restore()
  }
-})
-dial.anisotropy=4
-mount(new T.CircleGeometry(.19,80),new T.MeshStandardMaterial({map:dial,roughness:.27}),0,0,.113,1,1,1)
-bead(black,0,0,.115,.008,.008,.005)
 }
 
-{
-batch.scene=hall
+function paintNumerals(c){
+ // Condensed upright strokes, clockmaker's IIII and square minute punches.
+ const advance=ch=>ch==='I'?20:43
+ for(const num of ['XII','I','II','III','IIII','V','VI','VII','VIII','IX','X','XI']){
+  let x=0
+  for(const ch of num)x-=advance(ch)/2
+  for(const ch of num){
+   if(ch==='I')c.fillRect(x+5,-458,10,148)
+   else{
+    c.beginPath();c.moveTo(x+5,-458);c.lineTo(x+(ch==='X'?38:22),-310)
+    c.moveTo(x+38,-458);c.lineTo(x+(ch==='X'?5:22),-310)
+    c.lineWidth=9;c.stroke()
+   }
+   x+=advance(ch)
+  }
+  c.rotate(P/6)
+ }
+}
+
+function buildFlags({paint,box,obj,orb},chamberFinish){
 // Ceremonial Dannebrog: hoist along the staff, split fly falling vertically.
 const silk=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.83,map:paint(448,896,c=>{
  c.fillStyle='#be092e';c.fillRect(0,0,448,896)
@@ -272,6 +299,5 @@ for(const s of [-1,1]){
  for(const t of [.32,1.48,3.48,3.64])orb(chamberFinish.brass,...at(t),.063,.063,.063)
  orb(chamberFinish.brass,...at(3.74),.098,.098,.098)
  obj(cloth,silk,...at(0),1,1,1,s===1?P:0)
-}
 }
 }
