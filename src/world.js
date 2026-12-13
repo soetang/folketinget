@@ -10254,7 +10254,7 @@ const chamberFinish=(()=>{
     const figure=7*Math.sin(6*cut)+4*Math.cos(13*cut+v)+3*Math.sin(29*cut)
     const tone=figure-13*Math.max(0,ring)**6+5*pore
     const i=4*(y*512+x)
-    pixels[i]=235+tone;pixels[i+1]=226+tone;pixels[i+2]=216+tone;pixels[i+3]=255
+    pixels[i]=232+tone;pixels[i+1]=226+tone;pixels[i+2]=220+tone;pixels[i+3]=255
    }
   }
   c.putImageData(image,0,0)
@@ -10265,13 +10265,13 @@ const chamberFinish=(()=>{
   const m=finish(color,roughness)
   m.map=grain
   m.onBeforeCompile=shader=>{
-   const varyings='varying vec4 oakField;\nvarying vec2 oakYZ;\n'
+   const varyings='varying vec4 oakField;\nvarying vec3 oakPos;\n'
    shader.vertexShader=varyings+shader.vertexShader.replace('#include <uv_vertex>',`
     #include <uv_vertex>
     oakField=vec4(.5,.5,1.,1.);
-    oakYZ=position.yz;
+    oakPos=position;
     #ifdef USE_INSTANCING
-     oakYZ=(instanceMatrix*vec4(position,1.)).yz;
+     oakPos=(instanceMatrix*vec4(position,1.)).xyz;
      // Unit boxes have eight corners at radius sqrt(.75). Leave the UVs
      // of turned posts and carvings alone; run rails along their long axis.
      if(abs(dot(position,position)-.75)<.00001){
@@ -10289,26 +10289,33 @@ const chamberFinish=(()=>{
     // The recess falls off over a few centimetres, independent of panel size.
     vec2 inset=min(oakField.xy,oakField.zw-oakField.xy);
     float rim=smoothstep(0.,.085,min(inset.x,inset.y));
-    float foot=smoothstep(.04,.52,oakYZ.x);
-    float bounce=1.-smoothstep(-4.8,.4,oakYZ.y);
-    diffuseColor.rgb*=(.82+.18*rim)*(.87+.13*foot)*(1.+.18*bounce);
+    // R-dais0: cool spill fades across the reveals. The high centre
+    // sill leaves the oak behind the president in warmer reflected light.
+    float foot=smoothstep(.04,.52,oakPos.y);
+    float bayX=abs(oakPos.x);
+    float bayDist=min(bayX,abs(bayX-7.));
+    float spill=(1.-smoothstep(1.35,3.6,bayDist))*(1.-smoothstep(-5.,3.8,oakPos.z));
+    spill*=smoothstep(bayX<3.5 ? 1.65 : .1, bayX<3.5 ? 4.65 : 1.4, oakPos.y);
+    diffuseColor.rgb*=(.74+.26*rim)*(.78+.22*foot)*(1.+vec3(.69,.94,1.31)*spill);
    `)
   }
   return m
  }
- const oakPanel=timber(0xa36e46,.47)
+ const oakPanel=timber(0x966545,.42)
  return {
-  oak:oakPanel,wood:oakPanel,top:timber(0xbf905c,.41),
-  edge:timber(0xb07b4f,.42),walnut:timber(0x794e34,.49),
+  oak:oakPanel,wood:oakPanel,top:timber(0xb78351,.33),
+  edge:timber(0xb17b4d,.35),walnut:timber(0x70472e,.46),
   cream:finish(0xe4e0d9,.95),white:finish(0xf8f5ef,.92),
   leather:finish(0x24554a,.51),brass:finish(0xd2a568,.36,.56)
  }
 })()
 // Cool casement light, warm reflected fill and the existing pendant banks.
-hall.add(new T.HemisphereLight(0xf1f6ff,0xf2e5d7,1.57))
-const daylight=new T.DirectionalLight(0xf8fbff,1.24)
-daylight.position.set(-1.9,10,-3.6)
-daylight.target.position.set(0,0,2.4)
+hall.add(new T.HemisphereLight(0xebf3ff,0xf3e7dd,1.36))
+const daylight=new T.DirectionalLight(0xe1efff,1.46)
+daylight.position.set(-1.6,9.7,-4.2)
+daylight.target.position.set(0,0,3.15)
+// Broad window light fills in the sharp shadow of the lectern.
+daylight.shadow.intensity=.32
 // Start the light volume inside the room so the palace shell does not
 // eclipse the furniture. Only static geometry contributes to this bake.
 daylight.castShadow=true
@@ -10320,7 +10327,7 @@ daylight.shadow.normalBias=.012
 daylight.shadow.bias=-.00015
 hall.add(daylight,daylight.target)
 for(const x of [-9,-3,3,9])for(const z of [0,6]){
- const bulb=new T.PointLight(0xffe6ca,15,12)
+ const bulb=new T.PointLight(0xffead9,z===0?20:14,12)
  bulb.position.set(x,6.42,z)
  hall.add(bulb)
 }
@@ -10336,12 +10343,14 @@ const carpet=paint(512,512,c=>{
 })
 carpet.wrapS=carpet.wrapT=T.RepeatWrapping
 carpet.repeat.set(16,10);carpet.anisotropy=4
-const hallPile=new T.MeshStandardMaterial({map:carpet,color:0xeee7db,roughness:1})
+const hallPile=new T.MeshStandardMaterial({map:carpet,color:0xe9d7c1,roughness:1})
 hallPile.onBeforeCompile=shader=>{
  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
   #include <map_fragment>
-  vec2 wall=(.5-abs(vMapUv/vec2(16.,10.)-.5))*vec2(26.,16.);
-  diffuseColor.rgb*=.79+.21*smoothstep(.0,1.15,min(wall.x,wall.y));
+  vec2 roomUV=vMapUv/vec2(16.,10.);
+  vec2 wall=(.5-abs(roomUV-.5))*vec2(26.,16.);
+  float wash=smoothstep(.32,1.,roomUV.y);
+  diffuseColor.rgb*=(.88+.12*smoothstep(0.,1.15,min(wall.x,wall.y)))*(1.+vec3(.09,.16,.28)*wash);
  `)
 }
 face(hallPile,0,0,3,26,16,0,-P/2)
@@ -10351,14 +10360,8 @@ for(let z=-5;z<=11;z+=2)box(chamberFinish.white,0,12.77,z,26,.2,.17)
 for(let side=0;side<4;side++){
 let a=side*P/2,w=side%2?16:26,d=side%2?13:8
 function panel(m,u,y,v,l,h,b){
-// The front wall's projecting timber rails stop at each sash reveal.
-if(side===0&&l===26&&y>1&&y<7&&v>0){
- for(const sign of [-1,1]){
-  for(const [a,end] of [[1.82,5.18],[8.82,13]])
-   box(m,sign*(a+end)/2,y,v-d,end-a,h,b)
- }
- return
-}
+// The front joinery follows the three actual sash openings below.
+if(side===0&&y<=6.18)return
 if(side===2&&y>6.48){
  if(l>20&&h>8)box(chamberFinish.cream,0,6.45,11.06,26,1.14,.42)
  return
@@ -10433,7 +10436,7 @@ const chamberSash=(()=>{
  })
  view.wrapS=T.RepeatWrapping
  const pane=new T.ShaderMaterial({
-  uniforms:{outside:{value:view},levels:{value:new T.Vector3(bottom,rail,head)}},toneMapped:false,
+  uniforms:{outside:{value:view},skyMap:{value:sky},levels:{value:new T.Vector3(bottom,rail,head)}},
   vertexShader:`varying vec3 point,ray;
    void main(){
     vec4 p=instanceMatrix*vec4(position,1.);
@@ -10442,7 +10445,7 @@ const chamberSash=(()=>{
     ray=(world.xyz-cameraPosition)*mat3(modelMatrix);
     gl_Position=projectionMatrix*viewMatrix*world;
    }`,
-  fragmentShader:`uniform sampler2D outside;
+  fragmentShader:`uniform sampler2D outside,skyMap;
    uniform vec3 levels;
    varying vec3 point,ray;
    void main(){
@@ -10458,14 +10461,14 @@ const chamberSash=(()=>{
     vec2 hit=point.xy+depth*slope;
     vec2 uv=vec2(.5+hit.x/56.,(416.-15.*(hit.y+8.4)+3.5*(27.-depth))/512.);
     vec3 court=texture2D(outside,vec2(uv.x,1.-uv.y),.65).rgb;
-    // Keep detail above the horizon even when the ray clears the roof.
-    // These are linear colours; the shader writes directly to the sRGB canvas.
+    // Same panorama and bearing as the canal, exposed for the room.
+    // R-dais0: near-white sky; R-desks1: cooler masonry below the skyline.
     vec3 dir=normalize(ray);
-    float altitude=smoothstep(.12,.62,dir.y+.035*sin(11.*dir.x+8.*dir.y));
-    vec3 sky=mix(vec3(.91,.935,.925),vec3(.46,.69,.835),altitude);
-    float haze=smoothstep(-.30,.26,dir.y);
-    court=mix(court,vec3(.79,.895,.96),.11+.69*haze);
-    vec3 col=mix(court,sky,smoothstep(10.,15.,hit.y));
+    vec2 weatherUV=vec2(.755+atan(dir.z,dir.x)*.159155,.5+asin(clamp(dir.y,0.,1.))*.31831);
+    vec3 daylight=vec3(.57,.79,.92)+4.2*texture2D(skyMap,weatherUV,.65).rgb;
+    float haze=smoothstep(-.16,.28,dir.y);
+    court=court*vec3(.50,1.65,3.)+vec3(.45,.44,.36)*haze;
+    vec3 col=mix(court,daylight,smoothstep(10.,15.,hit.y));
     // Recess shadow at the curved soffit and the putty edges of each light.
     float radius=length(vec2(local.x,max(0.,local.y)));
     vec2 edge=abs(fract(cell)-.5);
@@ -10474,6 +10477,8 @@ const chamberSash=(()=>{
                +.08*(1.-smoothstep(.09,.24,abs(local.y)));
     col*=1.-shade+.028*tint;
     gl_FragColor=vec4(col,1.);
+    // The HDR pass maps after resolve; direct-to-canvas maps here.
+    #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`
  })
@@ -10509,9 +10514,10 @@ const chamberSash=(()=>{
   geo.setIndex(idx)
   return geo
  })()
- const enamel=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false})
- const sash=new T.MeshStandardMaterial({color:0x907860,emissive:0x554d49,roughness:.5})
- const bead=new T.MeshStandardMaterial({color:0xdecdb5,emissive:0x937f6e,roughness:.42})
+ // Cool reflected light in the reveal, warm backlit rails against the sky.
+ const enamel=new T.MeshBasicMaterial({vertexColors:true,color:new T.Color(1.16,1.23,1.29)})
+ const sash=new T.MeshStandardMaterial({color:0x8c8074,emissive:0x524a46,roughness:.5})
+ const bead=new T.MeshStandardMaterial({color:0xb9a894,emissive:0x645545,roughness:.42})
  const fan=new T.CircleGeometry(1,64,0,P)
  const rings=[.55,1.05].map(r=>{
   const shape=new T.Shape()
@@ -10774,7 +10780,6 @@ for(let a of [-1,1])for(let i=0;i<8;i++)orb(chamberFinish.white,x+a*(.35+.117*i)
   face(screen,x,4.88,-4.13,3.168,1.782)
  }
 }
-flag(-9.92,4.3,-4.1,2.25,1.48)
 {
  const {oak,top,walnut,cream,edge}=chamberFinish
  const field=oak.clone()
@@ -10858,7 +10863,8 @@ shadow(x,z,1.6,1.4)
 let X=x+.66*sin,Z=z+.66*cos
 
 memberBounds.push({x,z,s:sin,c:cos,half:w/2+.034})
-seats.push([X,Z,t]);if(rand()<.39)seated(X,Z,t)
+const occupied=rand()<.39
+seats.push([X,Z,t,occupied]);if(occupied)seated(X,Z,t)
 }}
 
 function seated(x,z,t,y=0){
@@ -11066,15 +11072,15 @@ function seated(x,z,t,y=0){
   .lineTo(.26,.26).quadraticCurveTo(.26,.29,.23,.29)
   .lineTo(-.23,.29).quadraticCurveTo(-.26,.29,-.26,.26)
   .lineTo(-.26,-.26).quadraticCurveTo(-.26,-.29,-.23,-.29),.076,.022)
- function officer(x,floor,lift,style){
-  const z=-3.07,y=floor+lift
-  // Tall legs reach the carpet. A low oak footrest supports both shoes
-  // in the gap between the chair and the solid return at z=-2.54.
+ function officer(x,floor,lift,rise,style){
+  const z=-3.07,y=floor+lift,rest=lift+rise
+  // R-dais0: show the lapels above the rail. Thicken the cushion from
+  // its wooden base and raise the shoe rest equally, keeping knees low.
   shadow(x,z,.93,.97,floor+.002)
-  box(walnut,x,floor+(lift-.026)/2,z+.35,.49,lift-.026,.326)
-  box(edge,x,floor+lift-.013,z+.35,.51,.026,.338)
+  box(walnut,x,floor+(rest-.026)/2,z+.35,.49,rest-.026,.326)
+  box(edge,x,floor+rest-.013,z+.35,.51,.026,.338)
   box(walnut,x,y+.424,z,.592,.056,.506)
-  obj(pad,leather,x,y+.512,z,1,.81,1,0,-P/2)
+  obj(pad,leather,x,y+.512+rise/2,z,1,.81,1+rise/.12,0,-P/2)
   obj(pad,leather,x,y+.892,z-.288,1.06,1.07,1,0,-.055)
   for(const a of [-1,1]){
    const u=x+a*.311
@@ -11087,14 +11093,14 @@ function seated(x,z,t,y=0){
    for(const h of [.65,1.09])orb(brass,u,y+h,z-.229,.011,.011,.006)
   }
   seed=style
-  seated(x,z,P,y)
+  seated(x,z,P,floor+rest)
  }
  // Keep the original four seating draws. Local seeds select an upright
  // president and a clerk inclined towards the left monitor.
  for(let i=0;i<4;i++)rand()
  const resume=seed
- officer(0,1.11,.224,27180)
- officer(-1.58,.8,.262,17562)
+ officer(0,1.11,.224,.038,27180)
+ officer(-1.58,.8,.262,.05,17562)
  seed=resume
 }
 
@@ -11352,7 +11358,7 @@ for(let side=0;side<4;side++){
  if(side%2)sideGallery(side,rail,loc,a)
  for(let u=1-w/2;u<w/2;u+=2){
  if(side===2&&Math.abs(u)<3)continue
- if(side||Math.min(Math.abs(u),Math.abs(Math.abs(u)-7))>2){
+ if(side){
  for(let s of [-1,1])rail(chamberFinish.edge,u+s*.77,1.37,.17,.047,2.1,.045)
  for(let y of [.33,2.41])rail(chamberFinish.edge,u,y,.17,1.58,.05,.045)
  }
@@ -11371,21 +11377,116 @@ for(let x of [-7,0,7]){
  orb(chamberFinish.white,x,9.58,-4.325,.317,.432,.075)
  for(let i=0;i<12;i++)orb(chamberFinish.cream,x+.345*Math.sin(i*P/6),9.58+.46*Math.cos(i*P/6),-4.307,.057,.083,.045,0,0,-i*P/6)
 }
-// Flagstaff and soft fold shading over the existing Dannebrog.
-cyl(chamberFinish.brass,-11.076,4.03,-4.09,.031,2.46)
-orb(chamberFinish.brass,-11.076,5.32,-4.09,.078,.115,.078)
-for(let y of [2.91,3.31])box(chamberFinish.walnut,-11.076,y,-4.42,.12,.1,.69)
-face(new T.MeshBasicMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,map:paint(384,256,c=>{
- const image=c.createImageData(384,256),data=image.data
- for(let y=0,i=0;y<256;y++)for(let x=0;x<384;x++){
-  const v=Math.sin(x*.066+y*.009)+.45*Math.sin(x*.128-y*.018)
-  data[i++]=v<0?49:255
-  data[i++]=v<0?4:235
-  data[i++]=v<0?12:219
-  data[i++]=255*(v<0?-v*.23:v*.12)
+{
+ // R-desks1: the rails run into the white jambs, with a deep return
+ // out to each broad end pier. The centre field is wider than its pair.
+ const {oak,edge,walnut,top,brass}=chamberFinish
+ box(oak,0,.46,-4.7,3.68,.92,.6)
+ for(const sign of [-1,1]){
+  box(oak,sign*7,.46,-4.7,3.68,.92,.6)
+  box(edge,sign*7,.828,-4.382,3.68,.104,.158)
+  // z is the face of the frame. Positive relief is towards the seats.
+  function run(lo,hi,z,widths){
+   const w=hi-lo,x=(lo+hi)/2
+   const wood=(m,u,y,v,l,h,b,tilt=0)=>box(m,sign*u,y,z+v,l,h,b,0,tilt)
+   const rail=(m,y,h,lip)=>wood(m,x,y,lip/2,w,h,lip)
+   box(oak,sign*x,3.12,(z-5.12)/2,w,6.24,z+5.12)
+   for(const u of [lo+.044,hi-.044]){
+    wood(edge,u,3.22,.034,.088,4.76,.068)
+    wood(walnut,u,3.22,.07,.036,4.76,.01)
+   }
+   let left=lo+.089
+   for(const fraction of widths){
+    const span=(w-.178)*fraction,u=left+span/2
+    left+=span
+    for(const [a,b] of [[.96,2.48],[2.53,3.98],[4.03,5.53]]){
+     const y=(a+b)/2,h=b-a-.12,l=span-.1
+     wood(walnut,u,y,.009,l,h,.022)
+     wood(oak,u,y,.021,l-.106,h-.108,.024)
+     // Stepped quirk, with a pitched foot catching the window light.
+     for(const s of [-1,1]){
+      wood(edge,u+s*(l/2-.022),y,.038,.033,h-.038,.044)
+      wood(s<0?top:walnut,u,y+s*(h/2-.027),.038,l-.026,.055,.049,s*.48)
+     }
+    }
+   }
+   rail(walnut,.137,.274,.087)
+   rail(edge,.293,.059,.11)
+   rail(walnut,.83,.114,.092)
+   rail(top,.905,.055,.138)
+   rail(edge,5.58,.075,.08)
+   rail(walnut,5.841,.057,.118)
+   rail(edge,5.89,.043,.144)
+   rail(walnut,6.033,.25,.165)
+   rail(top,6.179,.053,.212)
+   rail(oak,6.228,.048,.193)
+   const count=Math.max(1,Math.round(w))
+   for(let j=0;j<count;j++)
+    face(balconyCarving.scroll,sign*(lo+(j+.5)*w/count),6.032,z+.167,w/count,.247)
+  }
+  run(1.84,5.16,-4.635,[.29,.42,.29])
+  run(8.84,9.85,-4.635,[1])
+  run(9.85,11.52,-4.406,[1])
+  run(11.52,13,-4.635,[1])
+  // Carry the moulding round both exposed cheeks, including the soffit.
+  for(const [u,s] of [[9.85,-1],[11.52,1]]){
+   const yaw=sign*s*P/2
+   box(edge,sign*u,3.24,-4.531,.069,4.67,.262)
+   for(const y of [.91,2.51,4.005,5.58])
+    box(edge,sign*u,y,-4.48,.105,.068,.297)
+   box(walnut,sign*u,6.032,-4.348,.045,.253,.227)
+   face(balconyCarving.scroll,sign*(u+s*.024),6.032,-4.35,.233,.247,yaw)
+   for(const y of [5.884,6.179])box(edge,sign*u,y,-4.318,.086,.055,.25)
+  }
  }
- c.putImageData(image,0,0)
-})}),-9.92,4.3,-4.078,2.25,1.48)
+
+ // R-desks0: the standard leans out and left. Two socket straps and a
+ // short shoe set the staff off the panelling, above the walking line.
+ const pole=new T.CylinderGeometry(1,1,1,12)
+ const base=2.12,height=3.23,lean=.145,rake=.103
+ const at=t=>[-10.08-lean*t,base+t,-4.147+rake*t]
+ const staff=(m,t,h,r)=>obj(pole,m,...at(t),r,h*Math.hypot(1,lean,rake),r,
+  0,Math.atan(rake),Math.atan(lean/Math.hypot(1,rake)))
+ box(walnut,-10.08,2.257,-4.321,.167,.456,.173)
+ for(const t of [.014,.296]){
+  const [x,y,z]=at(t)
+  box(brass,x,y,(z-4.26)/2,.089,.056,z+4.26)
+  staff(brass,t,.077,.055)
+ }
+ staff(walnut,height/2,height,.027)
+ for(const t of [1.71,1.997,3.21])staff(brass,t,.058,.035)
+ staff(brass,1.854,.235,.029)
+ orb(brass,...at(3.265),.038,.052,.038)
+ obj(new T.TorusGeometry(1,.15,5,12),brass,...at(3.36),.035,.082,.046,0,0,.15)
+
+ // The pinned edge ends partway down the staff. Gather the fly into
+ // uneven pleats, turning the white arm under as the free hem opens.
+ const silk=new T.MeshStandardMaterial({roughness:.86,side:T.DoubleSide,vertexColors:true,
+  map:paint(128,256,c=>{
+   c.fillStyle='#c40828';c.fillRect(0,0,128,256)
+   c.fillStyle='#fff9eb';c.fillRect(16,64,24,192);c.fillRect(0,64,128,26)
+  })})
+ const cloth=new T.PlaneGeometry(1,1,32,28),{position,uv}=cloth.attributes
+ const tints=[]
+ for(let i=0;i<position.count;i++){
+  const u=uv.getX(i),v=1-uv.getY(i)
+  const phase=5.5*P*u+.69*Math.sin(6*v+4*u)+.56*v
+  const fold=Math.sin(phase)+.29*Math.sin(2*phase-.6)
+  const spread=v*(1.55-.55*v),loose=spread*(1-u)
+  const drop=v*(2.68-.34*u-.917*u**6)+.072*loose*fold
+  const x=lean*drop*u-.302*loose+.051*loose*Math.cos(phase)
+  const z=-rake*drop*u+spread*(.024+.071*fold*Math.sin(P*u))
+  position.setXYZ(i,x,-drop,z)
+  const turn=T.MathUtils.smoothstep(v,.49,.73)
+  const tuck=T.MathUtils.smoothstep(.37,.79,u)*T.MathUtils.smoothstep(.73,.995,v)
+  uv.setXY(i,u+.38*turn-.94*tuck,1-drop/2.68+.046*u)
+  const light=.84+.165*fold-.17*Math.pow(Math.cos(phase),4)
+  tints.push(light,light,light)
+ }
+ cloth.setAttribute('color',new T.Float32BufferAttribute(tints,3))
+ cloth.computeVertexNormals()
+ obj(cloth,silk,...at(height-.055),1,1,1)
+}
 {
  // Sweep the moulding around each bow, including the rounded posts.
  // Vertex tints give the deep rebates and undercuts a contact shadow even
@@ -11620,8 +11721,7 @@ const deskRun=(()=>{
  return {add,submit}
 })()
 
-// Generated print and screen faces; two LCD values suggest the different
-// viewing angles of the blue terminals without per-seat textures.
+// Generated print and screen faces shared across all stations.
 const deskPaper=[false,true].map(notes=>new T.MeshStandardMaterial({roughness:.88,map:paint(256,362,c=>{
  c.fillStyle=notes?'#f7f3e7':'#fffefa';c.fillRect(0,0,256,362)
  c.fillStyle='#44454a';c.font='bold 11px Georgia, serif'
@@ -11661,7 +11761,7 @@ const deskPaper=[false,true].map(notes=>new T.MeshStandardMaterial({roughness:.8
 }
 const deskLCD=paint(384,240,c=>{
  const bg=c.createLinearGradient(0,0,240,240)
- bg.addColorStop(0,'#427eaa');bg.addColorStop(1,'#67b6d5')
+ bg.addColorStop(0,'#79abc7');bg.addColorStop(1,'#a1d5e4')
  c.fillStyle=bg;c.fillRect(0,0,384,240)
  c.fillStyle='#174866';c.fillRect(0,0,384,40);c.fillRect(0,198,384,42)
  c.fillStyle='#ecfaff';c.font='bold 19px Arial, sans-serif';c.fillText('Folketinget',14,27)
@@ -11673,7 +11773,29 @@ const deskLCD=paint(384,240,c=>{
   c.fillRect(39,75+n*35,95+n*9,2)
  }
 })
-const deskDisplay=[0xffffff,0xacc2dc].map(color=>new T.MeshBasicMaterial({map:deskLCD,color,toneMapped:false}))
+// The pale blue LCDs darken towards the sides of each arc. Evaluate
+// incidence at the screen centre so the whole panel changes together.
+const deskDisplay=[0xffffff,0x92a6bd].map(color=>{
+ const m=new T.MeshBasicMaterial({map:deskLCD,color,toneMapped:false})
+ m.onBeforeCompile=shader=>{
+  const varying='varying float lcdFacing;\n'
+  shader.vertexShader=varying+shader.vertexShader.replace('#include <project_vertex>',`
+   #include <project_vertex>
+   #ifdef USE_INSTANCING
+    vec3 lcdNormal=normalize(mat3(modelViewMatrix)*instanceMatrix[2].xyz);
+    vec3 lcdEye=normalize(-(modelViewMatrix*instanceMatrix[3]).xyz);
+    lcdFacing=smoothstep(.48,.98,dot(lcdNormal,lcdEye));
+   #else
+    lcdFacing=1.;
+   #endif
+  `)
+  shader.fragmentShader=varying+shader.fragmentShader.replace('#include <map_fragment>',`
+   #include <map_fragment>
+   diffuseColor.rgb*=mix(vec3(.045,.065,.14),vec3(1.),lcdFacing*lcdFacing);
+  `)
+ }
+ return m
+})
 const deskStem=new T.TubeGeometry(new T.CubicBezierCurve3(
  new T.Vector3(),new T.Vector3(0,.195,0),
  new T.Vector3(-.022,.222,.035),new T.Vector3(-.044,.252,.117)),6,.004,4,false)
@@ -11701,7 +11823,7 @@ const arm=seatProfile(new T.Shape()
  .bezierCurveTo(-.06,.79,.105,.777,.24,.848).lineTo(.24,.784)
  .quadraticCurveTo(.08,.727,-.178,.753).quadraticCurveTo(-.22,.75,-.229,.708)
  .closePath(),.047,.009)
-for(let [i,[x,z,t]] of seats.entries()){
+for(let [i,[x,z,t,occupied]] of seats.entries()){
  const sin=Math.sin(t),cos=Math.cos(t)
  const at=(u,y,v)=>[x+u*cos+v*sin,y,z-u*sin+v*cos]
  const part=(m,u,y,v,w,h,d,rx=0)=>box(m,...at(u,y,v),w,h,d,t,rx)
@@ -11754,7 +11876,10 @@ for(let [i,[x,z,t]] of seats.entries()){
  const tilt=.60,u=w*.35,bend=.76+.24*Math.cos(i*13.9)
  part(walnut,0,1.081,-.867,.292,.184,.042,-tilt)
  part(iron,0,1.101,-.837,.269,.18,.032,-tilt)
- const lcd=deskDisplay[Math.sin(i*4.9)<-.36?1:0]
+ // Leave a few places ready beside each group, never across an aisle.
+ const beside=step=>gap(i+step)<pitch*1.1&&seats[i+step][3]
+ const ready=occupied||beside(-1)||beside(1)
+ const lcd=deskDisplay[occupied||(ready&&Math.sin(i*4.9)>.36)?0:1]
  face(lcd,...at(0,1.101+.017*Math.sin(tilt),-.837+.017*Math.cos(tilt)),.225,.141,t,-tilt)
  part(iron,0,1.026,-.781,.249,.016,.047)
  part(brass,0,1.026,-.755,.036,.007,.009)
@@ -11763,21 +11888,26 @@ for(let [i,[x,z,t]] of seats.entries()){
  obj(deskStem,iron,...at(u,1.045,-.858),1,bend,1,t)
  obj(deskMic,iron,...at(u-.044,1.045+.252*bend,-.741),1,1,1,t-.23,P/2-.35*bend)
 
- // Loose A4 agendas, extra leaves, occasional pad and blue pencil.
- // Index-based variation keeps the occupancy RNG untouched.
- const pad=i%9===2||i%11===3
- const dx=(pad?.025:0)+.022*Math.sin(i*4.16),angle=t+.118*Math.sin(i*3.7)
- if(i%11!==3){
-  if(i%5===1)face(deskPaper[0],...at(dx-.019,1.019,-.55),.21,.297,t-.085,-P/2)
-  face(deskPaper[0],...at(dx,1.021,-.552),.21,.297,angle,-P/2)
+ // A single, squared-up agenda may be waiting at a vacant desk.
+ // Only members in place have opened files, pads and loose pens.
+ if(!occupied){
+  if(ready||Math.cos(i*1.41)>.8)
+   face(deskPaper[0],...at(.014*Math.sin(i),1.02,-.56),.197,.28,t,-P/2)
+  continue
  }
+ const pad=Math.sin(i*4.16)>.69,spread=!pad&&Math.cos(i*7.9)>.48
+ const dx=(pad?.044:spread?.072:0)+.032*Math.sin(i*2.7)
+ const angle=t+.164*Math.sin(i*3.7)
+ if(spread)face(deskPaper[1],...at(-.079,1.02,-.554),.178,.249,t-.081,-P/2)
+ if(!pad||Math.cos(i)>.1)
+  face(deskPaper[0],...at(dx,1.022,-.552),.21,.297,angle,-P/2)
  if(pad){
-  const a=-.21
+  const a=-.178
   part(chamberFinish.leather,a,1.024,-.578,.127,.012,.19)
   face(deskPaper[1],...at(a,1.031,-.576),.111,.174,t,-P/2)
  }
- if(Math.cos(i*8.15)>.23){
-  const a=.198+.02*Math.sin(i),turn=.25*Math.sin(i*4.67)
+ if(pad||Math.cos(i*8.15)>.47){
+  const a=.219+.009*Math.sin(i),turn=.21*Math.sin(i*4.67)
   box(0x243e61,...at(a,1.023,-.566),.009,.009,.148,t+turn)
   box(brass,...at(a-.071*Math.sin(turn),1.023,-.566-.071*Math.cos(turn)),.01,.01,.014,t+turn)
  }
@@ -12223,13 +12353,17 @@ for(let i=0;i<2;i++){
 }
 // Carved oak screen, turned spindles and raised metal guard.
 box(oak,0,7.01,9.96,24,.46,.115)
-for(const [y,h,d,m] of [[6.8,.075,.12,walnut],[6.88,.055,.12,trim],[7.2,.085,.12,edge],[7.255,.03,.118,trim],[7.488,.058,.113,edge],[7.536,.043,.15,oak],[7.564,.016,.144,trim],[8.46,.024,.024,brass]])
+for(const [y,h,d,m] of [[6.8,.075,.12,walnut],[6.88,.055,.12,trim],[7.2,.085,.12,edge],[7.255,.03,.118,trim],[7.488,.058,.113,edge],[7.536,.043,.15,oak],[7.564,.016,.144,trim]])
  box(m,0,y,9.96,24,h,d)
+// R-audience2/3: short uprights on the aisle side of the oak cap.
+// The brass crest stands .95 m above the front tread.
+const guardZ=10.02
+box(brass,0,8.04,guardZ,24,.024,.024)
 for(let i=-12;i<12;i++)face(balconyCarving.scroll,i+.5,7.035,9.899,1,.225,P)
 for(let i=0;i<=12;i++){
  const x=-12+i*2
  box(oak,x+(i===0?.05:i===12?-.05:0),7.37,9.96,i===0||i===12?.1:.2,.226,.11)
- if(i>0&&i<12)cyl(bronze,x,8.01,9.96,.012,.9)
+ if(i>0&&i<12)cyl(bronze,x,7.8,guardZ,.012,.48)
  if(i===12)break
  for(let j=0;j<8;j++){
   const u=x+.23+j*.22
@@ -12833,12 +12967,51 @@ const grit=paint(768,768,c=>{
 })
 grit.wrapS=grit.wrapT=T.RepeatWrapping;grit.anisotropy=8;grit.repeat.set(2,2)
 const paving=new T.MeshStandardMaterial({map:grit,roughness:.36})
+// The window arcade is on +Z. One low-frequency field spans all the
+// terrazzo slabs, including the narrow walk behind the lift at x=-12.
+const navePaving=paving.clone()
+{
+  const w=256,h=72,data=new Uint8ClampedArray(w*h*4)
+  const bell=t=>Math.exp(-t*t)
+  for(let i=0;i<w;i++){
+    const x=53*((i+.5)/w-.5),u=Math.abs(x)
+    const bay=Math.round(x/6)*6
+    const light=bay===-12?0:.5+.5*Math.cos((x-bay)*P/3)
+    const end=T.MathUtils.smoothstep(u,24.5,26.4)
+    for(let j=0;j<h;j++){
+      const z=15.2*((j+.5)/h-.5),v=Math.abs(z)
+      // Occlusion at the two long rails and the closed end of each well.
+      // Let the light carry across the open threshold at the stair head.
+      const rail=Math.min(Math.max(8.34-u,u-22.34,Math.abs(v-2.02)),
+                          Math.max(Math.abs(u-8.34),v-2.02))
+      const shade=(1-.48*bell(rail/.41))*(1-.56*bell((v-6.64)/.81))
+      const base=.38+.1*bell(z/3.3)+.09*light
+      const sky=(.38+.86*light)*bell((z-3.65)/3.46)
+      const k=4*(j*w+i)
+      data[k]=100*((base+.84*sky)*shade*(1-end)+end)
+      data[k+1]=100*((base+1.12*sky)*shade*(1-end)+end)
+      data[k+2]=100*((base+1.57*sky)*shade*(1-end)+end)
+      data[k+3]=255
+    }
+  }
+  const spill=new T.DataTexture(new Uint8Array(data.buffer),w,h)
+  spill.magFilter=spill.minFilter=T.LinearFilter
+  spill.needsUpdate=true
+  navePaving.onBeforeCompile=shader=>{
+    shader.uniforms.naveSpill={value:spill}
+    shader.fragmentShader='uniform sampler2D naveSpill;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+      #include <map_fragment>
+      // grit repeats twice per four metres, with its V axis toward -Z.
+      diffuseColor.rgb*=2.55*texture2D(naveSpill,.5+vMapUv/vec2(26.5,-7.6)).rgb;
+    `)
+  }
+}
 function slab(a,b,c,d){
   const x=(a+b)/2,z=(c+d)/2,w=b-a,l=d-c
   box(marble,x,-.095,z,w,.24,l)
   const g=new T.PlaneGeometry(w,l),uv=g.attributes.uv
   for(let i=0;i<uv.count;i++)uv.setXY(i,(a+w*uv.getX(i))/4,(l*uv.getY(i)-d)/4)
-  obj(g,paving,x,.03,z,1,1,1,0,-P/2)
+  obj(g,a>=-26.5&&b<=26.5?navePaving:paving,x,.03,z,1,1,1,0,-P/2)
 }
 slab(-26.5,26.5,-7,-2)
 slab(-26.5,-12.9,2,7)
@@ -12914,9 +13087,10 @@ for(const y of [.14,1.63,1.75,9.67,9.85])
 // Fill the narrow strip between the shaft cheek and the marble floor.
 slab(-12.9,-11,3.2,3.6)
 
+const lime=0xf2eee6, ashlar=0xaba395, fillet=0x827a6e
 // Return the high plaster ceiling behind the transverse colonnade.
-box(cream,4.3,10.1,0,44.4,.2,14)
-box(cream,-17.84,8.31,0,.12,3.38,14)
+box(fillet,4.3,10.1,0,44.4,.2,14)
+box(ashlar,-17.84,8.31,0,.12,3.38,14)
 for(const a of [-1,1]){
   const x=a<0?-26.5:32.5
   for(const b of [-1,1]){
@@ -12935,7 +13109,6 @@ plaque('FOLKETINGSSALEN',-26.14,5.62,0,3.45,P/2)
 
 // Groined plaster vaults over both side aisles. The longitudinal and
 // transverse half-ellipses share an arris running out to each impost.
-const lime=0xf2eee6, ashlar=0xaba395, fillet=0x827a6e
 const posts=[-26.5,-21,-15,-9,-3,3,9,15,21,26.5,32.5]
 const vault=new T.BufferGeometry(),vertices=[],indices=[],groinUV=[]
 for(let side=0;side<4;side++){
@@ -13021,6 +13194,34 @@ drumMap.anisotropy=8
 const shaft=new T.MeshStandardMaterial({map:drumMap,color:0xeff4ff,roughness:.31})
 const carved=surface('marble_01',1,.6)
 carved.color.setRGB(1.03,1.18,1.59);carved.normalScale.setScalar(.08)
+// The marble drums rotate independently. Use the hall-local window
+// direction for the reflected light, rather than baking it into the veins.
+const bayPlaster=new T.MeshStandardMaterial({color:lime})
+for(const m of [shaft,carved,groins,bayPlaster])m.onBeforeCompile=shader=>{
+  const varying='varying vec3 naveWash;\n'
+  shader.vertexShader=varying+shader.vertexShader.replace('#include <color_vertex>',`
+    #include <color_vertex>
+    vec3 bayPoint=(instanceMatrix*vec4(position,1.)).xyz;
+    float facing=(mat3(instanceMatrix)*normal).z;
+    float opening=smoothstep(.6,3.8,abs(bayPoint.x+12.));
+    float side=smoothstep(-5.,6.5,bayPoint.z);
+    float crown=smoothstep(4.7,6.6,bayPoint.y);
+    float sky=(.32+.68*opening)*(.26+.74*side);
+    float falloff=.44+.16*crown;
+    if(bayPoint.y<4.7){
+      sky*=smoothstep(-.85,.9,facing);
+      falloff=.41;
+    }else{
+      sky*=.28+.58*crown;
+    }
+    naveWash=vec3(falloff)+vec3(.69,.90,1.26)*sky;
+    if(instanceMatrix[3].x>26.5)naveWash=vec3(1.);
+  `)
+  shader.fragmentShader=varying+shader.fragmentShader.replace('#include <color_fragment>',`
+    #include <color_fragment>
+    diffuseColor.rgb*=naveWash;
+  `)
+}
 function moulding(profile){
   return new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),24)
 }
@@ -13064,16 +13265,16 @@ for(const [a,b,side] of [[-26.49,-13.02,1],[-9.8,26.49,1],[-10.8,10.8,-1]]){
     const arch=bays.get(r)
     for(const a of [-1,1]){
       obj(vault,groins,x,4.73,a*mid,r-.31,1.88,(outside-inside)/2)
-      obj(arch,lime,x,4.73,a*2.72-.27,1,1,1)
+      obj(arch,bayPlaster,x,4.73,a*2.72-.27,1,1,1)
       // Return the arch to the wall; its crown meets the vault rather
       // than leaving a horizontal strip of sky behind the springers.
-      obj(arch,lime,x,4.73,a>0?6.37:-6.86,1,1,(a>0?.49:.475)/.54)
-      obj(cross,lime,left-.31,4.73,a*mid,1,1,1,P/2)
-      if(i===posts.length-1)obj(cross,lime,posts[i]-.31,4.73,a*mid,1,1,1,P/2)
+      obj(arch,bayPlaster,x,4.73,a>0?6.37:-6.86,1,1,(a>0?.49:.475)/.54)
+      obj(cross,bayPlaster,left-.31,4.73,a*mid,1,1,1,P/2)
+      if(i===posts.length-1)obj(cross,bayPlaster,posts[i]-.31,4.73,a*mid,1,1,1,P/2)
     }
   }
   for(const x of posts.slice(1,-1)){
-    if(x===-21||x===26.5)obj(returnArch,lime,x-.27,4.73,0,1,1,1,P/2)
+    if(x===-21||x===26.5)obj(returnArch,bayPlaster,x-.27,4.73,0,1,1,1,P/2)
     for(const a of [-1,1]){
       const z=2.72*a
       // Square dark plinth inside the old 48 cm radius; turned stone
@@ -13103,7 +13304,7 @@ for(const a of [-1,1]){
   const X=a<0?-17.5:22.2
   // Continuous soffit under the foyer, flush with the aisle vault crowns.
   const end=a*26.5
-  box(lime,(end+X)/2,6.77,0,Math.abs(end-X),.31,5.7)
+  box(ashlar,(end+X)/2,6.77,0,Math.abs(end-X),.31,5.7)
   for(const [y,h,w,m] of [[6.66,.15,.57,lime],[6.81,.12,.72,ashlar],[6.93,.11,.77,fillet],
     [7.985,.14,.67,ashlar],[8.11,.105,.79,0x514435],[9.8,.21,.58,ashlar]])
     box(m,X,y,0,w,h,5.52)
@@ -15728,12 +15929,12 @@ const grain=paint(512,256,c=>{
  }
 })
 grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.anisotropy=8
-const honey=new T.MeshStandardMaterial({map:grain,color:0xa76b39,roughness:.35})
+const honey=new T.MeshStandardMaterial({map:grain,color:0x9e7350,roughness:.35})
 const quarter=honey.clone()
 quarter.map=grain.clone();quarter.map.rotation=P/2
-quarter.color.setHex(0x885327)
+quarter.color.setHex(0x805939)
 const oak=honey.clone();oak.vertexColors=true
-const shadowLine=0x512916,bead=0xad733f
+const shadowLine=0x492c1b,bead=0xa77851
 
 // Mitred frame, quirk, hollow and a bevel into the recessed floating field.
 // Local +z faces out. The short closed cheek at the foot follows the rake.
@@ -15781,7 +15982,7 @@ const spindle=new T.LatheGeometry([
 const tint=[]
 for(let i=0;i<spindle.attributes.position.count;i++){
  const h=spindle.attributes.position.getY(i)
- const l=h<.12||h>.9?.48:h>.61&&h<.656?.37:.76
+ const l=h<.12||h>.9?.36:h>.61&&h<.656?.29:.68
  tint.push(l,l,l)
 }
 spindle.setAttribute('color',new T.Float32BufferAttribute(tint,3))
@@ -15790,7 +15991,12 @@ spindle.setAttribute('color',new T.Float32BufferAttribute(tint,3))
 // posts, and the spindle feet and necks seat inside both rebated rails.
 function rail(x,y,z,X,Y,Z,closed=false){
  const run=Math.hypot(X-x,Z-z),dx=(X-x)/run,dz=(Z-z)/run,k=(Y-y)/run
- const point=(t,[v,h,l])=>[x+dx*t-dz*v,y+k*t+h,z+dz*t+dx*v,t,h+v,l]
+ // Window light catches the polished crown above the darker moulding.
+ const point=(t,[v,h,l])=>{
+  const crown=Math.max(0,(h-.99)/.083)
+  const light=l*(.91+.64*crown)
+  return [x+dx*t-dz*v,y+k*t+h,z+dz*t+dx*v,t,h+v,light]
+ }
  function sweep(profile,from=.078,to=run-.095){
   const outline=[...profile,...profile.slice().reverse().map(([v,h,l])=>[-v,h,l])]
   for(let i=0;i<outline.length;i++){
@@ -15819,7 +16025,7 @@ function rail(x,y,z,X,Y,Z,closed=false){
 // Recess the wells behind the original square piers. The outer planes
 // stay inside the lift enclosure on the west and the visitor stair on the east.
 const alabaster=0xf6efdf,sandstone=0xc6b399,frame=0xe6d7b9,ironwork=0x342f28
-const opal=new T.MeshStandardMaterial({color:0xbac8cb,emissive:0x858d94,roughness:.34})
+const opal=new T.MeshStandardMaterial({color:0xbac8cb,emissive:0xabbcda,roughness:.34})
 const amber=new T.MeshStandardMaterial({color:0xffe6af,emissive:0xc2985f})
 // A straight jamb and true curved soffit with a recessed fanlight.
 function reveal(r,h){
@@ -15941,7 +16147,9 @@ function wells(dir,Z){
      B(sandstone,k*(1.75-w/2),y,v,w,h,.19)
    }
   }
-  for(const [y,h,w,m] of [[5.536,.075,.504,sandstone],[5.647,.151,.60,frame],[5.765,.093,.69,alabaster],[5.894,.139,.715,frame],[5.988,.051,.747,alabaster]])
+  // Q-pict-stair-head: the +X return faces the bright window aisle.
+  const reflected=side>0?opal:sandstone
+  for(const [y,h,w,m] of [[5.536,.075,.504,sandstone],[5.647,.151,.60,frame],[5.765,.093,.69,side>0?opal:frame],[5.894,.139,.715,reflected],[5.988,.051,.747,alabaster]])
    box(m,41+side*(2.65-w/2),y,Z(7),w,h,14)
  }
 }
@@ -18116,7 +18324,7 @@ S=visitor
 const walkers=[]
 const movingRoots=new Map([[out,[]],[ground,lifts.map(car=>car.cabin)],[interior,[]],[visitor,[]],[hall,[]]])
 
-function person(scene,x,z,t,range=0){
+function person(scene,x,z,t,range=0,speaker=false){
   const {sin,cos,abs,max,min}=Math, tau=2*P, pick=a=>a[Math.floor(rand()*a.length)]
   // Shared woven twill, with a little irregularity in the yarn.
   if(!person.cloth){
@@ -18144,13 +18352,27 @@ function person(scene,x,z,t,range=0){
     return b
   }
   const hip=bone(mesh,0,920),chest=bone(hip,0,120),head=bone(chest,0,480,24)
-  const slim=rand()<.49, scale=(slim?.91:.96)+rand()*.09, breadth=(slim?.91:.98)+rand()*.09
-  const skin=pick([0xe5ae8a,0xd39872,0xa66848,0xf2c5a6,0xc48561,0x80503b,0xe9b495])
-  const hair=pick([0x36251f,0x231e1a,0x805439,0xcaa776,0x544238,0x29211e,0x998e81])
-  const coat=pick([0x283a54,0x56614c,0x995137,0xb69b77,0x842e40,0x22252c,0x436575,0x79736e,0x28504c])
-  const pants=pick([0x222630,0x465b73,0x333333,0x314459,0x716558]),shoe=pick([0x392c27,0x242529,0xddd8ce])
-  const accent=pick([0xc69b59,0x653842,0x324855,0xb4afa0]),dark=0x252327
-  const style=Math.floor(rand()*3),pack=rand()<.36,longHair=slim&&rand()<.72,hat=rand()<.22
+  function drawPerson(){
+    const slim=rand()<.49, scale=(slim?.91:.96)+rand()*.09, breadth=(slim?.91:.98)+rand()*.09
+    const skin=pick([0xe5ae8a,0xd39872,0xa66848,0xf2c5a6,0xc48561,0x80503b,0xe9b495])
+    const hair=pick([0x36251f,0x231e1a,0x805439,0xcaa776,0x544238,0x29211e,0x998e81])
+    const coat=pick([0x283a54,0x56614c,0x995137,0xb69b77,0x842e40,0x22252c,0x436575,0x79736e,0x28504c])
+    const pants=pick([0x222630,0x465b73,0x333333,0x314459,0x716558]),shoe=pick([0x392c27,0x242529,0xddd8ce])
+    const accent=pick([0xc69b59,0x653842,0x324855,0xb4afa0])
+    const style=Math.floor(rand()*3),pack=rand()<.36,longHair=slim&&rand()<.72,hat=rand()<.22
+    const glasses=rand()<.23
+    const phase=rand()*tau,speed=(.98+rand()*.26)*scale,stride=1.09+rand()*.05,rest=rand()-.5
+    return {slim,scale,breadth,skin,hair,coat,pants,shoe,accent,style,pack,longHair,hat,glasses,phase,speed,stride,rest}
+  }
+  const look=drawPerson(),dark=0x252327
+  if(speaker){
+    // Retain the former floor pair's sequence, including the conditional hair draw.
+    drawPerson()
+    Object.assign(look,{slim:true,scale:1.032,breadth:.98,skin:0xe5ae8a,hair:0x594236,
+      coat:0x283255,pants:0x262b40,shoe:0x242529,accent:0xf5f2e8,
+      style:1,pack:false,longHair:false,hat:false,glasses:false})
+  }
+  const {slim,scale,breadth,skin,hair,coat,pants,shoe,accent,style,pack,longHair,hat,glasses,phase,speed,stride,rest}=look
   const tint=(c,k)=>new T.Color(c).multiplyScalar(k)
   const seams=[]
   // Rows: height, half width, half depth, depth offset, shade, optional lateral shift.
@@ -18242,13 +18464,27 @@ function person(scene,x,z,t,range=0){
   if(cropped&&!pack)cut(chest,tint(coat,.73),0,[[1240,56,31,-122],[1300,125,72,-116],[1404,137,102,-76],[1450,114,93,-65],[1466,86,66,-52]],14)
   cut(chest,tint(skin,.81),0,[[1425,69,72,8],[1510,57,62,20],[1580,66,66,18]])
   const collar=cropped?tint(coat,.79):accent
-  cut(chest,collar,0,[[1390,106,108,14,.62],[1414,119,112,14],[1435,114,106,15,.8],[1445,115,107,14,.63],
+  if(speaker){
+    // Open shirt between the jacket revers. Follow the front's curved cross-section.
+    const bib=[.025,.22,.33,.41,.54,.87]
+    cut(chest,collar,0,bib.map((_,i)=>[torso[i+7][0],60,3]),16,(p,s,f,i)=>{
+      const [x,y,z]=front(i+7,s*bib[i],6+f*3)
+      p[0]=x;p[1]=y;p[2]=z
+    })
+    cut(chest,collar,0,[[1414,79,79,18],[1443,82,80,16],[1479,71,73,14]],16,
+      (p,s,f)=>{p[1]-=max(0,f)*21})
+    for(const a of [-1,1]){
+      cut(chest,collar,0,[[1384,3,4,114,1,44*a],[1430,24,7,97,1,37*a],[1457,22,6,84,1,36*a]],8,
+        (p,s,f)=>{p[2]-=a*s*8})
+    }
+    for(const r of [5,6])oval(chest,0x806844,...front(r,0,7),7,7,4,6)
+  }else cut(chest,collar,0,[[1390,106,108,14,.62],[1414,119,112,14],[1435,114,106,15,.8],[1445,115,107,14,.63],
     [1464,111,105,14],[1481,102,100,14],[1493,93,91,15,.87],[1490,78,74,15,.56]],20,
     (p,s,f,r,q)=>{
       p[1]-=max(0,f)*(r<3?46:32)+s*[22,17,8,2,-6,-12,-13,-13][r]
       p[2]+=3*cos(q*6+r*.5);p[3]*=1+.09*sin(q*6)
     })
-  if(!cropped)cut(chest,accent,0,[[1161,28,8,145,.65,48],[1170,30,9,146,1,47],[1230,31,11,147,1,42],
+  if(!speaker&&!cropped)cut(chest,accent,0,[[1161,28,8,145,.65,48],[1170,30,9,146,1,47],[1230,31,11,147,1,42],
     [1322,36,14,149,1,35],[1374,42,18,126,1,16],[1415,44,21,106,1,-17]],12,
     (p,s,f,r,q)=>{p[2]+=5*cos(q*4+r*.39)-s*9;p[1]+=17*s;p[3]*=1+.18*cos(q*4+r*.39)})
   if(pack){
@@ -18286,7 +18522,6 @@ function person(scene,x,z,t,range=0){
     [5,1558,123,3.4],[13,1557,122,3],[22,1555,118,1]])
   piping(head,tint(lip,1.22),[[-20,1554,117,1],[-10,1552,123,3.5],[0,1552,123,3.6],[10,1552,123,3.5],[20,1554,117,1]])
   piping(head,tint(lip,.33),[[-22,1556,119,1],[-11,1555,126,1.1],[0,1555,126.7,1.2],[11,1555,126,1.1],[22,1556,119,1]])
-  const glasses=rand()<.23
   if(glasses)piping(head,dark,[[-13,1626,135,1.8],[0,1629,138,1.9],[13,1626,135,1.8]])
   for(const a of [-1,1]){
     oval(head,skin,(slim?10:11)*a,1586,128,slim?6:7,6,8)
@@ -18439,8 +18674,25 @@ function person(scene,x,z,t,range=0){
   const contact=new T.Mesh(plane,shade)
   contact.rotation.x=-P/2;contact.scale.set(1.05,1.42,1);contact.position.y=.014
   root.add(mesh,contact);root.scale.setScalar(scale);scene.add(root)
-  const phase=rand()*tau,speed=(.98+rand()*.26)*scale,stride=1.09+rand()*.05,rest=rand()-.5
+  // Right wing: soles on the .80 m landing, left fingertips on the 1.89 m desk.
+  if(speaker){
+    root.position.set(x,.8,z)
+    hip.position.y=954
+    chest.rotation.x=.115
+    for(const {a,foot} of limbs)foot.rotation.y=a*.1
+    limbs[1].arm.rotation.x=-.46
+    limbs[1].elbow.rotation.set(-1.2105,-P/2,0)
+  }
   function animate(time){
+    if(speaker){
+      const v=time+phase,notes=max(0,cos(.65*v))**12
+      const beat=(.5+.5*sin(1.47*v))**3*(1-notes)
+      head.rotation.set(-.065+.36*notes+.024*sin(3*v),-.18+.32*sin(.57*v)*(1-notes),.025*cos(v))
+      const {arm,elbow}=limbs[0]
+      arm.rotation.set(-.38-.12*beat,.24+.09*sin(.94*v),-.12)
+      elbow.rotation.set(-1.52-.36*beat+.16*notes,-.25-.27*beat,.08)
+      return
+    }
     const v=time*speed+phase,cycle=range?v%(4*range):0
     const offset=range-abs(cycle-2*range),turn=range?min(1,abs(cycle-2*range)/.32,cycle/.32,(4*range-cycle)/.32):0
     const u=(v/(scale*stride)+phase)%1,wave=cos(tau*(u-.035)),breath=sin(time*2.15+phase)
@@ -18499,8 +18751,7 @@ person(a<0?raisedWalk:out,69*a,-15,a<0?-.09:P,19)
 person(hall,11.67*a,3,0,4)
 person(hall,4*a,9.7,a*1.57,2)
 }
-person(hall,-1.8,.05,1.3)
-person(hall,-.8,.08,-1.4)
+person(hall,1.74,-3,0,0,true)
 for(let a of [-1,1]){
 person(interior,7*a,-4.12,1.57,5)
 person(ground,45+a*4,-22.8,1.57,2)
@@ -18735,7 +18986,7 @@ function visitorFloor(p){
 }
 function seatControl(p){
  if(visitorLayer!=='gallery')return
- let row=Math.round((p.z+73-11.02)/1.25)
+ const row=Math.floor((p.z+73-11.02)/1.25+.5)
  if(!seatView&&(Math.abs(p.x-41)>.87||row<0||row>2))return
  const b=$('enter')
  b.textContent=seatView?'E  ·  Rejs dig':'E  ·  Sæt dig'
@@ -18926,7 +19177,7 @@ const stops=[
 ['Grundloven',45.61,-24.37,-P/2,-.735],['Partigangen',48,-9.5,P,.041],
 ['Kongeporten',0,-52,0,.18],['Rytterstatuen',-7,55,-2.279,.37],
 ['Rideskolen',0,104,-.54,-.055],['Gårdporten',73,-66,0,.09],
-['Tilhørerlogen',41.52,-61.98,.034,-.478],['Logetrappen',48,-27,0,.17],
+['Tilhørerlogen',41.52,-62.59,.012,-.645],['Logetrappen',48,-27,0,.17],
 ['Logens foyer',41,-38.5,0,-.11]]
 // Links describe the last chosen starting point, not every step.
 const stopIds=stops.map(([name])=>name.toLowerCase().replaceAll('æ','ae').replaceAll('ø','oe').replaceAll('å','aa').replaceAll(' ','-'))
@@ -19167,7 +19418,24 @@ for(const {cabin} of lifts)cabin.traverse(o=>{if(o!==cabin)o.matrixAutoUpdate=fa
 const courtyardClip=[new T.Plane(new T.Vector3(1,0,0),-54.5)]
 const lowerClip=[new T.Plane(new T.Vector3(0,-1,0),8.4)]
 const westClip=[new T.Plane(new T.Vector3(-1,0,0),44.11)]
+let galleryShadowPending=false
 function drawLayer(scene,final,planes){
+ // The first hall bake may have skipped the hidden public gallery.
+ // Include its casters once when it first appears, even off camera.
+ let hiddenCasters
+ if(scene===hall){
+  if(galleryShadowPending&&publicGallery.visible){
+   daylight.shadow.needsUpdate=true
+   hiddenCasters=[]
+   hall.traverse(mesh=>{
+    if(mesh.isInstancedMesh&&mesh.userData.tower===false&&mesh.frustumCulled&&mesh.castShadow&&!mesh.visible){
+     hiddenCasters.push(mesh)
+     mesh.visible=true
+    }
+   })
+  }
+  if(daylight.shadow.needsUpdate)galleryShadowPending=!publicGallery.visible
+ }
  contactPass?.setFinalLayer(final)
  const previous=R.clippingPlanes
  if(planes)R.clippingPlanes=planes
@@ -19176,6 +19444,8 @@ function drawLayer(scene,final,planes){
  }
  for(const root of movingRoots.get(scene))root.updateMatrixWorld(true)
  R.render(scene,C)
+ // Restore the visibility flags belonging to cullRoom's cached projection.
+ if(hiddenCasters)for(const mesh of hiddenCasters)mesh.visible=false
  if(planes)R.clippingPlanes=previous
 }
 const walkNear=C.near
