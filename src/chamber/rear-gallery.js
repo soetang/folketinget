@@ -9,7 +9,7 @@ export function buildRearGallery(geometry,timber,{hall,balconyCarving}){
  buildRearBenches(geometry,chamberFinish)
  buildGalleryPiers(geometry,chamberFinish)
  buildOccupations(geometry,chamberFinish)
- buildLawTablet(geometry,chamberFinish)
+ buildRearDoor(geometry,chamberFinish)
  buildSkejten(geometry,chamberFinish)
  buildClocks(geometry,chamberFinish,balconyCarving)
  geometry.batch.scene=hall
@@ -79,23 +79,48 @@ box(cream,0,12.112,10.208,26,.29,.954)
 box(white,0,11.988,10.107,26,.08,.936)
 }
 
-function buildLawTablet({box,paint,face},chamberFinish){
-// Rear gallery: the law tablet, with three laurel swags over the lintel.
-box(chamberFinish.walnut,0,4.62,10.06,4.32,.82,.16)
-for(let y of [4.22,5.02])box(chamberFinish.edge,0,y,9.96,4.48,.085,.23)
-const law=paint(1536,256,c=>{
- c.fillStyle='#eee4cc';c.fillRect(0,0,1536,256)
- c.strokeStyle='#a88852';c.lineWidth=5;c.strokeRect(10,10,1516,236)
- for(let x=48;x<1500;x+=480){
- if(x<1488)for(let i=0;i<48;i++){
- let t=i/48;c.save();c.translate(x+480*t,34+155*t*(1-t));c.rotate(Math.atan(.323*(1-2*t))+(i%2?.56:-.56))
- c.fillStyle=i%2?'#859682':'#65796b';c.beginPath();c.ellipse(0,0,19,6,0,0,2*P);c.fill();c.restore()}
- c.fillStyle='#bd9555';c.beginPath();c.arc(x,35,17,0,2*P);c.fill()
+// R-audience3, Google Skejten reverse: a pale field between two three-panel
+// stiles. The inscription belongs to the Vandrehallen face only. Keep the
+// inner mouldings clear of the two leaves folded into the deep reveal.
+function buildRearDoor({box},{walnut,oak,edge,cream,white}){
+ // Fit the stepped profile around the existing 2.2 m walking lane.
+ const half=1.37,height=3.42,trim=.40
+ const outer=half+trim,head=height+trim*.7
+ function casing(m,offset,width,depth){
+  const u=half+offset,h=height+.7*offset
+  for(const s of [-1,1])box(m,s*(u+width/2),h/2,10.425-depth/2,width,h,depth)
+  box(m,0,h+width*.35,10.425-depth/2,2*(u+width),width*.7,depth)
  }
- c.textAlign='center';c.font='90px Georgia, serif';c.fillStyle='#46362b'
- c.fillText('MED LOV SKAL MAN LAND BYGGE',768,191,1430)
-})
-face(new T.MeshStandardMaterial({map:law}),0,4.62,9.973,4.16,.693,P)
+ // The innermost step also lines the soffit of the opening.
+ box(oak,0,(height+4.29)/2,10.537,2*outer,4.29-height,.224)
+ box(oak,0,4.152,10.92,5.4,.276,.56)
+ casing(walnut,0,.054,.076)
+ casing(edge,.054,.061,.105)
+ casing(oak,.115,.129,.064)
+ casing(edge,.244,.065,.121)
+ casing(oak,.309,trim-.309,.088)
+ box(cream,0,(head+4.04)/2,10.521,5.4,4.04-head,.218)
+ box(walnut,0,3.966,10.306,5.4,.09,.26)
+ box(edge,0,4.017,10.29,5.4,.067,.331)
+ for(const s of [-1,1]){
+  const centre=s*(outer+2.7)/2
+  box(oak,s*(half+trim/2),height/2,10.537,trim,height,.224)
+  box(cream,centre,head/2,10.521,2.7-outer,head,.218)
+  box(walnut,centre,.132,10.39,2.7-outer,.264,.098)
+  box(edge,centre,.277,10.368,2.7-outer,.058,.125)
+  box(white,s*2.661,2.117,10.405,.033,3.642,.033)
+  box(oak,s*2.69,2.01,10.312,.044,4.02,.251)
+  buildDoorStile(box,s*3.2,oak,walnut,edge)
+ }
+}
+
+function buildDoorStile(box,x,oak,walnut,edge){
+ box(oak,x,2.01,10.376,1.005,4.02,.493)
+ for(const y of [.728,1.868,3.008]){
+  box(walnut,x,y,10.12,.813,1.105,.054)
+  box(y===1.868?edge:oak,x,y,10.096,.743,1.034,.075)
+ }
+ for(const s of [-1,1])box(edge,x+s*.463,2,10.126,.063,4,.158)
 }
 
 function buildClocks({obj,cube,sphere,cyl,paint},chamberFinish,balconyCarving){

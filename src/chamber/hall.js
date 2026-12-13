@@ -18,7 +18,6 @@ export function buildHall(geometry,timber,{mobile,hall}){
  windowOrnaments(geometry,chamberFinish)
  agendaBoards(geometry)
  presidentsBackboard(box,chamberFinish)
- rearDoorFrame(box,chamberFinish)
  return {daylight,glass}
 }
 
@@ -97,18 +96,16 @@ function wallLining(box,chamberFinish,side){
    if(bottom>=4.29)return
    h=Math.min(h,4.29-bottom)
    y=bottom+h/2
-   if(y<4.2){
-    if(Math.abs(u)<2){
-     if(l>6)for(let sign of [-1,1])box(m,sign*(l/4+1),y,11-v,l/2-2,h,b,a)
-     return
-    }
-    // Terminate the lining 4 cm behind the 1.76 m jamb face. Keep the
-    // outer edge of each board and its mouldings fixed at the next stile.
-    const cut=1.8-(Math.abs(u)-l/2)
-    if(cut>0){
-     u+=Math.sign(u)*cut/2
-     l-=cut
-    }
+   // Leave the central 5.4 m for the recessed plaster and door casing.
+   if(!u){
+    if(l>5.4)for(const s of [-1,1])box(m,s*(l/4+1.35),y,11-v,l/2-2.7,h,b,a)
+    return
+   }
+   const cut=2.7-(Math.abs(u)-l/2)
+   if(cut>=l)return
+   if(cut>0){
+    u+=Math.sign(u)*cut/2
+    l-=cut
    }
    board()
   }
@@ -117,7 +114,7 @@ function wallLining(box,chamberFinish,side){
  for(let j=0;j<w/2;j++)wallBay(panel,chamberFinish,side,j,j*2-w/2+1)
  for(let y of [.16,2.62,5.5,5.84,6])panel(y===5.84?chamberFinish.walnut:chamberFinish.edge,0,y,.19,w,.14,.36)
  for(let y of [6.18,11.98,12.25,12.57])panel(chamberFinish.white,0,y,.17,w,.17,.28)
- if(side)galleryRail(panel,chamberFinish,w)
+ if(side)galleryRail(panel,chamberFinish,w,side)
 }
 
 function wallBay(panel,chamberFinish,side,j,x){
@@ -137,10 +134,11 @@ function wallBay(panel,chamberFinish,side,j,x){
  }
 }
 
-function galleryRail(panel,chamberFinish,w){
+function galleryRail(panel,chamberFinish,w,side){
  panel(chamberFinish.walnut,0,4,.34,w,2,.1)
  panel(chamberFinish.oak,0,3.54,.65,w,1.3,.24)
  for(let y of [2.91,4.22])panel(chamberFinish.edge,0,y,.68,w,.16,.4)
+ if(side===2)return
  for(let x=-w/2;x<w/2;x+=.31)panel(chamberFinish.brass,x,3.55,.8,.034,1.2,.06)
  for(let x=-w/2;x<w/2;x+=4)panel(chamberFinish.wood,x,4.55,.63,.54,3,.55)
 }
@@ -584,14 +582,4 @@ function daisLandings(box,{oak,cream,walnut,edge,top},field){
    box(top,x,h-.061,z+.004,.71,.012,.032)
   }
  }
-}
-
-function rearDoorFrame(box,chamberFinish){
- for(let a of [-1,1]){
-  box(chamberFinish.wood,a*1.94,2,10.84,.36,4,.65)
-  box(chamberFinish.brass,a*1.77,2,10.57,.05,4,.06)
-  // Oak end boards close the cut frieze against the jambs below the law tablet.
-  box(chamberFinish.oak,a*1.98,3.56,10.31,.04,1.46,.5)
- }
- box(chamberFinish.oak,0,4.52,10.92,4.32,1.09,.4)
 }

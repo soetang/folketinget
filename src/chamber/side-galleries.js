@@ -25,48 +25,63 @@ export function buildSideGalleries(geometry,timber){
  }
  return balconyCarving
 
- function buildFrieze({side,rail,loc,a}){
+ function buildFrieze({side,rail,loc,a,w}){
   const {wood,edge,walnut,top}=chamberFinish
-  // Lay the frieze continuously across the pier faces. Leave the rear
-  // door and law tablet clear; the clock carries its own balusters.
-  for(const [lo,hi] of side===2?[[-13,-2],[2,13]]:[[-8,8]]){
-   const u=(lo+hi)/2,l=hi-lo
-   if(side===3){
-    rail(wood,u,3.951,.433,l,.397,.794)
-   }else{
-    rail(wood,u,3.56,.799,l,1.16,.098)
-    rail(edge,u,3.04,.843,l,.075,.137)
-   }
-   rail(walnut,u,3.76,.86,l,.064,.136)
-   rail(edge,u,3.935,.84,l,.288,.15)
-   for(let p=lo;p<hi;p++)face(balconyCarving.scroll,...loc(p+.5,3.935,.92),1,.25,a)
-   rail(top,u,4.087,.86,l,.047,.13)
-   rail(walnut,u,4.313,.711,l,.032,.347)
-   rail(0x302018,u,4.617,.447,l,.64,.04)
-   rail(walnut,u,4.99,.64,l,.105,.48)
-   rail(edge,u,5.08,.64,l,.085,.54)
+  if(side===3){
+   rail(wood,0,3.951,.433,w,.397,.794)
+  }else if(side===1){
+   rail(wood,0,3.56,.799,w,1.16,.098)
+   rail(edge,0,3.04,.843,w,.075,.137)
+  }else{
+   // Return the underside over the recessed plaster and the paintings.
+   rail(wood,0,4.14,.59,w,.253,.586)
   }
+  const centre=side===2?4.142:3.935
+  rail(walnut,0,centre-.175,.86,w,.064,.136)
+  rail(edge,0,centre,.84,w,.288,.15)
+  for(let p=-w/2;p<w/2;p++)face(balconyCarving.scroll,...loc(p+.5,centre,.92),1,.25,a)
+  rail(top,0,centre+.152,.86,w,.047,.13)
+  rail(walnut,0,4.313,.711,w,.032,.347)
+  rail(0x302018,0,4.617,.447,w,.64,.04)
+  rail(walnut,0,4.99,.64,w,.105,.48)
+  rail(edge,0,5.08,.64,w,.085,.54)
  }
 
  function buildBalustrade({side,w,rail,loc,a}){
   const {wood}=chamberFinish
   // Allow for the wider rear boxes. Divide each clear span
   // independently so that a cup never straddles a pier or clock jamb.
-  const posts=side===2?[-13,-9.6,-3.2,3.2,9.6]:[-8,-4,-1.76,1.76,4]
-  const clearance=side===2?2.36:1.31
+  // R-audience3: eleven turned balusters between each pair of piers.
+  const {posts,pitch,diameter,clock,inset}=side===2
+   ?{posts:[-13,-9.6,-3.2,3.2,9.6],pitch:.395,diameter:.318,clock:0,inset:1.025}
+   :{posts:[-8,-4,-1.76,1.76,4],pitch:.315,diameter:.214,clock:1.31,inset:.45}
   let start=posts[0]+.45
   for(const x of [...posts.slice(1),w/2]){
-   const end=x===w/2?x:x-.45
-   const count=Math.round((end-start)/.315)
+   const end=x===w/2?x:x-inset
+   const count=Math.round((end-start)/pitch)
    for(let i=0;i<count;i++){
     const p=start+(i+.5)*(end-start)/count
-    if(Math.abs(p)<clearance)continue
-    obj(balconyCarving.spindle,balconyCarving.cup,...loc(p,4.321,.746),.214,.623,.2,a)
+    if(Math.abs(p)<clock)continue
+    obj(balconyCarving.spindle,balconyCarving.cup,...loc(p,4.321,.746),diameter,.623,.2,a)
    }
-   start=x+.45
+   start=x+inset
    if(Math.abs(x)===w/2)continue
+   if(side===2)rearRailEnds(rail,x)
    rail(wood,x,4.619,.825,.9,.637,.186)
    face(balconyCarving.oval,...loc(x,4.619,.922),.84,.565,a)
+  }
+ }
+
+ function rearRailEnds(rail,x){
+  const {edge,oak,walnut}=chamberFinish
+  for(const s of [-1,1]){
+   const u=x+s*.7375
+   rail(oak,u,4.628,.746,.575,.642,.216)
+   rail(edge,u,4.628,.856,.442,.55,.04)
+   rail(walnut,u,4.628,.873,.373,.48,.034)
+   rail(oak,u,4.628,.891,.34,.452,.026)
+   rail(walnut,u,3.912,.806,.405,.168,.251)
+   for(const k of [-1,0,1])rail(edge,u+k*.116,3.944,.923,.085,.131,.068)
   }
  }
 
