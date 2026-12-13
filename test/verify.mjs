@@ -647,6 +647,49 @@ test('courtyard blind bays and bridge parapets block passage',()=>{
   for(const x of [65.8,80.2]) assert(!app.valid(x,40),'open blind bay')
   for(const x of [-5.3,5.3]) assert(!app.valid(x,211),'open parapet')
 })
+for (const [name,side] of [['west',-1],['east',1]]) {
+  trip(`Ridebanen / ${name} crossing and low arcade`,
+    [[side*83,44],[side*58.6,44],[side*58.6,65]].map(outside))
+  test(`${name} crossing clears the stonework but keeps both arcade piers`,()=>{
+    app.visit(0)
+    for (const z of [43.25,44,45.9]) {
+      assert.equal(app.linkHit([side*52,1.67,z],[side,0,0],36),undefined,`blocked crossing at z=${z}`)
+    }
+    for (const z of [41.77,42.4]) assert(!app.valid(side*61.87,z),'open pier base')
+  })
+}
+test('east arch opens through the link; west gallery remains enclosed',()=>{
+  app.visit(0)
+  for (const x of [56.75,58.6,60.45]) {
+    assert.equal(app.linkHit([x,1.67,65],[0,0,-1],30),undefined,`blocked east lane x=${x}`)
+  }
+  for (const x of [-56.5,-60.25]) assert(!app.valid(x,40),'open west gallery')
+  const sash = app.linkHit([-51.2,1.67,51.03],[-5.3,4,-10],20)
+  assert(sash,'missing west gallery')
+  near(sash[2],41.14,.2,'west gallery hidden behind the arcade')
+})
+test('Ridebanen / arch and gallery seen from the arena and the east corner',()=>{
+  app.visit(0)
+  const arena = [0,1.67,80]
+  assert.equal(app.linkHit(arena,[58.6,2,-40],72),undefined,'east view blocked from arena')
+  assert.equal(app.linkHit([51.387,1.67,44.24],[7.213,1.2,-4.31],30),undefined,'east reveal blocked')
+  const west = app.linkHit(arena,[-60.25,4,-38.86],74)
+  assert(west,'missing west elevation')
+  near(west[2],41.14,.2,'west arcade masks the middle sash')
+})
+trip('Slotspladsen / chapel approach and return',
+  [[0,-94],[-15,-92],[-72,-92],[-76.22,-102.66],[-89,-102.66]].map(outside))
+test('chapel quay / crossing, rail and public walking boundary',()=>{
+  app.visit(0)
+  const point = [-76.22,1.67,-102.66]
+  for (const [x,y,z] of [[-117.34,.034,-94],[-122,1.19,-105]]) {
+    const d = [x-point[0],y-point[1],z-point[2]]
+    const hit = app.linkHit(point,d,Math.hypot(...d)+.1)
+    assert(hit,'missing chapel crossing or rail')
+    near(hit[0],x,.35,'obscured chapel crossing or rail')
+  }
+  assert(app.valid(-89,-102.66) && !app.valid(-91,-102.66),'quay boundary')
+})
 trip('all three south arches',[[73,44],[58.6,44],[58.6,36],[87.4,36],[87.4,44],[73,44],[73,36]].map(outside))
 trip('Rigsdagsgården corner passage to Slotspladsen',
   [[56.4,-62.7,8],[55.96,-67.75],[55.96,-77.25],[56.6,-82,6]].map(outside))

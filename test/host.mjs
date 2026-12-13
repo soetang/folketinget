@@ -44,6 +44,11 @@ source += `
 host.app = {
   furniture: host.furniture,
   visit, valid, stops, movingObstacles,
+  linkHit(origin,direction,limit) {
+    const ray = new T.Raycaster(new T.Vector3(...origin),new T.Vector3(...direction).normalize(),0,limit)
+    const facade = out.children.filter(o => o.isInstancedMesh && !o.material.transparent)
+    return ray.intersectObjects(facade,false)[0]?.point.toArray()
+  },
   stairViewX(z,down,along) {
     const origin = new T.Vector3(43.408,10.10,z)
     const ray = new T.Raycaster(origin,new T.Vector3(-1,-down,along).normalize(),0,18)

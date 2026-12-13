@@ -7,8 +7,8 @@ export function outsideMap() {
 
   const wings = [-1, 1].map(side => `
     <g transform="scale(${side} 1)">
-      <path fill="#d2b69a" stroke="#99765f" d="M55 41H71V154Q71 174 49 181V193H6V182H38.5V171A16.5 16.5 0 0 0 55 154Z"/>
-      <path fill="none" stroke="#f4e3cd" d="M62 43V154Q62 171 44 175V187H9"/>
+      <path fill="#d2b69a" stroke="#99765f" d="M61.26 41H74.26V66.81H71V154Q71 174 49 181V193H6V182H38.5V171A16.5 16.5 0 0 0 55 154V66.81H61.26Z"/>
+      <path fill="none" stroke="#f4e3cd" d="M68 41V66.81H62V154Q62 171 44 175V187H9"/>
       <path fill="#bc9278" stroke="#99765f" d="M53 82H73V106H53Z M16 181H38V194H16Z"/>
       <path fill="none" stroke="#9e825e" d="M5 100H37.7V149A37.7 15 0 0 1 4 163.9 M5 77L8 74H32L35 77V95L32 98H8L5 95Z"/>
       <path stroke="#819369" stroke-width="2.6" d="M5.5 69H35"/>
@@ -28,15 +28,17 @@ export function outsideMap() {
         <path d="M-160 79H-92V167H-160Z M130 -85H218V21H130Z M123 132H239V181H123Z"/>
       </g>
       <path fill="#b3d5d7" stroke="#85b5bc" d="M-400 -168H400V-153H-180V198H400V224H-400V198H-204V-153H-400Z"/>
-      <path fill="none" stroke="#fffdf7" stroke-width="9" d="M-170 -142H220 M-169 -142V191H248 M-400 235H400 M0 224V450 M-400 74H-169"/>
+      <path fill="none" stroke="#fffdf7" stroke-width="9" d="M-170 -142H220 M-61 -142V-136L-89 -116L-102 -103L-114 -94L-127 -92H-170 M-127 -92V-39L-135 -16V55L-169 74V191H248 M-400 235H400 M0 224V450 M-400 74H-169"/>
       <path fill="#fffdf7" stroke="#bcae93" d="M-8 197Q-5 197 -5 200V222Q-5 225 -8 225H8Q5 225 5 222V200Q5 197 8 197Z M-7 -168H7V-152H-7Z"/>
+      <path fill="#b3d5d7" stroke="#85b5bc"
+        d="M-96 -136L-100 -121L-111 -110L-122 -105L-134 -103H-151V-136Z M-151 -81H-134V-39L-142 -16V55H-151Z"/>
       <path fill="#d6e0c3" d="M124 38H228V117H124Z M-156 62H-90V71H-156Z"/>
       <path fill="none" stroke="#f9f7eb" stroke-width="5" d="M124 77H228 M176 38V117 M124 38L228 117 M124 117L228 38"/>
-      <path fill="#fffaf0" stroke="#d6cbb7" d="M-92 41V-79Q0 -155 92 -79V41H55V155Q55 176 38 181H-38Q-55 176 -55 155V41Z"/>
+      <path fill="#fffaf0" stroke="#d6cbb7" d="M-92 41V-104L-84 -112L-56 -133L-48 -135.84H92V41H61.26V66.81H55V155Q55 176 38 181H-38Q-55 176 -55 155V66.81H-61.26V41Z"/>
       <path fill="#eed8ac" d="M-37.7 100L-35 97V77L-32 74H32L35 77V97L37.7 100V149A37.7 15 0 0 1 -37.7 149Z"/>
       <g fill="#9eb38d" stroke="#77916c" stroke-width=".7">
         ${wings}
-        ${row(-164, -130, 0, 11, 29)}
+        ${row(-164, -75, 0, 11, 24)}
         ${row(116, 45, 0, 10, 8)}
       </g>
 
@@ -51,7 +53,7 @@ export function outsideMap() {
       <path fill="none" stroke="#e2aaa0" stroke-width="1.4"
         d="M-42 41V-64H42V41 M-54 -78L-42 -64L-31 -50 M54 -78L42 -64L31 -50 M-54 41L-42 26L-27 41 M54 41L42 26L27 41"/>
       <path fill="none" stroke="#fffaf0" stroke-width="5"
-        d="M0 -80V-41 M-73.5 -80V-65 M73 -80V-65 M58.6 37V42 M73 37V42 M87.4 37V42"/>
+        d="M0 -80V-41 M-73.5 -80V-65 M73 -80V-65 M58.6 37V46 M73 37V46 M87.4 37V46 M54 44H89 M-54 44H-89"/>
       <path stroke="#fffaf0" stroke-width="2.2" d="M55.96 -80V-65"/>
       <path stroke="#765c4c" stroke-width="2" d="M-18 25H-3 M3 25H18"/>
       <g fill="#60796e" stroke="#fffaf0" stroke-width="1.5">
