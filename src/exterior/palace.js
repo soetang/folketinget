@@ -1,3 +1,4 @@
+import {folketingDoor} from './transoms.js'
 import * as T from 'three'
 import {vaultFinishes} from './vaults.js'
 
@@ -828,85 +829,91 @@ function courtBalcony(k){
       obj(courtSpindle,granite,k*(31-(i===4?1.61:1.04)),8.47,a+(j+.5)*len/n,1,1,1)
   }
 }
-function sideDoor(x,z,t,steps=false){
-  const c=Math.cos(t),s=Math.sin(t),wood=steps?0x5d3523:0x652921
-  const at=(u,y,v)=>[x+c*u+s*v,y,z-s*u+c*v]
+function courtDoor(k){
+  const t=-k*P/2
+  const at=(u,y,v)=>[k*(31-v),y,-18.5+k*u]
   const B=(m,u,y,v,w,h,d)=>box(m,...at(u,y,v),w,h,d,t)
-  const queen=x===-31&&z===-18.5
-  const base=steps?1.26:0,top=steps?6.83:queen?4.7:5.12
+  const top=k>0?6.83:4.7
   B(stones[9],0,3.83,.21,4.93,7.66,.47)
-  B(iron,0,(top+base)/2,.49,2.95,top-base,.14)
-  if(steps){
-    for(let i=0;i<7;i++)B(granite,0,(i+1)*.09,.77+(6-i)*.32,3.84,(i+1)*.18,.34)
-    B(mould,0,7.06,.7,3.88,.5,.75)
-    B(stones[10],0,7.37,.76,4.32,.19,.85)
-  }else{
-    const fan=new T.CircleGeometry(1.46,24,0,P)
-    obj(fan,iron,...at(0,top,.57),1,1,1,t)
-    for(const [m,r,v] of [[wood,1.42,.61],[mould,1.55,.65],[granite,1.78,.74]])
-      obj(archRing,m,...at(0,top,v),r,r,2.5,t)
-    if(!queen)for(let j=1;j<10;j++)box(wood,...at(.68*Math.cos(j*P/10),top+.68*Math.sin(j*P/10),.63),1.37,.048,.067,t,0,j*P/10)
+  for(const s of [-1,1]){
+    B(granite,s*1.72,top/2,.67,.54,top,.7)
+    B(mould,s*1.52,top/2,.92,.17,top,.31)
+    B(granite,s*2.08,.35,.75,.73,.7,1.19)
   }
-  for(const k of [-1,1]){
-    B(granite,k*1.72,top/2,.67,.54,top,.7)
-    B(mould,k*1.52,top/2,.92,.17,top,.31)
-    B(granite,k*2.08,.35,.75,.73,.7,1.19)
-    if(queen)continue
-    B(wood,k*.69,(base+4.41)/2,.58,1.35,4.41-base,.15)
-    for(const y of [base+.53,(base+5.47)/2]){
-      const h=y<base+1?.75:4.41-base-1.41
-      B(0x39211b,k*.69,y,.67,1.09,h,.06)
-      B(steps&&y>base+1?panes[1]:wood,k*.69,y,.71,.95,h-.14,.052)
-      if(steps&&y>base+1)B(wood,k*.69,y,.76,.069,h,.06)
-    }
-    orb(gold,...at(.17*k,base+1.12,.8),.07,.08,.08)
-    for(let j=0;j<3;j++)obj(scroll,mould,...at(k*.33,7.3+j*.15,.95),1.41,1.42,1.85,t)
-  }
-  if(queen){
-    // Dronningeporten: the dark wicket is a shallow recess in the west range.
-    const walnut=surface('wood_table',1,1,0xc08666),edge=0x9b5637,shade=0x4c281d
-    const reed=(m,points,v,r)=>{
-      const curve=new T.CatmullRomCurve3(points.map(([u,y])=>new T.Vector3(u,y,0)))
-      obj(new T.TubeGeometry(curve,24,r,6,false),m,...at(0,0,v),1,1,1,t)
-    }
-    const crest=0x887968
-    for(const k of [-1,1]){
-      B(walnut,k*.69,3.54,.627,1.36,1.88,.127)
-      B(walnut,k*.69,1.33,k>0?.627:.323,1.36,2.62,.127)
-      B(edge,k*1.27,2.21,.724,.16,4.32,.19)
-      B(edge,k*.076,2.28,.736,.126,4.51,.19)
-      // Scrollwork curls back on itself over the glazing.
-      for(const [u,y,r] of [[.45,5.29,.34],[1,4.94,.26],[.84,5.54,.16],[.23,4.91,.145]]){
-        const path=Array.from({length:21},(_,j)=>{
-          const a=j*.415,rad=r*(1-j/23)
-          return [k*(u+rad*Math.sin(a)),y+rad*Math.cos(a)]
-        })
-        reed(edge,path,.763,.039)
-      }
-      for(const [m,y,r,v] of [[shade,4.35,.13,.69],[edge,4.42,.06,.82],[walnut,4.51,.067,.78],[edge,3.98,.044,.742]])
-        reed(m,[[0,y+.045],[k*.32,y+.14],[k*.73,y+.085],[k*1.07,y-.043],[k*1.34,y-.063]],v,r)
-      for(const u of [1.71,2.17,2.34])B(mould,k*u,3.96,.98,.097,6.42,.175)
-      B(granite,k*2.08,1.09,.81,.68,1.75,.75)
-      B(mould,k*2.08,1.99,.85,.82,.16,.89)
-      for(const [y,w] of [[7.21,1.12],[7.38,1.48]]) B(mould,k*1.78,y,.88,w,.14,.53)
-      for(const j of [-1,1])obj(scroll,crest,...at(k*1.97+j*.127,6.61,1.05),1.25,1.4,1.6,t)
-      obj(scroll,mould,...at(k*.51,7.19,1.14),1.8,2.35,2.4,t)
-      B(granite,k*2.07,.27,2.12,.87,.55,2.15)
-      B(mould,k*2.07,.565,2.12,.92,.085,2.2)
-    }
-    B(0x0d0b09,-.682,1.32,.578,1.06,2.57,.026)
-    B(edge,-1.153,1.315,.666,.085,2.61,.21)
-    B(shade,-.684,2.63,.713,1.09,.088,.126)
-    B(granite,-.69,.062,.784,1.14,.105,.48)
-    for(const u of [.22,1.131])B(edge,u,1.47,.73,.067,2.26,.094)
-    for(const y of [.36,.83,2.58])B(edge,.674,y,.727,.932,.072,.113)
-    B(0xa98248,.85,1.31,.743,.36,.36,.071)
-    orb(gold,...at(.15,1.15,.88),.067,.064,.071)
-    orb(crest,...at(0,7,1.04),.571,.716,.3)
-    obj(scroll,mould,...at(0,7,1.328),3.37,3.98,2,t)
-    for(let j=-2;j<=2;j++)orb(mould,...at(j*.19,7.57+.046*Math.abs(j),1.22),.106,.151,.117)
-  }
+  if(k>0){
+    folketingSteps(B)
+    folketingDoor(geometry,{B,at,t,panes})
+  }else queenDoor(B,at,t,top)
   B(granite,0,7.85,.64,4.96,.28,1.3)
+}
+function folketingSteps(B){
+  // The seven risers run between capped cheeks, inside the existing step footprint.
+  for(let i=0;i<7;i++)B(granite,0,(i+1)*.09,.77+(6-i)*.32,3.84,(i+1)*.18,.34)
+  B(granite,0,.63,.528,3.84,1.26,.162)
+  for(const s of [-1,1]){
+    B(mould,s*1.611,.778,1.804,.591,1.556,1.905)
+    for(const [y,h,w] of [[.205,.39,.61],[1.121,.843,.547],[1.573,.133,.615],[1.681,.088,.546]])
+      B(granite,s*1.611,y,2.483,w,h,.663)
+    B(stones[10],s*1.832,4.212,1.027,.149,5.183,.175)
+    B(granite,s*1.967,4.405,.89,.129,5.683,.187)
+  }
+  B(mould,0,7.06,.7,3.88,.5,.75)
+  B(stones[10],0,7.37,.76,4.32,.19,.85)
+  B(granite,0,7.226,1.117,.726,.763,.348)
+  B(mould,0,6.897,1.224,.793,.118,.251)
+  for(const s of [-1,1])for(const x of [.082,.221])
+    B(stones[10],s*x,7.235,1.298,.07,.513,.069)
+}
+function queenDoor(B,at,t,top){
+  B(iron,0,top/2,.49,2.95,top,.14)
+  obj(new T.CircleGeometry(1.46,24,0,P),iron,...at(0,top,.57),1,1,1,t)
+  for(const [m,r,v] of [[0x652921,1.42,.61],[mould,1.55,.65],[granite,1.78,.74]])
+    obj(archRing,m,...at(0,top,v),r,r,2.5,t)
+  // Dronningeporten: the dark wicket is a shallow recess in the west range.
+  const walnut=surface('wood_table',1,1,0xc08666),edge=0x9b5637,shade=0x4c281d
+  const reed=(m,points,v,r)=>{
+    const curve=new T.CatmullRomCurve3(points.map(([u,y])=>new T.Vector3(u,y,0)))
+    obj(new T.TubeGeometry(curve,24,r,6,false),m,...at(0,0,v),1,1,1,t)
+  }
+  const crest=0x887968
+  for(const k of [-1,1]){
+    B(walnut,k*.69,3.54,.627,1.36,1.88,.127)
+    B(walnut,k*.69,1.33,k>0?.627:.323,1.36,2.62,.127)
+    B(edge,k*1.27,2.21,.724,.16,4.32,.19)
+    B(edge,k*.076,2.28,.736,.126,4.51,.19)
+    // Scrollwork curls back on itself over the glazing.
+    for(const [u,y,r] of [[.45,5.29,.34],[1,4.94,.26],[.84,5.54,.16],[.23,4.91,.145]]){
+      const path=Array.from({length:21},(_,j)=>{
+        const a=j*.415,rad=r*(1-j/23)
+        return [k*(u+rad*Math.sin(a)),y+rad*Math.cos(a)]
+      })
+      reed(edge,path,.763,.039)
+    }
+    for(const [m,y,r,v] of [[shade,4.35,.13,.69],[edge,4.42,.06,.82],[walnut,4.51,.067,.78],[edge,3.98,.044,.742]])
+      reed(m,[[0,y+.045],[k*.32,y+.14],[k*.73,y+.085],[k*1.07,y-.043],[k*1.34,y-.063]],v,r)
+    queenPier(k)
+  }
+  function queenPier(k){
+    for(const u of [1.71,2.17,2.34])B(mould,k*u,3.96,.98,.097,6.42,.175)
+    B(granite,k*2.08,1.09,.81,.68,1.75,.75)
+    B(mould,k*2.08,1.99,.85,.82,.16,.89)
+    for(const [y,w] of [[7.21,1.12],[7.38,1.48]]) B(mould,k*1.78,y,.88,w,.14,.53)
+    for(const j of [-1,1])obj(scroll,crest,...at(k*1.97+j*.127,6.61,1.05),1.25,1.4,1.6,t)
+    obj(scroll,mould,...at(k*.51,7.19,1.14),1.8,2.35,2.4,t)
+    B(granite,k*2.07,.27,2.12,.87,.55,2.15)
+    B(mould,k*2.07,.565,2.12,.92,.085,2.2)
+  }
+  B(0x0d0b09,-.682,1.32,.578,1.06,2.57,.026)
+  B(edge,-1.153,1.315,.666,.085,2.61,.21)
+  B(shade,-.684,2.63,.713,1.09,.088,.126)
+  B(granite,-.69,.062,.784,1.14,.105,.48)
+  for(const u of [.22,1.131])B(edge,u,1.47,.73,.067,2.26,.094)
+  for(const y of [.36,.83,2.58])B(edge,.674,y,.727,.932,.072,.113)
+  B(0xa98248,.85,1.31,.743,.36,.36,.071)
+  orb(gold,...at(.15,1.15,.88),.067,.064,.071)
+  orb(crest,...at(0,7,1.04),.571,.716,.3)
+  obj(scroll,mould,...at(0,7,1.328),3.37,3.98,2,t)
+  for(let j=-2;j<=2;j++)orb(mould,...at(j*.19,7.57+.046*Math.abs(j),1.22),.106,.151,.117)
 }
 // The tunnel runs between two solid ranges. No backing spans the lower 8.08 m.
 for(const k of [-1,1]){
@@ -929,7 +936,7 @@ for(const k of [-1,1]){
   if(k<0)box(stone,-54,12.5,-18.5,1,25,14)
   for(const z of courtAxes)bay(k*31,z,z<-21?29/6:5,-k*P/2,true,z===-18.5)
   courtBalcony(k)
-  sideDoor(k*31,-18.5,-k*P/2,k>0)
+  courtDoor(k)
   // Ridebanen: the narrow terrace steps back 14.7 m, leaving the gate
   // another 1.3 m behind it. The dressed face of its flank is at |x|=18.
   box(stone,k*40.5,12.5,25,28,25,32)
@@ -947,7 +954,6 @@ for(const k of [-1,1]){
   batch.seed=k<0?2004915923:903327752
 }
 for(const z of westAxes)bay(-54.5,z,z<-21.5?57/14:z===-19?5:25.5/6,-P/2,true,z===-19)
-sideDoor(-54.5,-19,-P/2)
 for(const z of eastAxes)if(z<-25.5||z>-11.5)eastBay(54.5,z,z<-25.5?53/12:20.5/5,P/2)
 return {ashMaps,dressedSheet,dressedBox,...vaults,stones,granite,sandstone,mould,
     chalk,panes,scroll,archRing,maskStone,masks,distantMasks,maskKey,splitStone,bayGlass,

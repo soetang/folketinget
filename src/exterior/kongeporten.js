@@ -1036,18 +1036,20 @@ function addSentryPosts({paint,shadow,cyl,box,orb,obj,iron,face,sky},{ashMaps},b
     c.beginPath();c.moveTo(118,49);c.lineTo(138,49);c.stroke()
   })})
   for(const s of sides){
-    sentryBox(s*5.2,-41.26,false)
+    sentryBox(s*5.2,-41.26,0)
     lampPost(s*6.65,-36.2)
-    sentryBox(-28.32,-18.5-s*3.93,true)
+    sentryBox(-28.32,-18.5-s*3.93,P/2)
+    // The pair by the bronzes outside the west range face Prins Jørgens Gård.
+    sentryBox(-56.2,-19+s*4.34,-P/2)
     lampPost(-25.18,-18.5-s*5.19)
     block(-28.88,-18.5-s*2.07,2.25,.95)
   }
   block(-30.45,-18.5,1.13,4.8)
   block(-30.65,-20.5,.75,59)
 
-  function sentryBox(x,z,west){
-    const t=west?P/2:0,dx=west?1:0,dz=west?0:1
-    block(x,z,west?.71:.8,west?.8:.71);shadow(x,z,1.65,1.48)
+  function sentryBox(x,z,t){
+    const dx=Math.sin(t),dz=Math.cos(t)
+    block(x,z,t?.71:.8,t?.8:.71);shadow(x,z,1.65,1.48)
     const hex=(m,y,h,r,top=r)=>cyl(m,x,y,z,r,h,top,6,P/6+t)
     hex(white,.047,.094,.405,.395)
     hex(inside,.106,.032,.377)

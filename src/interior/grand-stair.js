@@ -14,6 +14,12 @@ function relief(){
   }
   index.push(n,n+1,n+2,n,n+2,n+3)
  }
+ function connectRims(outer,inner){
+  for(let i=0;i<4;i++){
+   const j=(i+1)%4
+   quad(outer[i],outer[j],inner[j],inner[i])
+  }
+ }
  function finish(){
   const g=new T.BufferGeometry()
   for(const [name,data,size] of [['position',pos,3],['uv',uv,2],['color',rgb,3]])
@@ -21,7 +27,7 @@ function relief(){
   g.setIndex(index);g.computeVertexNormals()
   return g
  }
- return {quad,finish}
+ return {quad,connectRims,finish}
 }
 
 function stairFinishes(paint){
@@ -97,10 +103,7 @@ function panel(x,y,z,yaw,w,h,slope=0){
   [.032,.018,1.17],[.038,.009,.64],[.041,.003,.29],[.047,.003,.44],
   [.064,.011,.97],[.069,.011,.84]]){
   const next=ring(...profile)
-  for(let i=0;i<4;i++){
-   const j=(i+1)%4
-   carving.quad(rim[i],rim[j],next[j],next[i])
-  }
+  carving.connectRims(rim,next)
   rim=next
  }
  carving.quad(...rim)
@@ -223,10 +226,7 @@ function clerestory(){
  for(const [w,h,d,l] of [[1.14,.72,.235,1.05],[.862,.446,.235,1.19],
    [.839,.434,.211,1.1],[.72,.38,.085,.91],[.72,.38,.06,.63]]){
   const next=ring(w,4.03-h,4.03+h,d,l)
-  for(let i=0;i<4;i++){
-   const j=(i+1)%4
-   wall.quad(rim[i],rim[j],next[j],next[i])
-  }
+  wall.connectRims(rim,next)
   rim=next
  }
  return wall.finish()

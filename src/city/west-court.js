@@ -11,6 +11,7 @@ export function buildWestCourt(geometry,facades,{block}){
   // Fine limewash; the extruded arch and box walls use different UV scales.
   const render=new T.MeshStandardMaterial({color:0xd9d3c9,roughness:.96})
   buildPalaceDoorway(geometry,facades)
+  westEntrance(geometry,facades,block)
   buildSlotskirke(geometry,facades,{block,render})
   buildChapelLink(geometry,facades,block,render)
   paveCourt(geometry)
@@ -29,6 +30,52 @@ function buildPalaceDoorway({box,obj,iron},{stones,mould,chalk,sandstone}){
   g.moveTo(-1.86,0);g.lineTo(1.86,0);g.lineTo(0,.84);g.closePath()
   obj(new T.ExtrudeGeometry(g,{depth:.38,bevelEnabled:false}),sandstone,-55.02,15.46,entryZ,1,1,1,-P/2)
   for(const k of [-1,1])box(granite,-55.23,15.94,entryZ+k*.93,2.12,.16,.62,-P/2,0,-k*.424)
+}
+
+// The inscribed doorway is closed, up on a stone sill. The round light
+// sits above a full lintel, set back with the leaves inside the arch.
+function westEntrance(geometry,facades,block){
+  const {box,iron}=geometry,{stones,mould}=facades
+  const B=(m,u,y,v,w,h,d)=>box(m,-54.5-v,y,entryZ+u,w,h,d,-P/2)
+  const granite=stones[0],ash=stones[9],paint=0x1e2929
+  B(ash,0,3.83,.21,4.93,7.66,.47)
+  B(granite,0,7.85,.64,4.96,.28,1.3)
+  B(mould,0,.164,1.19,3.88,.304,1.79)
+  B(granite,0,.322,1.23,3.95,.099,1.84)
+  B(iron,0,2.486,.456,2.85,4.3,.047)
+  for(const s of [-1,1]){
+    B(granite,s*1.903,2.398,.829,1.032,4.796,.884)
+    B(mould,s*1.934,.356,.911,1.098,.71,.972)
+    B(ash,s*1.426,2.458,.824,.101,4.285,.79)
+    B(paint,s*.686,2.485,.488,1.347,4.25,.079)
+    for(const [y,h] of [[.829,.612],[2.174,1.789],[3.58,.778],[4.257,.365]]){
+      B(0x121a1a,s*.686,y,.54,1.107,h,.063)
+      B(iron,s*.686,y,.578,.985,h-.121,.057)
+    }
+  }
+  for(const [y,h,w,v,d] of [[4.653,.122,2.79,.889,.816],[4.821,.223,4.84,.77,.847],
+    [4.966,.067,4.965,.874,.985],[5.043,.104,4.895,.786,.864]])
+    B(granite,0,y,v,w,h,d)
+  westFanlight(geometry,facades,paint)
+  block(-55.781,entryZ,1.738,3.95)
+  block(-55.212,entryZ,1.37,4.856)
+}
+
+function westFanlight({obj,box},{panes,archRing,mould,granite},paint){
+  const head=5.095
+  obj(new T.CircleGeometry(1.462,24,0,P),panes[1],-55.026,head,entryZ,1,1,1,-P/2)
+  for(const r of [.36,.946,1.432])obj(archRing,paint,-55.109,head,entryZ,r,r,1.23,-P/2)
+  for(let i=1;i<8;i++){
+    const a=P*i/8
+    box(paint,-55.102,head+.89*Math.sin(a),entryZ+.89*Math.cos(a),1.08,.061,.084,-P/2,0,a)
+  }
+  const arch=new T.Shape()
+  arch.absarc(0,0,1.735,0,P,false)
+  arch.absarc(0,0,1.428,P,0,true)
+  arch.closePath()
+  obj(new T.ExtrudeGeometry(arch,{depth:.688,bevelEnabled:false,curveSegments:16}),
+    granite,-55.003,head,entryZ,1,1,1,-P/2)
+  obj(archRing,mould,-55.677,head,entryZ,1.677,1.677,1.82,-P/2)
 }
 
 // The low link, recessed 5 m from the square. A single opening, five bays

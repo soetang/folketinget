@@ -1,3 +1,4 @@
+import {streetFanlight} from './transoms.js'
 import * as T from 'three'
 
 const P=Math.PI
@@ -14,7 +15,7 @@ const B=(m,x,y,v,w,h,d,a=0)=>box(m,x,y,Z-v,w,h,d,0,0,a)
 const O=(m,x,y,v,w,h,d,a=0)=>orb(m,x,y,Z-v,w,h,d,0,0,a)
 const curl=(x,y,v,k)=>obj(scroll,mould,x,y,Z-v,k,k,2)
 const ash=stones[9],grey=stones[10],pale=stones[8],soot=0x5c514c
-const oak=0x39211b,rail=0x56332a
+const oak=0x39211b
 function turned(profile,n=16){
  return new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),n)
 }
@@ -29,8 +30,8 @@ function arch(m,x,y,v,r,h,t,d,start=0,end=P){
  a.closePath()
  relief(a,m,x,y,v,d)
 }
-// The fanlight and both springers start above the full vehicle envelope.
-const R=2.5,H=1.02,Y=6.1
+// Square-side springers and round head below the projecting balcony.
+const R=2.5,H=2.31,Y=4.81
 B(soot,0,16.5,-.4,15,17,.8)
 for(let s of sides){
  B(soot,s*5.1,4,-.4,4.8,8,.8)
@@ -45,27 +46,16 @@ for(let j=0;j<36;j++){
  }
 }
 const spandrel=new T.Shape()
-spandrel.moveTo(-R,2.3);spandrel.lineTo(-R,0)
-spandrel.absellipse(0,0,R,H,P,0,true);spandrel.lineTo(R,2.3);spandrel.closePath()
+spandrel.moveTo(-R,8.4-Y);spandrel.lineTo(-R,0)
+spandrel.absellipse(0,0,R,H,P,0,true);spandrel.lineTo(R,8.4-Y);spandrel.closePath()
 relief(spandrel,ash,0,Y,.39,1.19)
-const fan=new T.Shape()
-fan.absellipse(0,0,R,H,0,P,false);fan.closePath()
-relief(fan,panes[0],0,Y,.13,.18)
+streetFanlight(geometry,Z-.23,Y,R,H)
 arch(oak,0,Y,.38,R-.14,H-.14,.14,.27)
 arch(granite,0,Y,.58,R,H,.28,.25)
 arch(mould,0,Y,.65,R+.22,H+.22,.09,.16)
-B(oak,0,6.01,.22,5,.2,.44)
-B(rail,0,6.08,.46,5,.06,.09)
-// Clip both families of diagonal oak glazing bars to the ellipse.
-for(let s of sides){
- for(let i=-7;i<=8;i++){
-  let b=i*.4,A=1/(R*R)+1/(H*H),q=-s*b/(H*H),disc=q*q-A*(b*b/(H*H)-1)
-  if(disc<=0)continue
-  let l=(q-Math.sqrt(disc))/A,r=(q+Math.sqrt(disc))/A
-  if(s>0)l=Math.max(l,-b);else r=Math.min(r,b)
-  if(r>l)B(oak,(l+r)/2,Y+b+s*(l+r)/2,.23,(r-l)*Math.SQRT2,.047,.09,s*P/4)
- }
- B(granite,s*2.65,3,.32,.46,6,.58)
+for(const s of sides){
+ B(granite,s*2.65,Y/2,.32,.46,Y,.58)
+ B(mould,s*2.65,Y-.12,.41,.61,.24,.71)
 }
 function windowBay(x,lo,hi,w,round=false){
  const r=w/2,top=hi-(round?r:0),h=top-lo,y=lo+h/2,v=.49
