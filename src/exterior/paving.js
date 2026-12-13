@@ -2,6 +2,21 @@ import * as T from 'three'
 
 const P=Math.PI
 
+// The two paving atlases need over eight million successive Park–Miller
+// samples. Split the product at bit 31: 2^31 ≡ 1 (mod 2^31−1), so folding
+// the high bits back into the low bits gives the same stream without a
+// floating-point remainder. The seeds are in [1, 2^31−2]; sum fits uint32.
+function pavingNoise(data,state){
+ for(let i=0;i<data.length;i+=4){
+  const high=(state>>>16)*16807
+  const sum=((state&65535)*16807+((high&32767)<<16)+(high>>>15))>>>0
+  state=(sum&2147483647)+(sum>>>31)
+  data[i]=data[i+1]=data[i+2]=state/2147483647*255
+  data[i+3]=255
+ }
+ return state
+}
+
 export function buildPaving(geometry,{out}){
 const {batch,surface,obj,face,paint}=geometry
 
@@ -97,10 +112,7 @@ field.holes.push(court)
    for(const size of [256,n]){
     grain.width=grain.height=size
     const ctx=grain.getContext('2d'),im=ctx.createImageData(size,size)
-    for(let i=0;i<im.data.length;i+=4){
-     im.data[i]=im.data[i+1]=im.data[i+2]=rnd()*255
-     im.data[i+3]=255
-    }
+    state=pavingNoise(im.data,state)
     ctx.putImageData(im,0,0)
     c.globalAlpha=size===n?.17:.09
     c.drawImage(grain,0,0,n,n)
@@ -248,10 +260,7 @@ const ground=paint(w,h,c=>{
   noise.width=w/size
   noise.height=h/size
   const ctx=noise.getContext('2d'),im=ctx.createImageData(noise.width,noise.height)
-  for(let i=0;i<im.data.length;i+=4){
-   im.data[i]=im.data[i+1]=im.data[i+2]=random()*255
-   im.data[i+3]=255
-  }
+  state=pavingNoise(im.data,state)
   ctx.putImageData(im,0,0)
   c.globalAlpha=alpha
   c.drawImage(noise,0,0,w,h)
