@@ -4651,7 +4651,9 @@ for(const side of [-1,1]){
     stretch(recess,8.5,3.62,9,7.24,off?walkEnd:shoulder+1.29)
     stretch(trim,2,.09,4.7,.18,off?walkEnd:near)
     stretch(plaster,2.54,6.82,3,.65)
-    for(const [m,w,y,h] of courses)stretch(m,.12,y,.24+2*w,h)
+    // Carry the mouldings past the arch ends at both corners of the return.
+    for(const [m,w,y,h] of courses)
+      run(m,off+.12,y,.24+2*w,h,off?near:near-w,off?far+w:far)
     stretch(plaster,8.5,9.42,9,4.44)
     stretch(ashlar,8.5,11.58,9.42,.25)
     stretch(seam,8.5,11.78,9.74,.16)
@@ -4665,7 +4667,7 @@ for(const side of [-1,1]){
   const elbow=.61+pitch/2
   station(x(elbow),shoulder-.61,P).opening(parts)
   station(x(pitch),shoulder,rot).pier(false,true)
-  for(const [m,w,y,h] of courses)b(m,elbow,y,shoulder-.49,pitch,h,.24+2*w)
+  for(const [m,w,y,h] of courses)b(m,elbow,y,shoulder-.49,pitch+2*w,h,.24+2*w)
   b(plaster,elbow,6.82,shoulder+1.66,pitch,.65,2.82)
   b(trim,elbow,.089,shoulder+1.39,pitch,.18,4)
   // The landing and both arches must stay open in collision as well.
@@ -4741,11 +4743,13 @@ for(const side of [-1,1]){
   sweep(trim,-.35,4.35,0,.18)
   sweep(recess,4,13,0,7.24,0,4)
   sweep(plaster,1.04,4.1,6.495,7.145)
-  for(const [m,w,y,h] of courses)sweep(m,-w,.24+w,y-h/2,y+h/2)
+  // Return each moulding round the tangent end by its own projection.
+  // The eaves and lower edge of the copper share the same overhang.
+  for(const [m,w,y,h] of courses)sweep(m,-w,.24+w,y-h/2,y+h/2,0,-w)
   sweep(plaster,4,13,6.51,11.64)
-  sweep(ashlar,3.79,13.21,11.455,11.705)
-  sweep(seam,3.63,13.37,11.7,11.86)
-  sweep(sheetMetal,3.63,13.37,11.86,13.83,4.8)
+  sweep(ashlar,3.79,13.21,11.455,11.705,0,-.21)
+  sweep(seam,3.63,13.37,11.7,11.86,0,-.37)
+  sweep(sheetMetal,3.63,13.37,11.86,13.83,4.8,-.37)
   const point=(t,u)=>[side*(turnX+(R+u)*Math.cos(t)),turnZ+(R+u)*Math.sin(t)]
   const yaw=t=>-side*(P/2+t)
   function radial(m,t,u,y,w,h,d){
@@ -5842,11 +5846,25 @@ const lime=(()=>{
     tints.push(light,light,light)
   }
   paving.setAttribute('color',new T.Float32BufferAttribute(tints,3))
+  // Fit each stone between the two radial joints of its 1/17 arch.
+  // Allow 4 mm of mortar per edge and retain the narrower outer cuts.
+  function voussoir(radius,w,h){
+    const g=new T.BoxGeometry(),p=g.attributes.position
+    for(let i=0;i<p.count;i++){
+      const half=(radius+w*p.getX(i))*Math.tan(P/34)-.004
+      p.setY(i,Math.sign(p.getY(i))*Math.min(.5,half/h))
+    }
+    g.computeVertexNormals()
+    return g
+  }
+  const sideStone=voussoir(2.1,.37,.388)
+  const profiles=[1.62,1.86].map(r=>[voussoir(r+.215,.46,.382),voussoir(r+.5,.105,.46)])
   // Local u follows the frontage, v points into the passage.
   function frontage(x,z,a,n,pav=false){
     const c=Math.cos(a),s=Math.sin(a),w=pav?10:pitch*n,d=pav?14:11
     const X=(u,v)=>x+c*u+s*v,Z=(u,v)=>z-s*u+c*v
-    const B=(m,u,y,v,b,h,l,t=0)=>box(m,X(u,v),y,Z(u,v),b,h,l,a,0,t)
+    const [stone,rim]=profiles[pav?1:0]
+    const B=(m,u,y,v,b,h,l,t=0,g=cube)=>obj(g,m,X(u,v),y,Z(u,v),b,h,l,a,0,t)
     const O=(m,u,y,v,b,h,l,t=0)=>orb(m,X(u,v),y,Z(u,v),b,h,l,a,0,t)
     const r=pav?1.86:1.62,H=pav?4.36:4.2
     for(let i=0;i<n;i++){
@@ -5857,15 +5875,15 @@ const lime=(()=>{
         const v=f<0?0:d
         for(let j=0;j<17;j++){
           const t=(j+.5)*P/17,k=j===8,R=r+(k?.36:.215)
-          B(k?chalk:j%3?ash:buff,u+R*Math.cos(t),H+R*Math.sin(t),v+f*(k?.14:.06),k?.8:.46,.382,k?.46:.26,t)
-          const b=r+.49
-          B(chalk,u+b*Math.cos(t),H+b*Math.sin(t),v+f*.115,.105,.46,.17,t)
+          B(k?chalk:j%3?ash:buff,u+R*Math.cos(t),H+R*Math.sin(t),v+f*(k?.14:.06),k?.8:.46,.382,k?.46:.26,t,k?cube:stone)
+          const b=r+.5
+          B(chalk,u+b*Math.cos(t),H+b*Math.sin(t),v+f*.115,.105,.46,.17,t,rim)
         }
         B(chalk,u,H+r+.7,v+f*.2,.59,.14,.49)
         for(let q of [-1,1]){
           const b=u+q*(r+.18)
-          B(buff,b,H/2,v,.39,H,.29)
-          B(chalk,b,H-.05,v,.63,.18,.55)
+          B(buff,b,H/2,v,.39,H,.26)
+          B(chalk,b,H-.05,v,.65,.18,.55)
           if(!pav)B(joint,u+q*1.95,5.84,v,.45,.45,.16,P/4)
         }
       }
@@ -5985,7 +6003,9 @@ const lime=(()=>{
     }
   }
   const start=turnZ+55-turnX,step=(182-start)/2
-  const sideArch=arch(step,1.92,4.2,7.02)
+  // Carry the stone face past the end of the curved vault and up to
+  // the top of its plaster band. Keep the 1.22 m inner reveal line.
+  const facing=.06,sideArch=arch(step,1.92,4.2,7.145)
   for(let side of [-1,1]){
     frontage(side<0?-16:6,182,0,1,true)
     frontage(side<0?-turnX:16,182,0,5)
@@ -5993,10 +6013,10 @@ const lime=(()=>{
     const X=side*turnX
     for(let i=0;i<2;i++){
       const z=start+(i+.5)*step
-      obj(sideArch,ash,X,0,z,1,1,1.22,side*P/2)
+      obj(sideArch,ash,X-side*facing,0,z,1,1,1.22+facing,side*P/2)
       for(let j=0;j<17;j++){
         const t=(j+.5)*P/17,r=j===8?2.19:2.1
-        box(j===8?chalk:j%3?ash:buff,X-side*.07,4.2+r*Math.sin(t),z-r*Math.cos(t),
+        obj(j===8?cube:sideStone,j===8?chalk:j%3?ash:buff,X-side*.07,4.2+r*Math.sin(t),z-r*Math.cos(t),
           j===8?.7:.37,.388,j===8?.49:.29,P/2,0,t)
       }
       const p=z+step/2
@@ -6005,7 +6025,8 @@ const lime=(()=>{
       for(const [y,h,w] of [[.32,.64,1.99],[.71,.15,2.11],[3.94,.17,1.91],[4.12,.21,2.16]])
         box(chalk,X+side*.61,y,p,w-.4,h,w)
     }
-    box(ash,X+side*.61,3.98,start,1.22,.46,1.69)
+    // Make up the difference between the two spring lines (3.76 to 4.20).
+    box(ash,X+side*(.61-facing/2),3.98,start,1.22+facing,.44,1.69)
     box(trim,X+side*2,.09,start+step,4,.18,2*step)
     // Close the elbow behind the arches without extending a pier through
     // either passage. The cornice wraps round to the quay.
@@ -6934,9 +6955,9 @@ face('dorm',b+dx*j*4.4+.12*dz,h+1.48,d+dz*j*4.4-.12*dx,2,2.62,r)
   part(slate,165,8.09,6,58.4,.48,9.42)
   for(let i=0;i<18;i++)part(sash,137.6+i*3.22,4.55,10.56,1.45,3.82,1,plane)
 }
-// Stop short of the road, well outside the chapel and both passage sightlines.
-// Allow a street-width gap for the bridge beyond the chapel.
-street(-158,-124,P/2,2)
+// The west row already reaches the corner at z=-148. Retire the two
+// duplicate lots' height draws to keep the surviving streets on their seeds.
+rand();rand()
 street(-158,-76,P/2,5)
 street(144,-28,-P/2,7)
 quay.finish()
