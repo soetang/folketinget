@@ -245,6 +245,10 @@ test('chamber / each floor chair has its own desk surface and terminal', () => {
   assert.equal(places.size,190,'two chairs share a desk section')
 })
 
+function monitorFoot(e) {
+  return Math.abs(e[0]-.26)<.001 && Math.abs(e[5]-.03)<.001 && Math.abs(e[10]-.19)<.001
+}
+
 test('chamber / four seated dais stations, separate from the lectern', () => {
   const {T,hall,officerPad,metal,oak} = app.furniture
   const chairs = [], feet = []
@@ -253,7 +257,7 @@ test('chamber / four seated dais stations, separate from the lectern', () => {
     // Filter the upright back pads. Locate each monitor by its metal foot.
     if (e[13]>2.5 || e[14]>-1.6 || e[12]>1 || e[12]<-7) return
     if (geometry===officerPad && Math.abs(e[9])>.7) chairs.push(new T.Vector3().setFromMatrixPosition(m))
-    if (material===metal && Math.abs(e[0]-.26)<.001 && Math.abs(e[5]-.03)<.001 && Math.abs(e[10]-.19)<.001)
+    if (material===metal && monitorFoot(e))
       feet.push(new T.Vector3().setFromMatrixPosition(m))
   })
   assert.deepEqual([chairs.length,feet.length],[4,4],'dais chairs / monitor bases')
@@ -376,6 +380,20 @@ test('portrait link / upper plan / reader and controls', () => {
   assert.equal(opened.x,start.x)
   assert.equal(opened.z,start.z)
   const title = () => dialog.querySelector('h2').textContent
+  const first = checkPortraitSequence(prompt,dialog,title)
+  tap('Escape')
+  const closed = step()
+  up('KeyW')
+  assert(!dialog.open && closed.portrait && closed.focusCount>opened.focusCount)
+  assert.equal(closed.x,start.x)
+  assert.equal(closed.z,start.z)
+  prompt.click()
+  assert(dialog.open && title()===first)
+  dialog.querySelector('button').click()
+  checkPortraitRange(prompt,dialog,title)
+})
+
+function checkPortraitSequence(prompt,dialog,title) {
   const first = title()
   assert.match(first,/Thorning-Schmidt/)
   assert(prompt.getAttribute('aria-label').includes(first))
@@ -391,15 +409,10 @@ test('portrait link / upper plan / reader and controls', () => {
   assert.notEqual(title(),first)
   tap('KeyR'); tap('KeyM'); tap('KeyD')
   assert($('atlas').hidden && dialog.open)
-  tap('Escape')
-  const closed = step()
-  up('KeyW')
-  assert(!dialog.open && closed.portrait && closed.focusCount>opened.focusCount)
-  assert.equal(closed.x,start.x)
-  assert.equal(closed.z,start.z)
-  prompt.click()
-  assert(dialog.open && title()===first)
-  dialog.querySelector('button').click()
+  return first
+}
+
+function checkPortraitRange(prompt,dialog,title) {
   app.face(0,-1.3)
   assert(!step().portrait)
   tap('KeyF')
@@ -419,7 +432,7 @@ test('portrait link / upper plan / reader and controls', () => {
   const next = step()
   at(next,'upper',8.43,11)
   assert(!dialog.open && !next.portrait)
-})
+}
 
 test('portrait bay / continuous row, square pier and closed side door', () => {
   app.visit(23)
@@ -587,6 +600,13 @@ function ride(ascending) {
     tap('KeyE')
   }
   target = ascending ? 'lift up' : 'lift down'
+  const s = followCabin()
+  at(s,ascending?'upper':'ground',ascending?8.43:2.43,13)
+  assert(Math.abs(s.x-35.5)<1 && s.z>-29.5 && s.z< -25,'wrong lift exit')
+  step()
+}
+
+function followCabin() {
   let s = state(), boarded = false
   for (let i=0;i<1200 && (s.waiting || s.riding);i++) {
     boarded ||= s.riding
@@ -595,9 +615,7 @@ function ride(ascending) {
     assert(Math.abs(s.y-prev.y)<.2,'lift height discontinuity')
   }
   assert(boarded && !s.waiting && !s.riding,'incomplete lift trip')
-  at(s,ascending?'upper':'ground',ascending?8.43:2.43,13)
-  assert(Math.abs(s.x-35.5)<1 && s.z>-29.5 && s.z< -25,'wrong lift exit')
-  step()
+  return s
 }
 trip('paternoster (walk up / E down)', [...foyer,[35.5,-18.5,'ground',2.43],[35.5,-25,'ground',2.43]],()=>{
   ride(true)
@@ -786,7 +804,7 @@ trip('lower stair exit and re-entry', [...entrance,[48,-18.5,'ground',2.43],[48,
 const outside = ([x,z,id,y=0]) => [x,z,'outside',y,id]
 const ridebanen = [[0,119,0],[0,104,18],[0,67],[-7,67],[-7,55,17],[-7,44],[0,44]]
 const court = [[0,20,1],[0,-42.25],[0,-52,16],[0,-94,6],[0,-85]]
-const east = [[73,-85],[73,-66,19],[73,-38],[73,-18.5,8],[73,44]]
+const east = [[73,-85],[73,-66,19],[73,-38],[73,-18.5,8],[73,35],[80.98,35],[80.98,44],[73,44]]
 const west = [[-73.5,-85],[-73.5,-68,19],[-73.5,-30],[-83,-30],[-83,44]]
 for (const [name,route] of [['east',east],['west',west]]) {
   trip(`Ridebanen / tower / Kongeporten / Slotspladsen / ${name} loop`,
@@ -823,7 +841,9 @@ for (const side of [-1,1]) {
 }
 test('courtyard blind bays and bridge parapets block passage',()=>{
   app.visit(0)
-  for(const x of [65.8,80.2]) assert(!app.valid(x,40),'open blind bay')
+  assert(app.valid(73.42,40.34),'blocked centre recess')
+  for(const x of [72,73,74]) assert(!app.valid(x,42),'open gallery door')
+  for(const x of [65.2,79,82]) assert(!app.valid(x,41.77),'open pier or wicket cheek')
   for(const x of [-5.3,5.3]) assert(!app.valid(x,211),'open parapet')
 })
 for (const [name,side] of [['west',-1],['east',1]]) {
@@ -869,7 +889,20 @@ test('chapel quay / crossing, rail and public walking boundary',()=>{
   }
   assert(app.valid(-89,-102.66) && !app.valid(-91,-102.66),'quay boundary')
 })
-trip('all three south arches',[[73,44],[58.6,44],[58.6,36],[87.4,36],[87.4,44],[73,44],[73,36]].map(outside))
+test('Rigsdagsgården: clear lanes, split arcade and recessed door',()=>{
+  app.visit(0)
+  for(const x of [58.6,64.18,66.82,80.98,87.4])
+    assert.equal(app.linkHit([x,1.67,35],[0,0,1],9),undefined,`blocked gallery lane ${x}`)
+  const door=app.linkHit([73.42,2.48,38],[0,0,1],6)
+  assert(door && door[2]>41.5 && door[2]<42.5,'missing door behind the landing')
+  const pier=app.linkHit([65.2,1.67,38],[0,0,1],6)
+  assert(pier && pier[2]>41 && pier[2]<42,'missing support between low arches')
+})
+trip('outer arches and the stepped gallery',
+  [[73,44],[58.6,44],[58.6,36],[87.4,36],[87.4,44],[80.98,44],
+   [80.98,39,null,.81],[80.98,36],[73.42,36],[73.42,40.34,null,.81]].map(outside))
+for(const x of [64.18,66.82])
+  trip(`low gallery arch at ${x}`,[[x,36],[x,39,null,.81],[x,44]].map(outside))
 trip('Rigsdagsgården corner passage to Slotspladsen',
   [[56.4,-62.7,8],[55.96,-67.75],[55.96,-77.25],[56.6,-82,6]].map(outside))
 for(const x of [55.55,56.37])
@@ -971,6 +1004,11 @@ test('same thumb can leave the queue; stale holds cannot reboard the lift',()=>{
   const back=step(30)
   assert(!back.waiting&&!back.riding&&back.z>start.z,'same thumb could not back out')
 
+  const exit = checkStaleLiftHolds(touch,ring,queue)
+  checkDownQueueExit(touch,exit)
+})
+
+function checkStaleLiftHolds(touch,ring,queue) {
   touch('move',1,-40)
   queue()
   for(let i=0;i<200&&state().waiting;i++)step(30)
@@ -985,8 +1023,13 @@ test('same thumb can leave the queue; stale holds cannot reboard the lift',()=>{
   down('KeyS',true)
   for(let i=0;i<5;i++)step(30)
   up('KeyS'); touch('up',2,0)
-  assert(!state().waiting&&!state().riding&&state().z===exit.z,'stale hold moved off landing')
+  assert(!state().waiting,'stale hold requeued the lift')
+  assert(!state().riding,'stale hold reboarded the lift')
+  assert.equal(state().z,exit.z,'stale hold moved off landing')
+  return exit
+}
 
+function checkDownQueueExit(touch,exit) {
   // Facing out after the ride. Allow the down queue to align with the west cabin.
   $('enter').click()
   for(let i=0;i<16;i++)step(30)
@@ -996,7 +1039,7 @@ test('same thumb can leave the queue; stale holds cannot reboard the lift',()=>{
   touch('up',3,0)
   assert(!away.waiting&&!away.riding&&away.z>exit.z&&app.valid(away.x,away.z),
     'cancelling the down queue trapped the walker against the wall')
-})
+}
 
 test('backing out of a lift queue cancels waiting',()=>{
   app.visit(13);step();tap('KeyE')

@@ -33,9 +33,10 @@ export function walkableAreas({
  function gatesOpen(x,z){
   // Leave shoulder room for the open Kongeporten leaf and its iron scrollwork.
   if(between(z,-46.8,-41.7)&&between(x,-2.35,-1.615))return false
-  // Rigsdagsgården: alternating through arches and blind bays.
+  // Five mouths; the narrower passages and door have their own blocks.
   if(between(z,38.4,41.55)&&x>54){
-   return Math.abs(x-58.6)<1.9||Math.abs(x-73)<1.9||Math.abs(x-87.4)<1.9
+   const bay=Math.round((x-58.6)/7.2)
+   return bay>=0&&bay<5&&Math.abs(x-(58.6+7.2*bay))<1.9
   }
   return true
  }

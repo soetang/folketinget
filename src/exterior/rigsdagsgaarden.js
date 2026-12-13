@@ -1,10 +1,11 @@
 import * as T from 'three'
+import {buildCourtGallery} from './court-gallery.js'
 import {finishSurface} from './vaults.js'
 
 const P=Math.PI
 
 export function buildRigsdagsgaarden(geometry,facades,{out,block}){
-const {batch,rand,tex,obj,box,orb,cyl,paint,shadow,sky,iron,green,gold,dark,stone,wood}=geometry
+const {batch,rand,tex,obj,box,orb,cyl,paint,shadow,sky,iron,green,stone}=geometry
 const {ashMaps,limewash,linkBed,linkBand,linkMasonry,stones,granite,sandstone,mould,chalk,panes,maskKey,seamBox,
     footway}=facades
 
@@ -690,6 +691,7 @@ function buildJamb(x,i,s){
     }
   }
   for(let k=0;k<8;k++)for(const face of [-1,1]){
+    if(face>0&&i===2)continue // plaster continues into the middle recess
     const z=39.93+face*(2.025-dressedDepth)/2
     obj(dressedReturn,dressings[(k+i)%2],center,2.5+k*.6,z,w+projection,1,1)
   }
@@ -759,25 +761,8 @@ for(let i=0;i<5;i++){
     B(pale,0,11.04,.21,2.72,.14,.54)
     obj(hood,pale,x,12.58,z+(s<0?-.36:0),1,1,.36)
   }
-  if(i%2){
-    // Recesses with masonry backs and panelled doors.
-    box(stone,x,4.65,40.69,4.5,9.3,.32)
-    box(base,x,1.09,40.49,4.47,2.18,.12)
-    box(iron,x,1.78,40.39,2.06,3.56,.16)
-    for(const a of [-1,1]){
-      box(granite,x+1.12*a,1.8,40.32,.21,3.6,.33)
-      box(dark,x+.48*a,1.73,40.28,.92,3.43,.09)
-      for(let y of [.89,2.53]){
-        box(wood,x+.48*a,y,40.21,.75,1.46,.08)
-        box(dark,x+.48*a,y,40.16,.63,1.34,.04)
-      }
-      orb(gold,x+a*.13,1.44,40.12,.05,.05,.06)
-    }
-    box(granite,x,3.64,40.32,2.64,.22,.47)
-    box(pale,x,3.82,40.32,2.86,.14,.58)
-    shadow(x,39.95,6,4)
-  }
 }
+buildCourtGallery(geometry,facades,block,red)
 for(const [y,h,d,m] of [[13.25,.16,2.22,granite],[13.41,.2,2.43,pale],
   [13.56,.12,2.61,mould],[13.95,.68,2.14,stone],[14.34,.13,2.42,green],
   [14.44,.09,2.49,iron]])box(m,73,y,39.93,38,h,d)
