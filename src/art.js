@@ -1,6 +1,15 @@
-// Original landscapes for the five frames. Coordinates are in the art viewer's
+// Original landscapes for the virtual gallery. Coordinates are in the art viewer's
 // native canvas space; all of the paint, including the grain, is made here.
+// The three studies shared with other rooms are still built synchronously.
+// The dialog advances the other two in small groups of complete paint calls.
 export function landscape(index) {
+  const steps=landscapeSteps(index)
+  let result
+  do { result=steps.next() } while(!result.done)
+  return result.value
+}
+
+export function* landscapeSteps(index) {
   const canvas=document.createElement('canvas')
   const W=canvas.width=640, H=canvas.height=760
   const c=canvas.getContext('2d')
@@ -61,10 +70,11 @@ export function landscape(index) {
     const k=w/Math.max(1,Math.hypot(X-x,Y-y)),a=(Y-y)*k,b=(x-X)*k
     shape(color,[x-a,y-b,x+a,y+b,X+a*t,Y+b*t,X-a*t,Y-b*t])
   }
-  function sky(h,colors) {
+  function* sky(h,colors) {
     c.fillStyle=wash(0,h,...colors)
     c.fillRect(0,0,W,H)
     for(const color of [colors[0],colors.at(-1),'#fff7dd']){
+      yield
       paint(235,color,.054,()=>mark(r()*W,r()*h,8+r()*55,jitter(3)-2,1+r()*7))
     }
   }
@@ -105,7 +115,7 @@ export function landscape(index) {
 
   // Turn the actual shore upside down before glazing the lake. Small
   // horizontal strokes break the reflection, broadening towards the viewer.
-  function water(h,colors,reflection=0,sun=null) {
+  function* water(h,colors,reflection=0,sun=null) {
     c.save()
     c.translate(0,h*2)
     c.scale(1,-1)
@@ -114,6 +124,7 @@ export function landscape(index) {
     c.restore()
     shape(wash(h,H,...colors),[0,h,W,h,W,H,0,H],1-reflection)
     for(const color of [colors[0],colors.at(-1),'#fff3d4','#294659']){
+      yield
       paint(365,color,color==='#fff3d4'?.26:.19,()=>{
         const d=r()
         mark(r()*W,h+2+d*(H-h),1+r()*(8+20*d),jitter(d),.35+r()*(.65+d*2.7))
@@ -122,6 +133,7 @@ export function landscape(index) {
     if(sun){
       const [x,tint]=sun
       for(const color of [tint,'#fffada']){
+        yield
         paint(172,color,color===tint?.46:.78,()=>{
           const d=r(),spread=(color===tint?1:.5)*(32+d*97)
           mark(x+jitter(spread)*r(),h+2+d*(H-h),r()*(8+19*d),0,.4+r()*d*3)
@@ -148,7 +160,7 @@ export function landscape(index) {
       })
     }
   }
-  function tree(x,y,h,w,colors,lean=0,light=1) {
+  function* tree(x,y,h,w,colors,lean=0,light=1) {
     const dark=colors[0],X=x+lean
     twig(dark,x,y,X,y-h*.79,h*.035,.35)
     twig(colors[1],x+light*h*.019,y,X+light*h*.007,y-h*.79,h*.008)
@@ -161,7 +173,10 @@ export function landscape(index) {
       twig(dark,k,l,u,v,h*.012,.16)
       boughs.push([u,v,w*(.34+.31*r()),h*(.111+.092*r())])
     }
-    for(const [u,v,a,b] of boughs)crown(u,v,a,b,colors,light,h>130?30:10)
+    for(const [u,v,a,b] of boughs){
+      yield
+      crown(u,v,a,b,colors,light,h>130?30:10)
+    }
   }
   function pine(x,y,h,ink,light) {
     const bend=jitter(.08)
@@ -200,26 +215,34 @@ export function landscape(index) {
   }
 
   // Morgendis — a dark skerry below banks of evaporating mist.
-  function mist() {
+  function* mist() {
     const h=414
-    sky(h,['#63869b','#c4cbd0','#ffdfb6'])
+    yield* sky(h,['#63869b','#c4cbd0','#ffdfb6'])
+    yield
     cloud(-50,157,505,39,'#b1b5bc','#ffe5c9')
+    yield
     cloud(332,233,355,20,'#bdbabe','#fff1d2')
     glow(409,295,231,'#ffdea2c9')
     glow(409,295,99,'#fff1c7d4')
     disc(409,295,25,'#fffbe1')
+    yield
     for(let i=0;i<3;i++){
       const top=x=>320+i*32+24*sin(x*.008+i*2)+7*sin(x*.027+i)
       hills(h,top,['#9da8ac','#768f95','#587779'][i],3+i)
       shape(wash(290+i*29,384+i*15,'#f8dfc400','#f5e1ccec'),[0,265,W,265,W,h,0,h])
     }
+    yield
     const bank=x=>397-18*cos(x*.011)+8*sin(x*.026)
     hills(h,bank,'#6a8083',4)
-    for(const [x,t] of [[573,55],[587,35],[609,82],[631,63]])
+    for(const [x,t] of [[573,55],[587,35],[609,82],[631,63]]){
+      yield
       pine(x,bank(x)+7,t,'#627b7d','#899795')
+    }
     shape(wash(349,h,'#faeacc00','#fbe9d2cf'),[0,349,W,349,W,h,0,h])
-    for(const [x,t] of [[12,168],[49,130],[89,233],[115,116],[151,183],[178,105],[208,67]])
+    for(const [x,t] of [[12,168],[49,130],[89,233],[115,116],[151,183],[178,105],[208,67]]){
+      yield
       pine(x,405,t,'#2d4d52','#637576')
+    }
     shape('#29454a',[0,375,93,382,174,391,208,403,250,409,287,h,0,h])
     for(let i=0;i<33;i++){
       const x=r()*255
@@ -227,27 +250,31 @@ export function landscape(index) {
     }
     paint(70,'#4c6059',.77,()=>mark(r()*156,388+jitter(8),r()*14,jitter(2),r()*4))
     glow(400,370,142,'#ffe7be8c')
-    water(h,['#ffdcb7','#92a9ad','#365d6a'],.44,[409,'#ffc681'])
+    yield
+    yield* water(h,['#ffdcb7','#92a9ad','#365d6a'],.44,[409,'#ffc681'])
+    yield
     gulls(490,258,.58,'#506370')
     shape('#1d3740',[180,H,388,714,488,659,532,637,589,634,640,594,640,H])
     for(let i=0;i<25;i++){
       const x=246+415*r()
       rock(x,891-x*.43+jitter(13),7+r()*28,'#192f37','#375054','#97836c')
     }
+    yield
     grass(325,340,x=>897-x*.4+jitter(23),117,['#213c40','#414f43','#907650'],130,-.25)
     for(let i=0;i<21;i++){
       const x=415+235*r(),y=905-x*.39,dx=jitter(34)-32,t=91+r()*126
       twig('#43392f',x,y,x+dx,y-t,1.6,.4)
       twig('#573e32',x+dx,y-t,x+dx*1.13,y-t*1.13,3,.78)
     }
+    yield
     grass(362,294,()=>784+r()*21,122,['#152d34','#243f3d','#445147'],84,.13)
     for(const [x,y,a] of [[292,757,47],[347,741,30],[409,724,36],[397,744,20],[542,696,44],[589,675,34]])
       rock(x,y,a,'#172d33','#354546','#ab926b')
   }
 
   // Engen — the two wheel ruts and the fence meet below the farmhouse.
-  function meadow() {
-    sky(378,['#497caa','#89b7ca','#fff2c9'])
+  function* meadow() {
+    yield* sky(378,['#497caa','#89b7ca','#fff2c9'])
     cloud(-70,248,405,135,'#96a4b0','#fff3db')
     cloud(213,169,435,118,'#acb8bf','#fffced')
     cloud(376,283,390,56,'#b1b6b5','#fff5dc')
@@ -255,7 +282,7 @@ export function landscape(index) {
     hills(415,x=>371+12*cos(.021*x),'#566f5b',7)
     const distant=['#384f40','#5a7043','#94a257']
     for(const [x,t] of [[327,62],[342,81],[355,55],[489,42],[514,51]])
-      tree(x,384,t,t*.19,distant,3,-1)
+      yield* tree(x,384,t,t*.19,distant,3,-1)
     shape('#eee0b9',[366,381,366,360,382,344,455,349,472,361,472,385])
     shape('#a54e35',[359,363,377,343,455,346,441,364])
     shape('#6d4332',[441,364,455,346,473,362,469,364,456,352,445,365])
@@ -273,7 +300,7 @@ export function landscape(index) {
       })
     }
     paint(95,'#3b5229',.68,()=>mark(160+jitter(137),467+jitter(11),r()*34,jitter(2),6*r()))
-    tree(137,467,209,124,['#273f2e','#51662e','#95a03a'],-12,1)
+    yield* tree(137,467,209,124,['#273f2e','#51662e','#95a03a'],-12,1)
     paint(230,'#b3b74e',.67,()=>{
       const u=jitter(1),v=jitter(1)
       if(u*u+v*v<1)mark(146+u*130,306+v*80,2+r()*5,jitter(3),1+r()*2)
@@ -308,17 +335,20 @@ export function landscape(index) {
   }
 
   // Skovbrynet — light through a gap in tall beeches.
-  function forest() {
-    sky(470,['#698c99','#b9cac2','#ffe8ab'])
+  function* forest() {
+    yield* sky(470,['#698c99','#b9cac2','#ffe8ab'])
+    yield
     glow(467,309,260,'#fff5b4db')
     hills(503,x=>383+32*sin(x*.018),'#9aa576',8)
     for(let i=0;i<19;i++){
+      yield
       const x=75+r()*556,h=60+r()*151,dx=jitter(18)
       twig('#786d46',x,474,x+dx,470-h,h*.03,.3)
       crown(x+dx,470-h,h*.35,h*.42,['#76855f','#949e5e','#b9b252'],1,23)
     }
     glow(454,392,216,'#ffebb0ad')
     hills(H,x=>465+10*sin(x*.012),wash(450,H,'#d7c45e','#72803a','#2a3927'),2)
+    yield
     const track=d=>413+65*sin(6.6*d)-242*d*d
     const path=[]
     for(let i=0;i<=60;i++){
@@ -330,6 +360,7 @@ export function landscape(index) {
       path.push(track(d)+6+d*d*135,457+d*308)
     }
     shape(wash(457,H,'#f3db8e','#bf9356','#7c5e40'),path)
+    yield
     for(const color of ['#eece83','#59472f','#c3965a']){
       paint(290,color,.4,()=>{
         const d=r()
@@ -337,8 +368,10 @@ export function landscape(index) {
       })
     }
     const leaves=['#293e29','#506326','#99a03b']
-    for(const [x,y,t] of [[314,491,281],[259,512,390],[213,519,311],[561,487,309],[621,526,450],[55,543,510]])
-      tree(x,y,t,.245*t,leaves,jitter(40),x>400?-1:1)
+    for(const [x,y,t] of [[314,491,281],[259,512,390],[213,519,311],[561,487,309],[621,526,450],[55,543,510]]){
+      yield
+      yield* tree(x,y,t,.245*t,leaves,jitter(40),x>400?-1:1)
+    }
     for(let i=0;i<6;i++){
       const y=537+41*i
       paint(73,'#283035',.29,()=>{
@@ -380,18 +413,23 @@ export function landscape(index) {
         })
       }
     }
+    yield
     beech(196,554,620,19,-34)
     beech(42,593,653,34,11)
+    yield
     beech(127,654,701,46,-82)
     beech(620,551,625,27,67)
     for(let i=0;i<27;i++){
+      yield
       const x=r()*W,y=r()*(x<330?296:140)
       crown(x,y,51+r()*89,38+r()*47,leaves,1,39)
     }
     for(let i=0;i<16;i++){
+      yield
       const x=pick([r()*179,511+r()*142])
       crown(x,470+r()*226,24+r()*54,24+r()*35,leaves,x>400?-1:1,23)
     }
+    yield
     for(const color of ['#344022','#81872a','#c8bc48']){
       paint(240,color,.84,()=>{
         const d=r(),x=r()*W
@@ -399,9 +437,11 @@ export function landscape(index) {
       })
     }
     for(let i=0;i<24;i++){
+      yield
       const x=r()*W,y=480+r()*270
       paint(16,'#ffe087',.47,()=>mark(x+jitter(35),y+jitter(12),5+r()*14,-r()*3,1+3*r()))
     }
+    yield
     for(const color of ['#293e25','#c1be53']){
       paint(348,color,.64,()=>{
         const x=r()*W,y=r()*(x<341?303:125)
@@ -412,9 +452,9 @@ export function landscape(index) {
   }
 
   // Ved vandet — evening, a clinker dinghy and a weathered timber landing.
-  function harbour() {
+  function* harbour() {
     const h=365
-    sky(h,['#485979','#a5818a','#f7a16e','#ffdb84'])
+    yield* sky(h,['#485979','#a5818a','#f7a16e','#ffdb84'])
     cloud(-100,135,486,64,'#4e4b66','#ab7881')
     cloud(297,204,413,49,'#875969','#e38d6b')
     cloud(-100,276,360,28,'#945e67','#ffc076')
@@ -432,7 +472,7 @@ export function landscape(index) {
     }
     glow(227,345,126,'#ff9b4ea8')
     disc(233,309,26,'#fff7bd',.96)
-    water(h,['#ef9851','#ad6b61','#594258','#222e47'],.28,[233,'#ffb335'])
+    yield* water(h,['#ef9851','#ad6b61','#594258','#222e47'],.28,[233,'#ffb335'])
     gulls(424,251,.9,'#503f46')
     // Reflected hull and dark underside, with a bright line on the gunwale.
     paint(158,'#382f3e',.69,()=>{
@@ -478,13 +518,13 @@ export function landscape(index) {
   }
 
   // Kystlys — chalk bluffs, green shallows and scudding Baltic clouds.
-  function coast() {
+  function* coast() {
     const h=342
-    sky(h,['#296791','#539dc0','#abd4dc','#fff2cb'])
+    yield* sky(h,['#296791','#539dc0','#abd4dc','#fff2cb'])
     cloud(-83,235,365,136,'#a1b7c3','#fffdf0')
     cloud(140,292,258,54,'#a4b6bb','#fff9ec')
     cloud(355,125,373,99,'#93b7c7','#fff8e6')
-    water(h,['#40718b','#418f9b','#80bba9','#c5cfa5'])
+    yield* water(h,['#40718b','#418f9b','#80bba9','#c5cfa5'])
     shape('#eee8ca',[74,392,100,352,100,392,104,348,119,392])
     shape('#433f42',[72,394,124,394,112,400,79,399])
     twig('#675044',101,395,102,346,1)
@@ -546,9 +586,10 @@ export function landscape(index) {
   }
 
   const scenes=[mist,meadow,forest,harbour,coast]
-  scenes[index]()
+  yield* scenes[index]()
   // Dry brush flecks across the washes and a little tooth in the shadows.
   for(const color of ['#fff8de','#252234']){
+    yield
     paint(610,color,.066,()=>mark(r()*W,r()*H,1+r()*6,-r()*2,.5+r()*1.8))
   }
   c.globalAlpha=1

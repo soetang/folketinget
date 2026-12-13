@@ -1,10 +1,11 @@
 import * as T from 'three'
+import {galleryBorder} from './gallery.js'
 
 const P=Math.PI
 
-export function buildNaveDetails(geometry,timber,rooms,{works,windowResponds,revealFront,arcadeFront}){
-const {batch,obj,flush,box,face,cyl,paint,iron,dark}=geometry
-const {glow,walnut,cream,white,brass}=timber
+export function buildNaveDetails(geometry,timber,rooms,{windowResponds,revealFront,arcadeFront}){
+const {obj,flush,box,face,cyl,paint}=geometry
+const {glow,walnut,cream,white}=timber
 const {chamberPortal}=rooms
 
 {
@@ -100,11 +101,12 @@ function fresco(w,h,draw){
    let phase=0
    for(let i=2;i<points.length;i+=2)
      phase=run(points[i-2],points[i-1],points[i],points[i+1],phase,1.818)
+   return phase
  }
  const end=chamberPortal+.15
  border(end,6.85,end,1.94)
  border(end,-1.94,end,-6.85,-31.24,-6.85)
- border(-28.76,-6.85,-26.52,-6.85,-26.52,-4.2,-10.73,-4.2)
+ galleryBorder(run,border(-28.76,-6.85,-26.52,-6.85,-26.52,-4.2))
  run(-10.5,-6.83,-3,-6.83,0)
  run(3,-6.83,10.5,-6.83,0)
  // The same tendril over the lower wainscot flanking the chimney.
@@ -163,78 +165,9 @@ const overdoor=fresco(1536,320,(c,oval,leaf,flower)=>{
   leaf(x,y,.23,.55,sage);oval(x,y-6,3,3,0,rose)
  }
  c.fillStyle='#534d40';c.font='90px Georgia, serif';c.textAlign='center'
- c.fillText('MED LOV SKAL MAN LAND BYGGE',768,214,1400)
+ c.fillText('METH LOGH SCAL LAND BYGGIES',768,214,1400)
 })
 face(overdoor,chamberPortal+.36,4.59,0,3.3,.6875,P/2)
-}
-
-{
-  const halo=new T.SpriteMaterial({
-    map:paint(128,128,c=>{
-      const g=c.createRadialGradient(64,64,0,64,64,64)
-      g.addColorStop(0,'#fff6d8')
-      g.addColorStop(.24,'#ffdb9566')
-      g.addColorStop(1,'#ffcf8500')
-      c.fillStyle=g
-      c.fillRect(0,0,128,128)
-    }),blending:T.AdditiveBlending,opacity:.38,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1
-  })
-  box(iron,-17.5,5.25,-3.74,11.3,.062,.07)
-  for(const [i,[artist,title,year,id]] of works.entries()){
-    const x=-17.5+(i-2)*2.52
-    const map=paint(1024,256,c=>{
-      const g=c.createLinearGradient(0,0,1024,180)
-      for(const [p,color] of [[0,'#a97b40'],[.23,'#edd193'],[.56,'#cda363'],[.83,'#e7c786'],[1,'#b68a4d']])g.addColorStop(p,color)
-      c.fillStyle=g
-      c.fillRect(0,0,1024,256)
-      for(let y=0;y<256;y++){
-        c.fillStyle=`rgba(73,39,9,${.04+.033*Math.sin(y*71)})`
-        c.fillRect(0,y,1024,1)
-      }
-      for(const [d,color] of [[3,'#ffeaaf'],[10,'#694423'],[15,'#976c39']]){
-        c.lineWidth=d===3?5:2
-        c.strokeStyle=color
-        c.strokeRect(d,d,1024-2*d,256-2*d)
-      }
-      for(const u of [37,987]){
-        c.fillStyle='#ffdf9a'
-        c.beginPath();c.arc(u,129,10,0,2*P);c.fill()
-        c.fillStyle='#79542b'
-        c.beginPath();c.arc(u,127,9,0,2*P);c.fill()
-        c.fillStyle='#382512'
-        c.fillRect(u-7,126,14,2)
-      }
-      c.fillStyle='#281a0e'
-      c.shadowColor='#ffe6ac'
-      c.shadowOffsetY=1.5
-      c.font='bold 47px Georgia, serif'
-      c.fillText(artist,70,75)
-      c.textAlign='right'
-      c.fillText(year,954,75)
-      c.fillRect(70,92,884,2)
-      c.textAlign='left'
-      c.font='italic 52px Georgia, serif'
-      c.fillText(title,70,158,884)
-      c.font='26px Georgia, serif'
-      c.fillText('CHRISTIANSBORG · VIRTUELT GALLERI',70,218)
-      c.textAlign='right'
-      c.fillText(id,954,218)
-    })
-    map.anisotropy=8
-    box(dark,x,1.81,-3.99,1.29,.336,.21)
-    box(brass,x,1.81,-3.885,1.27,.326,.022)
-    face(new T.MeshBasicMaterial({map}),x,1.81,-3.87,1.25,.3125)
-
-    box(iron,x,5.25,-3.96,.064,.06,.49)
-    box(iron,x,5.18,-3.63,.045,.16,.25)
-    box(iron,x,5.04,-3.54,.25,.23,.17,0,.49)
-    box(brass,x,4.94,-3.594,.256,.025,.174,0,.49)
-    box(glow,x,4.924,-3.602,.218,.014,.14,0,.49)
-    const light=new T.Sprite(halo)
-    light.position.set(x,4.90,-3.5)
-    light.scale.set(.74,.49,1)
-    batch.scene.add(light)
-  }
 }
 
 {

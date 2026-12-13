@@ -181,7 +181,7 @@ export function walkableAreas({
   return galleryOpen(x,z)
  }
  function galleryOpen(x,z){
-  // Allow for the picture labels, both end returns and the inset bust.
+  // Keep one solid boundary across the blind recesses and both end returns.
   if(z< -45&&x>47.10)return false // closed door and handles in the last bay
   if(between(z,-45.4,-26.10)&&x>44.59)return false
   if(Math.abs(z+28.1)<.61&&x>44.54)return false

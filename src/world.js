@@ -37,6 +37,7 @@ import {buildPublicGallery} from './chamber/public-gallery.js'
 import {buildGalleryApproach} from './chamber/gallery-approach.js'
 import {buildVisitors} from './chamber/visitors.js'
 import {createInterior} from './interior/finishes.js'
+import {createLandscapeGallery} from './vandrehallen/landscapes.js'
 import {buildNave} from './vandrehallen/nave.js'
 import {createBasketLights} from './vandrehallen/pendants.js'
 import {buildLandsting} from './interior/landsting.js'
@@ -57,13 +58,6 @@ import {createLayerRenderer} from './render/layers.js'
 import {createAudio} from './audio.js'
 
 const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<768
-const works=[
- ['Morgendis','En bleg sol skinner gennem disen over vandet. Et mørkt skær står foran de fjerne bakker.'],
- ['Engen','To hjulspor og et hegn fører gennem engen mod en lys gård med rødt tag.'],
- ['Skovbrynet','En snoet sti fører ind mellem høje bøge. Gyldent lys falder gennem en åbning i skoven.'],
- ['Ved vandet','En lille jolle ligger ved en slidt træbro i det orange aftenlys.'],
- ['Kystlys','En sejlbåd passerer lyse klinter. Vandet skifter fra dybblåt til grønt inde ved kysten.']
-].map(([title,description],i)=>['Digitale landskaber',title,2026,'Nr. '+(i+1),description])
 const paintings=new Map()
 function painting(i){
  if(!paintings.has(i))paintings.set(i,landscape(i))
@@ -221,7 +215,7 @@ const basket=createBasketLights(geometry)
 const {windowPlaces,windowResponds,revealFront,arcadeFront}=buildNave(geometry,timber,rooms,{pmFrames,pmPrints,basket})
 const {windowFloor,wellPlaster,windowReturn}=buildLandsting(geometry,timber,rooms)
 const updateGrundlov=buildConstitution(geometry,timber,rooms,walkState,{C,$,focusView,clearControls})
-buildNaveDetails(geometry,timber,rooms,{works,windowResponds,revealFront,arcadeFront})
+buildNaveDetails(geometry,timber,rooms,{windowResponds,revealFront,arcadeFront})
 
 const ground=buildFoyer(geometry,timber,rooms)
 buildGrandStair(geometry,timber,rooms)
@@ -685,7 +679,7 @@ return 2.43+.5*(clamp(run,0,3)+clamp(run-5,0,9))
 }
 const stops=[
 ['Ridebanen',0,119,0,.32],['Tårnporten',0,9,0,.21],['Vandrehallen',41,-18.5,0,.16],
-['Galleriet',43.81,-36,-P/2,.85],['Læsesalen',44.65,-1,-P/2,.17],
+['Galleriet',43.81,-36,-.86,.13],['Læsesalen',44.65,-1,-P/2,.17],
 ['Folketingssalen',41,-64.1,0,.008],['Slotspladsen',0,-94,P,.23],['Marmorbroen',0,219,0,.18],
 ['Rigsdagsgården',80,-18.5,P/2,.154],['Forhallen',51,-18.5,P/2,.025],
 ['Hovedtrappen',41,-24.9,0,.3],['Landstingssalen',41,25.5,P,-.016],
@@ -710,6 +704,7 @@ function followLink(){
 }
 function visit(i){
 portraitViewer.close()
+landscapes.close()
 portraitPrompt.hidden=true
 riding=waiting=liftAction=seatView=null;visitorLayer=''
 $('enter').hidden=true;$('enter').textContent=''
@@ -794,87 +789,7 @@ addEventListener('keydown', e => {
   portraitPrompt.click()
 }, true)
 
-const updateArtView = (() => {
-  document.body.insertAdjacentHTML('beforeend', `
-    <style>
-      #artPrompt{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:95px;height:44px;background:#17232de6;border:1px solid #fff5;box-shadow:0 3px 14px #0003;white-space:nowrap}
-      #artPrompt:hover{background:#942032}
-      body.hide #artPrompt{display:none}
-      @media(max-width:500px){#artPrompt{bottom:122px}}
-      #artViewer{background:#11191f;color:#fffaf0;border:1px solid #fff3;border-radius:16px;padding:12px;width:min(96vw,1150px);height:94dvh;user-select:text}
-      #artViewer[open]{display:grid;grid-template-rows:auto minmax(100px,1fr) auto;gap:10px}
-      #artViewer::backdrop{background:#080e15dc}
-      #artViewer div{display:flex;align-items:center;justify-content:space-between;gap:8px}
-      #artViewer button{border:1px solid #fff4;height:42px}
-      #artViewer canvas{position:static;inset:auto;width:100%;height:100%;object-fit:contain;display:block}
-      #artViewer section{text-align:center;font:13px/1.5 Arial;color:#cbd2d8}
-      #artViewer h2{font:normal clamp(19px,2.4vw,28px)/1.2 Georgia;margin:0 0 6px;color:#fffaf0}
-      #artViewer a,#artViewer span{color:#ecd3a4}
-      #artViewer span{padding-left:8px;font-size:15px}
-    </style>
-    <button id="artPrompt" hidden aria-haspopup="dialog" aria-keyshortcuts="F">Se maleri <kbd>F</kbd></button>
-    <dialog id="artViewer" aria-labelledby="artTitle" aria-describedby="artBy artCredit">
-      <div><span id="artBy"></span><button autofocus>Luk <kbd>Esc</kbd></button></div>
-      <canvas role="img"></canvas>
-      <section><h2 lang="da" id="artTitle"></h2>
-      <p id="artCredit" style="margin:0">Landskab skabt i browseren</p></section>
-    </dialog>`)
-  const prompt = document.getElementById('artPrompt')
-  const viewer = document.getElementById('artViewer')
-  const image = viewer.querySelector('canvas')
-  const direction = C.position.clone()
-  let selected = -1
-
-  function updateArtView() {
-    const {x,y,z} = C.position
-    const dx = 44.93-x, dy = 11.74-y
-    let next = -1, best = .85
-    if (!viewer.open && $('atlas').hidden && mode==='inside' && upper && !stair && !riding && dx > 0 && dx <= 3.2 && Math.abs(dy) <= 3.2) {
-      C.getWorldDirection(direction)
-      if (direction.x > 0) for (let i=0; i<works.length; i++) {
-        const dz = -36+(i-2)*2.52-z
-        const distance = Math.hypot(dx,dy,dz)
-        if (distance > 3.2) continue
-        const alignment = (dx*direction.x+dy*direction.y+dz*direction.z)/distance
-        if (alignment > best) { best = alignment; next = i }
-      }
-    }
-    if (next === selected) return
-    selected = next
-    prompt.hidden = next < 0
-    if (next >= 0) prompt.setAttribute('aria-label','Se maleri: '+works[next][1])
-  }
-
-  function showPainting() {
-    if (selected < 0 || viewer.open || !$('atlas').hidden) return
-    const [artist,title,year,,description] = works[selected]
-    const art = painting(selected)
-    image.width = art.width
-    image.height = art.height
-    image.setAttribute('aria-label',description)
-    image.getContext('2d').drawImage(art,0,0)
-    viewer.querySelector('h2').textContent = title
-    viewer.querySelector('span').textContent = artist+' · '+year
-    clearControls()
-    viewer.showModal()
-    updateArtView()
-  }
-  prompt.onclick = showPainting
-  viewer.querySelector('button').onclick = () => viewer.close()
-  viewer.onclose = () => { updateArtView(); focusView() }
-  window.addEventListener('keydown', e => {
-    if (viewer.open) {
-      e.stopImmediatePropagation()
-      if (e.key === 'Escape') { e.preventDefault(); viewer.close() }
-      return
-    }
-    if (selected >= 0 && !e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'f') {
-      e.preventDefault()
-      showPainting()
-    }
-  }, true)
-  return updateArtView
-})();
+const landscapes=createLandscapeGallery(walkState,{C,$,paintings,inputBlocked,clearControls,focusView})
 const updateAudio=createAudio(walkState,{C,height})
 
 function tryStep(p,dx,dz){
@@ -937,7 +852,7 @@ function tick(now){
  moveFromInput(dt)
  walkers.forEach(fn=>fn(tm))
  updateGrundlov()
- updateArtView()
+ landscapes.update()
  updateAudio()
  contactPass?.begin()
  render(C.position)

@@ -442,6 +442,33 @@ test('portrait bay / continuous row, square pier and closed side door', () => {
   assert(!step().portrait, 'selected Schlüter through the plaster return')
 })
 
+test('virtual gallery / direct link, all five studies and exit to another stop',()=>{
+  app.follow('#galleriet')
+  assert(step().art)
+  const viewer = $('artViewer')
+  assert.match($('artPrompt').getAttribute('aria-label'), /Virtuelt galleri: Skovbrynet/)
+  $('artPrompt').click()
+  assert(viewer.open && !step().art)
+  tap('ArrowLeft')
+  assert.equal($('artTitle').textContent,'Engen')
+  $('artPrev').click()
+  assert.equal($('artTitle').textContent,'Morgendis')
+  assert.match(viewer.querySelector('canvas').getAttribute('aria-label'), /disen/)
+  $('artPrev').click()
+  assert.equal($('artTitle').textContent,'Kystlys')
+  tap('ArrowLeft')
+  assert.equal($('artTitle').textContent,'Ved vandet')
+  $('artNext').click()
+  tap('ArrowRight')
+  assert.equal($('artTitle').textContent,'Morgendis')
+  tap('Escape')
+  assert(!viewer.open && step().art)
+  tap('KeyF')
+  assert(viewer.open)
+  app.follow('#vandrehallen')
+  assert(!viewer.open && !step().art)
+})
+
 function reader(kind) {
   const law = kind==='law'
   if (law) app.face(-Math.PI/2,-.65)

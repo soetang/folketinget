@@ -8,6 +8,8 @@ Brug venstre tommelfinger til at gå i alle retninger. Jo længere du trækker f
 
 På computeren kan du også gå frem og tilbage med **↑/↓** eller musehjulet, dreje med **←/→** og se op og ned med **Page Up/Page Down**. Hold **Shift** nede for at gå hurtigere. **M** åbner kortet, **Esc** lukker kortet eller læsevisningen, **H** skjuler eller viser knapperne, og **R** fører dig tilbage til Ridebanen. Brug **E** ved elevatoren og **F** ved et maleri, et portræt eller Grundloven.
 
+Vælg [Galleriet](https://soetang.github.io/folketinget/#galleriet) på kortet for at se fem digitale landskaber. Tryk på **Virtuelt galleri** eller **F**, og bladr med **Forrige** og **Næste** eller **←/→**.
+
 Gå gennem Vandrehallen mod Landstingssalen. Før døren ligger portrætgalleriet til venstre gennem to buer med en firkantet pille imellem. Du kan også vælge [Statsministerportrætter](https://soetang.github.io/folketinget/#statsministerportraetter) på kortet. Her og ved indgangen til Landstingssalen hænger 16 portrætter. Gå tæt på et portræt, kig på det, og tryk på **Se portræt** eller **F**. Bladr med **Forrige** og **Næste** eller piletasterne. Vælg **Luk** eller tryk på **Esc** for at gå videre. Portrætterne er frie fortolkninger, og ophængningen er skønnet.
 
 Gå op ad Logetrappen fra Forhallen. På den øverste repos kan du gå ligeud gennem den åbne dør til [Den Røde Gang](https://soetang.github.io/folketinget/#den-roede-gang) på 2. sal. Gruppeværelset ligger på højre hånd. Gå tilbage gennem døren med skiltet **Logetrappen**. Forbindelsen fra trappen, gangens forløb og gruppeværelset er fortolkninger i modellen.

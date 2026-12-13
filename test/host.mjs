@@ -48,9 +48,10 @@ desks(/deskRun\.submit\(\)/g, `$&
 host.furniture={T,cushion,deskDisplay,deskTop:host.deskTop,facesPerPlace:host.facesPerPlace,
   officerPad:host.officerPad,metal:geometry.mat(iron),oak:chamberFinish.oak.map}`)
 
+const art = instrument('art.js')
+art(/export function\* landscapeSteps\(index\) \{/g, '$& if (host.fast) return host.blank')
 const world = instrument('world.js')
 world(/new T\.WebGLRenderer\(\{[^}]*\}\)/g, 'host.renderer')
-world(/\blandscape\(i\)/g, 'host.fast ? host.blank : $&')
 world(/\bpmPortrait\(pmItems\[i\]\)/g, '(host.fast ? host.blank : $&)')
 world(/walkers\.forEach\(/g, 'if (!host.fast) $&')
 world(/$/g, `

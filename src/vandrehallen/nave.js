@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {buildGalleryWall} from './gallery.js'
 import {buildPortraitBay} from './portrait-bay.js'
 
 const P=Math.PI
@@ -22,7 +23,7 @@ export function buildNave(geometry,timber,rooms,{pmFrames,pmPrints,basket}){
 
   const windows={windowPlaces,windowResponds,revealFront,arcadeFront}
   const floor=layTerrazzo(geometry,rooms)
-  buildGalleryWall(geometry,timber,rooms,floor)
+  buildGalleryBacking(geometry,timber,rooms,floor)
   buildLiftRecess(geometry,timber,rooms,floor)
   buildChamberPortal(geometry,timber,rooms)
 
@@ -34,7 +35,8 @@ export function buildNave(geometry,timber,rooms,{pmFrames,pmPrints,basket}){
   const lunettes=buildWindowArcade(geometry,timber,arcade,windows)
 
   buildChamberLobby(geometry,timber,rooms,floor,vaults,lunettes,basket)
-  buildGalleryExhibits(geometry,timber,rooms,lunettes)
+  buildGalleryExhibits(geometry,timber,lunettes)
+  buildGalleryWall(geometry,timber,rooms,{panelOak:arcade.panelOak,...lunettes})
   const readingPaper=buildReadingRoom(geometry,timber,rooms,arcade.panelOak)
   buildLandstingBay(geometry,timber,rooms,floor)
   buildPortraitBay(geometry,timber,rooms,{floor,arcade,lunettes,basket,pmFrames,pmPrints})
@@ -193,20 +195,9 @@ function layMosaicBands(obj,mosaic){
   obj(strips,mosaic,0,0,0,1,1,1)
 }
 
-function buildGalleryWall({box,face},{cream,oak,white},{wall},{mosaic}){
-  // The gallery wall stands inside the shell. At the top post the dado is
-  // 1.93 m clear; the step gap is 3.33 m (R-landing2 and F-vand).
-  // Return both ends and recess the bust rather than blocking the passage.
+function buildGalleryBacking({box,face},{cream,white},{wall},{mosaic}){
+  // Behind the projecting gallery wall; keep the passage to the hearth.
   wall(-10.45,-7,14.9,10)
-  wall(-18.56,-4.35,15.88,6.65)
-  wall(-8.29,-4.35,.58,6.65)
-  wall(-9.6,-4.98,2.04,6.65)
-  for(const u of [-10.62,-8.58])wall(u,-4.665,.63,6.65,true)
-  box(cream,-9.6,5.32,-4.35,2.04,2.66,.28)
-  for(const u of [-26.37,-8.13])wall(u,-5.61,2.78,6.65,true)
-  // Terminate the exposed ends of the dado and rails inside oak stiles.
-  for(const u of [-26.37,-10.62])box(oak,u,.93,-4.35,.52,1.82,.52)
-  box(oak,-8.355,.93,-4.35,.97,1.82,.52)
   face(mosaic,-17.25,.04,-4.02,18.48,.172,0,-P/2)
   wall(14.75,-7,23.5,10)
   box(cream,0,5,-7,6,10,.28)
@@ -451,7 +442,7 @@ function buildColonnade(geometry,timber,{guardPier,hearthPier},{vault,halfVault}
     if(!bays.has(r))bays.set(r,head(r-.31,1.88,.31,.54,1.9,16))
     const arch=bays.get(r)
     for(const a of [-1,1]){
-      const {art,jamb,front}=aisleOpening(x,right,a)
+      const {gallery,jamb,front}=aisleOpening(x,right,a)
       if(open){
         obj(halfVault,groins,x,4.73,a*2.72,r,1.88,jamb-2.72,a>0?0:P)
       }else{
@@ -459,7 +450,7 @@ function buildColonnade(geometry,timber,{guardPier,hearthPier},{vault,halfVault}
         obj(arch,bayPlaster,x,4.73,a*2.72-.27,1,1,1)
         for(const u of [left,right])obj(cross,bayPlaster,u-.31,4.73,a*mid,1,1,1,P/2)
       }
-      returnToWall(arch,x,a,art,front)
+      returnToWall(arch,x,a,gallery,front)
     }
   }
 
@@ -467,17 +458,17 @@ function buildColonnade(geometry,timber,{guardPier,hearthPier},{vault,halfVault}
     // Stop the groin at the mouth, then turn the arch all the
     // way back to the window. No shafts in the walk beside the well.
     const recess=a>0&&windowPlaces.some(([u])=>u===x)
-    const art=a<0&&right<=-9
+    const gallery=a<0&&right<=-9
     const arcade=a>0&&Math.abs(x)<=6
-    const jamb=art?3.92:arcade?arcadeFront:recess?revealFront:outside
+    const jamb=gallery?3.92:arcade?arcadeFront:recess?revealFront:outside
     const front=recess||arcade?jamb-.015:6.37
-    return {art,jamb,front}
+    return {gallery,jamb,front}
   }
 
   // Return the arch to the wall; its crown meets the vault rather
   // than leaving a horizontal strip of sky behind the springers.
-  function returnToWall(arch,x,a,art,front){
-    obj(arch,bayPlaster,x,4.73,art?-4.21:a>0?front:-6.86,1,1,(art?.31:a>0?6.86-front:.475)/.54)
+  function returnToWall(arch,x,a,gallery,front){
+    obj(arch,bayPlaster,x,4.73,gallery?-4.21:a>0?front:-6.86,1,1,(gallery?.31:a>0?6.86-front:.475)/.54)
   }
 
   function pier(x,z,raised=false){
@@ -1336,15 +1327,13 @@ function lineChamberSill({box},{oak,edge,walnut,brass},{marble}){
 
 // Recessed portrait surrounds and the pale two-leaf joinery seen behind
 // Grundloven. All trim stays within the wall zone behind the exhibits.
-function buildGalleryExhibits({obj,box,face,orb},{walnut,cream,brass},{plaque},{fan,relief,niche}){
-  for(const x of [-38,-30,-9.6,9.6,-6,29.5]){
-    const dz=x===-9.6?2.02:0 // back of the recessed gallery niche
-    const portrait=Math.abs(x)===9.6
-    obj(niche,lime,x,2.7,-6.84+dz,1,1,1)
-    for(const a of [-1,1])box(lime,x+a*1.13,1.36,-6.735+dz,.22,2.69,.21)
-    if(portrait){
-      face(relief,x,1.95,-6.74+dz,2.06,1.5)
-      obj(fan,relief,x,2.7,-6.74+dz,1.026,1.026,1)
+function buildGalleryExhibits({obj,box,face,orb},{walnut,cream,brass},{fan,relief,niche}){
+  for(const x of [-38,-30,9.6,-6,29.5]){
+    obj(niche,lime,x,2.7,-6.84,1,1,1)
+    for(const a of [-1,1])box(lime,x+a*1.13,1.36,-6.735,.22,2.69,.21)
+    if(x===9.6){
+      face(relief,x,1.95,-6.74,2.06,1.5)
+      obj(fan,relief,x,2.7,-6.74,1.026,1.026,1)
       continue
     }
     box(walnut,x,1.484,-6.755,2.08,2.91,.145)
@@ -1361,12 +1350,6 @@ function buildGalleryExhibits({obj,box,face,orb},{walnut,cream,brass},{plaque},{
     }
     box(cream,x,2.921,-6.66,2.08,.121,.154)
   }
-  for(let j=-2;j<=2;j++){
-    const x=-17.5+j*2.52
-    box(brass,x,3.34,-4.05,2.29,2.69,.2)
-    face('art'+(j+2),x,3.34,-3.93,2.09,2.48)
-  }
-  plaque('GALLERI',-17.5,5.85,-4.05,2.73)
 }
 
 // Læsesalen is an interpretation within the existing hall bays. Narrow
