@@ -47,9 +47,9 @@ export function outsideMap() {
         <path d="M-92.5 -78.5H92V-66.5H-92.5Z M54.5 38.5H92V41H54.5Z"/>
       </g>
       <path fill="#b77870" stroke="#7b4144" stroke-width="1.6"
-        d="M-54.5 -78.5H54.5V41H18V9H31V-50H8V-42H-8V-50H-31V9H-18V41H-54.5Z"/>
+        d="M-54.5 -78.5H54.5V41H26.5V26.3H18V9H31V-50H8V-42H-8V-50H-31V9H-18V26.3H-26.5V41H-54.5Z"/>
       <path fill="none" stroke="#e2aaa0" stroke-width="1.4"
-        d="M-42 41V-64H42V41 M-54 -78L-42 -64L-31 -50 M54 -78L42 -64L31 -50 M-54 41L-42 26H-18 M54 41L42 26H18"/>
+        d="M-42 41V-64H42V41 M-54 -78L-42 -64L-31 -50 M54 -78L42 -64L31 -50 M-54 41L-42 26L-27 41 M54 41L42 26L27 41"/>
       <path fill="none" stroke="#fffaf0" stroke-width="5"
         d="M0 -80V-41 M-73.5 -80V-65 M73 -80V-65 M58.6 37V42 M73 37V42 M87.4 37V42"/>
       <path stroke="#765c4c" stroke-width="2" d="M-18 25H-3 M3 25H18"/>

@@ -358,6 +358,35 @@ for (const [name,route] of [['east',east],['west',west]]) {
   trip(`Ridebanen / tower / Kongeporten / Slotspladsen / ${name} loop`,
     [...ridebanen,...court,...route,...ridebanen.slice().reverse()].map(outside))
 }
+for (const side of [-1,1]) {
+  test(`Ridebanen / pavilion setback ${side} / main gate and wicket`,()=>{
+    app.visit(0)
+    at(step(),'outside',0,0)
+    for (const point of ridebanen.slice(1)) walk(outside(point))
+    const to = (x,z) => walk(outside([side*x,z]))
+
+    // Test the projecting front first, then enter the recess beside it.
+    to(40.5,44)
+    push(0,'z',41.9)
+    to(40.5,44)
+    to(22.25,44)
+    to(22.25,34)
+    push(-side*Math.PI/2,'x',side*25.6)
+    to(22.25,34)
+    to(22.25,28.5)
+    push(0,'z',27.2)
+
+    // Clear the obstacles in front of the grille before crossing to the axis.
+    to(22.25,31)
+    to(0,31)
+    to(0,22)
+    to(0,31)
+    to(14.67,31)
+    to(14.67,22)
+    to(14.67,31)
+    to(0,31)
+  })
+}
 test('courtyard blind bays and bridge parapets block passage',()=>{
   app.visit(0)
   for(const x of [65.8,80.2]) assert(!app.valid(x,40),'open blind bay')

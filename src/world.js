@@ -492,7 +492,7 @@ function bayPane(lo,front=false,round=false){
   if(lo<2)return bayGlass[0]
   return bayGlass[k===3?(lo<8?0:1):k]
 }
-function bay(x,z,w,t,grand=true,door=false){
+function bay(x,z,w,t,grand=true,door=false,end){
 const co=Math.cos(t),si=Math.sin(t)
 function B(m,u,y,v,l,h,d,angle=0){box(m,x+u*co+v*si,y,z-u*si+v*co,l,h,d,t,0,angle)}
 function bead(m,u,y,v,l,h,d){orb(m,x+u*co+v*si,y,z-u*si+v*co,l,h,d,t)}
@@ -510,6 +510,7 @@ function course(a,b,y,h,level){
     left=right
   }
 }
+if(end)return endBay(x,z,w,t,grand,end,B,course)
 // The courtyard ranges have straight lintels and low cellar lights.
 const courtyard=(Math.abs(x)===31&&t===-Math.sign(x)*P/2)||(z===-50&&t===0)
 let rows=[[2.1,5.6,courtyard?1.77:2.14,!courtyard],[9.1,14.7,2.16,grand],[16.1,17.5,1.58,false],[19.6,23.1,2.04,false]]
@@ -578,12 +579,121 @@ for(let y of [8.78,9.12,23.58,23.94,24.21])B(granite,-w/2+.24,y,.59,.78,.26,.54)
 for(let j=0;j<4;j++)B(mould,-w/2+.08+j*.11,16.3,.679,.033,13.8,.04)
 }
 }
+// The two wider margins belong to the corners, not to the window pitch.
+function endFace(x,z,w,t,axes,low=false){
+  const c=Math.cos(t),s=Math.sin(t),front=z===41
+  function B(m,u,y,v,l,h,d){box(m,x+c*u+s*v,y,z-s*u+c*v,l,h,d,t)}
+  let left=-w/2
+  for(const [i,u] of axes.entries()){
+    const right=i+1<axes.length?(u+axes[i+1])/2:w/2
+    bay(x+c*u,z-s*u,right-left,t,front&&i>0&&i<4,false,{low,left:left-u})
+    left=right
+  }
+  const cap=low?22.4:25.2
+  for(const [y,h,d,m] of [[.28,.56,.63,mould],[.61,.12,.74,granite],[7.54,.26,.62,mould],
+    [7.87,.4,.8,granite],[8.19,.21,1.14,mould],[8.37,.19,1.27,granite],
+    [cap-.82,.32,.82,mould],[cap-.46,.36,1.03,granite],[cap-.15,.25,1.27,mould]])
+    B(m,0,y,.21,w,h,d)
+  // The main pilasters frame the trio as a group. The single recessed
+  // bay carries just the inner corner order, facing the grille.
+  const posts=front?[-13.19,-7.275,-2.425,2.425,7.275,13.19]:
+    low&&t===0?[-Math.sign(x)*3.48]:Math.abs(t)===P/2?[-w/2+.75,w/2-.75]:[]
+  for(const u of posts){
+    const l=front?1.38:1.16
+    B(stones[10],u,(8.46+cap-.87)/2,.47,l,cap-9.33,.37)
+    for(const [y,h,a,d] of [[8.6,.27,.25,.58],[8.87,.28,.13,.47],[9.08,.12,.22,.52],
+      [cap-1.37,.34,.15,.56],[cap-1.12,.17,.35,.69],[cap-.96,.13,.48,.8]])
+      B(granite,u,y,.53,l+a,h,d)
+    const X=x+c*u+s*.69,Z=z-s*u+c*.69
+    obj(masks[1],maskStone,X,cap-1.98,Z,1.08,1.15,1,t)
+    for(const [v,r] of [[2.74,.32],[3.23,.235],[3.61,.13]])
+      orb(mould,X,cap-v,Z,r,r*1.15,.18,t)
+  }
+}
+function endBay(x,z,w,t,grand,{low,left},B,course){
+  const c=Math.cos(t),s=Math.sin(t)
+  function put(g,m,u,y,v,l,h,d){obj(g,m,x+c*u+s*v,y,z-s*u+c*v,l,h,d,t)}
+  // Sill, crown, width, pane rows, rise. The three fans take the place
+  // of the separate lights over the two rectangular end windows.
+  const rows=[[2.1,5.52,grand?2.04:1.68,8,.35]]
+  if(grand)rows.push([9.1,14.9,2.16,10,1.08])
+  else rows.push([9.1,low?12.63:13,1.68,8,0],[low?15:15.85,low?16.15:17.15,1.54,3,0])
+  rows.push([low?18.4:19.45,low?21:22.35,1.68,6,0])
+  let bottom=0,level=0
+  function stonesTo(end,r=0){
+    const n=Math.max(1,Math.round((end-bottom)/(end<=7.7?.46:1.05)))
+    const h=(end-bottom)/n
+    for(let j=0;j<n;j++,level++){
+      const y=bottom+(j+.5)*h
+      if(r){
+        course(left,-r-.16,y,h,level)
+        course(r+.16,left+w,y,h,level)
+      }else course(left,left+w,y,h,level)
+    }
+    bottom=end
+  }
+  for(const [lo,hi,b,n,rise] of rows){
+    if(lo===9.1)stonesTo(7.7)
+    const r=b/2,top=hi-rise,h=top-lo,y=lo+h/2,fan=grand&&lo===9.1
+    stonesTo(lo)
+    stonesTo(hi,r)
+    B(0x302a27,0,(lo+hi)/2,.019,b+.34,hi-lo+.18,.06)
+    B(bayPane(lo,z===41,fan),0,(lo+hi)/2,.067,b,hi-lo,.095)
+    for(const a of [-1,1]){
+      B(granite,a*(r+.125),y,.24,.25,h+.1,.51)
+      B(mould,a*(r+.22),y,.48,.074,h,.11)
+      B(chalk,a*(r-.04),y,.185,.094,h,.14)
+    }
+    const half=grand&&lo<15?3:2
+    for(let j=1-half;j<half;j++){
+      const u=j*r/half,extra=rise&&!fan?rise*Math.sqrt(1-(u/r)**2):0
+      B(chalk,u,y+extra/2,.178,j?.037:.09,h+extra,.096)
+    }
+    for(let j=0;j<=n;j++){
+      if(j===n&&rise&&!fan)continue
+      B(chalk,0,lo+h*j/n,.191,b,!j||j===n||2*j===n?.095:.041,.096)
+    }
+    if(rise){
+      // Solid spandrels mask the upper corners of the rectangular glass.
+      const infill=shapes.endSpandrel??=(()=>{
+        const shape=new T.Shape()
+        shape.moveTo(-1.25,0);shape.lineTo(-1,0)
+        shape.absarc(0,0,1,P,0,true)
+        shape.lineTo(1.25,0);shape.lineTo(1.25,1.03);shape.lineTo(-1.25,1.03)
+        shape.closePath()
+        return new T.ExtrudeGeometry(shape,{depth:1,bevelEnabled:false,curveSegments:12})
+      })()
+      put(infill,granite,0,top,.025,r,rise,.45)
+      put(archRing,chalk,0,top,.19,r,rise,1.3)
+      put(archRing,mould,0,top,.48,r+.22,rise+.23,1.5)
+      put(maskKey,mould,0,hi+.09,.48,.5,.5,.31)
+      if(fan){
+        put(archRing,chalk,0,top,.19,.52,.52,1)
+        for(let j=1;j<8;j++){
+          const a=j*P/8
+          B(chalk,r*.5*Math.cos(a),top+r*.5*Math.sin(a),.18,r,.042,.083,a)
+        }
+        for(const a of [-1,1])put(scroll,mould,a*.44,hi+.36,.59,1.92,2.01,2)
+      }
+      put(masks[Math.abs(Math.round(x+z))%3],maskStone,0,hi+(fan?.66:.18),.63,
+        fan?1.13:.77,fan?1.23:.74,.86)
+    }else{
+      B(granite,0,hi+.13,.34,b+.63,.24,.45)
+      if(lo===9.1)for(const [v,l,d] of [[.38,2.55,.58],[.59,2.8,.77],[.72,3,.91]])
+        B(granite,0,hi+v,.27,l,.15,d)
+    }
+    B(mould,0,lo-.17,.28,b+.76,.21,.6)
+    B(granite,0,lo-.045,.32,b+.83,.123,.68)
+    if(lo===2.1||lo>18)for(const a of [-1,1])B(mould,a*(r+.12),lo-.38,.34,.26,.34,.45)
+  }
+  stonesTo(low?22.35:25)
+}
 function facade(x,z,w,n,t=0){for(let i=0;i<n;i++){
 let u=w*((i+.5)/n-.5)
 bay(x+u*Math.cos(t),z-u*Math.sin(t),w/n,t,i>0&&i<n-1)
 }}
 const seamBox=new T.BoxGeometry(),palaceSeam=new T.BoxGeometry()
-function palace(x,z,w,d){
+function palace(x,z,w,d,k){
 const h=25,oxide=0x645d59,fold=0x423e3e,lip=0x81796f
 box(fold,x,h+.095,z-d/2,w+1.72,.23,d+1.72)
 function urn(X,Y,Z){
@@ -591,6 +701,30 @@ function urn(X,Y,Z){
   for(const [y,r,t,l] of [[.24,.39,.27,.25],[.49,.29,.62,.39],[.88,.62,.49,.33],[1.21,.6,.6,.12],[1.33,.5,.18,.27]])
     cyl(mould,X,Y+y+l/2,Z,r,l,t,12)
   orb(mould,X,Y+1.68,Z,.2,.24,.2)
+}
+// Flat roof of the one-bay return, below the pavilion cornice.
+box(fold,k*22.25,22.31,17.65,9.62,.18,18.75)
+const baluster=shapes.terracePost??=new T.LatheGeometry(
+  [[.15,0],[.15,.12],[.08,.18],[.15,.37],[.15,.49],[.072,.79],[.13,.91],[.13,1]]
+    .map(([r,v])=>new T.Vector2(r,v)),8)
+function rail(X,zz,a,len){
+  const c=Math.cos(a),s=Math.sin(a)
+  for(const [y,b,l,m] of [[22.56,.32,.68,granite],[23.81,.18,.56,mould],[23.95,.1,.76,granite]])
+    box(m,X,y,zz,len,b,l,a)
+  const n=Math.round(len/.47)
+  for(let i=1;i<n;i++){
+    const u=len*(i/n-.5)
+    if(Math.abs(u)<.39||Math.abs(u)>len/2-.53)continue
+    obj(baluster,granite,X+c*u,22.7,zz-s*u,1,1.04,1)
+  }
+  box(mould,X,23.14,zz,.78,1.31,.65,a)
+}
+rail(k*18,17.65,P/2,17.3)
+for(const v of [9,26.3]){
+  rail(k*22.25,v,0,8.5)
+  box(mould,k*18,23.19,v,1.13,1.58,1.13)
+  box(granite,k*18,24.07,v,1.32,.22,1.32)
+  urn(k*18,24.18,v)
 }
 const sheet=palace.sheet??=(()=>{
   const map=paint(1024,512,c=>{
@@ -616,7 +750,7 @@ const sheet=palace.sheet??=(()=>{
   return new T.MeshStandardMaterial({map,roughness:.72,metalness:.09})
 })()
 const W=w/2+.86,D=d/2+.86,Z=z-d/2
-const profile=[[0,.24],[.89,.8],[1.55,1.46],[2.23,2.52],[3.57,5.48],[3.57,5.96],[11.52,12.12]]
+const profile=[[0,.24],[.8,.78],[1.44,1.58],[2.03,2.66],[2.74,5.18],[2.74,5.6],[10.78,12.2]]
 const [inset,H]=profile.at(-1),positions=[],uv=[]
 function dormer(a,u,L,y){
   const c=Math.cos(a),s=Math.sin(a),X=x+c*u+s*L,zz=Z-s*u+c*L
@@ -633,8 +767,8 @@ function dormer(a,u,L,y){
   B(mould,0,-.04,0,2.32,.14,.55)
   const hood=shapes.mansardHood??=new T.CylinderGeometry(1,1,1,16,1,false,-P/2,P)
   obj(hood,oxide,X-.8*s,y+1.53,zz-.8*c,1.17,2.06,.81,a,-P/2)
-  obj(hood,0x434034,X+.25*s,y+1.53,zz+.25*c,1.05,.076,.69,a,-P/2)
-  obj(archRing,fold,X+.31*s,y+1.53,zz+.31*c,1.1,.77,1.8,a)
+  obj(hood,0x405146,X+.25*s,y+1.53,zz+.25*c,1.05,.076,.69,a,-P/2)
+  obj(archRing,0x526057,X+.31*s,y+1.53,zz+.31*c,1.1,.77,1.8,a)
   B(fold,0,1.82,.3,.064,.66,.07)
 }
 for(let j=0;j<4;j++){
@@ -671,17 +805,20 @@ for(let j=0;j<4;j++){
   }
   band(oxide,inset,H,.15,.23)
   if(j%2){
-    for(let u of [-10,-5,0,5,10])dormer(a,u,L-1.56,h+1.58)
-  }else{
-    for(let u of [-5.55,0,5.55]){
-      if(j===2&&Math.abs(x+c*u)>30)continue
-      dormer(a,u,L-1.65,h+1.72)
+    const outward=Math.sign(s)===k
+    for(const u of (outward?[-10,-5,0,5,10]:[-5,0,5]))dormer(a,u,L-1.33,h+1.58)
+  }else if(j===0){
+    // Three hooded lights between the vases; the rear meets the long mansard.
+    for(const u of [-4.85,0,4.85])dormer(a,u,L-1.38,h+1.72)
+    for(const [v,b,e,m] of [[.87,1.27,.77,mould],[1.45,.18,1.04,granite],[1.57,.1,1.15,mould]])
+      box(m,x,h+v,z+.26,15.95,b,e)
+    for(const u of [-7.275,-2.425,2.425,7.275]){
+      box(granite,x+u,h+.9,z+.52,1.31,1.35,.49)
+      urn(x+u,h+1.62,z+.26)
     }
-    if(j===0){
-      for(const [v,b,e,m] of [[.91,1.39,.77,mould],[1.55,.19,1.04,granite],[1.71,.13,1.15,mould]])
-        box(m,x,h+v,z+.26,17.4,b,e)
-      for(let u of [-8.32,-2.77,2.77,8.32])urn(x+u,h+1.77,z+.26)
-    }
+    const slope=Math.atan2(6.6,8.04)
+    for(const [m,l,b,e] of [[lip,.76,.12,1.13],[panes[0],.57,.17,.92]])
+      box(m,...point(0,5.49,7.88),l,b,e,0,slope)
   }
 }
 const shell=new T.BufferGeometry()
@@ -701,7 +838,7 @@ function stack(X,zz,k){
   B(oxide,0,2.18,2.69,.09,1.98)
 }
 
-for(const sign of [-1,1])stack(x,Z+sign*(D-inset),1)
+for(const sign of [-1,1])stack(x,Z+sign*(D-inset-.7),.76)
 }
 function eastBay(x,z,w,t){
 S=out
@@ -944,13 +1081,21 @@ for(const k of [-1,1]){
   if(k<0)box(stone,-54,12.5,-18.5,1,25,14)
   for(const z of courtAxes)bay(k*31,z,z<-21?29/6:5,-k*P/2,true,z===-18.5)
   sideDoor(k*31,-18.5,-k*P/2,k>0)
-  // Inward step and broad end pavilion on either side of the grille.
-  box(stone,k*36.25,12.5,25,36.5,25,32)
-  facade(k*24.5,9,13,3,P)
-  facade(k*18,25,32,7,-k*P/2)
-  facade(k*36.25,41,36.5,7)
+  // Ridebanen: the narrow terrace steps back 14.7 m, leaving the gate
+  // another 1.3 m behind it. The dressed face of its flank is at |x|=18.
+  box(stone,k*40.5,12.5,25,28,25,32)
+  box(stone,k*22.44,11.15,17.65,8.12,22.3,17.3)
+  endFace(k*40.5,41,28,0,[-9.7,-4.85,0,4.85,9.7])
+  endFace(k*26.5,33.65,14.7,-k*P/2,[-4.5,0,4.5])
+  endFace(k*22.25,26.3,8.5,0,[k*1.25],true)
+  endFace(k*18.38,17.65,17.3,-k*P/2,[-5.2,0,5.2],true)
+  endFace(k*22.25,9,8.5,P,[-1.95,1.95],true)
+  endFace(k*28.75,9,4.5,P,[0])
   facade(k*54.5,25,32,7,k*P/2)
-  palace(k*36.25,41,36.5,32)
+  palace(k*40.5,41,28,32,k)
+  // Resume the original stone/glazing stream after each end, before
+  // building the opposite range and the seeded street life and assembly.
+  seed=k<0?2004915923:903327752
 }
 for(const z of westAxes)bay(-54.5,z,z<-21.5?57/14:z===-19?5:25.5/6,-P/2,true,z===-19)
 sideDoor(-54.5,-19,-P/2)
@@ -9583,7 +9728,38 @@ for(let j=0;j<15;j++){
   voussoirs.push(slab(pts))
 }
 const lip=slab([...arc(0,P,48,r-.025),...arc(P,0,48,r+.09)])
-const hood=slab([[-1.09,0],[0,.105],[1.09,0],[1.09,.17],[0,.28],[-1.09,.17]])
+// The low links have shallow segmental heads, not gables. The intrados
+// overlaps the top rail at the shoulders of each casement.
+const curve=Array.from({length:9},(_,i)=>{
+  const t=(i-4)/4
+  return [1.18*t,.015-.14*t*t]
+})
+const hood=slab([...curve,...curve.map(([u,y])=>[u,y+.26]).reverse()])
+// Ridebanen side of the west gallery. Only the strip between the palace
+// corner and the loggia back wall is exposed below the coping.
+{
+  const x=-57.3
+  for(let i=0;i<20;i++)box(ash[i%4],-56.75,.32+i*.64,41.015,4.46,.616,.05)
+  for(const [y,h,d,m] of [[12.8,.14,.56,mould],[13.07,.42,.48,pale],
+      [13.35,.13,.61,granite],[13.88,.96,.46,stones[7]],[14.43,.14,.6,iron]])
+    box(m,-60.26,y,40.79,11.48,h,d)
+  // Six lights high below, five above. Paired white sashes, cross rail,
+  // sandstone apron and a small key centred on each head.
+  for(const [lo,rows] of [[4.23,6],[9.33,5]]){
+    const h=rows*.49,y=lo+h/2,top=lo+h
+    box(iron,x,y,41.065,2,h+.12,.07)
+    box(panes[rows%4],x,y,41.11,1.9,h,.05)
+    for(const a of [-1,1])box(sandstone,x+a*1.065,y,41.14,.24,h+.18,.26)
+    for(let i=-2;i<=2;i++)box(chalk,x+i*.46,y,41.165,i%2?.04:.095,h,.08)
+    for(let i=0;i<=rows;i++)
+      box(chalk,x,lo+i*.49,41.17,1.92,i===rows-2||!i||i===rows?.1:.04,.08)
+    box(sandstone,x,lo-.24,41.13,2.32,.36,.25)
+    box(sandstone,x,lo-.11,41.22,2.55,.16,.46)
+    if(rows===5)obj(hood,sandstone,x,top,41.02,1,1,.28)
+    else box(sandstone,x,top+.13,41.16,2.36,.25,.28)
+    obj(maskKey,sandstone,x,top+.15,41.28,.37,.36,.17)
+  }
+}
 for(let i=0;i<5;i++){
   const x=58.6+i*pitch
   obj(vault,joint,x,spring,39,1,1,depth)
@@ -18596,10 +18772,12 @@ if(mode==='outside'){
  if(z>38.4&&z<41.55&&x>54&&![58.6,73,87.4].some(c=>Math.abs(x-c)<1.9))return false
  const offset=Math.abs(z+18.5)
  const doorway=x>=53.9&&offset<1.14
- if(u<54.8&&z> -78.8&&z<41.3&&!doorway){
+ // Include the projecting granite feet on the riding-ground fronts.
+ if(u<54.8&&z> -78.8&&z<41.9&&!doorway){
   // The tower projects 8 m into the court. Its two side returns
   // separate the passage aisles from the open court on each side.
-  const court=z> -49.7&&u<(z<8.7?30.7:17.7)&&(z> -41.7||u>8.3)
+  const limit=z<8.7?30.7:z>27.2?25.6:17.45
+  const court=z> -49.7&&u<limit&&(z> -41.7||u>8.3)
   const passage=z<= -41.7&&u<(z< -75.2?2.12:z> -44.8?1.8:5.05)
   if(!court&&!passage)return false
  }
