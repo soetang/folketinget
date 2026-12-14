@@ -95,7 +95,8 @@ function paveInnerCourt(field,obj,paint){
     course(35,0,954,n,2,5,[174,168,158])
     course(95,0,834,n,24,40,[135,131,132],true)
    }else if(kind==='walk'){
-    course(0,0,n,n,60,48,[153,147,142])
+    // P-01/03: warm setts stand apart from the grey parking squares.
+    course(0,0,n,n,60,48,[160,141,129])
     c.strokeStyle='#52535ba8';c.lineWidth=12
     c.beginPath()
     for(let i=-4;i<=4;i++)for(const d of [-1,1]){
@@ -108,7 +109,7 @@ function paveInnerCourt(field,obj,paint){
     c.fillStyle='#24252abb';c.fillRect(22,0,10,n)
     c.fillStyle='#ffeed6a0';c.fillRect(33,0,6,n)
     course(256,0,192,n,11,48,blue)
-    course(274,22,156,980,9,46,rose)
+    course(274,22,156,980,9,46,[155,109,96])
    }else{
     square()
    }

@@ -537,7 +537,8 @@ export function buildArcades(geometry,facades,{block}){
     const k=n.getY(i)<0?.28+.26*(x/4.5)**2-.07*(z/3.1)**2:.83
     return new T.Color(0xf1dfc4).multiplyScalar(k)
   })
-  const courses=[[ashlar,.21,6.78,.23],[0x726556,.31,6.96,.14],[0xb6a28d,.42,7.11,.16],
+  const bedShade=0x726556
+  const courses=[[ashlar,.21,6.78,.23],[bedShade,.31,6.96,.14],[0xb6a28d,.42,7.11,.16],
         [ashlar,.15,7.54,.7],[trim,.28,7.95,.12]]
   // Bertel Thorvaldsens Plads. Keep the dark recess finish inside the arcade.
   // Remove the west faces replaced by the street wall, retaining both returns.
@@ -560,6 +561,8 @@ export function buildArcades(geometry,facades,{block}){
     // Leave the first opening clear across the full depth at z=44. The
     // Rigsdagsgården arch beside the palace looks straight into the forecourt.
     function isGalleryReturn(off){return side>0&&off===pitch}
+    // Teatermuseet: dark recessed bed under the projecting stone lip.
+    function courseFinish(off,m){return isGalleryReturn(off)&&m===bedShade?0x594d42:m}
     function hasBackWindow(i){return i>0&&!(side>0&&i===1)}
     function lowRange(off){
       const near=off?41:shoulder,far=off?shoulder:turnZ
@@ -581,7 +584,7 @@ export function buildArcades(geometry,facades,{block}){
       stretch(plaster,2.54,6.82,3,.65)
       // Carry the mouldings past the arch ends at both corners of the return.
       for(const [m,w,y,h] of courses)
-        run(m,off+.12,y,.24+2*w,h,off?near:near-w,off?far+w:far)
+        run(courseFinish(off,m),off+.12,y,.24+2*w,h,off?near:near-w,off?far+w:far)
       // Butt the exposed end courses at the stone bed and the metal drip.
       wall(plaster,(7.2+bed)/2,bed-7.2)
       stretch(ashlar,8.5,stoneY,9.42,stoneH)

@@ -30,7 +30,7 @@ function museumWallBuilder({obj,paint}){
     const open=[]
     const map=paint(pixels,448,c=>{
       c.setTransform(pixels/w,0,0,-448/h,pixels/2,448)
-      paintElevation(c,w,h,open,draw)
+      paintElevation(c,w,h,open,draw,step>0)
     })
     map.anisotropy=8
     const geo=foldedWall(w,h,open,step)
@@ -41,7 +41,7 @@ function museumWallBuilder({obj,paint}){
   }
 }
 
-function paintElevation(c,w,h,open,draw){
+function paintElevation(c,w,h,open,draw,palaceSide){
   function rect(col,u,y,a,b){c.fillStyle=col;c.fillRect(u-a/2,y,a,b)}
   function line(col,d,...v){
     c.strokeStyle=col;c.lineWidth=d;c.beginPath();c.moveTo(v[0],v[1])
@@ -49,7 +49,8 @@ function paintElevation(c,w,h,open,draw){
     c.stroke()
   }
   function disk(col,u,y,r){c.fillStyle=col;c.beginPath();c.arc(u,y,r,0,2*P);c.fill()}
-  const ivory='#ebddc7',clay='#b47b42',red='#793f35'
+  // F-view0/7: quieter paint on the shaded Prins Jørgens Gård frontage.
+  const ivory=palaceSide?'#d4c5ae':'#ebddc7',clay=palaceSide?'#aa794a':'#b47b42',red='#793f35'
   rect(clay,0,0,w,h)
 
   function frame(u,b,t,a){
@@ -117,6 +118,8 @@ function paintElevation(c,w,h,open,draw){
       if(!canal&&cart&&Math.abs(j)<2)continue
       figure(u,k,j,canal)
     }
+    // Soften the contrast of the loads and coats before framing the panel.
+    if(palaceSide)rect('#59493e30',u,1.24,4.24,2.87)
   }
 
   function sculptureCart(u,k){
@@ -138,7 +141,8 @@ function paintElevation(c,w,h,open,draw){
 
   function figure(u,k,j,canal){
     const phase=k*2.7+j*1.9,lean=.115*Math.sin(phase),stride=.19+.095*Math.cos(phase)
-    const a=u+j*.68,b=canal?2:1.41,t=3.12+.14*Math.sin(k*3+j),x=a+lean
+    const offset=palaceSide?.085*Math.sin(phase):0
+    const a=u+j*.68+offset,b=canal?2:1.41,t=3.12+.14*Math.sin(k*3+j),x=a+lean
     const coat=['#a65d3f','#c6a066','#d5c9b0','#383538','#777566'][(5+k+j)%5]
     if(!canal)for(const s of [-1,1]){
       const foot=a+s*stride
@@ -149,8 +153,9 @@ function paintElevation(c,w,h,open,draw){
     line('#fae3ba57',.055,a-.12,b+.56,x-.1,t-.29)
     disk('#c79872',x,t,.153);disk('#463529',x+.057,t+.08,.139)
     const cuff=t-.46+.22*Math.cos(phase)
-    line(coat,.119,x,t-.25,a-.22,t-.53,a-.41,cuff)
-    disk('#bf9166',a-.43,cuff,.066)
+    const reach=palaceSide&&Math.cos(phase)<0?1:-1
+    line(coat,.119,x,t-.25,a+.22*reach,t-.53,a+.41*reach,cuff)
+    disk('#bf9166',a+.43*reach,cuff,.066)
     if(canal)line('#bf935f',.061,a-.25,t-.5,a+.61,1.34)
   }
 

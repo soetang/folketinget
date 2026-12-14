@@ -503,11 +503,11 @@ function buildSouthGallery({box,copper,obj},{stones,mould,sandstone,panes,chalk}
 
 // Højesteret: five courses wrap the foot; the upper flight fits between the
 // inner column bases. Each rail post lands the same distance behind a nosing.
-function southSteps({box,iron},{mould,sandstone},block,rod){
+function southSteps({box,iron},{mould,sandstone,stones},block,rod){
   const rise=.178,run=.31,toe=10.75
   for(let i=0;i<14;i++){
     const depth=16-toe-i*run,width=i<5?14.4-i*.46:4.39
-    box(mould,port,(i+.5)*rise,16-depth/2,width,rise,depth)
+    box(stones[i%2?7:1],port,(i+.5)*rise,16-depth/2,width,rise,depth)
   }
   block(port,13.375,14.4,5.25)
   for(const s of [-1,1]){
@@ -560,12 +560,14 @@ function buildSouthEntrance(geometry,facades,block,rod){
       box(soot,port+1.06*Math.cos(a),8.79+1.06*Math.sin(a),15.32,2.14,.074,.094,0,0,a)
     }
     for(let r of [.86,2.15])obj(archRing,soot,port,8.79,15.28,r,r,r)
-    for(let [y,w,h] of [[8.81,4.88,.19],[11.22,12.64,.28],[11.57,13.06,.36],[11.88,13.48,.2]])
+    for(let [y,w,h] of [[8.81,4.88,.19],[11.22,12.64,.28],[11.57,13.06,.36]])
       box(granite,port,y,15.05,w,h,1.95)
+    // F-view0/7: the dark bed projects beyond the triangular infill.
+    box(stones[5],port,11.88,14.9,13.48,.2,2.25)
     const pediment=new T.Shape()
     pediment.moveTo(-6.7,0);pediment.lineTo(0,1.77);pediment.lineTo(6.7,0)
     obj(new T.ExtrudeGeometry(pediment,{depth:2,bevelEnabled:false}),sandstone,port,11.94,14.1,1,1,1)
-    for(let s of [-1,1])box(granite,port+s*3.35,12.9,14.92,7.08,.24,2.33,0,0,-s*.258)
+    for(let s of [-1,1])box(stones[7],port+s*3.35,12.9,14.92,7.08,.24,2.33,0,0,-s*.258)
   }
 }
 
