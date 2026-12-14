@@ -1,3 +1,4 @@
+import {approachRooms} from './approach.js'
 import {clipped,cullRoom,revealForBake} from '../visibility.js'
 import {contactLighting} from '../lighting.js'
 import * as T from 'three'
@@ -253,7 +254,7 @@ function render(p){
  if(walkState.visitorLayer)return drawVisitorRoute(z)
  drawPalace(x,z)
 }
-return {contactPass,render}
+return {contactPass,render,prepareNearby:approachRooms(walkState,{ground,visitor,interior,hall,royal,redHall})}
 }
 
 function installExteriorCulling(out,sun){

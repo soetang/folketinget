@@ -1,5 +1,6 @@
 // Exercise the actual simulation and controls in a minimal DOM without WebGL.
 import assert from 'node:assert/strict'
+import { prepareRoom, cullRoom, revealForBake } from '../src/visibility.js'
 import { boot } from './host.mjs'
 
 let app, target, total = 0, passed = 0, frames = 0
@@ -190,6 +191,33 @@ test('walking keeps the lens fixed across Ridebanen and the portrait chamber doo
     assert.equal(camera.fov,68)
   } finally { app.resize(1200,800) }
 })
+test('a sudden turn finishes a partially measured room before culling or a shadow bake', () => {
+  const {T} = app.doors
+  const room = new T.Scene()
+  const batch = new T.InstancedMesh(new T.BoxGeometry(1,2,3), new T.MeshBasicMaterial(), 1200)
+  batch.userData.tower = false
+  const tilted = new T.Matrix4().makeShear(.12,0,.4,0,0,.3).scale(new T.Vector3(-2,.8,1))
+  for (let i=0;i<batch.count;i++) batch.setMatrixAt(i,tilted.setPosition(i===1199 ? 0 : 80,0,-12))
+  room.add(batch)
+  room.updateMatrixWorld()
+  const eye = new T.PerspectiveCamera(68,1,.095,300)
+  assert(prepareRoom(room))
+  assert.equal(batch.boundingBox,null,'partial box escaped to the renderer')
+  cullRoom(eye,room)
+  assert(batch.visible,'the final instance is in the doorway')
+  const measured = batch.boundingBox.clone()
+  batch.computeBoundingBox()
+  assert(measured.equals(batch.boundingBox),'instance bounds differ from Three')
+  assert(!prepareRoom(room))
+  eye.rotation.y = Math.PI
+  cullRoom(eye,room)
+  assert(!batch.visible)
+  revealForBake(room)
+  assert(batch.visible)
+  cullRoom(eye,room)
+  assert(!batch.visible,'shadow bake left the cached view invalid')
+})
+
 test('Rigsdagsgården / pass the bicycles, then look back through the east entrance',()=>{
   try {
     app.resize(1652,948)

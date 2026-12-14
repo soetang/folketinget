@@ -637,7 +637,7 @@ function location(p){
  if(n===23||!portraitPrompt.hidden)updatePortraitPrompt()
  if(!$('atlas').hidden)drawWalkMap(p.x,p.z,layer)
 }
-const {contactPass,render}=createLayerRenderer(geometry,facades,rooms,actors,walkState,{R,canvas,C,out,hall,courtLeaf,daylight,publicGallery,ground,lifts,visitor,redHall,royal,location})
+const {contactPass,render,prepareNearby}=createLayerRenderer(geometry,facades,rooms,actors,walkState,{R,canvas,C,out,hall,courtLeaf,daylight,publicGallery,ground,lifts,visitor,redHall,royal,location})
 
 const portraitPrompt = $('portraitPrompt')
 const portraitViewer = createPortraitViewer({
@@ -725,6 +725,7 @@ function tick(now){
  contactPass?.begin()
  render(C.position)
  contactPass?.end()
+ prepareNearby(C.position)
  if(!$('loading').hidden)$('loading').hidden=true
  requestAnimationFrame(tick)
 }
