@@ -459,6 +459,32 @@ test('Spørgetime / table, both sides, microphone and restoration of the aisle',
   assert(app.valid(41,-73),'table still in ordinary chamber')
 })
 
+for(const side of [37.5,43.5]){
+  test(`Snapstinget / eight rises, side passage ${side}, café and return`,()=>{
+    app.visit(9)
+    const route=[[51,-18.5],[41,-18.5],[41,-13],[41,-9],[side,-9],[side,-6.36]]
+    const axis=side<41?37.5:44.5
+    const door=axis<41?38.3:43.7
+    route.push([axis,-4.56],[axis,9.8],[door,9.8],[door,16],[39.8,16],[39.8,24.3])
+    for(const [x,z] of [...route.slice(1),...route.slice(0,-1).reverse()])
+      walk([x,z,'ground',z< -12.56?2.43:3.63],{precise:true})
+  })
+}
+test('Snapstinget / café to both sides of the Restaurant buffet',()=>{
+  app.follow('#snapstinget')
+  const loop=[[39.65,18.7],[29.5,18.7],[29.5,17.65],[21.5,17.65],[21.5,19.59],
+    [29.5,19.59],[29.5,18.7],[39.65,18.7],[39.65,24.28]]
+  for(const [x,z] of loop)walk([x,z,'ground',3.63],{precise:true})
+  assert(!app.valid(25.68,18.7),'walked through the buffet')
+})
+test('Snapstinget / descend between the chairs and return from the Ridebane windows',()=>{
+  app.follow('#snapstinget')
+  at(step(),'ground',3.63,33)
+  for(const z of [27,31.2,35,37,35,31.2,27,24.28])
+    walk([39.65,z,'ground',z===31.2?3.33:3.63,33],{precise:true})
+  for(const x of [35,39.7,44.6])assert(!app.valid(x,38.85),'through a window table')
+  for(const x of [37.2,42.1])assert(!app.valid(x,31.2),'through a railing')
+})
 test('destination links and fallback',()=>{
   const hashes = new Set()
   for (const [i,button] of $('destinations').children.entries()) {
@@ -482,7 +508,7 @@ test('destination links and fallback',()=>{
 test('all map buttons / selected stop / plan / dispatch / prompts', () => {
   const levels = {
     royal:[29,30,31,32],arrival:[28],
-    outside:[0,1,6,7,8,16,17,18,19,27], ground:[9,10,12,13], red:[15],
+    outside:[0,1,6,7,8,16,17,18,19,27], ground:[9,10,12,13,33], red:[15],
     upper:[2,3,4,5,11,14,23,24,25,26], gallery:[20,22], lower:[21],
   }
   assert.equal($('destinations').children.length,app.stops.length)
@@ -494,7 +520,7 @@ test('all map buttons / selected stop / plan / dispatch / prompts', () => {
     $('destinations').children[id].click()
     const s = step()
     assert($('atlas').hidden, 'map stayed open')
-    at(s,level,({royal:8.43,arrival:2.73,outside:0,ground:2.43,red:15.53,upper:8.43,lower:2.43,gallery:id===20?15.5:16.21})[level],id)
+    at(s,level,({royal:8.43,arrival:2.73,outside:0,ground:id===33?3.63:2.43,red:15.53,upper:8.43,lower:2.43,gallery:id===20?15.5:16.21})[level],id)
     selection(id)
     assert.equal(s.law,id===14)
     assert.equal(s.art,id===3)
@@ -834,7 +860,11 @@ function grandStair(dir){
     [41,z(16),'upper',8.43]
   ]
 }
-const north = grandStair(-1), south = grandStair(1)
+const north = grandStair(-1), south = [
+  [41,-12.89,'ground',2.43,10],[41,-11.28,'ground',3.03,10],
+  [41,-9,'ground',3.63,10],[41,-8.12,'ground',3.63,10],
+  [41,-3.36,'stairs',5.58,10],[41,.32,'stairs',6.93,10],[41,6,'upper',8.43]
+]
 test('Hovedtrappen / apron cheeks, level upper crossing and direct arrival',()=>{
   app.visit(10)
   at(step(),'ground',2.43,10)
@@ -1055,7 +1085,9 @@ test('Vandrehallen / views below both opposite stair balustrades',()=>{
     for (const down of [.49,.55,.61,.67]) for (const along of [-.6,-.3,0,.3,.6]) {
       const x = app.stairViewX(z,down,along)
       assert(Number.isFinite(x),`missing stair return at ${z}, ${down}, ${along}`)
-      if (x<36) deep++
+      // The Landsting passage ends at the panelled wall x=36.4;
+      // the opposite flight still looks through the open court arcade.
+      if (x<(z< -20?36:37.1)) deep++
     }
     assert(deep>0,`no view into the court-side passage at z=${z}`)
   }

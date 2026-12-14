@@ -6,7 +6,7 @@ import {chamberSession,speakerRise} from './chamber/session.js'
 import {createRoyalWing,royalStops,atRoyalGate,royalHeight} from './royal/wing.js'
 import {castingFinishes} from './render/bronze.js'
 import {groundFloor} from './navigation/assembly.js'
-import {apronToe,stairRun,stairHeight,outdoorHeight} from './navigation/elevation.js'
+import {stairFoot,stairRun,stairHeight,outdoorHeight} from './navigation/elevation.js'
 import {roomClearances} from './navigation/furniture.js'
 import {visitorValid,visitorDestination,visitorFloor} from './navigation/visitors.js'
 import {walkableAreas,railBarrier} from './navigation/walkable.js'
@@ -55,6 +55,7 @@ import {createBasketLights} from './vandrehallen/pendants.js'
 import {buildLandsting} from './interior/landsting.js'
 import {buildConstitution,lawCase} from './vandrehallen/constitution.js'
 import {buildNaveDetails} from './vandrehallen/details.js'
+import {buildSnapstinget} from './interior/snapstinget.js'
 import {buildFoyer} from './interior/foyer.js'
 import {buildGrandStair} from './interior/grand-stair.js'
 import {buildLifts} from './interior/lifts.js'
@@ -245,6 +246,7 @@ const updateGrundlov=buildConstitution(geometry,timber,rooms,walkState,{C,$,focu
 buildNaveDetails(geometry,timber,rooms,{windowResponds,revealFront,arcadeFront})
 
 const ground=buildFoyer(geometry,timber,rooms)
+buildSnapstinget(geometry,timber,ground)
 buildGrandStair(geometry,timber,rooms)
 const paternoster=buildLifts(geometry,timber,rooms,{ground,x:20.1,z:-61,yaw:P})
 const lifts=paternoster.lanes.flatMap(lane=>lane.cars)
@@ -454,9 +456,10 @@ function mainRouteOpen(x,z,from){
  if(mode==='outside')return gateSill(x,z)||atRoyalGate(x,z)||outsideValid(x,z,from)
  return insideValid(x,z)
 }
+function stairLane(z){return z< -18.5?1.42:1.33}
 function insideValid(x,z){
  if(upper&&atBoxStair(x,z))return true
- if(stair)return Math.abs(x-41)<1.42
+ if(stair)return Math.abs(x-41)<stairLane(z)
  if(lobbyEntry(x,z,upper))return true
  return upper?upperValid(x,z):groundValid(x,z)
 }
@@ -553,12 +556,12 @@ function leaveFoyer(x,z){
 function updateGrandStair(x,z){
  const run=stairRun(z)
  if(stair){
-  if(run<=apronToe||run>=14){upper=run>=14;stair=false}
+  if(run<=stairFoot(z)||run>=14){upper=run>=14;stair=false}
   return
  }
  // The upper crossing spans the lower apron. Enter from that floor
  // only through the open head, never through the cross-guard.
- const entry=upper?13.9:apronToe
+ const entry=upper?13.9:stairFoot(z)
  if(Math.abs(x-41)<1.42&&run>entry&&run<14)stair=true
 }
 
@@ -592,7 +595,8 @@ const stops=[
 ['Samtaleværelset',49.65,-14.55,-.48,.06],
 ['Læseværelserne',23.75,-67,.36,.04],
 ['Landstingets Læsesal',30,19.75,P/2,.035,'nu mødelokale, formentlig 1-133'],
-['Prins Jørgens Gård',-77.65,-24.5,-P/2,.169],...royalStops]
+['Prins Jørgens Gård',-77.65,-24.5,-P/2,.169],...royalStops,
+['Snapstinget',39.65,24.28,P,-.045]]
 // Links describe the last chosen starting point, not every step.
 const stopIds=stops.map(([name])=>name.toLowerCase().replaceAll('æ','ae').replaceAll('ø','oe').replaceAll('å','aa').replaceAll(' ','-'))
 const stopAliases={logetrappen:'trappe-til-tilhoererpladserne',partigangen:'den-roede-gang',laesesalen:'laesepulten'}
@@ -617,8 +621,9 @@ function stopLayer(i){
  if(i===21)visitorLayer='lower'
  if(visitorLayer)return 'visitor'
  if(i===15)return 'red'
+ if([9,10,12,13,33].includes(i))return 'inside'
  if(i>=28){upper=i!==28;return 'royal'}
- return upper||[9,10,12,13].includes(i)?'inside':'outside'
+ return upper?'inside':'outside'
 }
 
 function startingPoint(i,setup){

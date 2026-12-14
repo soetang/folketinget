@@ -1,4 +1,6 @@
-import {apronToe,stairFlights,stairRise} from '../navigation/elevation.js'
+import {stairPassages} from './stair-passage.js'
+import {landstingApron,stairFlights,stairRise} from '../navigation/elevation.js'
+import {landstingFlights} from '../navigation/landsting-flight.js'
 import {texturedTriangles} from '../render/mesh-surface.js'
 import * as T from 'three'
 
@@ -503,14 +505,11 @@ function wells(dir,Z){
 return {wells,plaster,wash}
 }
 
-// One shared stone flight mesh. Run increases along local +z. Above the
+// Each well has its own flight mesh. Run increases along local +z. Above the
 // black margins the darkening tightens against the skirt, not across the walk.
-const mainRuns=stairFlights.slice(1)
+const folketingFlights=stairFlights.slice(1)
 const level=n=>.03+stairRise*n
-const folds=mainRuns.flatMap(({start,going,count,base})=>[
- [start,level(base)],[start+going*count,level(base+count)]
-])
-function stoneFlight(){
+function stoneFlight(mainRuns,folds){
 const steps=relief()
 function course(s,top,depth,step){
  const h=stairRise
@@ -548,7 +547,7 @@ return steps.finish()
 // One folded soffit through the flights and both intermediate landings.
 // The pale plaster finish and moulded string are inferred. Keep the
 // 24 cm section and the original stair line beneath the dark stone steps.
-function foldedSoffit(){
+function foldedSoffit(folds,halfWidth){
  const lining=relief()
  const profile=[
   [0,-.24,1],[1.73,-.24,.92],[1.89,-.24,.72],[1.935,-.24,.56],
@@ -560,7 +559,7 @@ function foldedSoffit(){
  for(let i=1;i<folds.length;i++){
   const [s,y]=folds[i-1],[t,h]=folds[i]
   for(const sign of [-1,1]){
-   const pt=(a,b,[x,v,l])=>[sign*x,b+v,a,x,a,l]
+   const pt=(a,b,[x,v,l])=>[sign*x*halfWidth/2.017,b+v,a,x,a,l]
    for(let j=1;j<profile.length;j++){
     const a=profile[j-1],b=profile[j]
     const quad=[pt(s,y,a),pt(s,y,b),pt(t,h,b),pt(t,h,a)]
@@ -575,17 +574,19 @@ function foldedSoffit(){
 // under the lamps, then the narrow well. Fill to the flags at each end.
 const scroll=new T.TorusGeometry(.053,.009,6,16,1.72*P)
 function approach({obj,box,shadow,cyl,orb,face},{brass,glow},{marble},stone,wash,Z){
- const {going,count}=stairFlights[0],deck=level(count)
+ const south=Z(0)>Z(-1)
+ const {start:toe,going,count}=south?landstingApron:stairFlights[0],deck=level(count)
+ const first=toe+.08,last=south?-.32:-.84
  const bronze=0x2c2922
  for(let i=0;i<count;i++){
-  const start=apronToe+i*going,end=i===count-1?0:start+going
+  const start=toe+i*going,end=i===count-1?0:start+going
   const w=5.44-.14*i,y=level(i+1),depth=end-start
   box(stone,41,(y+.03)/2-.02,Z((start+end)/2),w,y-.07,depth)
   box(0x655f54,41,y-.026,Z((start+end)/2),w+.012,.028,depth)
   box(stone,41,y-.006,Z((start+end)/2-.009),w+.02,.012,depth+.018)
   box(0x857761,41,y-.004,Z(start-.009),w-.22,.011,.024)
  }
- shadow(41,Z(apronToe),5.9,.61,.035)
+ shadow(41,Z(toe),5.9,.61,.035)
  shadow(41,Z(-.03),4.17,.54,deck+.004)
  function grip(x,a,y,b,h){
   const dz=Z(b)-Z(a)
@@ -593,12 +594,12 @@ function approach({obj,box,shadow,cyl,orb,face},{brass,glow},{marble},stone,wash
  }
  for(const side of [-1,1]){
   const x=41+side*2.15
-  for(const [s,y] of [[-1.72,level(1)],[-.84,deck]]){
+  for(const [s,y] of [[first,level(1)],[last,deck]]){
    cyl(brass,x,y+.416,Z(s),.017,.832)
    cyl(bronze,x,y+.021,Z(s),.057,.042,.032)
   }
-  grip(x,-1.72,level(1)+.83,-.84,deck+.83)
-  grip(x,-.84,deck+.83,-.49,deck+.83)
+  grip(x,first,level(1)+.83,last,deck+.83)
+  grip(x,last,deck+.83,-.49,deck+.83)
   box(brass,41+side*1.98,deck+.83,Z(-.49),.37,.036,.034)
   cyl(brass,41+side*1.81,deck+.735,Z(-.49),.019,.19)
   const post=41+side*1.95,z=Z(-.39)
@@ -606,7 +607,7 @@ function approach({obj,box,shadow,cyl,orb,face},{brass,glow},{marble},stone,wash
   for(const [y,w,h,m] of [[.06,.54,.12,stone],[.56,.53,.075,stone],[.625,.46,.06,bronze]])
    box(m,post,deck+y,z,w,h,w)
   // Narrow brass return dies into the oak cheek at the second step.
-  grip(41+side*1.81,-.49,deck+.83,.47,level(6)+.88)
+  if(!south)grip(41+side*1.81,-.49,deck+.83,.47,level(6)+.88)
   standard(post,z,deck+.65)
  }
  // Individual pear bulbs above an open iron basket.
@@ -635,9 +636,13 @@ const {obj,box,paint,shadow}=geometry
 const finishes=stairFinishes(paint),{graphite,border,strip,oak}=finishes
 const wood=joinery(geometry,finishes),{carving,newel,rail}=wood
 const {wells,plaster,wash}=stairWalls(geometry,timber,rooms,finishes,wood)
-const flight=stoneFlight(),soffit=foldedSoffit()
 for(const dir of [-1,1]){
  const Z=s=>-18.5+dir*(8.5+s)
+ const mainRuns=dir>0?landstingFlights:folketingFlights
+ const folds=mainRuns.flatMap(({start,going,count,base})=>[
+  [start,level(base)],[start+going*count,level(base+count)]
+ ])
+ const flight=stoneFlight(mainRuns,folds),soffit=foldedSoffit(folds,dir>0?2:2.017)
  obj(flight,graphite,41,0,Z(0),1,1,1,dir===1?0:P)
  for(const {start,base,count,going} of mainRuns){
   for(let i=0;i<count;i++){
@@ -649,25 +654,39 @@ for(const dir of [-1,1]){
  obj(soffit,plaster,41,0,Z(0),1,1,1,dir===1?0:P)
  approach(geometry,timber,rooms,border,wash,Z)
 
- wells(dir,Z)
- guards(Z)
+ if(dir>0)stairPassages(geometry,timber,folds)
+ else wells(dir,Z)
+ guards(Z,dir,mainRuns[0],folds)
 }
-function guards(Z){
- // F-vand: red mosaic turns across the threshold. Leave the first
- // riser fully exposed and seat the broad square newels on the second.
+function flightRail(Z,side,dir,first,folds){
+ const foot=dir>0?first.start+1.5*first.going:.53
+ const {offset,depth,shade}=dir>0
+  ?{offset:1.8,depth:first.going-.024,shade:foot}
+  :{offset:1.801,depth:.345,shade:.5}
+ const seat=level(first.base+2)
+ const posts=[[foot,seat],...folds.slice(1,-1),[13.84,6.03]]
+ const x=41+side*offset
+ newel(x,seat,Z(foot),.319,depth)
+ shadow(41+side*1.72,Z(shade),.55,.32,seat+.003)
+ for(let i=1;i<posts.length;i++){
+  const [s,y]=posts[i],[u,h]=posts[i-1]
+  // The short level sections on the Landsting side are solid panelled
+  // cheeks. Each receives both adjoining rakes in one continuous cap.
+  if(dir>0&&y===h){
+   newel(x,y,Z((u+s)/2),.25,s-u+.2)
+   continue
+  }
+  if(dir<0&&i<posts.length-1)newel(x,y,Z(s))
+  rail(x,h,Z(u),x,y,Z(s),i===1)
+ }
+}
+function guards(Z,dir,first,folds){
  const mosaic=0x6a3431
  for(const s of [-.375,14.18])box(mosaic,41,6.034,Z(s),4.58,.005,.14)
  for(const side of [-1,1]){
-  const x=41+side*1.801,lip=41+side*2.023
+  const lip=41+side*2.023
   box(mosaic,41+side*2.22,6.034,Z(6.9),.14,.005,14.42)
-  newel(x,level(6),Z(.53),.319,.345)
-  shadow(41+side*1.72,Z(.5),.55,.32,level(6)+.003)
-  const posts=[[.53,level(6)],...folds.slice(1,-1),[13.84,6.03]]
-  for(let i=1;i<posts.length;i++){
-   const [s,y]=posts[i],[u,h]=posts[i-1]
-   if(i<posts.length-1)newel(x,y,Z(s))
-   rail(x,h,Z(u),x,y,Z(s),i===1)
-  }
+  flightRail(Z,side,dir,first,folds)
   newel(41+side*1.916,6.03,Z(13.84),.462,.342)
   for(let i=0;i<4;i++){
    const s=3.5*i-.16

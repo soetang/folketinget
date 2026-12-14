@@ -1,3 +1,7 @@
+import {stairPassageOpen} from './stair-passages.js'
+import {cafeOpen} from './snap-cafe.js'
+import {greenOpen} from '../interior/snap-green.js'
+import {diningOpen} from './snap-dining.js'
 import {folketingZ,landstingZ} from '../vandrehallen/landing-plan.js'
 import {gateOpen,gateSill} from './gate-route.js'
 import {stairBlocksLobby} from './box-route.js'
@@ -33,9 +37,7 @@ export function walkableAreas({
  footway,obstacles,movingObstacles,portalZ,guardPier,
  chamberOpen,hallFurniture,assemblyFurniture
 }){
- function between(value,low,high){
-  return value>low&&value<high
- }
+
 
  // A tangent touches the edge but does not enter the obstacle.
  function insideBox(x,z,cx,cz,halfWidth,halfDepth){
@@ -135,8 +137,11 @@ export function walkableAreas({
   return false
  }
 
- // Ground floor: Fællessalen, the side-stair lobby and Forhallen.
  function groundValid(x,z){
+  if(onSnapSide(x,z))return snapOpen(x,z)
+  return mainFoyer(x,z)
+ }
+ function mainFoyer(x,z){
   const d=Math.abs(x-41)
   if(gateSill(x,z)||atLiftLobby(x,z))return true
   if(z< -61.6)return !assemblyFurniture(x,z)
@@ -344,4 +349,20 @@ export function walkableAreas({
 // Allow the full lower stair lane to step back onto the flat apron.
 function besideLift(x,z){
  return x>=22.93&&z< -59.3
+}
+
+// A ground-floor route branches off above the eight stone risers.
+// The central flight has its own stair state from the far edge of the landing.
+function between(value,low,high){return value>low&&value<high}
+function onSnapSide(x,z){return z>=-12.56&&x<44.6||z>=-7}
+function snapOpen(x,z){
+ if(z>=23.3)return diningOpen(x,z)
+ if(z>=6)return cafeOpen(x,z)||greenOpen(x,z)
+ if(z> -7.91)return stairPassageOpen(x,z)
+ if(z< -9.48)return Math.abs(x-41)<1.42
+ if(z<=-8.45)return x>36.9&&x<43.61
+ return entryLane(x)
+}
+function entryLane(x){
+ return Math.abs(x-41)<1.33||x>37.04&&x<38.4||x>43.4&&x<43.61
 }

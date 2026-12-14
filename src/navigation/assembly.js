@@ -1,3 +1,5 @@
+import {stairHeight} from './elevation.js'
+import {diningFloor} from './snap-dining.js'
 import {gateHeight} from './gate-route.js'
 
 // Fællessalen, measured from the centre towards the frieze (-X).
@@ -7,9 +9,15 @@ export const riser=.15, nosings=[7.2,7.54,7.88,8.22,8.56,8.9]
 export const stageRise=nosings.length*riser, halfFlight=1.63, wingFront=8.42
 
 export function groundFloor(x,z){
+  if(z>=23.3)return diningFloor(x,z)
+  if(z>=-12.56&&z< -10&&x<44.6)return stairHeight(z)
+  if(z>=-7||z>=-10&&x<44.6)return 3.63
+  return assemblyHeight(x,z)
+}
+function assemblyHeight(x,z){
   const side=Math.abs(z+69)
   if(x<17.65)return gateHeight(x,z)
- if(x<30)return 2.43 // Side-stair lobby beyond the west wall of Fællessalen.
+  if(x<30)return 2.43 // Side-stair lobby beyond the west wall of Fællessalen.
   if(side>7.4||x>41-nosings[0])return 2.43
   if(side>halfFlight)return x<=41-wingFront?2.43+stageRise:2.43
   let steps=0

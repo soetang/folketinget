@@ -1,6 +1,6 @@
 import {boxPlan,boxMap} from '../chamber/box-seats.js'
 import {folketingZ,landstingZ} from '../vandrehallen/landing-plan.js'
-import {stairFlights} from './elevation.js'
+import {runsAt} from './elevation.js'
 import {royalPlans,royalMap} from './royal-map.js'
 import {westAxis} from '../city/west-approach.js'
 import {outsideMap} from '../map.js'
@@ -37,7 +37,7 @@ const walkPlans={
   }
  },
  ground:{
-  label:'Stueetagen – fra Kongeporten eller Fællessalen til paternosteren og trappen til 1. sal',projection:[0,.91,-.91,0,31.25,-9.3],
+  label:'Stueetagen – Snapstinget, Forhallen, Fællessalen og trappen fra Kongeporten',projection:[0,.75,-.75,0,39.25,.2],
   placeAt:withMainStairsAndLift(groundRoom)
  },
  upper:{
@@ -105,12 +105,25 @@ function assemblyEnd(x,z){
  return 'Foyeren ved Fællessalen'
 }
 function groundRoom(x,z){
+ if(z>=6)return snapPlace(x,z)
+ return foyerPlace(x,z)
+}
+function snapPlace(x,z){
+ if(z>=23.3)return 33
+ if(x<31&&z>13)return 'Restaurant'
+ return 'Snapstinget · café'
+}
+function foyerPlace(x,z){
+ if(z>=-9.48)return lowerLanding(x,z)
  if(walkState.mode==='lobby')return 'Trappen ved paternosteren'
  if(x<17.7)return 'Kongeporten · historisk forbindelse'
  if(z< -52.25)return assemblyEnd(x,z)
  if(x>44&&z> -11.5)return 'Sidegang'
  if(Math.abs(x-48)<1.5&&z< -23.5)return 21
  return 9
+}
+function lowerLanding(x,z){
+ return z>=-7||x<44.6?'Gangen til Snapstinget':'Sidegang'
 }
 function upperRoom(x,z){
  const office=officePlace(z+18.5,x-41)
@@ -178,10 +191,10 @@ function parliamentaryMap(layer,projection){
    // World metres, including the narrow passages between rooms. Keep type and
    // the key in viewBox units so they stay upright on both orientations.
    const stairs=`<g fill="#f3cf86" stroke="#885925">
-    <path d="M39 -41H43V-27H39Z M39 -10H43V4H39Z"/>
+    <path d="M39 -41H43V-27H39Z M39 -8H43V4H39Z"/>
     ${[-1,1].map(dir=>`<g transform="translate(41 ${dir<0?-27:-10}) scale(1 ${dir})">
-      ${layer==='ground'?'<path d="M-2.65 0V-1.8H2.65V0Z"/>':''}
-      ${stairFlights.slice(layer==='ground'?0:1).map(({start,count,going})=>
+      ${layer==='ground'?`<path d="M-2.65 0V${dir<0?-1.8:-2.56}H2.65V0Z"/>`:''}
+      ${runsAt(dir<0?-27:-10).slice(layer==='ground'?0:1).map(({start,count,going})=>
         `<path d="M0 ${start}v${going*count}" stroke-width="${start<0?5.2:3.9}" stroke-dasharray=".25 1"/>`).join('')}
     </g>`).join('')}
    </g>`
@@ -271,6 +284,10 @@ function parliamentaryMap(layer,projection){
    }else{
     // The corridor from the assembly foyer turns twice before the lift lobby.
     drawing=`
+     <path fill="#efdcc2" d="M36.4 -10H44.56V-7H45.6V8H43.7V22H41.6V23.3H38V22H35.8V20H31V23.1H18.7V14H31V17.6H35.8V8H36.4Z"/>
+     <path d="M39 -8V4H43V-8"/>
+     <path fill="#d1e6dd" d="M32.4 23.3H47V38.7H32.4Z"/>
+     <path fill="#efdcc2" d="M37.2 28.5H42.1V33.9H37.2Z"/>
      <path d="M34 -11.5V-22H31V-45H45V-41H34.6V-31.5H38.26V-27H43V-25.5H54.5V-11.5Z"/>
      <path fill="#efdcc2" d="M37 -45H45V-61H37Z M44.7 -11.5H53.3V-7H44.7Z"/>
      <path fill="#efdcc2" d="M17.65 -58.5V-65.5H26.05V-64.25H29.65V-57.9H37V-55.6H27.35V-61.95H26.05V-58.5Z"/>
@@ -293,8 +310,9 @@ function parliamentaryMap(layer,projection){
      ${lift}${sideStair}${stairs}
      <path d="M47 -25.5H49" stroke="#fffdf7" stroke-width=".95"/>
      <path fill="#006758" stroke="none" d="M54.5 -19.2H51V-20.6L48 -18.5L51 -16.4V-17.8H54.5Z"/>`
-    labels=[[16,14.4,'Hovedtrappen',25.5,39,-2],[40.6,14.4,'Forhallen',17,34,-18.5],
-            [63.5,14.4,'Paternoster',21.5,20.1,-60.05,'75.75 13'],[96.5,3.8,'Fællessalen',20,30,-69],
+    labels=[[13,6,'Snapstinget',21,39.7,31],[36,14,'Hovedtrappen',23,39,-2],[52,6,'Forhallen',17,34,-18.5],
+            [70,6,'Paternoster',21.5,20.1,-60.05],[95.5,6,'Fællessalen',22,30,-69],
+            [12,14,'Restaurant',18,24,18.7],
             [20,48.5,'Sidegang (skitse)',32,53.3,-9.25],[47,48.5,'Indgang',15.6,54.5,-18.5],
             [69,48.5,'Trappe til logen',24,49.2,-37],[89,48.5,'Foyer',11,45,-56]]
    }

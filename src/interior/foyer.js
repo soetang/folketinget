@@ -125,10 +125,30 @@ courtDoors()
 passages()
 gates()
 stairArches()
-south(38.72,43.28,4)
+landstingLanding()
 vaults()
 pendants()
 return ground
+
+// Stair-side panorama: a full-width landing between the flanking
+// lamp standards and the oak newels, level into both side corridors.
+function landstingLanding(){
+ box(marble,40.195,1.17,-9,7.59,.12,2)
+ box(cream,40.195,5.752,-9,7.59,.145,2)
+ for(const [a,b] of [[36.4,38.67],[43.33,43.99]]){
+  box(cream,(a+b)/2,3.45,-10.07,b-a,4.44,.14)
+  box(field,(a+b)/2,1.87,-9.957,b-a,1.28,.086)
+  box(bevel,(a+b)/2,2.55,-9.932,b-a,.08,.136)
+ }
+ for(const s of [-1,1]){
+  const x=s<0?36.32:44.07
+  box(cream,x,3.45,-9,.16,4.44,2)
+  box(field,x-s*.12,1.87,-9,.08,1.28,2)
+  box(bevel,x-s*.14,2.55,-9,.12,.08,2)
+  box(umber,x-s*.14,1.34,-9,.12,.22,2)
+  for(const z of [-9.48,-8.52])box(walnut,x-s*.165,1.9,z,.018,.87,.82)
+ }
+}
 
 function paving(){
 // Fine mosaic in the outer vestibule, up to the sill and the two niche floors.
@@ -254,7 +274,7 @@ east(38.26,-31.39,-25.5)
 north(34.6,38.37,-31.5)
 box(cream,34.575,2.92,-31.412,.05,5.84,.404)
 north(31,36.16,-5.5)
-south(31,38.72,4)
+south(31,36.4,4)
 }
 
 function tablet(label,x,y,z,w,r=0){
@@ -466,9 +486,9 @@ for(let j=0;j<2;j++){
   vault(31,34.6,z,z+4.75)
  }
 }
-box(marble,37.44,.007,-7.75,2.56,.046,4.5)
 for(const z of [-36.25,-.75]){
- box(marble,36.66,.007,z,4.12,.046,9.5)
+ if(z< -10)box(marble,36.66,.007,z,4.12,.046,9.5)
+ else box(marble,35.5,.007,z,1.8,.046,9.5)
  edging(35.39,z,.107,9.47)
 }
 box(marble,32.8,.007,-.75,3.6,.046,9.5)

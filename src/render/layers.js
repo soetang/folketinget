@@ -176,7 +176,7 @@ function drawMainFloors(x,z,outside){
  const showHall=hallInReach(walkState,x,z)
  // From the east vestibule the full visitor stair is visible. Its upper
  // flights overlap Vandrehallen; keep the main stair view west of the shaft.
- if(atEastVestibule(walkState,x,z)){
+ if(z<4&&atEastVestibule(walkState,x,z)){
   drawLayer(visitor,false)
   drawLayer(interior,!showHall,westClip)
  }else{

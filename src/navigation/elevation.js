@@ -1,3 +1,4 @@
+import {landstingFlights} from './landsting-flight.js'
 import {eastWalkHeight} from '../exterior/east-entry.js'
 import {westAxis,westHeight} from '../city/west-approach.js'
 import {courtFootwayHeight} from '../exterior/court-footways.js'
@@ -17,10 +18,17 @@ export const stairFlights=[
  {start:5.08,going:.32,count:12,base:16},
  {start:10.16,going:.32,count:12,base:28}
 ]
+// The October 2013 tour shows eight broad risers before the two
+// passages to Snapstinget. The higher flight begins beyond their turn.
+export const landstingApron={start:-2.56,going:.32,count:8,base:0}
+const southFlights=[landstingApron,...landstingFlights]
+export const runsAt=z=>z> -18.5?southFlights:stairFlights
+export const stairFoot=z=>z> -18.5?2:apronToe
+
 export function stairHeight(z){
  const run=stairRun(z)
  let rises=0
- for(const {start,going,count} of stairFlights)
+ for(const {start,going,count} of runsAt(z))
   rises+=MathUtils.clamp((run-start)/going,0,count)
  return 2.43+stairRise*rises
 }
