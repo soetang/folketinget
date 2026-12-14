@@ -1,6 +1,11 @@
 // Kongelogen faces across the chamber towards the ministerial benches.
 // The armrests are too close for a crossing route between the chairs.
-// Sit from a red aisle, then return to the same spot when standing up.
+// Sit from behind the rear rank or either red aisle. Standing restores
+// the exact approach position, never a point inside the row.
+const firstSeat=-71.14,spacing=.76
+function nearestSeat(z){
+ return Math.max(0,Math.min(3,Math.round((z-firstSeat)/spacing)))
+}
 export function boxSeats({$,look,clearControls,focusView}){
  const options=$('boxSeats')
  let saved=null,row=0,index=0
@@ -10,7 +15,7 @@ export function boxSeats({$,look,clearControls,focusView}){
  }
  function settle(p){
   p.x=27.99-.91*row
-  p.z=-71.14+.76*index
+  p.z=firstSeat+spacing*index
   look(-Math.PI/2,-.16)
   $('boxPlace').textContent=`${row?'Bageste':'Forreste'} række · ${index+1}/4`
   $('boxPrev').disabled=index===0
@@ -34,12 +39,12 @@ export function boxSeats({$,look,clearControls,focusView}){
   }
   saved={x:p.x,z:p.z,camera:p}
   row=p.x<27.52?1:0
-  index=p.z< -70?0:3
+  index=nearestSeat(p.z)
   options.hidden=false
   settle(p)
  }
  function offer(p){
-  if(!saved&&p.x<26.78)return
+  if(!saved&&p.x<25.77)return
   const sit=p.x<27.52?'E  ·  Sæt dig bagest':'E  ·  Sæt dig forrest'
   return {label:saved?'E  ·  Rejs dig':sit,activate:()=>toggle(p)}
  }

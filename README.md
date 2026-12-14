@@ -12,7 +12,7 @@ Vælg [Gå til talerstolen](https://soetang.github.io/folketinget/#talerstolen) 
 
 [Spørgetime](https://soetang.github.io/folketinget/#spoergetime) viser et flytbart skråbord med mikrofon midt foran formandspladsen, som ved [spørgetimen med statsministeren den 9. december 2025](https://www.ft.dk/samling/20251/salen/M25/index.htm). Vælg **Folketingssalen** for at gå tilbage til opstillingen med fri midtergang. Begge opstillinger er fortolkninger.
 
-[Kongelogen](https://soetang.github.io/folketinget/#kongelogen) starter ved trappen ved paternosteren. Gå op, vend på reposen og gå gennem døren midt bag stolene. Drej til højre eller venstre til en af de røde sidetrapper. Tryk **E** eller **Sæt dig** ved den ønskede række. Skift plads med pilene, og rejs dig for at komme tilbage til samme trappe. Forbindelsen bag logen er en fortolkning af de historiske planer.
+[Kongelogen](https://soetang.github.io/folketinget/#kongelogen) starter ved trappen ved paternosteren. Gå op, vend på reposen og gå gennem døren midt bag stolene. Stå bag en stol, og tryk **E** eller **Sæt dig** for at tage den nærmeste plads i bageste række. Du kan også gå ned ad en af de røde sidetrapper og vælge række derfra. Skift plads med pilene, og rejs dig for at komme tilbage til samme trappe. Forbindelsen bag logen er en fortolkning af de historiske planer.
 
 Vælg [Galleriet](https://soetang.github.io/folketinget/#galleriet) på kortet for at se fem digitale landskaber. Tryk på **Virtuelt galleri** eller **F**, og bladr med **Forrige** og **Næste** eller **←/→**.
 

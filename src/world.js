@@ -678,7 +678,8 @@ $('dismiss').onclick=()=>setMapOpen(false)
 addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return
 if(e.code==='Escape')setMapOpen(false)
 if(e.code==='KeyM')$('maptoggle').click()
-if(e.code==='KeyE'&&$('atlas').hidden)useAction()})
+if(isActionKey(e)&&!inputBlocked())useAction()})
+function isActionKey(e){return e.code==='KeyE'||e.key?.toLowerCase()==='e'}
 $('enter').onclick=()=>{useAction();focusView()}
 const {walkPlans,walkLayer,drawWalkMap}=createWalkMap(rooms,walkState,{$,windowPlaces,revealFront})
 let place=-1

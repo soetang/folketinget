@@ -379,6 +379,27 @@ test('chamber aisle / dais and desks / lobby / re-entry', () => {
   chamber(walk([41,-64.1,'upper',8.43,5]))
 })
 
+function sitFromBehind(to){
+  // Reach each chair from the cross aisle without first squeezing down
+  // a side stair. Exercise both keyboard and touch, including a held key.
+  for(const [i,z] of [-71.14,-70.38,-69.62,-68.86].entries()){
+    const start=to(26.19,z,13.27)
+    assert.match($('enter').textContent,/Sæt dig bagest/)
+    if(i===0)$('enter').click()
+    else tap(i===1?'e':'KeyE')
+    down('KeyE',true)
+    const seated=step()
+    near(seated.x,27.08,.01,'behind chair to rear rank')
+    near(seated.z,z,.01,'nearest chair')
+    near(seated.y,14.44,.01,'rear seated eye')
+    assert.equal($('boxSeats').hidden,false)
+    tap('KeyE')
+    const back=step()
+    near(back.x,start.x,.01,'same cross aisle')
+    near(back.z,start.z,.01,'same approach position')
+  }
+}
+
 test('Kongelogen / climb, use both aisles, sit in both ranks and descend',()=>{
   app.follow('#kongelogen')
   at(step(),'upper',8.43)
@@ -388,7 +409,9 @@ test('Kongelogen / climb, use both aisles, sit in both ranks and descend',()=>{
   to(24.66,-70,13.42)
   assert(!app.valid(25.4,-68.13)&&!app.valid(25.4,-71.87),'bypass through the side walls')
   assert(!app.valid(26.77,-70),'walked into the rear rank')
+  assert(!state().action,'seating offered through the closed partition')
   to(26.19,-70,13.27)
+  sitFromBehind(to)
   for(const z of [-68.13,-71.87]){
     to(26.19,z,13.27)
     for(const [x,y] of [[27.05,13.12],[27.96,12.76]]){
