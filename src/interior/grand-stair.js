@@ -500,7 +500,13 @@ const level=n=>.03+stairRise*n
 const folds=mainRuns.flatMap(({start,going,count,base})=>[
  [start,level(base)],[start+going*count,level(base+count)]
 ])
-const halfSpan=s=>s===mainRuns[0].start?2.19:2
+// The first two stones flare out onto the landing. The second carries
+// the full newel shoe (outer edge 2.1115 m from the centre line).
+function halfSpan(s){
+ const {start,going}=mainRuns[0]
+ if(s===start)return 2.19
+ return s===start+going?2.14:2
+}
 function stoneFlight(){
 const steps=relief()
 function course(s,top,depth,step){
@@ -699,8 +705,10 @@ function flightRail(Z,side){
  const seat=level(first.base+2)
  const posts=[[foot,seat],...folds.slice(1,-1),[13.84,6.03]]
  const x=41+side*1.86
- newel(x,seat,Z(foot),.46,first.going-.024,.423)
- shadow(x,Z(foot),.56,.32,seat+.003)
+ newel(x,seat,Z(foot),.46,first.going-.064,.423)
+ // Close the return down to the mosaic beyond the folded soffit.
+ box(border,41+side*2.064,seat-1.5*stairRise,Z(foot),.148,stairRise,first.going-.004)
+ shadow(x,Z(foot),.53,.295,seat+.003)
  for(let i=1;i<posts.length;i++){
   const [s,y]=posts[i],[u,h]=posts[i-1]
   // The short level sections between rakes are solid panelled

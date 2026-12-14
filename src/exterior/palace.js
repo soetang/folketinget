@@ -977,8 +977,10 @@ function royalBayWidth(z){
 // Leave both lower portals open up to their respective door heads.
 function westRangeBacking(){
   box(stone,-42.75,16.54,-20.5,23.5,16.92,59)
-  for(const [a,b] of [[-50,westAxis-1.45],[westAxis+1.45,9]])box(stone,-31.04,4.04,(a+b)/2,.08,8.08,b-a)
-  box(stone,-31.04,6.39,westAxis,.08,3.38,2.9)
+  // The arrival plaster owns the two reveals. Stop the range backing
+  // inside it so the two layers never draw the same jamb or soffit.
+  for(const [a,b] of [[-50,westAxis-1.53],[westAxis+1.53,9]])box(stone,-31.04,4.04,(a+b)/2,.08,8.08,b-a)
+  box(stone,-31.04,6.43,westAxis,.08,3.30,3.06)
   box(stone,-42.29,4.04,8.96,22.42,8.08,.08)
 
   // Drabantsalen crosses z=-50. Turn the backing around the outside
@@ -991,9 +993,8 @@ function westRangeBacking(){
   const {normal,uv}=court.attributes
   for(let i=0;i<uv.count;i++)if(normal.getZ(i)>0)uv.setX(i,.5+.5*uv.getX(i))
   obj(court,stone,-19.25,4.04,-50.125,23.5,8.08,.25)
-  box(stone,-54,4.04,-38,1,8.08,24)
-  box(stone,-54,4.04,-7,1,8.08,32)
-  box(stone,-54,6.54,-24.5,1,3.08,3)
+  for(const [a,b] of [[-50,westAxis-1.58],[westAxis+1.58,9]])box(stone,-54,4.04,(a+b)/2,1,8.08,b-a)
+  box(stone,-54,6.54,westAxis,1,3.08,3.16)
 }
 
 function ridingGroundsEnd(k){
