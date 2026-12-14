@@ -314,7 +314,7 @@ function stairRails({box,orb},chamberFinish){
 }
 
 function terminals({box,iron},chamberFinish){
- // One terminal per seated place. On the shallow counter the papers
+ // One main terminal per seated place. On the shallow counter the papers
  // lie to the right of the writing hand, behind the raised oak lip.
  for(const [x,y,z] of [[-1.74,wing,-2.05],[-.38,centre,-2.05],
                         [-5.67,counter,-2.98],[-4.46,counter,-2.98]]){
@@ -327,6 +327,12 @@ function terminals({box,iron},chamberFinish){
    for(let i=0;i<4;i++)box(0x687074,x+.305,y+.021,-3.096+i*.028,.287,.006,.02)
   }else box(chamberFinish.white,x+.42,y+.009,-2.23,.25,.018,.32,.11)
  }
+ // R-desks1: the smaller centre monitor sits forward of the papers,
+ // between the paired microphone stems on the president's desk.
+ box(iron,0,centre+.011,-1.944,.169,.022,.096)
+ box(iron,0,centre+.07,-1.944,.041,.108,.041)
+ box(iron,0,centre+.173,-1.944,.31,.173,.031,0,.146)
+ box(iron,0,centre+.156,-1.919,.108,.083,.026)
 }
 
 // R-dais0: ebonised foot, bright bell shoulder and long dark stem.
@@ -371,7 +377,7 @@ function bellAndGlasses(obj){
   [.043,.122,0xffffff,.86],[.043,.081,0xe1ecf5,.11],[0,.081,0xdbeaff,.18]
  ],16,true)
  const crystal=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false})
- for(const [x,y,z] of [[-.74,centre,-1.81],[1.19,wing,-1.875],[2.27,wing,-1.875]])
+ for(const [x,y,z] of [[-.74,centre,-1.81],[2.27,wing,-1.875]])
   obj(tumbler,crystal,x,y,z,1,1,1)
 }
 
@@ -389,6 +395,9 @@ function speakingDesk({box,obj,iron},chamberFinish){
  box(chamberFinish.edge,1.74,wing+.044,-2.38,.84,.088,.03)
  box(chamberFinish.white,2.447,wing+.004,-2.112,.224,.008,.31,-.13)
  box(iron,1.74,wing+.236,-1.989,.165,.105,.023,0,.41)
+ // R-dais0: a dark inset on the left with a dim red readout.
+ box(iron,1.155,wing+.006,-1.878,.174,.012,.09)
+ box(0x902522,1.155,wing+.013,-1.903,.085,.003,.014)
 }
 
 function microphones({obj,orb,iron}){

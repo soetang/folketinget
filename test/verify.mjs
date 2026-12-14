@@ -413,7 +413,8 @@ test('all map buttons / selected stop / plan / dispatch / prompts', () => {
 
 const royalEntry=[
  [-59,-24.5,'outside'],[-42.5,-24.5,'arrival',.65],[-42.5,-33,'arrival',2.73,28],
- [-42.5,-52.6,'arrival',2.73,28],[-29,-52.6,'arrival',2.73],[-20,-52.6,'arrival'],
+ [-42.5,-58.6,'arrival',2.73,28],[-29.2,-58.6,'arrival',2.73],
+ [-29.2,-52.6,'arrival',4.087],[-20,-52.6,'arrival',6.801],
  [-20,-62.9,'royal',8.43],[0,-62.9,'royal',8.43],[0,-57,'royal',8.43],
  [0,-71,'royal',8.43,29]
 ]
@@ -421,10 +422,10 @@ test('Dronningeporten / exterior backing clears Drabantsalen and the stair turn'
   // The exterior is still drawn from the approach. Check the same sightline
   // with the outdoor layer present all the way through to the mirror.
   for(const [z,y] of [[-24.5,2.32],[-32.99,4.4],[-33.01,4.4],[-47,4.4]]){
-    const d=[0,4.74-y,-55.72-z]
+    const d=[0,4.74-y,-61.72-z]
     assert.equal(app.linkHit([-42.5,y,z],d,Math.hypot(...d)),undefined,`mirror blocked from ${z}`)
   }
-  assert.equal(app.linkHit([-29.2,4.4,-52.6],[0,0,1],2),undefined,'stone inside Kongetrappen')
+  assert.equal(app.linkHit([-29.2,4.4,-58.6],[0,0,1],2),undefined,'stone inside Kongetrappen')
   assert.equal(app.linkHit([-16.4,4.4,-59],[1,0,0],10.7),undefined,'blocked Kongeporten landing')
 })
 trip('Dronningeporten / across Kongetrappen and Tårngalleriet to Tronsalen',royalEntry)
@@ -439,8 +440,9 @@ trip('Kongeporten / across Indre Slotsgård and through the royal wicket',[
 trip('Kongeporten / left across the landing and under the gallery to Kongetrappen',[
  [0,-52,'outside'],[0,-59,'outside',0],[-5.45,-59,'outside',1.26],
  [-8,-59,'arrival',1.26,'Kongeporten · historisk forbindelse'],[-16.4,-59,'arrival',2.73],
- [-16.4,-62.9,'arrival',2.73],[-29.2,-62.9,'arrival',2.73],[-29.2,-52.6,'arrival',2.73],
- [-20,-52.6,'arrival'],[-20,-62.9,'royal',8.43],[-29.2,-62.9,'royal',8.43]
+ [-16.4,-62.9,'arrival',2.73],[-29.2,-62.9,'arrival',2.73],[-29.2,-58.6,'arrival',2.73],
+ [-29.2,-52.6,'arrival',4.087],
+ [-20,-52.6,'arrival',6.801],[-20,-62.9,'royal',8.43],[-29.2,-62.9,'royal',8.43]
 ])
 trip('Kongeporten / facing the opposite stairs from the royal side',[
  [-5.4,-59,'outside',1.26],[0,-59,'outside',0],[5.5,-59,'outside',1.26],

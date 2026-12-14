@@ -60,19 +60,33 @@ function soffit({obj},m,x,y,z,r,rise,top,depth){
   obj(g,m,x,y,z,1,1,1)
 }
 
-// The stepped passage has a dressed red base on both sides. Carry
-// alternate half courses right up to the square arrises on the lane.
-function wicketCourses(box,red,x,w,head){
-  const n=Math.ceil(w/1.05),run=w/n,h=head/4
-  for(let i=0;i<6;i++){
-    const shift=i%2*.5
-    for(let j=0;j<n+shift;j++){
-      const left=Math.max(0,j-shift),right=Math.min(n,j+1-shift)
-      const u=x+(left+right-n)*run/2,width=(right-left)*run-.014
-      box(red[(i+j)%4],u,(i+.5)*h,41.83,width,h-.014,.09)
-      if(i<4)box(red[(i+j)%4],u,(i+.5)*h,39.934,width,h-.014,.078)
+// Keep a single red plinth under the pale street elevation. The two
+// deep bottom courses in F-detail3s give way to shallower header stones.
+function streetPlinth({box,iron},f,red){
+  const courses=[0,.84,1.63,2.1,2.58]
+  const stone=(m,a,b,y,h)=>box(m,(a+b)/2,y,41.105,b-a,h,.51)
+  for(const [a,b] of [[77.96,wicket-half],[wicket+half,85.16],[89.64,90.52],[91.56,92]]){
+    const n=Math.ceil((b-a)/1.17),pitch=(b-a)/n
+    stone(red[2],a,b,1.29,2.58)
+    for(let i=0;i<4;i++){
+      const lo=courses[i],hi=courses[i+1],shift=i%2*.5
+      for(let j=0;j<n+shift;j++){
+        const left=Math.max(a,a+pitch*(j-shift)),right=Math.min(b,a+pitch*(j+1-shift))
+        box(red[(i+j)%4],(left+right)/2,(lo+hi)/2,41.36,right-left-.013,hi-lo-.012,.065)
+      }
     }
   }
+  for(const [a,b] of [[77.96,85.16],[89.64,92]]){
+    stone(red[2],a,b,2.7,.24)
+    box(f.mould,(a+b)/2,2.86,41.18,b-a,.096,.48)
+  }
+  box(red[2],wicket,2.7,41.38,1.64,.234,.071)
+  // Narrow closed service door in the archive-side pier.
+  box(iron,91.04,1.29,41.127,1.05,2.58,.075)
+  for(let i=-3;i<=3;i++)box(0x413b35,91.04+i*.134,1.24,41.17,.126,2.43,.047)
+  box(f.mould,91.04,.061,41.283,1.04,.122,.27)
+  box(red[2],91.04,2.51,41.27,1.04,.14,.245)
+  box(iron,90.71,1.17,41.225,.17,.045,.086)
 }
 
 // F-detail3s: square lintel at the lower end; from the bicycle court the
@@ -84,11 +98,13 @@ function archivePassage(g,f,block,wash,vault,red){
     const edge=80.2+s*2.24,jamb=wicket+s*half
     const x=(edge+jamb)/2,w=Math.abs(edge-jamb)
     block(x,40.8,w,2.06)
-    box(red[2],x,head/2,40.88,w,head,1.86)
-    box(wash,x,(3.3+head)/2,40.88,w,3.3-head,1.86)
-    wicketCourses(box,red,x,w,head)
+    box(red[2],x,head/2,40.48,w,head,1.06)
+    box(wash,x,(3.3+head)/2,40.405,w,3.3-head,.91)
+    const n=Math.ceil(w/1.05),run=w/n
+    for(let i=0;i<4;i++)for(let j=0;j<n;j++)
+      box(red[(i+j)%4],x+(j-(n-1)/2)*run,(i+.5)*head/4,39.934,run-.014,head/4-.014,.078)
   }
-  soffit(g,vault,wicket,head,39.95,half,half,3.3,1.34)
+  soffit(g,vault,wicket,head,39.95,half,half,3.3,.91)
   const angle=Math.PI/11
   const cut=new T.Shape()
   cut.absarc(0,0,half-.01,-angle*.48,angle*.48)
@@ -100,11 +116,8 @@ function archivePassage(g,f,block,wash,vault,red){
     g.obj(stone,red[i%4],wicket,head,key?39.822:39.868,1,1,key?1.5:1,0,0,(i+.5)*angle)
   }
   box(red[2],wicket,3.285,39.9,.45,.11,.14)
-  box(red[1],wicket,2.88,41.846,2*half,.53,.098)
-  box(f.mould,wicket,2.62,41.86,2*half+.16,.078,.115)
-  box(red[2],wicket,2.95,41.36,2*half,.7,1.03)
-  box(wash,80.2,6.31,40.88,4.48,6.02,1.86)
-  box(f.mould,80.2,3.26,41.59,4.54,.13,.69)
+  box(red[2],wicket,2.7,40.9,2*half,.24,.31)
+  streetPlinth(g,f,red)
 }
 
 function lowArcade(g,f,block,wash,vault){

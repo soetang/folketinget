@@ -15,8 +15,8 @@ const deskRun=(()=>{
   [.76,.115,.23],[.82,.115,.11],[.82,.272,.24],[.835,.288,.51],
   [.934,.288,.48],[.94,.298,.69],[.955,.298,.49],[.958,.289,.31],
   [.974,.289,.37],[.98,.305,.68],[1.009,.305,.78],[1.018,.295,1.31],
-  [1.018,.21,1.19],[1.018,-.064,1.12],[1.018,-.167,.78],[1.018,-.268,.3],
-  [1.157,-.268,.42],[1.16,-.26,.66],[1.178,-.26,.7],[1.188,-.269,1.1],
+  [1.018,.21,1.06],[1.018,-.064,.84],[1.018,-.12,.52],[1.018,-.167,.16],
+  [1.018,-.268,.08],[1.157,-.268,.29],[1.16,-.26,.66],[1.178,-.26,.7],[1.188,-.269,1.1],
   [1.188,-.297,1.03],[1.18,-.306,.72],[1.16,-.306,.45],[1.155,-.299,.32],
   [.956,-.299,.47],[.95,-.311,.78],[.928,-.311,.58],[.919,-.297,.32],
   [.919,-.225,.21],[.84,-.225,.39],[.818,-.211,.71],[.165,-.211,.48],
@@ -25,14 +25,14 @@ const deskRun=(()=>{
  const pos=[],uv=[],color=[],index=[]
  function add(at,i,w,slope,left,right){
   const half=w/2
-  const shade=.96+.083*Math.sin(i*37.77),offset=i*.311
+  const shade=.93+.145*Math.sin(i*37.77),offset=i*.311
   let v=offset
   function pair([h,d,value]){
    const u=half+d*slope,b=shade*value
    for(const x of [left?-half:-u,right?half:u]){
     pos.push(...at(x,h,d-.66))
     uv.push(x+offset,v)
-    color.push(b,b,b)
+    color.push(b,b*.886,b*.79)
    }
   }
   for(let n=1;n<section.length;n++){
@@ -57,13 +57,13 @@ const deskRun=(()=>{
 
 // Generated print and screen faces shared across all stations.
 const deskPaper=[false,true].map(notes=>new T.MeshStandardMaterial({roughness:.88,map:paint(256,362,c=>{
- c.fillStyle=notes?'#f7f3e7':'#fffefa';c.fillRect(0,0,256,362)
+ c.fillStyle=notes?'#f6e5db':'#fffefa';c.fillRect(0,0,256,362)
  c.fillStyle='#44454a';c.font='bold 11px Georgia, serif'
  c.fillText(notes?'Notater':'Folketinget',22,28)
  c.fillRect(22,35,212,1)
  if(notes){
-  c.fillStyle='#bcc1c8'
-  for(let y=56;y<336;y+=17)c.fillRect(22,y,212,1)
+  c.fillStyle='#b79894'
+  for(let y=56;y<336;y+=17)c.fillRect(22,y,212,2)
   return
  }
  c.font='bold 15px Georgia, serif';c.fillText('Dagsorden',22,63)
@@ -71,8 +71,8 @@ const deskPaper=[false,true].map(notes=>new T.MeshStandardMaterial({roughness:.8
   const y=86+j*47
   c.font='bold 9px Arial';c.fillText((j+1)+'.',22,y)
   c.fillRect(40,y-5,94+j%3*23,4)
-  c.fillStyle='#828184'
-  for(let n=0;n<3;n++)c.fillRect(40,y+6+n*7,n===2?85+j*16:188-(j*n)%4*5,2)
+  c.fillStyle='#636367'
+  for(let n=0;n<3;n++)c.fillRect(40,y+6+n*7,n===2?85+j*16:188-(j*n)%4*5,3)
   c.fillStyle='#44454a'
  }
  c.fillRect(22,332,212,1)
@@ -136,6 +136,10 @@ const deskStem=new T.TubeGeometry(new T.CubicBezierCurve3(
  new T.Vector3(-.022,.222,.035),new T.Vector3(-.044,.252,.117)),6,.004,4,false)
 const deskMic=new T.LatheGeometry([[.004,-.028],[.011,-.014],[.011,.016],[.007,.026],[0,.028]]
  .map(p=>new T.Vector2(...p)),6)
+// R-desks1: pale cable loops against the recess between neighbouring LCDs.
+const cable=new T.TubeGeometry(new T.CubicBezierCurve3(
+ new T.Vector3(),new T.Vector3(-.052,.128,-.036),
+ new T.Vector3(-.112,.082,-.081),new T.Vector3(-.112,0,-.045)),7,.0026,4,false)
 const crest=seatProfile(new T.Shape()
  .moveTo(-.29,1.116).lineTo(-.29,1.192)
  .bezierCurveTo(-.24,1.154,-.183,1.174,-.11,1.248)
@@ -214,6 +218,9 @@ function memberDesk(i,[x,z,t,occupied,w,pitch,j,n]){
   const field=w-.44*slope-.093
   part(walnut,0,.49,-.875,field,.60,.014)
   part(oak,0,.49,-.884,field-.031,.566,.017)
+  // Shallow drawer beneath the rolled edge, with a bright centre pull.
+  part(walnut,0,.886,-.371,.086,.057,.006)
+  part(brass,0,.871,-.362,.071,.011,.016)
   for(const s of [-1,1])if(end(s)){
    const u=s*w/2
    part(oak,u,.544,-.66,.044,.98,.628)
@@ -228,10 +235,11 @@ function memberDesk(i,[x,z,t,occupied,w,pitch,j,n]){
   // Align the seam and the brass fitting with the ray between stations.
   if(!end(1)){
    const joint=(v,y,m,b,h,d)=>box(m,...at(w/2+v*slope,y,v-.66),k*b,k*h,k*d,t+pitch/2)
-   joint(.019,1.02,walnut,.011,.007,.55)
-   joint(-.055,1.027,brass,.045,.009,.087)
-   joint(-.055,1.033,walnut,.026,.004,.046)
-   joint(-.055,1.037,brass,.052,.009,.013)
+   joint(.086,1.024,walnut,.024,.014,.409)
+   joint(.093,1.032,edge,.013,.005,.376)
+   joint(-.085,1.034,brass,.047,.012,.082)
+   joint(-.085,1.041,walnut,.026,.004,.046)
+   joint(-.085,1.045,brass,.052,.009,.013)
   }
  }
 
@@ -243,9 +251,11 @@ function memberDesk(i,[x,z,t,occupied,w,pitch,j,n]){
   const lcd=deskDisplay[occupied||(ready&&Math.sin(i*4.9)>.36)?0:1]
   face(lcd,...at(0,1.101+.017*Math.sin(tilt),-.837+.017*Math.cos(tilt)),.225*k,.141*k,t,-tilt)
   part(iron,0,1.026,-.781,.249,.016,.047)
+  if(i%4!==1)obj(cable,chamberFinish.cream,...at(-.144,1.017,-.805),k,k*bend,k,t)
   // Low, bright voting lamp in its brass bezel below the LCD.
-  part(brass,0,1.026,-.755,.036,.007,.009)
-  part(chamberFinish.white,0,1.031,-.755,.024,.004,.006)
+  part(brass,0,1.022,-.738,.046,.008,.031)
+  part(iron,0,1.027,-.738,.041,.004,.025)
+  part(chamberFinish.white,0,1.03,-.738,.023,.004,.012)
   part(iron,u,1.028,-.858,.056,.02,.061)
   part(brass,u,1.042,-.858,.031,.009,.032)
   obj(deskStem,iron,...at(u,1.045,-.858),k,k*bend,k,t)

@@ -90,6 +90,7 @@ function stableFront(g,m,block){
   const {box}=g
   // Build out from the low riding range at x=74.26, then the hall at 68.
   box(m.wash,76.86,9.12,44.105,5.2,5.22,6.21)
+  crossingReturn(g,m)
   box(m.wash,76.86,5.865,(turn+95)/2,5.2,11.73,95-turn)
   box(m.wash,71.15,5.8,80.9,6.32,11.6,28.2)
   box(m.wash,73.7,7.19,121.6,11.52,14.38,53.2)
@@ -102,6 +103,18 @@ function stableFront(g,m,block){
   box(slate,78.4,16.35,121.6,4.76,.22,53.2,0,0,-1.07)
   box(g.green,72.05,19.74,121.6,11.35,.29,53.2,0,0,-.24)
   box(slate,72.5,16.46,121.6,9.45,4.24,53.14)
+}
+
+// Turn the stable wall into the stepped passage. Keep the existing
+// transverse walk under a deep lintel rather than a floating upper floor.
+function crossingReturn({box},m){
+  const end=41.83,head=3.48
+  box(m.wash,78.71,head/2,(41+end)/2,1.5,head,end-41)
+  box(m.base,west,1.16,41.415,.36,2.32,.83)
+  box(coping,west,2.34,41.415,.49,.13,.83)
+  box(m.wash,78.71,(head+6.51)/2,44.105,1.5,6.51-head,6.21)
+  for(let i=0;i<5;i++)box(m.wash,west,3.8+i*.604,44.105,.18,.58,6.21)
+  box(shade,west-.63,head,(turn+end)/2,1.45,.085,turn-end)
 }
 
 function stableBays(g,m,block){
@@ -135,19 +148,93 @@ function stableGate({box},z,block){
   block(west+.42,z,.84,3.12)
 }
 
+// Tøjhusgade 04: one deep, plain plaster arch. The short and tall
+// casements are cut through the same outer leaf as the door reveal.
+function museumFront(g,m){
+  const {box,obj,face}=g
+  const depth=.94,r=1.59,head=3.03
+  const wall=new T.Shape()
+  wall.moveTo(-5.5,0)
+  wall.lineTo(-r,0)
+  wall.absarc(0,head,r,P,0,true)
+  wall.lineTo(r,0)
+  wall.lineTo(5.5,0)
+  wall.lineTo(5.5,12.2)
+  wall.lineTo(-5.5,12.2)
+  wall.closePath()
+  for(const z of [-3.45,3.46]){
+    for(const [y,w,h] of [[1.74,1.43,.93],[5.51,1.48,2.64],[9.97,1.48,2.57]]){
+      const cut=new T.Path()
+      cut.moveTo(z-w/2,y-h/2);cut.lineTo(z-w/2,y+h/2)
+      cut.lineTo(z+w/2,y+h/2);cut.lineTo(z+w/2,y-h/2)
+      cut.closePath()
+      wall.holes.push(cut)
+      face(h<1.6?m.short:m.tall,east+.16,y,51+z,w,h,-P/2)
+      box(coping,east+.04,y-h/2-.045,51+z,.34,.09,w+.17)
+    }
+    box(m.base,east,.205,51+z*1.03,.095,.41,3.9)
+  }
+  box(m.white,99+depth/2,6.1,51,14-depth,12.2,11)
+  const shell=new T.ExtrudeGeometry(wall,{depth,bevelEnabled:false,curveSegments:18})
+  obj(shell,m.white,east+depth,0,51,1,1,1,-P/2)
+  museumDoors(g,east+depth,51,r,head)
+  archiveReturn(g,m)
+}
+
+// The photographed head is boarded in opposing diagonals above a heavy
+// transom. Model the leaves closed; keep the lamp out in the vaulted recess.
+function museumDoors({box,cyl,orb,iron},back,z,r,head){
+  const wood=0x433832,edge=0x292321
+  box(edge,back-.045,(head+r)/2,z,.085,head+r,2*r+.04)
+  for(const s of [-1,1]){
+    const center=z+s*r/2
+    box(wood,back-.106,head/2,center,.052,head-.07,r-.025)
+    for(let i=0;i<8;i++)
+      box(0x584941,back-.14,head/2,center+(i-3.5)*.177,.032,head-.25,.168)
+    for(const y of [.137,head-.14])
+      box(wood,back-.183,y,center,.095,.19,r-.02)
+    for(const t of [-1,1]){
+      const u=center+t*r/4
+      box(wood,back-.178,head/2,center+t*(r/2-.078),.091,head-.38,.14)
+      for(let j=0;j<12;j++)
+        box(j%2?wood:0x493f3a,back-.113,head-.27+.174*j,u,.048,.113,r*.7,0,t*P/4)
+    }
+    for(const y of [.56,2.41])box(iron,back-.242,y,z+s*1.22,.04,.074,.67)
+    box(iron,back-.239,1.2,z+s*.108,.035,.28,.109)
+    orb(0x9a7951,back-.312,1.22,z+s*.108,.066,.059,.059)
+  }
+  box(edge,back-.202,head,z,.265,.162,2*r+.04)
+  box(wood,back-.248,head+.062,z,.246,.055,2*r+.035)
+  box(coping,back-.49,.045,z,.98,.088,2*r)
+  cyl(iron,back-.57,head+1.18,z,.014,.85)
+  cyl(iron,back-.57,head+.774,z,.101,.092,.057)
+  orb(0xf4eee1,back-.57,head+.647,z,.135,.137,.135)
+}
+
+// Dark return between the archive and the white entrance range: a door
+// with an overlight below two tall, iron-divided windows and a copper pipe.
+function archiveReturn({box,cyl,iron,green},m){
+  const x=east+.26,z=43.27
+  box(m.wash,99.5,7.45,z,13,14.9,4.54)
+  for(const s of [-1,1])box(m.base,x+.38,7.45,z+s*1.58,.76,14.9,1.36)
+  box(iron,x+.189,1.23,z,.12,2.46,1.82)
+  for(let i=-3;i<=3;i++)box(0x3f3c38,x+.11,1.24,z+i*.24,.046,2.35,.227)
+  for(const [a,b] of [[2.46,3.69],[5.46,9.12],[11.28,13.94]]){
+    const y=(a+b)/2,h=b-a,n=Math.round(h/.54)
+    box(slate,x+.155,y,z,.055,h,1.8)
+    for(let i=-2;i<=2;i++)box(iron,x+.093,y,z+i*.439,.084,h,.052)
+    for(let i=0;i<=n;i++)box(iron,x+.079,a+h*i/n,z,.088,.052,1.8)
+    box(shade,x+.034,a-.055,z,.38,.108,1.91)
+  }
+  for(const [a,b] of [[3.69,5.46],[9.12,11.28],[13.94,14.9]])
+    box(m.base,x+.38,(a+b)/2,z,.76,b-a,1.8)
+  cyl(green,east-.094,6.1,45.55,.082,12.2)
+  for(let i=0;i<6;i++)box(shade,east-.031,1.13+2.1*i,45.55,.32,.058,.198)
+}
+
 function museum(g,m){
   const {box}=g
-  const glass=windows(g,m,east,-1)
-  box(m.wash,99,7.45,43.25,14,14.9,4.5)
-  for(const y of [2.4,7.55,12.4])glass(43.27,y,1.62,3.25,shade)
-  box(m.white,99,6.1,51,14,12.2,11)
-  for(const z of [47.55,54.46]){
-    glass(z,1.74,1.43,.93)
-    glass(z,5.51,1.48,2.64)
-    glass(z,9.97,1.48,2.57)
-  }
-  arch(g,east,51,0,3.03,1.59,g.iron,coping)
-  box(shade,east-.14,6,45.68,.15,12,.14)
+  museumFront(g,m)
   box(m.wash,106,5.49,66.25,28,10.98,19.5)
   box(m.base,91.98,.98,66.25,.28,1.96,19.5)
   for(const z of [61.31,71.19]){

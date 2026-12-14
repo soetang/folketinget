@@ -4,8 +4,11 @@ import {buildVestibule,vestibuleOpen,vestibuleHeight} from './vestibule.js'
 import {rodBuilder} from '../render/rod.js'
 
 const P=Math.PI,H=P/2,street=.65,hall=2.73,upper=8.43
-const door=-42.5,axis=-52.6,turn=-22,foot=-27.4,corner=-54.6
-const rise=(upper-hall)/34,landing=hall+18*rise
+const door=-42.5,axis=-58.6
+// Drawing 94618601: two short returns flank the longer court-side flight.
+// Fit the rise to the two existing floors and keep the lower gate at -29.2.
+const foot=-57.6,corner=-54.3,left=-27.8,right=-21.8
+const rise=(upper-hall)/42,first=hall+10*rise,second=upper-12*rise
 const rows=[-35,-41,-47],piers=[-49.8,-45,-40,-35.2],signs=[-1,1]
 
 // Each flight occupies a disjoint strip, including at the inside of the elbow.
@@ -13,32 +16,28 @@ const paths=[
  [-54.5,-52.1,-25.58,-23.42],[-52.1,-32.8,-27.5,-21.5],
  [-33.25,-31,-24.004,-23.676],
  [-44.05,-40.95,-30.12,-26],[-43.51,-41.49,-31.1,-30],
- [-49.5,-35.5,-55.5,-31],[-36,-34.4,-53.55,-51.65],
- [-34.6,-31.6,-53.57,-51.63],[-32,-30.7,-53.55,-51.65],
- [-30.06,-28.34,-60.4,-59.9],[-30.8,-27.35,-59.9,-51],
- [-27.4,-18.4,-54.12,-51],
- [-21.52,-18.4,-59.85,-52],[-21.52,-18.48,-60.4,-59.7]
+ [-49.5,-35.5,-61.36,-31],[-36,-30.7,-59.55,-57.65],
+ [-30.06,-28.34,-60.4,-59.86],[-30.8,-28.32,-59.86,-51.14],
+ [-29,-20,-53.8,-51.14],[-21.32,-18.54,-59.83,-51.14],
+ [-20.88,-19.12,-60.4,-59.7]
 ]
 // Include shoulder clearance around the shop front, cases, sign and desk.
 const fixtures=[
  [-50,-47.66,-43.34,-30.7],[-50,-47.66,-47.3,-44.66],
  [-50,-48.89,-45.1,-42.9],[-48,-46.33,-40.46,-35.54],
  [-45.94,-43.95,-38.86,-37.26],[-44.65,-43.59,-46.64,-45.98],
- [-41.93,-40.3,-47.77,-46.23],[-36.82,-35.88,-54.98,-53.86]
+ [-41.93,-40.3,-47.77,-46.23],[-36.82,-35.88,-56.98,-55.86]
 ]
 function inHall(x,z){
  if(fixtures.some(([a,b,c,d])=>x>a&&x<b&&z>c&&z<d))return false
  if(Math.abs(Math.abs(x-door)-2.5)<.97&&rows.some(r=>Math.abs(r-z)<.97))return false
  return true
 }
-function inStair(x,z){
- return !(x>-27.9&&z<-54.12&&x<turn)
-}
 export function arrivalOpen(x,z){
  if(!paths.some(([a,b,c,d])=>x>=a&&x<=b&&z>=c&&z<=d))return false
  if(atQueenBase(x,z))return false
  if(z>=-28)return !piers.some(a=>Math.abs(a-x)<.94&&Math.abs(Math.abs(z+24.5)-2.2)<.94)
- return x<-35?inHall(x,z):inStair(x,z)
+ return x>=-35||inHall(x,z)
 }
 function climb(distance,run,count){
  return Math.max(0,Math.min(distance/run,count))
@@ -48,8 +47,9 @@ export function arrivalHeight(x,z){
  if(vestibuleOpen(x,z))return vestibuleHeight(x,z)
  if(z>=-27.5&&x> -34.5)return street-(street-.108)*climb(x+34.5,3.5,1)
  if(x< -31.4)return street+climb(-26.4-z,.3,13)*.16
- if(x<turn)return hall+rise*climb(x-foot,.3,18)
- return z<=-59.08?upper:landing+rise*climb(corner-z,.28,16)
+ if(x<=left)return hall+rise*climb(z-foot,.33,10)
+ if(x<right)return first+rise*(x-left)/.3
+ return second+rise*climb(corner-z,.33,12)
 }
 export function arrivalName(x,z){
  if(vestibuleOpen(x,z))return 'Kongeporten · historisk forbindelse'
@@ -305,19 +305,19 @@ function windowBay(g,x,z){
 }
 function mirror(g){
  const x=door
- g.box(0x909893,x,4.74,-55.76,3.1,3.58,.08)
+ g.box(0x909893,x,4.74,-61.76,3.1,3.58,.08)
  for(let j=0;j<4;j++){
   const w=2.84-j*.6
-  frame(g,0xb7b5a8,x,4.76,-55.7+j*.005,w,w*.93,.085,.01)
+  frame(g,0xb7b5a8,x,4.76,-61.7+j*.005,w,w*.93,.085,.01)
  }
  for(const s of signs){
-  g.box(g.grey,x+s*1.63,4.74,-55.65,.24,3.8,.29)
-  g.box(g.brass,x+s*1.48,4.74,-55.6,.045,3.8,.16)
+  g.box(g.grey,x+s*1.63,4.74,-61.65,.24,3.8,.29)
+  g.box(g.brass,x+s*1.48,4.74,-61.6,.045,3.8,.16)
  }
- arc(g,g.grey,x,6.52,-55.61,1.62,.8,.26,.27)
- arc(g,gilt,x,6.52,-55.48,1.49,.72,.055,.05)
- g.orb(g.grey,x,7.38,-55.42,.45,.53,.18)
- g.orb(plaster,x,7.42,-55.23,.22,.28,.09)
+ arc(g,g.grey,x,6.52,-61.61,1.62,.8,.26,.27)
+ arc(g,gilt,x,6.52,-61.48,1.49,.72,.055,.05)
+ g.orb(g.grey,x,7.38,-61.42,.45,.53,.18)
+ g.orb(plaster,x,7.42,-61.23,.22,.28,.09)
 }
 function portrait(c){
  const ground=c.createLinearGradient(0,0,0,320)
@@ -470,10 +470,10 @@ function ticketCheck(g){
  g.cyl(chalk,-41.15,3.29,-47,.48,1.12,.42,24)
  g.cyl(plaster,-41.15,3.86,-47,.43,.032,.43,24)
  g.box(ink,-41.15,3.913,-47,.21,.076,.12)
- g.cyl(chalk,-36.35,2.75,-54.42,.19,.04)
- g.cyl(chalk,-36.35,3.47,-54.42,.023,1.44)
- g.box(ink,-36.35,4.22,-54.42,.04,.32,.53)
- plaque(g,-36.327,4.22,-54.42,.51,.3,H,'EXIT')
+ g.cyl(chalk,-36.35,2.75,-56.42,.19,.04)
+ g.cyl(chalk,-36.35,3.47,-56.42,.023,1.44)
+ g.box(ink,-36.35,4.22,-56.42,.04,.32,.53)
+ plaque(g,-36.327,4.22,-56.42,.51,.3,H,'EXIT')
  for(const s of signs){
   const z=axis+s*1.56
   for(const x of [-33.78,-33.19,-32.6]){
@@ -492,28 +492,28 @@ function service(g){
  ticketCheck(g)
 }
 function gateway(g,x){
- for(const [a,b] of [[-54.6,-53.9],[-51.3,-50.6]])block(g,plaster,x-.12,x+.12,a,b,hall,8)
- block(g,plaster,x-.12,x+.12,-53.9,-51.3,6.18,8)
+ for(const [a,b] of [[-60.6,-59.9],[-57.3,-56.6]])block(g,plaster,x-.12,x+.12,a,b,hall,8)
+ block(g,plaster,x-.12,x+.12,-59.9,-57.3,6.18,8)
  frame(g,putty,x,4.46,axis,2.76,3.64,.21,.38,H)
  g.box(putty,x,6.63,axis,.51,.16,3.42)
  for(const s of signs)g.box(bronze,x,4.46,axis+s*1.26,.36,3.46,.08)
 }
 function guardRoom(g){
- checks(g,-50,-35,-56,-30.6)
- floor(g,chalk,-50,-35,-56,-30.5,8.14)
- block(g,plaster,-50,-49.8,-56,-30.5,hall,8.03)
- block(g,plaster,-50,-35,-56,-55.8,hall,8.03)
+ checks(g,-50,-35,-62,-30.6)
+ floor(g,chalk,-50,-35,-62,-30.5,8.14)
+ block(g,plaster,-50,-49.8,-62,-30.5,hall,8.03)
+ block(g,plaster,-50,-35,-62,-61.8,hall,8.03)
  for(const [a,b] of [[-50,-43.8],[-41.2,-35]])block(g,plaster,a,b,-30.72,-30.5,hall,8.03)
  block(g,plaster,-43.8,-41.2,-30.72,-30.5,6,8.03)
- for(const [a,b] of [[-56,-54.6],[-50.6,-30.5]])block(g,plaster,-35.2,-35,a,b,hall,8.03)
+ for(const [a,b] of [[-62,-60.6],[-56.6,-30.5]])block(g,plaster,-35.2,-35,a,b,hall,8.03)
  for(const x of [-35.11,-31.32])gateway(g,x)
- checks(g,-35,-31.32,-54.6,-50.6)
- floor(g,plaster,-35,-31.32,-54.6,-50.6,8.14)
+ checks(g,-35,-31.32,-60.6,-56.6)
+ floor(g,plaster,-35,-31.32,-60.6,-56.6,8.14)
  for(const s of signs)g.box(plaster,-33.16,5.37,axis+s*1.92,3.7,5.28,.16)
  pendant(g,-33.25,5.91,axis,8)
  for(const z of rows)guardBays(g,z)
- for(const z of [-50,-53.5])windowBay(g,-49.73,z)
- for(const z of [-33,-38,-49])windowBay(g,-35.27,z)
+ for(const z of [-50,-54.4,-58.6])windowBay(g,-49.73,z)
+ for(const z of [-33,-38,-49,-54])windowBay(g,-35.27,z)
  const painting=new T.MeshStandardMaterial({map:g.paint(224,320,portrait)})
  g.face(painting,-35.31,5.08,-44,2.52,3.54,-H)
  frame(g,gilt,-35.31,5.08,-44,2.58,3.6,.105,.15,H)
@@ -521,24 +521,24 @@ function guardRoom(g){
  mirror(g)
  service(g)
 }
-function flight(g,x,y,z,n,run,r){
+function flight(g,x,y,z,n,run,r,w){
  const along=(u,h,d)=>[x+Math.cos(r)*u-Math.sin(r)*d,y+h,z-Math.sin(r)*u-Math.cos(r)*d]
  for(let i=0;i<n;i++){
-  const h=(i+1)*rise,d=i*run
-  g.box(g.marble,...along(0,h/2,d+run/2),4,h,run,r)
-  g.box(chalk,...along(0,h-.024,d),4,.047,.045,r)
+  const h=(i+1)*rise,d=i*run,depth=y-hall+h
+  g.box(g.marble,...along(0,h-depth/2,d+run/2),w,depth,run,r)
+  g.box(chalk,...along(0,h-.024,d),w,.047,.045,r)
   const end=d+run-(i===n-1?0:.029)
-  g.face(g.runner,...along(0,h+.012,(d-.029+end)/2),2.28,end-d+.029,r,-H)
-  g.face(g.runner,...along(0,h-rise/2,d-.029),2.28,rise+.026,r)
-  g.rod(g.brass,along(-1.22,h+.027,d+run-.055),along(1.22,h+.027,d+run-.055),.016)
+  g.face(g.runner,...along(0,h+.012,(d-.029+end)/2),2,end-d+.029,r,-H)
+  g.face(g.runner,...along(0,h-rise/2,d-.029),2,rise+.026,r)
+  g.rod(g.brass,along(-1.09,h+.027,d+run-.055),along(1.09,h+.027,d+run-.055),.016)
  }
- const length=n*run,angle=Math.atan2(rise,run)
- for(const [h,w,b,m] of [[.12,.27,.25,plaster],[.24,.22,.042,gilt],[.98,.24,.14,chalk],[1.08,.26,.065,g.brass]]){
-  g.box(m,...along(-1.9,n*rise/2+h,length/2),w,b,Math.hypot(n*rise,length)+.04,r,angle)
+ const length=n*run,angle=Math.atan2(rise,run),edge=.1-w/2
+ for(const [h,b,t,m] of [[.12,.27,.25,plaster],[.24,.22,.042,gilt],[.98,.24,.14,chalk],[1.08,.26,.065,g.brass]]){
+  g.box(m,...along(edge,n*rise/2+h,length/2),b,t,Math.hypot(n*rise,length)+.04,r,angle)
  }
  for(let i=0;i<=n;i++){
-  const point=h=>along(-1.9,h+i*rise,i*run)
-  g.box(chalk,...point(.59),.17,.77,.111,r)
+  const point=h=>along(edge,h+i*rise,i*run)
+  g.box(chalk,...point(.59),.144,.77,.111,r)
   for(const a of [.31,.85])g.box(g.brass,...point(a),.183,.047,.142,r)
   g.rod(g.brass,point(.3),point(.91),.063)
  }
@@ -548,21 +548,30 @@ function carpet(g,x,y,z,w,d,r=0){
 }
 function stair(g){
  floor(g,g.marble,-31.32,-18,-60.4,-50.6,hall)
- flight(g,foot,hall,axis,18,.3,-H)
- floor(g,g.marble,turn,-18,corner,-50.6,landing)
- block(g,plaster,turn,-21.89,corner,-50.6,hall,landing-.1)
- block(g,plaster,turn,-18,corner,corner+.1,hall,landing-.1)
- flight(g,-20,landing,corner,16,.28,0)
- block(g,plaster,turn,-18,-60.4,-59.08,hall,upper)
- for(const [x,y,z,w,d,r] of [[-29.36,hall,axis,2.28,3.92,-H],[-21.57,landing,axis,2.28,.86,-H],[-20,landing,-53.03,2.28,3.14,0]]){
-  carpet(g,x,y,z,w,d,r)
+ flight(g,-29.51,hall,foot,10,.33,P,3.42)
+ block(g,g.marble,-31.22,left,corner,-50.6,hall,first)
+ flight(g,left,first,-52.45,20,.3,-H,3.7)
+ block(g,g.marble,right,-18,corner,-50.6,hall,second)
+ flight(g,-19.9,second,corner,12,.33,0,3.8)
+ block(g,plaster,right,-18,-60.4,-58.26,hall,upper)
+ // Newels tie the inside rails together at the two level turns.
+ for(const [x,y] of [[left,first],[right,second]]){
+  g.cyl(chalk,x,y+.52,corner,.234,1.04)
+  g.cyl(g.brass,x,y+1.064,corner,.246,.076)
  }
- // The runner turns into the red-carpeted return (visitor guide, p. 59).
- carpet(g,-20,upper,-60.42,2.28,2.68)
- carpet(g,-22.8,upper,-62.9,2.28,17.54,-H)
- g.box(chalk,-21.9,8.94,-59.74,.22,1.06,1.32)
- g.box(g.brass,-21.9,9.49,-59.74,.23,.065,1.32)
+ // Butt the braid at the turns: no coincident carpet faces.
+ carpet(g,-30.915,hall,axis,2,.81,-H)
+ carpet(g,-29.51,hall,axis,2,2,P)
+ for(const [x,y,u,length] of [[-29.51,first,-28.155,.71],[-19.9,second,-21.35,.9]]){
+  carpet(g,x,y,-52.875,2,2.85)
+  carpet(g,u,y,-52.45,2,length,-H)
+ }
+ carpet(g,-19.9,upper,-60.08,2,3.64)
+ carpet(g,-22.8,upper,-62.9,2,17.54,-H)
+ g.box(chalk,-21.7,8.94,-59.33,.22,1.06,2.14)
+ g.box(g.brass,-21.7,9.49,-59.33,.23,.065,2.14)
 }
+
 function wallLamp(g,x,y,z){
  g.orb(g.brass,x,y,z,.22,.4,.081)
  for(const s of [-1,0,1]){
@@ -574,7 +583,7 @@ function wallLamp(g,x,y,z){
 }
 function lowerPortal(g){
  // The leaves sit back in the passage. Keep the full reveal clear to the marble floor.
- for(const [a,b] of [[-31.22,-30.4],[-28,turn]])block(g,plaster,a,b,-60.4,-60.21,hall,upper)
+ for(const [a,b] of [[-31.22,-30.4],[-28,right]])block(g,plaster,a,b,-60.4,-60.21,hall,upper)
  block(g,plaster,-30.4,-28,-60.4,-60.21,6.08,upper)
  const x=-29.2
  for(const s of signs){
@@ -586,29 +595,32 @@ function lowerPortal(g){
  g.box(chalk,x,6.42,-60.06,3.12,.14,.3)
 }
 function landingRail(g){
+ // Pierced white arcade, with a solid tablet at each third (601 and V59).
  const z=-60.4,x=-26.95
  for(const [y,h,d,m] of [[.1,.2,.44,chalk],[.21,.04,.32,gilt],[.98,.14,.29,chalk],[1.08,.065,.32,g.brass]]){
   g.box(m,x,upper+y,z,8.1,h,d)
  }
- for(let i=0;i<=30;i++){
-  const u=-31+i*.27
-  if(i%10===0){
+ for(let i=0;i<=24;i++){
+  const u=-31+i*.3375
+  if(i%8===0){
    g.box(chalk,u,upper+.57,z,.36,.78,.34)
-   frame(g,gilt,u,upper+.57,z-.17,.25,.58,.021,.029)
+   for(const s of signs)frame(g,gilt,u,upper+.57,z+s*.17,.25,.58,.021,.029)
   }else{
    g.box(chalk,u,upper+.56,z,.108,.72,.16)
    for(const y of [.29,.84])g.box(g.brass,u,upper+y,z,.156,.056,.19)
    g.rod(g.brass,[u,upper+.31,z],[u,upper+.82,z],.085)
   }
+  if(i<24)arc(g,gilt,u+.16875,upper+.79,z,.134,.119,.034,.176,0,6)
  }
 }
+
 function stairHead(g){
  // Match the gallery opening in shell.js, leaving solid piers at both ends.
- for(const [a,b] of [[-31.22,-31],[-22.9,-21.9],[-18.1,-18]]){
+ for(const [a,b] of [[-31.22,-31],[-22.9,-21.2],[-18.8,-18]]){
   block(g,plaster,a,b,-60.51,-60.21,upper,14.82)
  }
  block(g,plaster,-31,-22.9,-60.51,-60.21,upper+5.8,14.82)
- block(g,plaster,-21.9,-18.1,-60.4,-60.21,upper+3.35,14.82)
+ block(g,plaster,-21.2,-18.8,-60.4,-60.21,upper+3.35,14.82)
  for(const x of [-31,-22.9]){
   g.box(chalk,x,11.33,-60.39,.14,5.8,.49)
   g.box(gilt,x,11.33,-60.135,.038,5.8,.028)
@@ -620,11 +632,11 @@ function stairHead(g){
  // Matching lunettes over the flight and the turn to Tårngalleriet (pp. 27, 59).
  lunette(g,-20,12.22,-60.14,0)
  lunette(g,-14.2,12.345,-62.9,-H)
- for(const x of [-21.94,-18.06])g.box(gilt,x,10.13,-60.18,.067,3.4,.09)
+ for(const x of [-21.24,-18.76])g.box(gilt,x,10.13,-60.18,.067,3.4,.09)
  for(const [y,h,d,m] of [[11.85,.14,.21,chalk],[11.96,.07,.24,gilt],[12.15,.095,.25,chalk]]){
-  g.box(m,-20,y,-60.21,4,h,d)
+  g.box(m,-20,y,-60.21,3.2,h,d)
  }
- for(let i=-16;i<=16;i++)g.box(gilt,-20+i*.115,12.07,-60.13,.052,.15,.1)
+ for(let i=-13;i<=13;i++)g.box(gilt,-20+i*.115,12.07,-60.13,.052,.15,.1)
 }
 function lunette(g,x,y,z,r){
  arc(g,g.brass,x,y,z,1.94,1.61,.079,.17,r)
@@ -638,18 +650,77 @@ function lunette(g,x,y,z,r){
   g.orb(gilt,x+u*c+.115*s,v,z-u*s+.115*c,.044,.044,.044)
  }
 }
+// Tonal study of the large woven field between the two lit bays.
+function wallHanging(c){
+ const sky=c.createLinearGradient(0,0,0,288)
+ sky.addColorStop(0,'#53483f')
+ sky.addColorStop(.52,'#d3b898')
+ sky.addColorStop(1,'#584134')
+ c.fillStyle=sky
+ c.fillRect(0,0,384,288)
+ function dab(color,x,y,w,h,t){
+  c.fillStyle=color
+  c.beginPath()
+  c.ellipse(x,y,w,h,t,0,2*P)
+  c.fill()
+ }
+ for(let i=0;i<80;i++){
+  const t=i*2.35
+  dab(i%2?'#ead6b856':'#66564342',192+190*Math.sin(t),86+60*Math.cos(i),62,14,.34*Math.sin(t))
+ }
+ for(let i=0;i<33;i++){
+  const x=6+i*11.6,y=151+Math.sin(7*i)*27+i%4*17
+  dab(['#8b4839','#d5a567','#594738','#494944','#c7b59d'][i%5],x,y+51,19,57,.48*Math.sin(i))
+  dab('#dbb288',x,y,9,13,.35)
+  dab('#644533',x-3,y-9,11,7,-.29)
+ }
+ c.fillStyle='#ffe2a721'
+ for(let i=0;i<384;i+=2)c.fillRect(i,0,1,288)
+}
+
+// Two tall, recessed lights flank the hanging above the court-side flight.
+// A luminous back to the reveal keeps the indoor and outdoor shells separate.
+function stairLight(g,x){
+ const z=-50.6
+ g.box(g.day,x,10.72,z+.38,2.22,3.64,.06)
+ for(const s of signs){
+  g.box(plaster,x+s*1.17,10.72,z+.19,.14,3.64,.48)
+  g.box(chalk,x+s*.55,10.72,z+.312,.044,3.64,.065)
+  for(let i=0;i<4;i++){
+   g.box(i%2?ochre:gilt,x+s*(.82+.084*i),10.75,z+.082-i*.027,.109,3.61,.14)
+  }
+  g.box(ochre,x+s*.668,12.12,z-.04,.24,1.42,.15,0,0,s*.82)
+ }
+ g.box(chalk,x,10.72,z+.294,.091,3.64,.086)
+ for(let i=0;i<=6;i++)g.box(chalk,x,8.92+i*.6,z+.292,2.2,i===3?.106:.052,.062)
+ for(const y of [8.88,12.56])g.box(chalk,x,y,z+.12,2.45,.12,.65)
+ for(let i=-4;i<=4;i++)g.box(chalk,x+i*.24,9.23,z-.08,.093,.65,.14)
+ g.box(gilt,x,9.56,z-.08,2.37,.057,.17)
+ arc(g,chalk,x,12.54,z-.08,1.22,1.21,.18,.23)
+ arc(g,gilt,x,12.54,z-.08,1.095,1.08,.052,.25)
+}
 function stairWell(g){
  floor(g,chalk,-31.42,-17.8,-60.4,-50.4,14.95)
- block(g,plaster,-31.42,-31.22,-60.4,-54.6,hall,14.84)
- block(g,plaster,-31.42,-31.22,-54.6,-50.4,7.99,14.84)
- block(g,plaster,-31.42,-17.8,-50.6,-50.4,hall,14.84)
+ block(g,plaster,-31.42,-31.22,-56.6,-50.4,hall,14.84)
+ block(g,plaster,-31.42,-31.22,-60.4,-56.6,7.99,14.84)
+ for(const [a,b] of [[-31.42,-30.61],[-28.41,-21],[-18.8,-17.8]]){
+  block(g,plaster,a,b,-50.6,-50.4,hall,14.84)
+ }
+ for(const x of [-29.51,-19.9]){
+  block(g,plaster,x-1.1,x+1.1,-50.6,-50.4,hall,8.92)
+  block(g,plaster,x-1.1,x+1.1,-50.6,-50.4,12.52,14.84)
+  stairLight(g,x)
+ }
  block(g,plaster,-18,-17.8,-60.4,-50.6,hall,14.84)
  lowerPortal(g)
  stairHead(g)
+ const hanging=new T.MeshStandardMaterial({map:g.paint(384,288,wallHanging),roughness:.92})
+ g.face(hanging,-24.7,11.44,-50.73,5.63,4.52,P)
+ frame(g,gilt,-24.7,11.44,-50.71,5.75,4.64,.132,.18)
+ frame(g,chalk,-24.7,11.44,-50.71,6.03,4.92,.133,.16)
  for(const [a,b] of [[-31.2,-28],[-28,-24.3],[-24.3,-21.4],[-21.4,-18]]){
   g.box(ochre,(a+b)/2,6.17,-50.64,b-a-.35,3.63,.105)
   frame(g,chalk,(a+b)/2,6.17,-50.71,b-a-.62,3.32,.04,.04)
-  frame(g,gilt,(a+b)/2,11.38,-50.72,b-a-.24,5.25,.06,.055)
  }
  for(const z of [-52.96,-57.75]){
   g.box(ochre,-18.05,6.16,z,.11,3.66,4.27)
@@ -660,14 +731,15 @@ function stairWell(g){
  for(const [y,b,h,m] of [[4.13,.23,.14,chalk],[8.18,.24,.21,chalk],[8.32,.28,.05,gilt],[14.25,.37,.09,gilt],[14.55,.55,.49,plaster]]){
   g.box(m,-24.6,y,-50.6,13.2,h,b)
   g.box(m,-18,y,-55.53,b,h,9.7)
-  g.box(m,-31.2,y,-57.48,b,h,5.8)
+  g.box(m,-31.2,y,-53.6,b,h,6)
  }
  g.box(ochre,-25.5,5.59,-60.17,3.24,4.86,.11)
  frame(g,chalk,-25.5,5.59,-60.08,3.04,4.64,.065,.09)
  wallLamp(g,-25.5,5.33,-59.98)
 }
+
 function vase(g){
- const x=-27.4,z=-54.49
+ const x=-27.31,z=-57.23
  for(const [y,r,t,h,m] of [[3.17,.37,.37,.88,chalk],[3.64,.4,.4,.08,gilt],[3.76,.21,.115,.17,plaster],[3.98,.115,.31,.29,chalk],[4.28,.31,.4,.32,chalk],[4.46,.43,.43,.045,gilt]]){
   g.cyl(m,x,y,z,r,h,t)
  }

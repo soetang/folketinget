@@ -37,8 +37,8 @@ function upperDrawing(){
   return `<rect x="${x0}" y="${z0}" width="${x1-x0}" height="${z1-z0}" fill="${fill}"><title>${name}</title></rect>`
  }).join('')
  return `${rooms}
-  <path fill="#f3cf86" d="M-21.9 -60.4v7h3.8v-7Z"/>
-  <path stroke="#885925" stroke-width="3.8" stroke-dasharray=".46 1" d="M-20 -59.4v6"/>
+  <path fill="#f3cf86" d="M-21.8 -60.4v7h3.8v-7Z"/>
+  <path stroke="#885925" stroke-width="3.8" stroke-dasharray=".46 1" d="M-19.9 -58.26v3.96"/>
   <path stroke="#fffdf7" stroke-width="1.1" d="${royalDoors.map(doorway).join(' ')}"/>`
 }
 
@@ -61,29 +61,29 @@ function arrivalDrawing(){
  const columns=[-35,-41,-47].map(z=>
   `<circle cx="-45" cy="${z}" r=".75"/><circle cx="-40" cy="${z}" r=".75"/>`).join('')
  return `<path d="M-54.5 -25.58H-52.1V-27.5H-32.8V-24H-31V-23.68H-32.8V-21.5H-52.1V-23.42H-54.5"/>
-  <path fill="#b9ded2" d="M-49.5 -31H-35.5V-55.5H-49.5Z"/>
+  <path fill="#b9ded2" d="M-49.5 -31H-35.5V-61.36H-49.5Z"/>
   <g stroke="none" fill="#518073">${columns}</g>
-  <path d="M-35.5 -51.65H-30.8V-51H-18.4V-60.4H-21.52V-54.12H-27.4V-61.4
-   H-17.9V-57H-10.8V-56H-2.23V-62H-10.8V-61H-14.9V-64.4H-30.8V-53.55H-35.5Z"/>
+  <path d="M-35.5 -57.65H-30.8V-51H-18.54V-60.4H-21.32V-53.8H-28.32V-61.4
+   H-17.9V-57H-10.8V-56H-2.23V-62H-10.8V-61H-14.9V-64.4H-30.8V-59.55H-35.5Z"/>
   <path fill="#f3cf86" stroke="none" d="M-3.1 -56H-5.34V-62H-3.1Z M-10.8 -57H-13.68V-61H-10.8Z"/>
   <g stroke="#885925" stroke-dasharray=".12 .2">
    <path stroke-width="6" d="M-3.1 -59H-5.34"/>
    <path stroke-width="4" d="M-10.8 -59H-13.68"/>
   </g>
-  <path fill="none" stroke="#245682" stroke-width="1.1" d="M-2.23 -59H-16.4V-62.9H-29.2V-60.4V-52.6"/>
+  <path fill="none" stroke="#245682" stroke-width="1.1" d="M-2.23 -59H-16.4V-62.9H-29.2V-58.6"/>
   <path fill="#245682" stroke="none" d="M-6.5 -60.6L-9.7 -59L-6.5 -57.4Z
-   M-21 -64.5L-24.2 -62.9L-21 -61.3Z M-30.8 -57.5L-29.2 -54.3L-27.6 -57.5Z"/>
+   M-21 -64.5L-24.2 -62.9L-21 -61.3Z M-30.8 -61.4L-29.2 -58.6L-27.6 -61.4Z"/>
   <path fill="#f3cf86" d="M-44.05 -26.4H-40.95V-30.3H-44.05Z
-   M-27.4 -51H-22V-54.12H-27.4Z M-21.52 -54.6H-18.4V-59.08H-21.52Z"/>
+   M-30.8 -57.6H-28.32V-54.3H-30.8Z M-27.8 -51H-21.8V-53.8H-27.8Z M-21.32 -54.3H-18.54V-58.26H-21.32Z"/>
   <path stroke="#885925" stroke-width="3.1" stroke-dasharray=".32 .74"
-   d="M-42.5 -26.4V-30.3M-27.4 -52.6H-22M-20 -54.6V-59.08"/>
+   d="M-42.5 -26.4V-30.3M-29.51 -57.6V-54.3M-27.8 -52.45H-21.8M-19.9 -54.3V-58.26"/>
   <path fill="none" stroke="#006758" stroke-width=".92" d="M-31 -23.84H-33L-35 -24.5H-54.5M-42.5 -24.5V-52.6H-20V-60.4"/>
-  <path fill="#006758" stroke="none" d="M-44 -35L-42.5 -38L-41 -35Z M-34 -54.1L-31 -52.6L-34 -51.1Z M-21.5 -58L-20 -61L-18.5 -58Z"/>`
+  <path fill="#006758" stroke="none" d="M-44 -35L-42.5 -38L-41 -35Z M-34 -60.1L-31 -58.6L-34 -57.1Z M-26 -54L-23 -52.45L-26 -50.9Z M-21.5 -58L-20 -61L-18.5 -58Z"/>`
 }
 
 const arrivalLabels=[
  [17,15,'Dronningeporten',29.5,33.5,13.6,-47.6,-21.5],
- [86,15,'Drabantsalen',25,72,13.6,-45.5,-55.5],
+ [86,15,'Drabantsalen',25,72,13.6,-45.5,-61.36],
  [19,29,'Kongetrappen',26,34,27.6,-24.7,-51],
  [93,23,'Under galleriet',25.5,79,21.6,-26.5,-64.4],
  [24,34.5,'Til 1. sal',16,34,33.1,-18.4,-59.6],

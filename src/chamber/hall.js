@@ -3,6 +3,9 @@ import {buildSoffit,pendantX,pendantZ} from './ceiling.js'
 import * as T from 'three'
 
 const P=Math.PI
+// R-desks1 and R-dais0: the casement crossbars, president's oak cap and
+// lower edges of the agenda boards form a single line across the platform.
+const transom=4
 
 export function buildHall(geometry,timber,{mobile,hall}){
  const {box}=geometry
@@ -242,7 +245,7 @@ function sashReveal(bottom,head){
 // R-dais0 and R-desks1: pale daylight from the floor, a much bluer
 // view down into the court from the public gallery. One view across all bays.
 function chamberWindows({paint,sky,obj,box,orb,face,cyl},chamberFinish){
- const bottom=1.09,rail=4.61,head=7.42
+ const bottom=1.09,rail=transom,head=7.42
  const view=paint(1024,512,courtView)
  view.wrapS=T.RepeatWrapping
  const pane=new T.ShaderMaterial({
@@ -294,6 +297,7 @@ function chamberWindows({paint,sky,obj,box,orb,face,cyl},chamberFinish){
    }`
  })
  const reveal=sashReveal(bottom,head)
+ sashCurtains(obj,head)
  // Cool reflected light in the reveal, warm backlit rails against the sky.
  const enamel=new T.MeshBasicMaterial({vertexColors:true,color:new T.Color(1.16,1.23,1.29)})
  const sash=new T.MeshStandardMaterial({color:0x8c8074,emissive:0x524a46,roughness:.5})
@@ -307,7 +311,6 @@ function chamberWindows({paint,sky,obj,box,orb,face,cyl},chamberFinish){
   return new T.ExtrudeGeometry(shape,{depth:.062,bevelEnabled:false,curveSegments:26})
  })
  for(const x of [-7,0,7]){
-  if(!x)box(chamberFinish.oak,0,2.35,-4.19,3.58,4.6,.23)
   chamberSash(x)
   upperLight(x,box,face,pane,sash,bead,chamberFinish)
   for(const a of [-1,1]){
@@ -334,6 +337,7 @@ function chamberWindows({paint,sky,obj,box,orb,face,cyl},chamberFinish){
    box(bead,x,y+h/2-.022,-4.392,3.24,.037,.086)
    box(bead,x,y-h/2+.011,-4.421,3.19,.027,.059)
   }
+  box(chamberFinish.cream,x,head-.09,-4.271,3.54,.085,.38)
   box(bead,x,bottom-.1,-4.37,3.7,.092,.58)
  }
 
@@ -360,6 +364,30 @@ function chamberWindows({paint,sky,obj,box,orb,face,cyl},chamberFinish){
     orb(0x67513a,x+.022,v-.03,-4.425,.012,.05,.014,0,0,.24)
    }
   }
+ }
+}
+
+// R-desks0 from below and R-dais0 across the platform: the pale folds
+// hang from the straight head to the sill, just proud of the jamb.
+function sashCurtains(obj,head){
+ const cloth=new T.PlaneGeometry(1,1,40,8)
+ const {position,uv}=cloth.attributes
+ const colors=[]
+ for(let i=0;i<position.count;i++){
+  const u=uv.getX(i),v=uv.getY(i),drop=1-v
+  const phase=u*9*P+.38*Math.sin(13*u+4*v)
+  const fold=Math.sin(phase)+.23*Math.sin(phase*2)
+  const light=.84+.19*fold-.21*v**18-.12*drop**45
+  colors.push(light,light,light)
+  position.setXYZ(i,(u-.5)*(.29+.085*drop),v+.001*drop*fold,.037*fold)
+ }
+ cloth.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ cloth.computeVertexNormals()
+ const voile=new T.MeshStandardMaterial({color:0xfffaeb,emissive:0x716c62,
+  vertexColors:true,roughness:1,side:T.DoubleSide})
+ for(const x of [-7,0,7]){
+  const base=x?1.105:transom+.01
+  for(const s of [-1,1])obj(cloth,voile,x+s*1.584,base,-4.132,1,head-.12-base,1)
  }
 }
 
@@ -632,23 +660,24 @@ function windowOrnaments({obj,orb,cyl,shadow},chamberFinish){
 
 function agendaBoards({paint,box,iron,face}){
  // Both boards carry the same agenda, with the speaker at the foot (R-dais0).
- // Enlarge the type for the aisle view; use an example rather than a dated sitting.
+ // The heading is about 1/20 of the glass height. Leave the broad blank
+ // field between the item and speaker instead of filling it with type.
  const agenda=paint(960,540,c=>{
   const field=c.createLinearGradient(0,540,960,0)
-  field.addColorStop(0,'#104d50')
-  field.addColorStop(1,'#19666b')
+  field.addColorStop(0,'#124e57')
+  field.addColorStop(1,'#1c7884')
   c.fillStyle=field
   c.fillRect(0,0,960,540)
   c.fillStyle='#f8ffff'
   function line(y,size,text){
    c.font='bold '+size+'px Arial, sans-serif'
-   c.fillText(text,28,y)
+   c.fillText(text,22,y)
   }
-  line(84,74,'Eksempel på et møde')
-  line(182,66,'Dagsorden pkt. 1')
-  line(258,62,'1. behandling')
-  line(418,58,'Forhandling')
-  line(501,66,'Taler: Ordføreren')
+  line(56,36,'Eksempel')
+  line(116,26,'Dagsorden pkt. 1')
+  line(148,21,'1. behandling')
+  line(486,20,'Forhandling')
+  line(516,20,'Taler: Ordføreren')
  })
  agenda.anisotropy=4
  const screen=new T.MeshBasicMaterial({map:agenda,toneMapped:false})
@@ -658,12 +687,13 @@ function agendaBoards({paint,box,iron,face}){
   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',
    'diffuseColor *= texture2D(map, vMapUv, -0.5);')
  }
+ const centre=transom+.88
  for(const x of [-3.5,3.5]){
   // Recessed mounting rails, exposed side return and a narrow lip around the glass.
-  for(const y of [4.5,5.26])box(iron,x,y,-4.62,1.84,.092,.7)
-  box(0x687074,x,4.88,-4.228,3.198,1.812,.118)
-  box(iron,x,4.88,-4.156,3.21,1.824,.036)
-  face(screen,x,4.88,-4.13,3.168,1.782)
+  for(const y of [centre-.38,centre+.38])box(iron,x,y,-4.62,1.84,.092,.7)
+  box(0x687074,x,centre,-4.228,3.198,1.812,.118)
+  box(iron,x,centre,-4.156,3.21,1.824,.036)
+  face(screen,x,centre,-4.13,3.168,1.782)
  }
 }
 
@@ -672,26 +702,31 @@ function presidentsBackboard(box,chamberFinish){
  const field=oak.clone()
  field.color.setHex(0xa66c39)
  // Three recessed fields on the president's oak backboard (R-desks1).
- // The existing backing ends at z=-4.075; keep the cornice below its top.
- box(walnut,0,2.77,-4.067,3.56,3.52,.022)
+ // Keep the plinth fixed; fit the fields up to the stepped cornice.
+ box(oak,0,(transom+.05)/2,-4.19,3.58,transom-.05,.23)
+ const panel=(m,x,z,w,bottom,inset,d)=>{
+  const h=transom-inset-bottom
+  box(m,x,bottom+h/2,z,w,h,d)
+ }
+ panel(walnut,0,-4.067,3.56,1.01,.12,.022)
  for(const [x,w] of [[-1.228,.852],[0,1.424],[1.228,.852]]){
-  box(field,x,2.79,-4.052,w,3.22,.026)
+  panel(field,x,-4.052,w,1.18,.25,.026)
   for(const s of [-1,1])
-   box(edge,x+s*(w/2+.009),2.79,-4.043,.018,3.22,.028)
+   panel(edge,x+s*(w/2+.009),-4.043,.018,1.18,.25,.028)
  }
  for(const s of [-1,1]){
-  for(const x of [.757,1.72])box(field,s*x,2.78,-4.036,.058,3.34,.075)
-  box(oak,s*1.768,2.78,-4.038,.04,3.34,.072)
+  for(const x of [.757,1.72])panel(field,s*x,-4.036,.058,1.11,.2,.075)
+  panel(oak,s*1.768,-4.038,.04,1.11,.2,.072)
   // Low capped returns across the back of the two lower landings.
   box(oak,s*1.79,1.33,-3.965,1.70,1.06,.11)
   box(walnut,s*1.79,1.81,-3.9,1.70,.052,.045)
   box(top,s*1.79,1.87,-3.958,1.71,.064,.186)
  }
- box(field,0,4.466,-4.033,3.56,.116,.08)
- box(walnut,0,4.542,-4.032,3.56,.036,.086)
- box(top,0,4.576,-4.021,3.58,.032,.106)
- box(edge,0,4.602,-4.028,3.57,.02,.092)
- box(top,0,4.631,-4.017,3.58,.038,.116)
+ box(field,0,transom-.184,-4.033,3.56,.116,.08)
+ box(walnut,0,transom-.108,-4.032,3.56,.036,.086)
+ box(top,0,transom-.074,-4.021,3.58,.032,.106)
+ box(edge,0,transom-.048,-4.028,3.57,.02,.092)
+ box(top,0,transom-.019,-4.017,3.58,.038,.116)
  daisLandings(box,chamberFinish,field)
 }
 

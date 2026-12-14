@@ -164,7 +164,8 @@ function floorStrip(run,l,r,d0,d1){
  const c=floorPoint(point(r===length-.22?length-.3:r,0,.3))
  const d=floorPoint(point(l===.22?.3:l,0,.3))
  floor(0xffffff,a,d,c,b)
- floor(0xffffff,d,centre,c)
+ // The stair builder fills the inner rectangle around the open well.
+ if(run.id!=='queen')floor(0xffffff,d,centre,c)
 }
 
 function threshold(run,l,r){
@@ -244,5 +245,6 @@ export function buildRoyalShell(geometry,timber){
  const plaster=new T.MeshStandardMaterial({vertexColors:true,roughness:.89})
  const wood=new T.MeshStandardMaterial({vertexColors:true,map:timber.chamberFinish.oak.map,roughness:.42})
  const marble=geometry.surface('marble_01',1,1,0xfff9ef)
- for(const room of royalRooms)shellRoom(geometry,{floor:room.id==='return'?marble:floor,plaster,wood},room)
+ const finishes={return:marble,queen:geometry.mat(0x80212a)}
+ for(const room of royalRooms)shellRoom(geometry,{floor:finishes[room.id]??floor,plaster,wood},room)
 }

@@ -28,7 +28,9 @@ export const royalRooms=[
  ['library','Kongens Håndbibliotek',inner,court,partition,end,5.6,0xe9decc],
  ['princess','Prinsessegemakket',-31.6,-26.3,26.8,40.5,5.6,0xeee4d3],
  ['alexander','Alexandersalen',-45.6,-31.6,19,40.5,6.9,0xe1d4b8],
- ['flora','Flora Danica-gemakket',-53.8,-45.6,26.8,40.5,6,0xe7dfd1]
+ // The fitted visitor room (guide pp.19,54–55), not the entire
+ // historical Sølvkammer. Keep the Alexander threshold on its axis.
+ ['flora','Flora Danica-gemakket',-53.8,-45.6,29,35,4.2,0xe7dfd1]
 ].map(([id,name,x0,x1,z0,z1,h,wall])=>({id,name,x0,x1,z0,z1,h,wall}))
 
 // Door centre in world X,Z and clear width. The gallery parallel to
@@ -36,7 +38,7 @@ export const royalRooms=[
 export const royalDoors=[
  [0,-65.4,3],[0,-60.4,3],[-8,-71,2.4],[-18.8,-71,2.4],[-26.7,-71,2.4],
  [-31.6,-71,2.4],[-45.6,-71,2.4],[-49.7,-65.4,2.4],[-38.6,-65.4,2.8],
- [-14,-62.9,3.4],[-31.6,-62.9,2.4],[-20,-60.4,3.8],
+ [-14,-62.9,2.2],[-31.6,-62.9,2.4],[-20,-60.4,2.4],
  [-38.6,-25.4,2.8],[-38.6,-20.4,2.8],[-44.5,-15,2.4],[-38.6,-8.4,2.4],
  [-44.5,.4,2.4],[-38.6,7,2.6],[-31.6,11.65,2.1],[entrance,partition,2.1],
  [exit,end,2.1],[-31.6,32,2.1],[-38.6,19,2.6],[-45.6,32,2.1]

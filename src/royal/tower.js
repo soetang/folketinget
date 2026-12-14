@@ -630,6 +630,17 @@ function landingWindow(p){
 }
 
 function stairGallery(ctx){
+ // 601 gives about 3½ m from the wall to the rail. Recess the furniture
+ // and window bays behind that line, keeping both end doors on axis.
+ for(const x of [-30.99,-28.64,-25.23,-22.23,-17.71,-14.64]){
+  const pier=station(ctx,x,-65.4)
+  pier.box(ivory,0,3.09,.61,.41,6.18,1)
+  for(const y of [.12,.94,5.83,6.08]){
+   pier.box(ivory,0,y,.647,.53,.14,1.08)
+   pier.box(gold,0,y+.078,.645,.49,.032,1.06)
+  }
+  pier.block(0,.66,.54,1.1)
+ }
  landingBust(station(ctx,-20,-65.4))
  for(const x of [-29.5,-24.3,-16.17])landingWindow(station(ctx,x,-65.4))
  const table=station(ctx,-26.91,-65.4)
@@ -646,8 +657,8 @@ function stairGallery(ctx){
   table.gem([wine,0xa35b61,0x77504a][i%3],r*Math.cos(t),1.79-r*r*2,.58+r*Math.sin(t),.151,.155,.145)
  }
  const door=station(ctx,-14,-62.9,-pi/2)
- sconces(door,-2.116)
- sconces(door,2.116)
+ sconces(door,-1.64)
+ sconces(door,1.64)
  for(const x of [-27,-20])chandelier(ctx,x,-62.9,6.6,3.58,.611,12)
 }
 

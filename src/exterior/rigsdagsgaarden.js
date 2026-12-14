@@ -871,7 +871,7 @@ function buildArcade(geometry,facades,block){
       }
     }
     for(let k=0;k<8;k++)for(const face of [-1,1]){
-      if(face>0&&i===2)continue // plaster continues into the middle recess
+      if(face>0&&(i===2||i===3))continue // recess and solid wicket wall
       const z=39.93+face*(2.025-dressedDepth)/2
       obj(dressedReturn,dressings[k%2],center,2.5+k*.6,z,w+projection,1,1)
     }
@@ -880,24 +880,48 @@ function buildArcade(geometry,facades,block){
     shadow(u,39.55,w+2,4.5)
   }
 
-  function buildBayFace(x,i,s){
-    const z=39.93+s*.93
-    const B=(m,u,y,v,w,h,d)=>box(m,x+u,y,z+s*v,w,h,d)
+  function buildBayArch(B,i,x,z,s){
     for(let j=0;j<15;j++){
       const d=blockDepth(j)
       obj(voussoirs[j],dressings[Math.min(j,14-j)%2],x,spring,z+(s<0?-d:-returnDepth),1,1,d+returnDepth)
     }
-    if(s>0)obj(lip,pale,x,spring,z,1,1,.165)
+    if(s>0&&i!==4)obj(lip,pale,x,spring,z,1,1,.165)
     else{
       B(pale,0,10.53,.125,1.04,.24,.31)
-      geometry.orb(pale,x,10.43,z-.15,.32,.23,.115)
+      geometry.orb(pale,x,10.43,z+s*.15,.32,.23,.115)
+      if(s>0)B(lime,0,10.81,.131,1.93,.44,.28)
     }
+  }
+
+  function buildBayFace(x,i,s){
+    if(i===3&&s>0)return wicketWall()
+    const z=39.93+s*.93
+    const B=(m,u,y,v,w,h,d)=>box(m,x+u,y,z+s*v,w,h,d)
+    buildBayArch(B,i,x,z,s)
     for(let k=0;k<5;k++){
       const y=10.77+k*.54
       if(k===0||k===4)B(dressings[k%2],0,y,.045,7.2,.522,.11)
       else for(const a of [-1,1])B(dressings[k%2],2.23*a,y,.045,2.74,.522,.11)
     }
     buildCasement(B,i,x,z,s)
+  }
+
+  // Tøjhusgade 04: the road is the only tall opening on this side.
+  // Continue the beds out from its fan to the stable and archive corners.
+  function wicketWall(){
+    box(joint,80.2,6.9,40.405,4.48,7.2,.91)
+    for(let k=1;k<13;k++)
+      box(dressings[k%2],80.2,2.5+k*.6,40.905,7.2,.579,.11)
+    box(dressings[1],80.2,10.24,40.905,7.2,.459,.11)
+    for(const [x,w,u] of [[80.2,7.2,80.85],[91.5,1,91.46]]){
+      for(let k=0;k<5;k++)
+        box(dressings[k%2],x,10.77+k*.54,40.905,w,.522,.11)
+      box(joint,u,11.8,40.972,.79,1.26,.07)
+      box(panes[2],u,11.8,41.012,.62,1.12,.04)
+      for(const a of [-1,1])box(lime,u+a*.342,11.8,41.029,.065,1.19,.085)
+      for(let j=-1;j<=1;j++)box(chalk,u,11.8+j*.537,41.035,.66,.05,.063)
+      box(mould,u,11.205,41.045,.84,.081,.19)
+    }
   }
 
   function buildCasement(B,i,x,z,s){

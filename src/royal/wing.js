@@ -28,7 +28,7 @@ export function atRoyalGate(x,z){
 }
 const passages=royalDoors.map(([x,z,width])=>{
  const vertical=doorAlongZ(x,z)
- const clearance=atStairHead(x,z)?1.52:width/2-.31
+ const clearance=width/2-.31
  return [x,z,vertical ? .54 : clearance,vertical ? clearance : .54]
 })
 
@@ -36,7 +36,7 @@ function inBounds(boxes,x,z){
  return boxes.some(([a,b,w,d])=>Math.abs(x-a)<w&&Math.abs(z-b)<d)
 }
 function atStairHead(x,z){
- return Math.abs(x+20)<1.5&&Math.abs(z+60.4)<.55
+ return Math.abs(x+20)<.89&&Math.abs(z+60.4)<.55
 }
 function lowerRoute(x,z){
  if(vestibuleOpen(x,z))return true

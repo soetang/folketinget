@@ -1,3 +1,5 @@
+import {buildPorcelainCases} from './flora.js'
+import {buildQueensStair} from './queens-stair.js'
 import {oval as ellipse,line,wallFrame} from './decoration.js'
 import * as T from 'three'
 import {libraryFloor,libraryWindows} from './library-finishes.js'
@@ -96,7 +98,7 @@ function inlay(c){
  c.fillRect(-32,-32,64,64)
 }
 
-function botanical(c,petal){
+function plateRim(c){
  oval(c,128,128,124,124,'#ac8144')
  oval(c,128,128,119,119,'#fff5d9')
  oval(c,128,128,94,94,'#c8ad73')
@@ -104,6 +106,21 @@ function botanical(c,petal){
  for(let i=0;i<48;i++){
   const a=i*pi/24
   oval(c,128+110*Math.cos(a),128+110*Math.sin(a),6,2,'#c89e4a',a+.55)
+ }
+}
+
+function botanical(c,petal){
+ plateRim(c)
+ if(petal==='#565498'){
+  line(c,'#62702b',3,111,203,136,135,138,55)
+  for(let i=0;i<8;i++){
+   const x=136-Math.max(0,i-4)*5,y=68+i*16
+   for(const s of sides){
+    oval(c,x+s*14,y-6,13+i*1.6,5,i<3?petal:'#728040',s*.58)
+    oval(c,x+s*14,y-7,10+i,2,i<3?'#aea2be':'#b1ac68',s*.58)
+   }
+  }
+  return
  }
  line(c,'#696130',3,113,202,132,142,115,91,87,74)
  line(c,'#676231',2,127,129,160,103,166,68)
@@ -550,51 +567,6 @@ function anteroom(ctx){
  for(const x of [-28.2,-22.25])chandelier(ctx,x,12.35,5.6,.66)
 }
 
-function stoneArch(f,r){
- const stone=0x93806a
- for(const s of sides)for(let i=0;i<8;i++)
-  f.box(stone,s*(r+.18),.24+i*.48,.18,i%2?.24:.42,.46,.18)
- for(let i=0;i<=14;i++){
-  const a=pi*i/14
-  f.box(stone,(r+.15)*Math.cos(a),3.76+1.04*Math.sin(a),.2,.36,.33,.2,a)
- }
- f.box(ivory,0,4.84,.27,.39,.57,.25)
- f.face(f.art(2),0,4.2,.17,1.42,.61)
-}
-
-function balusters(f,w,n){
- f.box(ivory,0,.097,0,w,.194,.32)
- f.box(ivory,0,1.04,0,w,.14,.35)
- f.box(bronze,0,1.12,0,w,.032,.29)
- for(let i=0;i<n;i++){
-  const x=(i+.5)*w/n-w/2
-  f.column(ivory,x,.31,0,.08,.23,.133)
-  f.column(ivory,x,.59,0,.133,.33,.048)
-  f.column(ivory,x,.858,0,.048,.22,.102)
- }
-}
-
-function landing(ctx){
- const {g,block}=ctx
- g.face(wine,-38.05,floor+.01,13,12.65,11.75,0,-east)
- for(const s of sides){
-  g.box(0x59202b,-38.6+s*1.03,floor+.015,13,.125,.006,11.72)
-  g.box(bronze,-38.6+s*1.03,floor+.02,13,.019,.004,11.72)
-  balusters(frame(ctx,-34.53,15.77+s*1.15),4.12,13)
-  balusters(frame(ctx,-34.53+s*2.06,15.77,east),2.3,7)
-  for(const t of sides)g.box(ivory,-34.53+s*2.06,floor+.57,15.77+t*1.15,.42,1.14,.42)
- }
- block(-34.53,15.77,4.54,2.72)
- g.face(ink,-34.53,floor+.024,15.77,4.1,2.3,0,-east)
- stoneArch(frame(ctx,-38.6,7),1.53)
- stoneArch(frame(ctx,-38.6,19,pi),1.53)
- stoneArch(frame(ctx,-31.6,11.65,west),1.28)
- const wall=frame(ctx,-44.5,13,east)
- for(const u of [-4.3,-3.6,-2.9,3.2,3.9])seat(wall,u,ink)
- for(const u of [-3,3])border(wall,u,3.37,.17,5.25,4.5,bronze,.032)
- for(const z of [10.1,16.3])chandelier(ctx,-38.6,z,6.6,.68)
-}
-
 function candelabra(f,u){
  f.solid(u,.7,.56,.58)
  f.column(bronze,u,.15,.7,.28,.3,.135)
@@ -743,42 +715,28 @@ function coffers(ctx){
   ctx.g.face(ctx.art(15),-38.6+j*1.89,floor+6.864,29.75+k*1.83,1.53,1.52,0,east)
 }
 
-function vitrine(f,u,w,i){
- const {box,face,solid,art,column}=f
- solid(u,.439,w,.88)
- box(ivory,u,.517,.43,w,1.032,.663)
- border(f,u,.53,.772,w-.16,.795,0xc2b39f,.026)
- box(bronze,u,.69,.809,.048,.06,.044)
- face(f.lining,u,2.56,.227,w,3.03)
- border(f,u,2.59,.66,w,3.192,ivory,.151)
- for(const s of sides)box(ivory,u+s*(w/2-.05),2.65,.43,.107,3.23,.56)
- box(ivory,u,4.19,.47,w,.19,.72)
- box(f.glow,u,4.024,.46,w-.32,.042,.28)
- for(let j=0;j<7;j++){
-  const a=j*pi/3,r=j===6?0:.31
-  const size=j===6?.625:.407
-  face(art(6+(j+i)%2),u+r*w*Math.sin(a),3.043+r*2.13*Math.cos(a),.347,size,size)
- }
- for(const y of [1.19,1.64])box(0xd5ccab,u,y,.444,w-.21,.026,.478)
- for(const s of sides){
-  const x=u+s*w*.217
-  column(pearl,x,1.751,.449,.126,.184,.236)
-  column(gilt,x,1.854,.449,.242,.029)
-  column(pearl,x,1.91,.449,.236,.097,.06)
-  column(pearl,x,1.31,.45,.069,.206,.143)
- }
-}
-
+// Open black and gilt leaves seen through the Alexander portal. Hinge
+// both on the cabinet side and keep the whole 2.10 m sill unobstructed.
 function flora(ctx){
- const long=frame(ctx,-53.8,33.65,east)
- for(let i=0;i<5;i++)vitrine(long,(i-2)*2.5,2.48,i)
- for(const s of sides){
-  const end=frame(ctx,-49.7,33.65+s*6.85,s===1?pi:0)
-  for(let i=0;i<3;i++)vitrine(end,(i-1)*2.199,2.18,i)
- }
  const entry=frame(ctx,-45.6,32,west)
- for(const u of [-3.21,3.02,5.95])vitrine(entry,u,2.87,1)
- for(const z of [30.11,36.97])chandelier(ctx,-49.7,z,6,.79)
+ for(const s of sides){
+  const leaf=entry.turn(s*1.15,-s),u=s*.78
+  entry.solid(s*1.15,.78,.2,1.04)
+  leaf.box(ink,u,1.659,0,1.04,3.298,.122)
+  for(const [y,h] of [[.454,.804],[2.075,2.338]]){
+   leaf.face(ctx.art(3),u,y,.065,.925,h)
+   border(leaf,u,y,.076,.951,h,ivory,.034)
+   border(leaf,u,y,.083,.997,h+.046,gilt,.021)
+  }
+  leaf.box(bronze,s*1.239,1.024,.071,.053,.23,.041)
+  leaf.oval(gilt,s*1.239,1.024,.111,.047,.05,.058)
+  entry.box(ink,s*1.178,1.692,.268,.252,3.384,.061)
+  entry.box(gilt,s*1.264,1.692,.305,.038,3.384,.033)
+ }
+ entry.box(ink,0,3.589,.272,2.606,.418,.061)
+ for(const y of [3.408,3.772])entry.box(gilt,0,y,.31,2.606,.042,.032)
+ for(let i=-2;i<=2;i++)entry.face(ctx.art(2),i*.484,3.59,.316,.376,.306)
+ buildPorcelainCases(ctx,frame)
 }
 
 export function buildRoyalLibrary(geometry,timber,block){
@@ -786,7 +744,7 @@ export function buildRoyalLibrary(geometry,timber,block){
   glass:new T.MeshStandardMaterial({color:0xcddfe7,emissive:0xa6c1d3}),
   glow:new T.MeshBasicMaterial({color:0xfff0c2}),
   lining:new T.MeshStandardMaterial({color:0xb8a976,emissive:0x706239})}
- landing(ctx)
+ buildQueensStair(ctx,frame)
  library(ctx)
  princess(ctx)
  alexander(ctx)
