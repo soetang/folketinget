@@ -981,7 +981,15 @@ streetFacades()
 return {...finishes,seamBox,palaceSeam,palace,footway,courtAxes,westAxes,eastAxes}
 
 function courtRange(k){
-  box(stone,k*31,12.5,-64.25,47,25,28.5)
+  // The two transverse stairs under the tower run through the backing
+  // at |X|=7.5. Keep the opaque coat over the rooms and along the
+  // other three sides without filling the two entrance halls.
+  box(stone,k*31,16.54,-64.25,47,16.92,28.5)
+  box(stone,k*31,4.04,-78,47,8.08,1)
+  box(stone,k*31,4.04,-50.5,47,8.08,1)
+  box(stone,k*54,4.04,-64.25,1,8.08,26.5)
+  for(const [a,b] of [[-77.5,-60.6],[-57.4,-51]])
+    box(stone,k*7.54,4.04,(a+b)/2,.08,8.08,b-a)
   facade(k*31,-78.5,47,9,P)
   facade(k*19.25,-50,23.5,5)
   if(k<0)westRangeBacking()

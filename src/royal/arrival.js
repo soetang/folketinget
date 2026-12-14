@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {gateQueens,atQueenBase} from './queens.js'
+import {buildVestibule,vestibuleOpen,vestibuleHeight} from './vestibule.js'
 import {rodBuilder} from '../render/rod.js'
 
 const P=Math.PI,H=P/2,street=.65,hall=2.73,upper=8.43
@@ -14,7 +15,8 @@ const paths=[
  [-44.05,-40.95,-30.12,-26],[-43.51,-41.49,-31.1,-30],
  [-49.5,-35.5,-55.5,-31],[-36,-34.4,-53.55,-51.65],
  [-34.6,-31.6,-53.57,-51.63],[-32,-30.7,-53.55,-51.65],
- [-30.8,-27.35,-59.9,-51],[-27.4,-18.4,-54.12,-51],
+ [-30.06,-28.34,-60.4,-59.9],[-30.8,-27.35,-59.9,-51],
+ [-27.4,-18.4,-54.12,-51],
  [-21.52,-18.4,-59.85,-52],[-21.52,-18.48,-60.4,-59.7]
 ]
 // Include shoulder clearance around the shop front, cases, sign and desk.
@@ -30,9 +32,7 @@ function inHall(x,z){
  return true
 }
 function inStair(x,z){
- if(x>-27.9&&z<-54.12&&x<turn)return false
- if(x>-30.1&&x<-28.3&&z<-58.5)return false
- return true
+ return !(x>-27.9&&z<-54.12&&x<turn)
 }
 export function arrivalOpen(x,z){
  if(!paths.some(([a,b,c,d])=>x>=a&&x<=b&&z>=c&&z<=d))return false
@@ -44,12 +44,15 @@ function climb(distance,run,count){
  return Math.max(0,Math.min(distance/run,count))
 }
 export function arrivalHeight(x,z){
+ if(x>=-5.61)return 1.26
+ if(vestibuleOpen(x,z))return vestibuleHeight(x,z)
  if(z>=-27.5&&x> -34.5)return street-(street-.108)*climb(x+34.5,3.5,1)
  if(x< -31.4)return street+climb(-26.4-z,.3,13)*.16
  if(x<turn)return hall+rise*climb(x-foot,.3,18)
  return z<=-59.08?upper:landing+rise*climb(corner-z,.28,16)
 }
 export function arrivalName(x,z){
+ if(vestibuleOpen(x,z))return 'Kongeporten · historisk forbindelse'
  if(z>=-28)return 'Dronningeporten'
  if(x>=-31.4)return 'Kongetrappen'
  return z<=-30.5?'Drabantsalen':'Dronningeporten'
@@ -152,10 +155,10 @@ function gatePost(g,x,z){
 function innerGate(g){
  // The open wicket shares its jambs with the carved outer leaf. The
  // grey field is the inside of the double door (visitor guide, p. 63).
- const x=-31
- block(g,plaster,-31.34,x,-28.1,-25.95,0,7.97)
- block(g,plaster,-31.34,x,-23.05,-20.9,0,7.97)
- block(g,plaster,-31.34,x,-25.95,-23.05,4.7,7.97)
+ const x=-31,wall=-31.34
+ block(g,plaster,wall,x,-28.1,-25.95,0,7.97)
+ block(g,plaster,wall,x,-23.05,-20.9,0,7.97)
+ block(g,plaster,wall,x,-25.95,-23.05,4.7,7.97)
  block(g,putty,-31.07,x,-25.95,-24.3095,0,2.547)
  block(g,putty,-31.07,x,-23.372,-23.05,0,2.547)
  block(g,putty,-31.07,x,-25.95,-23.05,2.547,4.7)
@@ -170,13 +173,14 @@ function innerGate(g){
  }
  frame(g,shadow,x-.09,1.41,-25.22,1.17,2.12,.067,.05,H)
  frame(g,plaster,x-.12,1.41,-25.22,1.09,2.04,.055,.04,H)
- g.box(g.grey,x-.065,4.79,-24.5,.45,.2,3.7)
+ // The fanlight and its transom sit on the hall face of the plaster.
+ g.box(g.grey,wall-.065,4.79,-24.5,.45,.2,3.7)
  const fan=new T.CircleGeometry(1.59,32,0,P)
- g.obj(fan,g.glow,x-.05,4.81,-24.5,1,1,1,-H)
- arc(g,g.grey,x-.12,4.81,-24.5,1.64,1.64,.18,.25,H)
+ g.obj(fan,g.glow,wall-.05,4.81,-24.5,1,1,1,-H)
+ arc(g,g.grey,wall-.12,4.81,-24.5,1.64,1.64,.18,.25,H)
  for(let i=0;i<7;i++){
   const t=(i+.5)*P/7
-  const v=(a,r)=>[x-.16,4.81+r*Math.sin(a),-24.5+r*Math.cos(a)]
+  const v=(a,r)=>[wall-.16,4.81+r*Math.sin(a),-24.5+r*Math.cos(a)]
   g.rod(bronze,v(t,0),v(t,1.58),.025)
   for(const s of signs)for(let k=0;k<11;k++){
    const coil=j=>v(t+s*(.105+.094*Math.cos(j*.61)),1.18+.28*Math.sin(j*.61))
@@ -568,6 +572,19 @@ function wallLamp(g,x,y,z){
   g.orb(g.glow,a,b+.28,z+.22,.06,.113,.06)
  }
 }
+function lowerPortal(g){
+ // The leaves sit back in the passage. Keep the full reveal clear to the marble floor.
+ for(const [a,b] of [[-31.22,-30.4],[-28,turn]])block(g,plaster,a,b,-60.4,-60.21,hall,upper)
+ block(g,plaster,-30.4,-28,-60.4,-60.21,6.08,upper)
+ const x=-29.2
+ for(const s of signs){
+  g.box(putty,x+s*1.31,4.405,-60.13,.22,3.35,.16)
+  g.box(chalk,x+s*1.31,4.405,-60.03,.12,3.35,.04)
+ }
+ g.box(putty,x,6.19,-60.11,2.84,.22,.2)
+ g.box(gilt,x,6.325,-60.09,2.94,.05,.24)
+ g.box(chalk,x,6.42,-60.06,3.12,.14,.3)
+}
 function landingRail(g){
  const z=-60.4,x=-26.95
  for(const [y,h,d,m] of [[.1,.2,.44,chalk],[.21,.04,.32,gilt],[.98,.14,.29,chalk],[1.08,.065,.32,g.brass]]){
@@ -627,7 +644,7 @@ function stairWell(g){
  block(g,plaster,-31.42,-31.22,-54.6,-50.4,7.99,14.84)
  block(g,plaster,-31.42,-17.8,-50.6,-50.4,hall,14.84)
  block(g,plaster,-18,-17.8,-60.4,-50.6,hall,14.84)
- block(g,plaster,-31.22,turn,-60.4,-60.21,hall,upper)
+ lowerPortal(g)
  stairHead(g)
  for(const [a,b] of [[-31.2,-28],[-28,-24.3],[-24.3,-21.4],[-21.4,-18]]){
   g.box(ochre,(a+b)/2,6.17,-50.64,b-a-.35,3.63,.105)
@@ -645,11 +662,9 @@ function stairWell(g){
   g.box(m,-18,y,-55.53,b,h,9.7)
   g.box(m,-31.2,y,-57.48,b,h,5.8)
  }
- for(const x of [-29.2,-25.5]){
-  g.box(ochre,x,5.59,-60.17,3.24,4.86,.11)
-  frame(g,chalk,x,5.59,-60.08,3.04,4.64,.065,.09)
-  wallLamp(g,x,5.33,-59.98)
- }
+ g.box(ochre,-25.5,5.59,-60.17,3.24,4.86,.11)
+ frame(g,chalk,-25.5,5.59,-60.08,3.04,4.64,.065,.09)
+ wallLamp(g,-25.5,5.33,-59.98)
 }
 function vase(g){
  const x=-27.4,z=-54.49
@@ -698,4 +713,5 @@ export function buildRoyalArrival(geometry,timber){
  stair(g)
  vase(g)
  standard(g)
+ buildVestibule(g)
 }

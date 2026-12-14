@@ -1,3 +1,4 @@
+import {buildTingStair} from './ting-stair.js'
 import {westAxis} from '../city/west-approach.js'
 import {addRoyalSign} from './royal-sign.js'
 import {addLamps} from '../lamp.js'
@@ -7,7 +8,9 @@ const P=Math.PI
 const sides=[-1,1]
 
 // Kongeporten — from Slotspladsen towards the court.
-const front=-78.5,rear=-42,stations=[-75.5,-69,-62.35,-55.65,-49.4,-44.5]
+// The broad memorial bay narrows to a short throat at the court portal.
+const front=-78.5,rear=-42,stations=[-75.5,-69,-62.35,-55.65,-47.35,-44.5]
+const stairZ=-59,memorialZ=-51.5,stairHalf=1.6
 const start=stations[0],end=stations.at(-1),mid=(start+end)/2,len=end-start
 const row=2.88,wall=5.35,pair=.53,spring=5.84,rise=1.98
 const lime=0xe6ded0,soot=0x42382e,bronze=0x392c22,brass=0xb08a4d
@@ -24,13 +27,14 @@ export function buildKongeporten(geometry,facades,{out}){
   out.add(courtLeaf)
   const materials=passageMaterials(geometry,facades)
   buildPassage(geometry,materials,out,block)
+  buildTingStair(geometry,facades)
   addGateReveals(geometry,materials)
   addCourtFanlight(geometry,materials)
   addCourtLeaf(geometry,courtLeaf,out)
   addAisleDoors(geometry,materials)
   addPassageLanterns(geometry)
 
-  block(-5.003,-59,.60,4)
+  block(-5.003,memorialZ,.60,4)
   block(29.4,-18.5,2.7,3.84)
   for(const side of sides){
     block(side*3.13,-41.61,1.45,.78)
@@ -51,7 +55,7 @@ function ridingGroundObstacles(){
 
 // Kongeporten — memorial to the defence of Copenhagen, 1659.
 function addDefenceMemorial({obj,cube,sphere,plane,paint}){
-  const k=.00416,X=-5.303,Y=v=>4.53-(v-315)*k,Z=u=>-59-u*k
+  const k=.00416,X=-wall,Y=v=>5.055-(v-315)*k,Z=u=>memorialZ-u*k
   const part=(g,m,u,v,d,w,h,b,a=0)=>obj(g,m,X+d*k,Y(v),Z(u),w*k,h*k,b*k,P/2,0,-a)
   const block=(...a)=>part(cube,...a),egg=(...a)=>part(sphere,...a)
   const line=(m,x,y,r,s,d,w,b=w)=>block(m,(x+r)/2,(y+s)/2,d,Math.hypot(r-x,s-y),w,b,Math.atan2(s-y,r-x))
@@ -290,7 +294,7 @@ const aperture=d=>1/(1+(d/4.6)**2)
 function bounce(x,z){
  const u=Math.abs(x),fill=.14+.033*Math.min(1,u/row)
  const sky=(aperture(z-front)+aperture(rear-z))/(1+.064*x*x)
- const lamp=Math.exp(-((z+59)**2)/8)+Math.exp(-((z+72.25)**2)/8)+Math.exp(-((z+46.95)**2)/8)
+ const lamp=Math.exp(-((z+59)**2)/8)+Math.exp(-((z+72.25)**2)/8)+Math.exp(-((z-memorialZ)**2)/8)
  const amber=.054*lamp/(1+.027*x*x)
  return new T.Color(fill+.49*sky+amber,fill+.54*sky+.61*amber,fill+.61*sky+.28*amber)
 }
@@ -402,7 +406,8 @@ function passageMasonry({mat,cube}){
  return {place,course,submit}
 }
 
-function buildAisles({course},{ash,base,edge,sand},grain){
+function buildAisles(masonry,materials,grain){
+ const {course}=masonry,{ash,base,edge}=materials
  const slabs=[ash(0x91857a),ash(0x786f6a,1),ash(0xa1927e,3),ash(0x827f7c,2)]
  for(const s of sides){
   // Square flags behind a narrow, pale inlay on the granite kerb.
@@ -419,15 +424,89 @@ function buildAisles({course},{ash,base,edge,sand},grain){
    course(base,s*2.345,.081,z+step/2,.23,.162,step*2-.005)
    course(edge,s*2.49,.148,z+step/2,.056,.01,step*2-.005,1.35)
   }
-  for(let i=1;i<stations.length;i++){
-   const d=stations[i]-stations[i-1],z=stations[i]-d/2
-   course(lime,s*(wall+.13),4.03,z,.26,8.06,d,1.28)
-   for(let j=-1;j<=1;j++)course(base,s*5.313,.346,z+j*d/3,.105,.402,d/3-.006)
-   course(sand,s*5.296,.557,z,.14,.052,d)
-  }
-  // Backing for the separately mounted 1659 memorial.
-  if(s<0)course(lime,-5.33,2.76,-59,.054,4.38,4.73,1.28)
+  for(let i=1;i<stations.length;i++)aisleWall(masonry,materials,s,i)
  }
+ crossStairs(masonry,materials)
+}
+
+function aisleWall(masonry,materials,s,i){
+ const d=stations[i]-stations[i-1],z=stations[i]-d/2
+ if(i===3)return
+ if(s<0&&i===4)return memorialBay(masonry,materials,d)
+ const {course}=masonry,{base,sand}=materials
+ course(lime,s*(wall+.13),4.03,z,.26,8.06,d,1.28)
+ for(let j=-1;j<=1;j++)course(base,s*5.313,.346,z+j*d/3,.105,.402,d/3-.006)
+ course(sand,s*5.296,.557,z,.14,.052,d)
+}
+
+// 94619267–68: matching sandstone flights rise from either kerb.
+// The seventh tread runs through the reveal to the landing at |X|=5.61.
+function crossStairs({course,place},{base,sand,edge}){
+ const z=stairZ,r=stairHalf,h=1.28,side=(stations[3]-stations[2])/2-r
+ const head=barrel(r,h),trim=new T.Shape()
+ trim.absellipse(0,0,r+.18,h+.18,0,P,false)
+ trim.absellipse(0,0,r,h,P,0,true)
+ trim.closePath()
+ const rim=new T.ExtrudeGeometry(trim,{depth:.11,bevelEnabled:false,curveSegments:32})
+ const coffers=stairSoffit(r,h),plaster=new T.MeshStandardMaterial({color:lime,vertexColors:true,roughness:.92})
+ for(const s of sides){
+  for(let i=0;i<7;i++){
+   const run=i===6?.59:.32,x=s*(3.10+i*.32+run/2),y=.145+(i+1)*(1.26-.145)/7
+   course(base,x,(y+.06)/2,z,run,y-.18,2*r,1.14)
+   course(sand,x,y-.02,z,run,.04,2*r,1.42)
+   course(edge,x,y-.05,z,run,.02,2*r,1.52)
+  }
+  for(const t of sides){
+   const centre=z+t*(r+side/2)
+   course(lime,s*5.48,4.03,centre,.26,8.06,side,1.28)
+   course(base,s*5.313,.346,centre,.105,.402,side)
+   course(sand,s*5.296,.557,centre,.14,.052,side)
+   course(edge,s*5.295,spring/2,z+t*(r+.09),.11,spring,.18,1.28)
+  }
+  // Extrude towards the carriageway on both sides.
+  place(head,lime,s*5.61,spring,z,1,1,.26,-s*P/2,1.28)
+  place(rim,edge,s*wall,spring,z,1,1,1,-s*P/2,1.28)
+  place(coffers,plaster,s*5.61,spring,z,1,1,1,-s*P/2,1.42)
+ }
+}
+
+// Square coffers in the postcard view from Kongetrappen. Sweep one row
+// around the intrados, with a raised fillet and a shaded inner bevel.
+function stairSoffit(r,h){
+ const panels=12,n=10,cols=panels*n
+ const g=new T.PlaneGeometry(1,1,cols,n),p=g.attributes.position
+ const colors=new T.BufferAttribute(new Float32Array(p.count*3),3)
+ const inset=[0,.055,.085,.14,.165,.5,.835,.86,.915,.945,1]
+ const depth=[.009,.009,.021,.021,.004,.004],tone=[.93,.98,1.18,1.09,.57,.91]
+ for(let j=0;j<=n;j++)for(let i=0;i<=cols;i++){
+  const u=i%n,k=j*(cols+1)+i,band=Math.min(u,n-u,j,n-j)
+  const a=P*(Math.floor(i/n)+inset[u])/panels,c=tone[band]
+  const d=i===0||i===cols||j===0||j===n?0:depth[band]
+  p.setXYZ(k,(r-d)*Math.cos(a),(h-d)*Math.sin(a),.37*inset[j])
+  colors.setXYZ(k,c,c,c)
+ }
+ g.setAttribute('color',colors)
+ g.computeVertexNormals()
+ return g
+}
+
+// 94619258–59 and R-passage1: the small door under Thuresen is offset
+// towards Slotspladsen. The main stair occupies the preceding bay.
+function memorialBay({course},{sand,base,oak},span){
+ const offset=1.49,door=memorialZ-offset
+ for(const s of sides){
+  const width=span/2+s*offset-.48,z=door+s*(.48+width/2)
+  course(lime,-5.48,4.03,z,.26,8.06,width,1.28)
+  course(base,-5.313,.346,z,.105,.402,width)
+  course(sand,-5.296,.557,z,.14,.052,width)
+  course(sand,-5.383,1.05,door+s*.51,.32,1.81,.12,1.4)
+ }
+ course(lime,-5.48,5.01,door,.26,6.1,.96,1.28)
+ course(sand,-5.383,2.025,door,.32,.14,1.14,1.4)
+ course(base,-5.478,.075,door,.26,.15,.96)
+ course(soot,-5.565,1.05,door,.09,1.82,.96)
+ course(oak,-5.503,1.045,door,.04,1.76,.86,.92)
+ course(brass,-5.46,1.06,door+.34,.06,.04,.14)
 }
 
 // Each solid vault has an elliptical edge on all four sides. The positions
@@ -590,7 +669,14 @@ function buildColonnades({shadow},{course,place},{base,sand,edge,shaft},grain,bl
     [5.647,.175,.44,sand],[5.76,.062,.56,base],[5.828,.087,.65,edge]]){
    for(let i=1;i<stations.length;i++){
     const step=(stations[i]-stations[i-1])/3
-    for(let j=0;j<3;j++)course(m,s*wall,y,stations[i-1]+(j+.5)*step,d,h,step-.005,.9+.2*grain())
+    for(let j=0;j<3;j++){
+     const gain=.9+.2*grain()
+     if(i===3){
+      // Stop both runs short of the archivolt rather than bridging the stair.
+      const width=step*1.5-stairHalf-.18
+      if(j!==1)course(m,s*(wall-d/4),y,stairZ+(j-1)*(stairHalf+.18+width/2),d/2,h,width,gain)
+     }else course(m,s*wall,y,stations[i-1]+(j+.5)*step,d,h,step-.005,gain)
+    }
    }
   }
  }
@@ -923,11 +1009,9 @@ function addAisleDoors({box,orb,obj},{sand,base,edge,panes,oak}){
   orb(edge,s*5.173,3.714,z,.124,.173,.406)
   for(let j=0;j<7;j++)orb(edge,s*5.137,4.213+.11*Math.cos(j*.46),z-.145*Math.sin(j*.46),.055,.052,.065)
  }
- for(const s of sides)for(let i=1;i<stations.length;i++){
-  const z=(stations[i]+stations[i-1])/2
-  if(s<0&&i===3)continue
-  if(i%2||s<0)door(s,z)
- }
+ for(const s of sides)door(s,(stations[0]+stations[1])/2)
+ door(-1,(stations[1]+stations[2])/2)
+ door(1,memorialZ)
 }
 
 // R-taarn-2K519MT, R-passage1: the lower hexagon is glazed too.
@@ -991,17 +1075,9 @@ function addPassageLanterns({paint,box,orb,obj,cyl}){
     post(brass,x+.12*dx,y-.216,z+.12*dz,.052,.032)
     orb(flame,x+.12*dx,y-.119,z+.12*dz,.045,.112,.045)
    }
-   if(x){
-    // Tie the aisle lanterns back to the wall above the stone cornice.
-    const s=Math.sign(x),reach=wall-Math.abs(x)-.29
-    box(bronze,s*(wall-.036),lid+.151,z,.091,.432,.167)
-    box(bronze,s*(wall-reach/2),lid,z,reach,.044,.047)
-    box(bronze,s*(wall-.37),lid+.14,z,Math.hypot(.64,.28),.035,.037,0,0,s*Math.atan2(.28,.64))
-    for(const t of sides)box(brass,s*(wall-.082),lid+.15+t*.164,z,.027,.037,.19)
-   }
   }
-  for(const z of [-72.25,-59,-46.95])lantern(0,z,5.32)
-  for(const s of sides)lantern(s*4.115,-59,5.61)
+  for(const z of [-72.25,stairZ,memorialZ])lantern(0,z,5.32)
+  for(const s of sides)lantern(s*4.115,stairZ,6.42)
 }
 
 // R-court4-02: open red box, paired scallops, shelf, white bands and crowned M.

@@ -375,6 +375,16 @@ trip('Kongeporten / across Indre Slotsgård and through the royal wicket',[
  assert(!app.valid(-31.1,-24.5),'walked through central meeting stile')
  assert(!app.valid(-31.1,-25.16),'walked through closed court leaf')
 })
+trip('Kongeporten / left across the landing and under the gallery to Kongetrappen',[
+ [0,-52,'outside'],[0,-59,'outside',0],[-5.45,-59,'outside',1.26],
+ [-8,-59,'arrival',1.26,'Kongeporten · historisk forbindelse'],[-16.4,-59,'arrival',2.73],
+ [-16.4,-62.9,'arrival',2.73],[-29.2,-62.9,'arrival',2.73],[-29.2,-52.6,'arrival',2.73],
+ [-20,-52.6,'arrival'],[-20,-62.9,'royal',8.43],[-29.2,-62.9,'royal',8.43]
+])
+trip('Kongeporten / facing the opposite stairs from the royal side',[
+ [-5.4,-59,'outside',1.26],[0,-59,'outside',0],[5.5,-59,'outside',1.26],
+ [10.7,-59,'outside',1.26],[15.1,-59,'outside',3.23]
+],()=>assert(!app.valid(19,-59),'walked through the far doorway'))
 test('royal suite / salons, great hall and both library doors',()=>{
   app.visit(29)
   step()
@@ -1279,7 +1289,10 @@ for (const side of [-1,1]) {
   trip(`raised bridge footway ${side}`,[[side*11,230],[side*11,225.05,null,.077],
     ...arc(1).reverse(),...arc(-1),[side*11,197.15,null,.077],[side*11,190,null,.077],
     [side*11,177],[0,171],[0,119]].map(outside))
-  trip(`Kongeporten raised aisle ${side}`,[[side*4,-74,null,.145],[side*4,-46,null,.145]].map(outside))
+  trip(`Kongeporten raised aisle ${side} / around the stair cheeks`,[
+    [side*4,-74,null,.145],[side*4,-65.7,null,.145],[side*1.6,-65.7],
+    [side*1.6,-51.5],[side*4,-51.5,null,.145],[side*4,-46,null,.145]
+  ].map(outside),()=>assert(!app.valid(side*4,-60.52),'walked through a stair cheek'))
   trip(`Kongeporten edge ${side}`,[[side*1.6,-85],[side*1.6,-35]].map(outside))
 }
 for (const [name,dir] of [['north',-1],['south',1]]) {

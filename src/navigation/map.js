@@ -1,5 +1,6 @@
 import {stairFlights} from './elevation.js'
 import {royalPlans,royalMap} from './royal-map.js'
+import {westAxis} from '../city/west-approach.js'
 import {outsideMap} from '../map.js'
 import {onToejhusgade} from '../exterior/toejhusgade.js'
 import {byLawCase,lawCase} from '../vandrehallen/constitution.js'
@@ -68,6 +69,7 @@ function sideCourt(x,z){
  if(x<=-54.5)return 27
 }
 function centralGrounds(x,z){
+ if(x>=-31&&x<=-20&&Math.abs(z-westAxis)<4.5)return 'Dronningeporten'
  if(z<=25)return z< -42?16:1
  if(Math.hypot(x,z-61)<10)return 17
  if(Math.hypot(x,z-104)<8)return 18

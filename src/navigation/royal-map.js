@@ -14,8 +14,9 @@ export const royalPlans={
   }
  },
  arrival:{
-  label:'Fra Dronningeporten gennem Drabantsalen til Kongetrappen',
-  projection:[0,1.09,-1.09,0,15,65.5],
+  label:'Fra Dronningeporten gennem Drabantsalen til Kongetrappen. '+
+   'Fra Kongeporten via mellemreposen og under galleriet til Kongetrappen (historisk fortolkning).',
+  projection:[0,.84,-.84,0,20,51.8],
   placeAt(x,z){
    const name=arrivalName(x,z)
    return name==='Drabantsalen'?28:name
@@ -54,15 +55,24 @@ const upperLabels=[
  [77,53.8,'Tronsalen',18,87.5,52.4,8,-71.5]
 ]
 
-// The gate steps lead straight into the hall. Kongetrappen rises along
-// x first, then turns at the landing for the last flight towards -z.
+// The blue route passes beneath the gallery to the foot of Kongetrappen,
+// separate from the upper exit at the same z. Each tread spans .32 m.
 function arrivalDrawing(){
  const columns=[-35,-41,-47].map(z=>
   `<circle cx="-45" cy="${z}" r=".75"/><circle cx="-40" cy="${z}" r=".75"/>`).join('')
  return `<path d="M-54.5 -25.58H-52.1V-27.5H-32.8V-24H-31V-23.68H-32.8V-21.5H-52.1V-23.42H-54.5"/>
   <path fill="#b9ded2" d="M-49.5 -31H-35.5V-55.5H-49.5Z"/>
   <g stroke="none" fill="#518073">${columns}</g>
-  <path d="M-35.5 -51.65H-30.8V-51H-18.4V-60.4H-21.52V-54.12H-27.4V-59.9H-30.8V-53.55H-35.5Z"/>
+  <path d="M-35.5 -51.65H-30.8V-51H-18.4V-60.4H-21.52V-54.12H-27.4V-61.4
+   H-17.9V-57H-10.8V-56H-2.23V-62H-10.8V-61H-14.9V-64.4H-30.8V-53.55H-35.5Z"/>
+  <path fill="#f3cf86" stroke="none" d="M-3.1 -56H-5.34V-62H-3.1Z M-10.8 -57H-13.68V-61H-10.8Z"/>
+  <g stroke="#885925" stroke-dasharray=".12 .2">
+   <path stroke-width="6" d="M-3.1 -59H-5.34"/>
+   <path stroke-width="4" d="M-10.8 -59H-13.68"/>
+  </g>
+  <path fill="none" stroke="#245682" stroke-width="1.1" d="M-2.23 -59H-16.4V-62.9H-29.2V-60.4V-52.6"/>
+  <path fill="#245682" stroke="none" d="M-6.5 -60.6L-9.7 -59L-6.5 -57.4Z
+   M-21 -64.5L-24.2 -62.9L-21 -61.3Z M-30.8 -57.5L-29.2 -54.3L-27.6 -57.5Z"/>
   <path fill="#f3cf86" d="M-44.05 -26.4H-40.95V-30.3H-44.05Z
    M-27.4 -51H-22V-54.12H-27.4Z M-21.52 -54.6H-18.4V-59.08H-21.52Z"/>
   <path stroke="#885925" stroke-width="3.1" stroke-dasharray=".32 .74"
@@ -72,11 +82,15 @@ function arrivalDrawing(){
 }
 
 const arrivalLabels=[
- [18.5,15,'Dronningeporten',31,35.5,13.6,-47.6,-21.5],
- [62,5.8,'Drabantsalen',25,62,7,-49.5,-43],
- [48,40,'Kongetrappen',26,63,38.6,-24.7,-51],
- [96,45,'Til 1. sal',16,86,43.6,-20,-60.4]
+ [17,15,'Dronningeporten',29.5,33.5,13.6,-47.6,-21.5],
+ [86,15,'Drabantsalen',25,72,13.6,-45.5,-55.5],
+ [19,29,'Kongetrappen',26,34,27.6,-24.7,-51],
+ [93,23,'Under galleriet',25.5,79,21.6,-26.5,-64.4],
+ [24,34.5,'Til 1. sal',16,34,33.1,-18.4,-59.6],
+ [92,46.5,'Mellemrepos',24,78,45.1,-8.07,-62],
+ [32,39.75,'Kongeporten',24,49,38.35,-2.23,-56]
 ]
+const arrivalNote='<text x="32" y="45" fill="#245682" textLength="40" lengthAdjust="spacingAndGlyphs">Historisk fortolkning</text>'
 
 function captions(labels,[a,b,c,d,e,f]){
  return labels.map(([x,y,name,width,sx,sy,wx,wz])=>{
@@ -94,7 +108,7 @@ export function royalMap(layer,projection){
    ${upper?upperDrawing():arrivalDrawing()}
   </g>
   <g text-anchor="middle" font-family="Arial,sans-serif" font-weight="bold" font-size="4" fill="#213744">
-   ${captions(upper?upperLabels:arrivalLabels,projection)}
+   ${captions(upper?upperLabels:arrivalLabels,projection)}${upper?'':arrivalNote}
    <rect y="47" width="54" height="9" fill="#213744"/>
    <circle cx="29" cy="51.5" r="1.85" fill="#aa112c" stroke="white" stroke-width=".75"/>
    <g fill="#fffdf7">

@@ -19,3 +19,19 @@ export function texturedTriangles(positions,uv,indices,colors){
 export function tintedSurface(positions,colors,indices){
   return meshSurface(positions,indices,null,colors)
 }
+
+// Keep the warmed stone and neutral joinery tints in the same linear space.
+// Profiles share vertex data but own their triangulation and UV seams.
+export function texturedRelief(green=1,blue=1){
+  const positions=[],uv=[],colors=[],indices=[]
+  function vertex(x,y,z,u,v,light){
+    positions.push(x,y,z)
+    uv.push(u,v)
+    colors.push(light,light*green,light*blue)
+  }
+  return {
+    vertex,indices,
+    get count(){return positions.length/3},
+    finish:()=>texturedTriangles(positions,uv,indices,colors)
+  }
+}

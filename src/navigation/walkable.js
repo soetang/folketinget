@@ -1,4 +1,5 @@
 import {apronToe,stairRun} from './elevation.js'
+import {tingStairOpen} from '../exterior/ting-stair.js'
 import {onToejhusgade} from '../exterior/toejhusgade.js'
 import {westKerbOpen} from '../city/west-approach.js'
 import {conversationOpen} from '../vandrehallen/conversation-room.js'
@@ -68,7 +69,16 @@ export function walkableAreas({
   // Inside the granite feet, only the entrance, court and passage are open.
   if(!(u<54.8&&between(z,-78.8,41.9)))return true
   if(x>=53.9&&offset<1.14)return true
-  return courtOpen(u,z)||z<= -41.7&&u<(z< -75.2?2.12:z> -44.8?1.8:5.05)
+  return courtOpen(u,z)||throughGate(x,z,u)
+ }
+ function throughGate(x,z,u){
+  if(z> -41.7)return false
+  if(z< -75.2)return u<2.12
+  if(z> -44.8)return u<1.8
+  if(x>=5.61)return tingStairOpen(x,z)
+  // Both raised walks end at the cheeks. Enter from the carriageway.
+  if(u>=2.8&&Math.abs(z+59)<1.9)return Math.abs(z+59)<=1.2
+  return u<5.05
  }
  function courtOpen(u,z){
   // The tower projects 8 m into the court. Its two side returns

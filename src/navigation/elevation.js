@@ -1,6 +1,7 @@
 import {westAxis,westHeight} from '../city/west-approach.js'
 import {courtFootwayHeight} from '../exterior/court-footways.js'
 import {galleryHeight} from '../exterior/court-gallery.js'
+import {tingStairHeight} from '../exterior/ting-stair.js'
 import {MathUtils} from 'three'
 
 // Both flights of Hovedtrappen rise away from the same crossing.
@@ -52,10 +53,18 @@ function westGateHeight(x,z){
  return 0
 }
 
+function inGateAisle(ax,z){
+ return z>=-75.5&&z<=-44.5&&ax>=2.23&&ax<17
+}
+function gateHeight(x,z,ax){
+ if(Math.abs(z+59)>1.2)return .145
+ if(x>=5.61)return tingStairHeight(x)
+ return .145+1.115*MathUtils.clamp((ax-3.1)/2.24,0,1)
+}
 export function outdoorHeight({x,z}){
  const ax=Math.abs(x)
  // The kerbs lift the side aisles above the carriageway.
- if(z>=-75.5&&z<=-44.5&&ax>=2.23&&ax<5.35)return .145
+ if(inGateAisle(ax,z))return gateHeight(x,z,ax)
  if(z>36&&z<43)return Math.max(galleryHeight(x,z),courtFootwayHeight(x,z))
  if(x< -29.8)return westGateHeight(x,z)
  if(bridgeFootway(ax,z))return .077

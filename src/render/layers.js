@@ -198,8 +198,10 @@ function drawMainFloors(x,z,outside){
 function drawRoyal(x,z){
  publicGallery.visible=false
  const upper=walkState.upper
- if(!upper&&z> -33)drawLayer(out,false)
- const showSuite=upper||x> -35&&z< -48
+ // The first landing looks straight across the carriageway. The next
+ // turn under the gallery hides both the street and the upper rooms.
+ if(!upper&&(z> -33||x> -18))drawLayer(out,false)
+ const showSuite=upper||atRoyalStair(x,z)
  if(!upper||z< -55)drawLayer(royal.arrival,!showSuite)
  if(showSuite)drawLayer(royal.suite,true)
 }
@@ -329,7 +331,11 @@ function atEastVestibule(walkState,x,z){
 const courtyardClip=[new T.Plane(new T.Vector3(1,0,0),-54.5)]
 const lowerClip=[new T.Plane(new T.Vector3(0,-1,0),8.4)]
 const westClip=[new T.Plane(new T.Vector3(-1,0,0),44.11)]
+function atRoyalStair(x,z){
+ return x> -35&&x< -17.7&&z< -48&&z> -61.7
+}
 function seesRoyalPassage(x,z){
+ if(z< -50)return x> -6&&x<19&&z> -76
  if(x<=-54.5)return z<19
  return x>=-31&&x<31&&z>=-50&&z<9
 }

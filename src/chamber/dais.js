@@ -1,4 +1,4 @@
-import {texturedTriangles} from '../render/mesh-surface.js'
+import {texturedRelief} from '../render/mesh-surface.js'
 import * as T from 'three'
 
 const P=Math.PI
@@ -155,12 +155,8 @@ function deskJoinery({obj},chamberFinish){
  // Sweep the moulding around each bow, including the rounded posts.
  // Vertex tints give the deep rebates and undercuts a contact shadow even
  // in diffuse light. The desks, enclosure and book stops share one mesh.
- const positions=[],uv=[],colors=[],indices=[]
- function vertex(x,y,z,u,v,tint){
-  positions.push(x,y,z)
-  uv.push(u,v)
-  colors.push(tint,tint,tint)
- }
+ const relief=texturedRelief()
+ const {vertex,indices}=relief
  // Plan runs left to right across the front, then returns along the back.
  // Each station is [x,z,shade,side projection,front projection].
  function sweep(plan,profile){
@@ -170,7 +166,7 @@ function deskJoinery({obj},chamberFinish){
    const end=run+Math.hypot(b[0]-a[0],b[1]-a[1])
    for(let j=0;j<profile.length;j++){
     const [y,lip,shade]=profile[j]
-    const n=positions.length/3
+    const n=relief.count
     for(const point of [a,b]){
      const [x,z,tint,dx=0,dz=1]=point
      vertex(x+dx*lip,y,z+dz*lip,point===a?run:end,y,tint*shade)
@@ -182,7 +178,7 @@ function deskJoinery({obj},chamberFinish){
   capDesk(plan,profile.at(-1))
  }
  function capDesk(plan,[y,lip]){
-  const start=positions.length/3
+  const start=relief.count
   const cap=plan.map(([x,z,,dx=0,dz=1])=>new T.Vector2(x+dx*lip,z+dz*lip))
   for(const p of cap)vertex(p.x,y,p.y,p.x,p.y,1.29)
   for(const [a,b,c] of T.ShapeUtils.triangulateShape(cap,[]))
@@ -192,7 +188,7 @@ function deskJoinery({obj},chamberFinish){
  clerksCounter(sweep)
  stairEnclosure(sweep)
  bookStops(sweep)
- const joinery=texturedTriangles(positions,uv,indices,colors)
+ const joinery=relief.finish()
  const timber=new T.MeshStandardMaterial({map:chamberFinish.oak.map,color:0xb17440,
   vertexColors:true,roughness:.4})
  obj(joinery,timber,0,0,0,1,1,1)

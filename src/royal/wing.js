@@ -2,6 +2,7 @@ import * as T from 'three'
 import {westAxis} from '../city/west-approach.js'
 import {royalRooms,royalDoors,royalFloor,doorAlongZ} from './plan.js'
 import {buildRoyalArrival,arrivalOpen,arrivalHeight} from './arrival.js'
+import {vestibuleOpen} from './vestibule.js'
 import {buildRoyalShell} from './shell.js'
 import {buildRoyalSalons} from './salons.js'
 import {buildRoyalLibrary} from './library.js'
@@ -21,6 +22,7 @@ export const royalStops=[
 // Use the same jambs as the shell, including the opening at the top
 // of Kongetrappen. Only a narrow strip at the gate admits outdoor steps.
 export function atRoyalGate(x,z){
+ if(x>=-5.95&&x<=-5.27)return Math.abs(z+59)<=1.02
  if(x>=-54.9&&x<=-54.29)return Math.abs(z-westAxis)<1.02
  return x>=-31.32&&x<=-30.62&&Math.abs(z-westAxis-.66)<.164
 }
@@ -37,6 +39,7 @@ function atStairHead(x,z){
  return Math.abs(x+20)<1.5&&Math.abs(z+60.4)<.55
 }
 function lowerRoute(x,z){
+ if(vestibuleOpen(x,z))return true
  if(x> -23&&Math.abs(z+60.4)<.55)return atStairHead(x,z)
  return arrivalOpen(x,z)
 }
