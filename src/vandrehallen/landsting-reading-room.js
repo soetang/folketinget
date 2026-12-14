@@ -297,34 +297,63 @@ function endStudy(c,i,dab){
   if([3,11].includes(i))dab(15,37,17,18,grey)
 }
 
-// Staggered leaves around a glowing core. Both end views show a pendant;
-// the suspension points and the simple ceiling above them are estimates.
-function pendants(geometry,{white,glow}){
-  const {obj,cyl,orb}=geometry
-  const leaf=new T.PlaneGeometry(1,1,2,1)
-  const {position:p}=leaf.attributes
-  for(let i=0;i<p.count;i++){
-    p.setX(i,p.getX(i)*(1-.38*p.getY(i)))
-    p.setZ(i,i%3===1?.07:0)
-  }
-  leaf.computeVertexNormals()
-  const shell=new T.MeshStandardMaterial({color:white,emissive:0xb29259,side:T.DoubleSide})
+// The clock and window views show light through the shoulders and
+// staggered aprons below. Estimate each edge as [radius, height, width]
+// relative to the lamp centre; the lowest rings turn back under the lamp.
+function pendantShell(){
   const tiers=[
-    [.16,.307,.115,1.19],[.271,.258,.177,1.04],[.335,.177,.212,.75],
-    [.346,.076,.219,.48],[.317,-.025,.207,.19],[.271,-.126,.176,-.04],
-    [.201,-.215,.137,-.38],[.114,-.286,.084,-.85]
+    [.082,.335,.04, .232,.289,.115],
+    [.186,.289,.09, .342,.218,.173],
+    [.234,.222,.114, .392,.132,.197],
+    [.257,.143,.126, .389,.014,.196],
+    [.257,.059,.128, .359,-.108,.178],
+    [.243,-.037,.116, .297,-.21,.146],
+    [.209,-.132,.102, .213,-.292,.104],
+    [.138,-.224,.068, .069,-.341,.034]
   ]
+  const positions=[],colors=[],indices=[]
+  // A rib lies halfway between alternating leaves. Its radius meets
+  // their flat root chords rather than the circle behind the chords.
+  for(let k=0;k<12;k++){
+    const rib=(k+.25)*P/6
+    let previous
+    for(const [j,[r,y,w,rim,drop,span]] of tiers.entries()){
+      const root=[r/Math.cos(P/24),y,.012]
+      if(previous)panel(rib,previous,root,[.54,.41,.26],[.71,.56,.37])
+      previous=root
+      const angle=rib+(j%2?1:-1)*P/24
+      panel(angle,[r,y,w],[rim,drop,span],[3.3,2.77,1.56],[.32,.19,.09])
+    }
+  }
+  function panel(angle,top,bottom,lit,shade){
+    const c=Math.cos(angle),s=Math.sin(angle),i=positions.length/3
+    for(const side of [-1,1]){
+      for(const [r,y,w] of [top,bottom]){
+        const u=side*w/2
+        positions.push(r*s+u*c,y,r*c-u*s)
+      }
+      colors.push(...lit,...shade)
+    }
+    indices.push(i,i+1,i+2,i+2,i+1,i+3)
+  }
+  const lamp=new T.BufferGeometry()
+  lamp.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+  lamp.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  lamp.setIndex(indices)
+  lamp.computeVertexNormals()
+  return lamp
+}
+
+function pendants(geometry,{white,glow}){
+  const {obj,cyl}=geometry
+  const shade=pendantShell(),suspension=new T.CylinderGeometry(1,1,1,16)
+  const shell=new T.MeshStandardMaterial({color:white,vertexColors:true,emissive:0x725229,side:T.DoubleSide})
   for(const [x,z] of [[clockAxis+1.48,11.77],[pier-1.48,17.8]]){
     lightPool(geometry,x,4.494,z,4.43,4.43)
-    cyl(white,x,3.98,z,.009,1.04)
-    cyl(white,x,4.478,z,.064,.043)
-    orb(glow,x,3.19,z,.269,.292,.269)
-    for(const [j,[radius,y,w,a]] of tiers.entries()){
-      for(let k=0;k<12;k++){
-        const r=(k+j*.5)*P/6
-        obj(leaf,shell,x+radius*Math.sin(r),3.19+y,z+radius*Math.cos(r),w,.151,w,r,-a)
-      }
-    }
+    obj(suspension,white,x,3.98,z,.009,1.04,.009)
+    obj(suspension,white,x,4.478,z,.064,.043,.064)
+    cyl(glow,x,3.235,z,.102,.58,.087,12)
+    obj(shade,shell,x,3.19,z,1,1,1)
   }
 }
 
@@ -384,22 +413,28 @@ function place(part,rod,point,white,a){
 }
 
 // Curved beech back, open arms, dark upholstered pad.
-function armchairs({box,obj,shadow},ash){
+function armchairs({box,obj,face,shade},ash){
   const path=new T.CatmullRomCurve3([
     [-.246,.69,.195],[-.246,.735,-.131],[-.194,.778,-.221],
     [0,.793,-.249],[.194,.778,-.221],[.246,.735,-.131],[.246,.69,.195]
   ].map(p=>new T.Vector3(...p)))
   const rail=new T.TubeGeometry(path,16,.022,6)
   return (x,z,r)=>{
-    const part=wallParts(box,x,z,r)
+    const part=wallParts(box,x,z,r),c=Math.cos(r),s=Math.sin(r)
     part(black,0,.47,0,.465,.064,.447)
     obj(rail,ash,x,0,z,1,1,1,r)
-    for(const s of [-1,1]){
-      part(ash,s*.208,.399,-.205,.034,.738,.035)
-      part(ash,s*.228,.361,.173,.035,.662,.035)
-      part(ash,s*.218,.25,-.016,.03,.027,.369)
+    for(const side of [-1,1]){
+      leg(side*.208,-.205,.034,.738)
+      leg(side*.228,.173,.035,.662)
+      part(ash,side*.218,.25,-.016,.03,.027,.369)
     }
-    shadow(x,z,.895,.871)
+    face(shade,x,.034,z,1.04,.924,r,-P/2)
+
+    // Keep each short penumbra on its own toe even in the rotated rows.
+    function leg(u,v,w,h){
+      part(ash,u,.03+h/2,v,w,h,.035)
+      face(shade,x+c*u+s*v,.033,z-s*u+c*v,.156,.222,r,-P/2)
+    }
   }
 }
 

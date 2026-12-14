@@ -17,7 +17,7 @@ export function buildSlotskirke(geometry,facades,{block,render}){
   buildRoof(geometry,render)
 }
 
-function stoneGrain(w,h,grit){
+export function stoneGrain(w,h,grit){
   const field=new Float32Array(w*h)
   for(const size of [64,32,16,8,4,2]){
     const cols=w/size,rows=h/size

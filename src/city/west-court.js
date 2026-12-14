@@ -6,7 +6,7 @@ import {westCourtEnd} from '../exterior/paving.js'
 import {buildCourtBronzes} from './court-bronzes.js'
 import {rodBuilder} from '../render/rod.js'
 import * as T from 'three'
-import {buildSlotskirke} from './slotskirke.js'
+import {buildSlotskirke,stoneGrain} from './slotskirke.js'
 import {buildThorvaldsensMuseum} from './thorvaldsens-museum.js'
 
 const P=Math.PI
@@ -21,12 +21,13 @@ export function buildWestCourt(geometry,facades,{block,bronze}){
   buildPrinsFixtures(geometry,facades,block)
   buildSlotskirke(geometry,facades,{block,render})
   const wash=sillWash(geometry)
-  buildChapelLink(geometry,facades,block,render,wash)
+  const glass=courtGlass(facades.panes)
+  buildChapelLink(geometry,facades,block,render,wash,glass)
   paveCourt(geometry)
   buildThorvaldsensMuseum(geometry,{block})
   buildSouthGallery(geometry,facades,block,wash)
   const rod=rodBuilder(geometry.obj,10)
-  buildSouthEntrance(geometry,facades,block,rod)
+  buildSouthEntrance(geometry,facades,block,rod,glass[1])
   buildCourtBronzes(geometry,facades,{block,bronze,entryZ})
   buildCourtFurnishings(geometry,facades,block,rod)
 }
@@ -231,9 +232,56 @@ function westPediment({obj},B,stone,{granite,mould,scroll}){
   ])B(m,s*span/2,y+rise/2,v/2,Math.hypot(span,rise),h,v,-s*Math.atan2(rise,span))
 }
 
+// In view6, the two tall bays just left of the arch catch open sky;
+// the lower lights face paving. Keep the shared palace glass intact.
+function courtGlass(panes){
+  return [
+    [0x495056,0x20232a,.31],[0x738399,0x394659,.23]
+  ].map(([color,fill,roughness])=>{
+    const pane=panes[0].clone()
+    pane.color.setHex(color)
+    pane.emissive.setHex(fill)
+    pane.roughness=roughness
+    return pane
+  })
+}
+
+// View6: intermittent ochre damp above the foot course, grey runs under
+// the string. Use the chapel's grain without advancing the scene seed.
+function linkPlaster(paint){
+  const w=1024,h=192
+  const map=paint(w,h,c=>{
+    let seed=836
+    const grit=()=>((seed=seed*16807%2147483647)/2147483647)-.5
+    const grain=stoneGrain(w,h,grit)
+    const wet=Float32Array.from({length:w},(_,x)=>.71+.27*Math.cos(x*.023)+.16*Math.sin(x*.057))
+    const image=c.createImageData(w,h),p=image.data
+    for(let j=0,i=0;j<h;j++)for(let x=0;x<w;x++,i++){
+      const n=grain[i],run=grain[Math.floor(j/4)*w+x]
+      const stain=wet[x]*Math.max(0,Math.min(1,(j/h-.78)*5-.38*n))
+      const shade=Math.max(0,1-j/44)*Math.max(0,17-19*run)
+      const tone=205+9*n+12*grit()-shade
+      p[i*4]=tone-43*stain
+      p[i*4+1]=tone-8-54*stain
+      p[i*4+2]=tone-19-63*stain
+      p[i*4+3]=255
+    }
+    c.putImageData(image,0,0)
+  })
+  map.anisotropy=4
+  return new T.MeshStandardMaterial({map,roughness:.95})
+}
+
+// Both court doors carry a low stone tympanum between the raking caps.
+function portalHead(){
+  const profile=new T.Shape()
+  profile.moveTo(-1.2,0);profile.lineTo(0,.27);profile.lineTo(1.2,0)
+  return new T.ExtrudeGeometry(profile,{depth:.345,bevelEnabled:false})
+}
+
 // The low link, recessed 5 m from the square. A single opening, five bays
 // per side and an eleventh attic window over the crown (view6).
-function buildChapelLink(geometry,facades,block,render,wash){
+function buildChapelLink(geometry,facades,block,render,wash,glass){
   const {surface,obj,box,face,cyl,shadow,iron,copper,green}=geometry
   const {linkBed,linkMasonry,stones,sandstone,chalk,panes,seamBox}=facades
   const granite=stones[0]
@@ -241,6 +289,8 @@ function buildChapelLink(geometry,facades,block,render,wash){
   const cut=0xbcb2a3,joint=0x8e867a,lead=0x454846
   const {bed,backing:linkBacking,vault,innerRib}=linkMasonry(12.5,r,.145)
   const rib=innerRib(cut),foot=innerRib(granite)
+  const plaster=linkPlaster(geometry.paint)
+  const pediment=portalHead()
   buildPiers()
   buildPassage()
   for(const side of [-1,1])elevation(side)
@@ -310,12 +360,17 @@ function buildChapelLink(geometry,facades,block,render,wash){
     wash(cx+u,base-.145,cz+side*(6.25+depth),w+.57,y<3?.35:.98,court?0:P)
   }
 
+  function windowPane(u,y,court){
+    if(!court)return panes[Math.round(Math.abs(u))%3]
+    if(y>3&&u<0&&u>-9)return glass[1]
+    return glass[0]
+  }
+
   function sash(B,u,y,w,h,rows,court){
     const half=court?2:3,transom=court?4:5
     const bar=y<3?0x9c988e:court?0xccc6b9:chalk
     B(joint,u,y,.045,w+.21,h+.24,.12)
-    const pane=court?Math.round(Math.abs(u)+y)%4:Math.round(Math.abs(u))%3
-    B(panes[pane],u,y,.118,w,h,.043)
+    B(windowPane(u,y,court),u,y,.118,w,h,.043)
     for(let j=-half;j<=half;j++)B(bar,u+j*w/(2*half),y,.166,j%half?.027:.076,h+.04,.063)
     for(let j=0;j<=rows;j++){
       B(bar,u,y-h/2+h*j/rows,.169,w,railThickness(j,transom,rows),.069)
@@ -327,7 +382,8 @@ function buildChapelLink(geometry,facades,block,render,wash){
   function masonry(B,s,side){
     // On the street side the courses die against the dressed jamb.
     const run=side<0?span-.44:span
-    for(let j=0;j<5;j++)for(let k=0;k<11;k++)
+    if(side>0)passageCourse(B,plaster,s*(19-span/2),1.6,.024,span,2.4,.066)
+    else for(let j=0;j<5;j++)for(let k=0;k<11;k++)
       passageCourse(B,stones[8+(j+k)%4],s*(r+(k+.5)*span/11),.28+j*.56,.024,span/11-.012,.551,.066)
     for(const [y,h,d] of [[.22,.44,.17],[2.84,.12,.19],[2.97,.14,.28]])
       passageCourse(B,sandstone,s*(19-run/2),y,.084,run,h,d)
@@ -342,18 +398,24 @@ function buildChapelLink(geometry,facades,block,render,wash){
     }
   }
 
-  function sidePortal(B,u){
+  function sidePortal(B,u,court){
     if(u<0)B(iron,u,1.25,.094,1.86,2.5,.14)
     for(const k of [-1,1]){
       B(cut,u+k*1.01,1.31,.161,.18,2.62,.31)
       if(u<0)B(0x413b36,u+k*.45,1.22,.179,.86,2.32,.066)
       B(granite,u+k*.57,2.93,.19,1.24,.13,.43,-k*.216)
+      if(court)B(cut,u+k*.61,3.012,.246,1.28,.072,.49,-k*.216)
     }
     B(cut,u,2.65,.18,2.55,.24,.46)
+    if(court){
+      obj(pediment,stones[7],cx+u,2.789,cz+6.25,1,1,1)
+      B(sandstone,u,2.784,.243,2.62,.083,.51)
+      B(joint,u,2.56,.23,2.21,.059,.4)
+    }
   }
 
   function bay(B,u,door,court){
-    if(door)sidePortal(B,u)
+    if(door)sidePortal(B,u,court)
     else sash(B,u,court?1.46:1.47,1.76,court?1.02:1.19,3,court)
     // The court lights sit lower. Move the jambs, brackets and lintel with the sash.
     const bottom=court?4.44:4.645,top=court?7.3:7.855,mid=(top+bottom)/2
@@ -542,9 +604,9 @@ function southSteps({box,iron},{mould,sandstone,stones},block,rod){
   }
 }
 
-function buildSouthEntrance(geometry,facades,block,rod){
+function buildSouthEntrance(geometry,facades,block,rod,glass){
   const {box,orb,cyl,obj,gold}=geometry
-  const {stones,mould,sandstone,panes,scroll,masks,maskStone,archRing}=facades
+  const {stones,mould,sandstone,scroll,masks,maskStone,archRing}=facades
   const granite=stones[0]
   southSteps(geometry,facades,block,rod)
   box(soot,port,5.72,15.73,4.55,6.48,.46)
@@ -562,6 +624,7 @@ function buildSouthEntrance(geometry,facades,block,rod){
     for(let offset of [2.91,5.51]){
       const a=port+s*offset
       box(sandstone,a,2.42,15.25,1.43,1.64,1.5)
+      geometry.face(geometry.shade,a,6.99,15.97,3.15,9.1,P)
       cyl(sandstone,a,6.99,15.21,.52,7.42,.43)
       for(let [y,r,h] of [[3.26,.71,.18],[3.46,.63,.21],[10.49,.55,.19],[10.72,.69,.34]])
         cyl(granite,a,y,15.21,r,h)
@@ -573,12 +636,19 @@ function buildSouthEntrance(geometry,facades,block,rod){
   }
 
   function fanlightAndPediment(){
-    obj(new T.CircleGeometry(2.14,36,0,P),panes[1],port,8.79,15.4,1,1,1,P)
+    // View0: the iron fan stands clear of the glass, within a dark reveal.
+    const reveal=new T.Shape()
+    reveal.absarc(0,0,2.32,0,P,false)
+    reveal.absarc(0,0,2.08,P,0,true)
+    reveal.closePath()
+    obj(new T.ExtrudeGeometry(reveal,{depth:.67,curveSegments:18,bevelEnabled:false}),
+      stones[5],port,8.79,15.18,1,1,1)
+    obj(new T.CircleGeometry(2.14,36,0,P),glass,port,8.79,15.69,1,1,1,P)
     for(let i=0;i<=10;i++){
       const a=i*P/10
       box(soot,port+1.06*Math.cos(a),8.79+1.06*Math.sin(a),15.32,2.14,.074,.094,0,0,a)
     }
-    for(let r of [.86,2.15])obj(archRing,soot,port,8.79,15.28,r,r,r)
+    for(const r of [.86,2.15])obj(archRing,soot,port,8.79,r>2?15.16:15.28,r,r,r)
     for(let [y,w,h] of [[8.81,4.88,.19],[11.22,12.64,.28],[11.57,13.06,.36]])
       box(granite,port,y,15.05,w,h,1.95)
     // F-view0/7: the dark bed projects beyond the triangular infill.

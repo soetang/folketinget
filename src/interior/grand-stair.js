@@ -109,19 +109,26 @@ function panel(x,y,z,yaw,w,h,slope=0){
  }
  carving.quad(...rim)
 }
-function newel(x,y,z,w=.25,d=w,sill=.266){
- box(quarter,x,y+.55,z,w,1.09,d)
+function post(x,y,z,w,d,sill,height){
+ box(quarter,x,y+.005+height/2,z,w,height,d)
  box(honey,x,y+sill/2,z,w+.023,sill,d+.023)
  for(const [h,b,t,m] of [
   [.063,.043,.126,honey],[.136,.037,.021,bead],
   [sill-.045,.033,.014,shadowLine],[sill-.022,.049,.029,honey],[sill,.04,.016,bead],
-  [.937,.022,.025,bead],[.958,.04,.017,shadowLine],[.98,.054,.03,honey],
-  [1.01,.071,.029,bead],[1.058,.081,.068,honey],[1.105,.046,.026,bead]
+  [.937,.022,.025,bead]
  ])box(m,x,y+h,z,w+b,t,d+b)
  for(let i=0;i<4;i++){
   const t=i*P/2,a=i%2?d:w,b=i%2?w:d
   panel(x+b/2*Math.sin(t),y+(sill+.934)/2,z+b/2*Math.cos(t),t,a-.018,.909-sill)
  }
+}
+
+function newel(x,y,z,w=.25,d=w,sill=.266){
+ post(x,y,z,w,d,sill,1.09)
+ for(const [h,b,t,m] of [
+  [.958,.04,.017,shadowLine],[.98,.054,.03,honey],
+  [1.01,.071,.029,bead],[1.058,.081,.068,honey],[1.105,.046,.026,bead]
+ ])box(m,x,y+h,z,w+b,t,d+b)
 }
 
 // Sweep level sections along each incline: the ends are plumb at the
@@ -144,9 +151,10 @@ function rail(x,y,z,X,Y,Z,closed=false){
  }
  sweep([[-.101,k?-.19:-.011,.56],[-.101,.153,.86],[-.095,.169,.48],
   [-.095,.18,.35],[-.113,.193,1.04],[-.113,.216,1.18],[-.096,.227,.79],[-.096,.242,1.14]])
- sweep([[-.079,.858,.43],[-.079,.881,.69],[-.092,.894,1.19],[-.092,.918,1.08],
-  [-.082,.93,.53],[-.082,.944,.39],[-.105,.959,.93],[-.115,.99,1.1],
+ const neck=[[-.079,.858,.43],[-.079,.881,.69],[-.092,.894,1.19],[-.092,.918,1.08],[-.082,.93,.53]]
+ if(k)sweep([...neck,[-.082,.944,.39],[-.105,.959,.93],[-.115,.99,1.1],
   [-.115,1.032,1.21],[-.106,1.055,1.32],[-.079,1.073,1.39],[-.022,1.078,1.36]])
+ else sweep([...neck,[-.082,.952,.39]])
  const n=Math.round((run-.32)/.186),spacing=(run-.32)/n
  // R-landing1 and the side views: a short solid cheek at the foot,
  // then a framed oak field separating the two groups of turned spindles.
@@ -169,7 +177,69 @@ function rail(x,y,z,X,Y,Z,closed=false){
   obj(spindle,oak,x+dx*t,y+k*t+.204,z+dz*t,.88,.696,.88)
  }
 }
-return {carving,panel,newel,rail}
+return {carving,panel,newel,post,rail}
+}
+
+// Q-pict-stair-oblique: level oak passes over the posts. Sweep each
+// half from the centre of the cross-guard to the head newel.
+function guardTop(carving,{cyl},{honey},Z,dir,side,lip){
+ const edge=[[.13,.94,.46],[.144,.952,.86],[.148,.969,1.08],[.148,.98,.98],
+  [.139,.987,.42],[.139,.996,.39],[.156,1.007,1.08],[.158,1.025,1.19],
+  [.156,1.044,1.06],[.148,1.05,.48],[.148,1.056,.7],[.155,1.062,1.31],
+  [.151,1.071,1.88],[.139,1.078,1.72]]
+ const section=[...edge.slice().reverse().map(([v,h,l])=>[-v,h,l]),...edge]
+ const start=-.16
+ let last
+ function face(...points){
+  carving.quad(...(side===dir?points.reverse():points))
+ }
+ function station(u,plan){
+  const ring=section.map(([v,h,l])=>{
+   const [x,s]=plan(v)
+   return [x,6.03+h,Z(s),u,v+h,l]
+  })
+  if(last)for(let i=0;i<ring.length;i++){
+   const j=(i+1)%ring.length
+   face(last[i],ring[i],ring[j],last[j])
+  }
+  last=ring
+ }
+ station(0,v=>[41,start-v])
+ // Ease the inside and outside edges equally around the mitre.
+ for(let i=0;i<=10;i++){
+  const a=i*P/20
+  station(1.945+.078*a,v=>{
+   const r=.114
+   return [lip+side*(v-r+r*Math.sin(a)),start-v+r-r*Math.cos(a)]
+  })
+ }
+ // Q-pict-stair-head: flare over the wider post and roll the
+ // moulding round both exposed corners, flush with the long top.
+ station(15.62,v=>[lip+side*v,13.47])
+ const centre=41+side*1.916
+ station(15.82,v=>[centre+side*(v+Math.sign(v)*.115),13.665])
+ for(let i=0;i<=8;i++){
+  const a=i*P/16
+  station(16.11+.08*a,v=>{
+   const r=Math.abs(v)-.064
+   return [centre+side*Math.sign(v)*(.179+r*Math.cos(a)),13.96+r*Math.sin(a)]
+  })
+ }
+ const front=last.map(([x,y,z,,,l])=>[x,y,z,x,y,l])
+ for(let i=0;i<edge.length-1;i++){
+  const j=last.length-1-i
+  face(front[i],front[j],front[j-1],front[i+1])
+ }
+
+ // Low round plugs with a dark skirt, set back from the turn.
+ function plug(x,s){
+  const top=6.03+1.078
+  cyl(shadowLine,x,top+.003,Z(s),.048,.012,.044,12)
+  cyl(honey,x,top+.013,Z(s),.039,.012,.035,12)
+ }
+ plug(lip-side*.48,start)
+ if(side===1)plug(41,start)
+ for(let i=0;i<8;i++)plug(lip,start+.48+1.75*i)
 }
 
 // R-landing1: glazed court return opposite the low iron lunettes.
@@ -561,7 +631,8 @@ function foldedSoffit(){
  for(let i=1;i<folds.length;i++){
   const [s,y]=folds[i-1],[t,h]=folds[i]
   for(const sign of [-1,1]){
-   const pt=(a,b,[x,v,l])=>[sign*x*2/2.017,b+v,a,x,a,l]
+   // Keep the folded string 4 mm proud of the exposed stone ends.
+   const pt=(a,b,[x,v,l])=>[sign*x*2.004/2.017,b+v,a,x,a,l]
    for(let j=1;j<profile.length;j++){
     const a=profile[j-1],b=profile[j]
     const quad=[pt(s,y,a),pt(s,y,b),pt(t,h,b),pt(t,h,a)]
@@ -747,7 +818,7 @@ for(const dir of [-1,1]){
  else{
   wells(dir,Z)
  }
- guards(Z)
+ guards(Z,dir)
 }
 function flightRail(Z,side){
  const first=mainRuns[0],foot=first.start+1.5*first.going
@@ -769,22 +840,26 @@ function flightRail(Z,side){
   rail(x,h,Z(u),x,y,Z(s),i===1)
  }
 }
-function guards(Z){
+function guards(Z,dir){
  const mosaic=0x6a3431
+ function post(x,s,w=.272,d=w){
+  wood.post(x,6.03,Z(s),w,d,.266,.941)
+ }
  for(const s of [-.375,14.18])box(mosaic,41,6.034,Z(s),4.58,.005,.14)
  for(const side of [-1,1]){
   const lip=41+side*2.023
   box(mosaic,41+side*2.22,6.034,Z(6.9),.14,.005,14.42)
   flightRail(Z,side)
-  newel(41+side*1.916,6.03,Z(13.84),.462,.342)
+  guardTop(carving,geometry,finishes,Z,dir,side,lip)
+  post(41+side*1.916,13.84,.462,.342)
   for(let i=0;i<4;i++){
    const s=3.5*i-.16
-   newel(lip,6.03,Z(s),.272)
+   post(lip,s)
    rail(lip,6.03,Z(s),lip,6.03,Z(s+3.5))
   }
   rail(41,6.03,Z(-.16),lip,6.03,Z(-.16))
  }
- newel(41,6.03,Z(-.16),.272)
+ post(41,-.16)
 }
 obj(carving.finish(),oak,0,0,0,1,1,1)
 }

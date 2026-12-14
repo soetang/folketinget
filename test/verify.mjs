@@ -166,7 +166,15 @@ test('default start / chamber button before first frame / late assets', () => {
   chamber(step())
 })
 test('scan stable gate, stair divider and landing across render layers',()=>{
-  const {jamb,divider,landing}=survey(app.doors)
+  const {jamb,divider,landing,northFlight,southFlight}=survey(app.doors)
+  for(const flight of [northFlight,southFlight]){
+    // The stone treads end at x=39 and 43; the plaster string must
+    // have a separate plane on both sides, including the half-landings.
+    const overlaps=flight.filter(h=>Math.abs(h.normal[0])>.999&&
+      h.polygon.every(([x])=>Math.abs(Math.abs(x-41)-2)<.0001)&&
+      h.pair.map(o=>o.color).sort().join()==='d9d8d1,f6efdf')
+    assert.equal(overlaps.length,0,'Plaster and stone compete on the stair cheek')
+  }
   assert.equal(jamb.length,0,'Plaster overlaps the lower Dronningetrappen jamb')
   assert.equal(divider.length,0,'Stair ends visible on the divider')
   // Only test the exposed cheeks. Joints inside the newel at the head
