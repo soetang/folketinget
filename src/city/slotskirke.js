@@ -269,7 +269,7 @@ function buildPorticoSteps({shadow,box},{stones,sandstone},block){
   for(let i=0;i<4;i++){
     const d=4.5-i*.264
     box(granite,X,.085+i*.17,-78.5-d/2,10.36,.17,d)
-    box(sandstone,X,.142+i*.17,-78.5-d+.07,10.37,.067,.14)
+    box(sandstone,X,.142+i*.17,-78.5-d+.04,10.37,.067,.14)
   }
   for(const k of [-1,1]){
     for(let i=0;i<3;i++)box(stones[8+i],X+k*6.486,.306,-79.25-i*1.5,2.61,.612,1.493)

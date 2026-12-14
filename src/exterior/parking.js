@@ -131,20 +131,35 @@ function shapeCabin({body,windows,seals,bright},rear,back,front,height){
  // Bow the panes in both directions. Adjacent panes use the same
  // underlying surface so the reflected roofline continues across seals.
  const lerp=(a,b,t)=>a+(b-a)*t
- const rise=height-.072-.893
+ const rise=height-.1-.893
+ // Roll the upper corners into a crown, sharing the edge vertices with
+ // the windscreens and side glazing so there's no gap at the pillars.
+ const crown=(u,v)=>.18*u*(1-u)+.055*(1-v*v)
+ const roof=(u,v)=>[lerp(back,front,u),.893+rise+crown(u,v),.663*v]
+ const pillar=(-.19-rear)/(1.105-rear)
+ const cuts=[[0],[.087,body],[.104,seals],[.245,windows],[.257,seals],[pillar-.022,windows],
+  [pillar+.022,seals],[.73,windows],[.94,windows],[.955,seals],[1,body]]
+ const across=[[-1],[-.955,seals],[-.65,windows],[-.33,windows],[0,windows],[.33,windows],[.65,windows],[.955,windows],[1,seals]]
+ for(let i=1;i<cuts.length;i++)for(let j=1;j<across.length;j++){
+  const u=cuts[i-1][0],v=cuts[i][0],a=across[j-1][0],b=across[j][0]
+  body.quad(roof(u,a),roof(v,a),roof(v,b),roof(u,b),1,1)
+  seals.quad(roof(u,a),roof(v,a),roof(v,b),roof(u,b),1,-1)
+ }
  for(const k of [-1,1]){
   function side(u,t){
    const x=lerp(lerp(rear,back,t),lerp(1.105,front,t),u)
    const z=lerp(.837,.663,t)+.089*t*(1-t)+.058*u*(1-u)*(1-t)
    const slope=.058*(1-2*u)*(1-t)/(lerp(1.105-rear,front-back,t))
-   return [x,.893+rise*t,k*z,[-slope,(.085+.178*t+.058*u*(1-u))/rise,k]]
+   const arch=crown(u,1)
+   return [x,.893+rise*t+arch*t*t,k*z,[-slope,(.085+.178*t+.058*u*(1-u))/(rise+2*arch*t),k]]
   }
   const end=k===1?1:0
   function screen(v,t){
    const [x,y,z]=side(end,t)
    const bow=.062*(1-v*v)*(1-t)
    const run=k===1?1.105-front:back-rear
-   return [x+k*bow,y,v*z,[k,(run+.062*(1-v*v))/rise,.124*v*(1-t)/z]]
+   const arch=crown(end,v),tilt=(run+.062*(1-v*v))/(rise+2*arch*t)
+   return [x+k*bow,y+arch*t*t,v*z,[k,tilt,(.124*(1-t)+.11*tilt*t*t)*v/z]]
   }
   function strip(surface,cuts,rows,axis){
    for(let j=1;j<rows.length;j++){
@@ -152,27 +167,53 @@ function shapeCabin({body,windows,seals,bright},rear,back,front,height){
     for(let l=1;l<cuts.length;l++){
      const [u]=cuts[l-1],[v,panel]=cuts[l]
      const part=target||panel
-     part.quad(surface(u,a),surface(v,a),surface(v,b),surface(u,b),axis,k,color)
+     const corners=[surface(u,a),surface(v,a),surface(v,b),surface(u,b)]
+     part.quad(...corners,axis,k,color)
+     if(part!==windows)seals.quad(...corners,axis,-k)
     }
    }
   }
-  const pillar=(-.19-rear)/(1.105-rear)
-  const cuts=[[0],[.087,body],[.104,seals],[.26,windows],[pillar-.022,windows],[pillar+.022,seals],
-   [.73,windows],[.94,windows],[.955,seals],[1,body]]
   strip(side,cuts,[[0],[.09,body],[.111,bright,chrome],[.144,seals],[.54],[.89],[.932,seals],[.949,bright,chrome],[1,body]],2)
-  const across=[[-1],[-.955,seals],[-.65,windows],[-.33,windows],[0,windows],[.33,windows],[.65,windows],[.955,windows],[1,seals]]
   strip(screen,across,[[0],[.144,seals],[.54],[.89],[.949,seals],[1,body]],0)
-  const edge=x=>[x,height-.013,k*.581]
-  body.quad(side(0,1),side(1,1),edge(front),edge(back),1,1)
-  body.quad(edge(back),edge(front),[front,height,0],[back,height,0],1,1)
-  const x=k===1?front:back
-  for(const s of [-1,1])body.quad(screen(s,1),[x,height-.072,0],[x,height,0],[x,height-.013,s*.581],0,k)
   if(k===-1){
    const stop=(v,t)=>{
     const [x,y,z]=screen(v,t)
     return [x-.003,y,z]
    }
    bright.quad(stop(-.22,.902),stop(.22,.902),stop(.22,.94),stop(-.22,.94),0,-1,0x9e1319)
+  }
+ }
+}
+
+// Low sill, sloped seat backs and separate rounded head restraints. Build
+// the trim into each model's black insert rather than adding seat draws.
+function cabinTrim(trim,rear){
+ const shelf=rear+.105
+ trim.quad([shelf,.94,-.79],[1,.94,-.79],[1,.94,.79],[shelf,.94,.79],1,1)
+ trim.quad([.56,.94,-.72],[.56,.94,.72],[.6,1.008,.72],[.6,1.008,-.72],0,-1)
+ trim.quad([.6,1.008,-.72],[.6,1.008,.72],[1,.94,.72],[1,.94,-.72],1,1)
+ for(const side of [-1,1]){
+  for(const row of [0,-.87]){
+   const z=side*.382,drop=row<0?.045:0
+   function cushion(x,y,w,h,d){
+    const ring=(t,s)=>Array.from({length:8},(_,i)=>{
+     const a=i*P/4
+     return [row+x-.19*h*t+d*s*Math.cos(a),y-drop+h*t,z+w*s*Math.sin(a)]
+    })
+    let lower=ring(0,.84)
+    for(const [t,s] of [[.16,1],[.8,.93],[1,.63]]){
+     const upper=ring(t,s)
+     for(let i=0;i<8;i++){
+      const j=(i+1)%8,a=(i+.5)*P/4
+      const axis=Math.abs(Math.cos(a))>.7?0:2
+      trim.quad(lower[i],lower[j],upper[j],upper[i],axis,axis===0?Math.cos(a):Math.sin(a))
+     }
+     lower=upper
+    }
+    for(let i=1;i<7;i++)trim.quad(lower[0],lower[i],lower[i],lower[i+1],1,1)
+   }
+   cushion(.022,.923,.265,.211,.085)
+   cushion(-.017,1.127,.146,.168,.073)
   }
  }
 }
@@ -204,11 +245,19 @@ function model(rear,back,front,height){
  const body=mesh(),windows=mesh(),seals=mesh(),bright=mesh(true)
  shapeBody(body,seals)
  shapeCabin({body,windows,seals,bright},rear,back,front,height)
+ cabinTrim(seals,rear)
  for(const nose of [-1,1])bumperLamps(bright,nose)
  return [body.geometry(),windows.geometry(),seals.geometry(),bright.geometry()]
 }
 
-function parkFleet({cube,sphere,plane,outdoorRoundLevels,obj,paint,shadow,sky},block){
+// One set of models, wheel LODs and finishes per world, across scene flushes.
+const carBuilders=new WeakMap()
+export function carBuilder(geometry){
+ if(!carBuilders.has(geometry))carBuilders.set(geometry,createCars(geometry))
+ return carBuilders.get(geometry)
+}
+
+function createCars({cube,sphere,plane,outdoorRoundLevels,obj,paint,shadow,sky}){
  // A shared reflection panorama: sky above a broken cornice, light
  // casements in the stone and a muted paving bounce below the horizon.
  const court=paint(512,256,c=>{
@@ -229,7 +278,9 @@ function parkFleet({cube,sphere,plane,outdoorRoundLevels,obj,paint,shadow,sky},b
  })
  court.mapping=T.EquirectangularReflectionMapping
  const finish=(color,metalness,roughness,envMapIntensity)=>new T.MeshStandardMaterial({color,metalness,roughness,envMap:court,envMapIntensity})
- const glass=finish(0x485963,.64,.082,2.05),alloy=finish(0xc3c7c9,.69,.27,1.13)
+ const glass=finish(0x40525c,.68,.075,2.3),alloy=finish(0xc3c7c9,.69,.27,1.13)
+ const mirror=finish(0x929fa5,.91,.08,1.25)
+ glass.setValues({transparent:true,opacity:.69,side:T.DoubleSide,depthWrite:false})
  const fittings=finish(0xffffff,.43,.155,1.06),wheelMetal=finish(0xffffff,.61,.32,1)
  fittings.vertexColors=wheelMetal.vertexColors=true
  const black=0x141619
@@ -272,7 +323,88 @@ function parkFleet({cube,sphere,plane,outdoorRoundLevels,obj,paint,shadow,sky},b
  ],24,[[.227,.085,steel],[.221,.111,chrome],[.207,.11,chrome],[.194,.052,recess],
   [.08,.056,steel],[.055,.106,chrome],[.001,.11,steel]])
  const wheels=[5,8,6].map(spokes)
+ const steering=new T.TorusGeometry(.164,.019,6,20).rotateY(P/2).rotateZ(-.39)
  const models=[model(-1.65,-.93,.426,1.445),model(-1.91,-1.55,.47,1.535),model(-1.81,-1.245,.55,1.49)]
+ return function park([type,color,number],i,X,Z,b,f,{scale,ground}={scale:1,ground:0}){
+  const a=Math.atan2(-f,b)
+  const world=(x,z)=>[X+scale*(b*x-f*z),Z+scale*(f*x+b*z)]
+  function shade(x,z,w,d,y=.045){
+   shadow(...world(x,z),scale*(f?d:w),scale*(f?w:d),ground+y)
+  }
+  const coat=coats[color]??=finish(color,.34,.217,.96)
+  const [shell,panes,posts,bright]=models[type]
+  const put=(g,m,x=0,y=0,z=0,w=1,h=1,d=1,yaw=0,rz=0)=>{
+   const [u,v]=world(x,z)
+   obj(g,m,u,ground+y*scale,v,w*scale,h*scale,d*scale,a+yaw,0,rz)
+  }
+  const bar=(...args)=>put(cube,...args)
+  shade(0,0,6.1,3.2)
+  shade(0,0,5.25,2.62,.014)
+  for(const x of [-1.22,1.22])shade(x,0,2.94,2.25,.012)
+  put(shell,coat)
+  put(panes,glass)
+  put(posts,black)
+  put(bright,fittings)
+  put(steering,black,.47,.962,-.382)
+  bar(black,.478,.965,-.382,.052,.044,.32)
+  bar(black,0,.215,0,4.25,.126,1.36)
+  const plate=new T.MeshStandardMaterial({map:paint(512,108,c=>{
+   c.fillStyle='#aa1726';c.fillRect(0,0,512,108)
+   c.fillStyle='#fffef6';c.fillRect(4,4,504,100)
+   c.fillStyle='#184393';c.fillRect(4,4,46,100)
+   c.fillStyle='#ffdc46'
+   for(let j=0;j<12;j++)c.fillRect(25+14*Math.cos(j*P/6),29+14*Math.sin(j*P/6),4,4)
+   c.fillStyle='white';c.font='bold 22px sans-serif';c.fillText('DK',10,91)
+   c.fillStyle='#11151c';c.font='bold 91px sans-serif';c.fillText(number,62,87,435)
+  })})
+
+  function mountWheels(k){
+   for(const x of [-1.34,1.34]){
+    shade(x,k*.782,1.03,.68,.016)
+    shade(x,k*.786,.48,.4,.011)
+    const wheel=(g,m,angle=0)=>put(g,m,x,.32,k*.786,1,1,1,k===1?0:P,angle)
+    wheel(tread,rubber)
+    wheel(rim,wheelMetal)
+    wheel(wheels[type],wheelMetal,i)
+   }
+  }
+
+  function sideTrim(k){
+   const py=k===1?.423:.536
+   bar(black,2.197*k,py,0,.019,.133,.548)
+   put(plane,plate,2.209*k,py,0,.52,.11,1,k*P/2)
+   bar(black,0,.206,k*.854,1.94,.062,.054)
+   for(const x of [-.745,-.047]){
+    bar(black,x,.783,k*.895,.16,.03,.01)
+    bar(alloy,x,.794,k*.9,.144,.021,.016)
+   }
+   bar(black,.8,.958,k*.87,.075,.045,.18)
+   put(sphere,coat,.774,1.003,k*.963,.099,.063,.133)
+   put(sphere,mirror,.713,1.004,k*.967,.043,.049,.105)
+   if(type===1){
+    for(const s of [-1,1]){
+     bar(alloy,-.54+s*.44,1.52,k*.535,.886,.032,.038,0,-s*.039)
+     bar(black,-.54+s*.82,1.49,k*.535,.107,.041,.046)
+    }
+   }
+   mountWheels(k)
+   bar(black,2.196,.319,k*.559,.018,.104,.23)
+   bar(alloy,2.207,.323,k*.56,.009,.023,.117)
+  }
+  sideTrim(-1)
+  sideTrim(1)
+  const width=[.76,.774,.69][type]
+  bar(alloy,2.194,.607,0,.018,.164,width)
+  bar(black,2.205,.607,0,.012,.142,width-.028)
+  for(let j=-1;j<=1;j++)bar(0x393e43,2.213,.606+j*.039,0,.008,.013,width-.047)
+  bar(black,2.188,.286,0,.03,.087,.789)
+  bar(alloy,-2.196,.68,0,.01,.018,.718)
+  bar(black,-2.18,.242,0,.044,.083,1.341)
+ }
+}
+
+function parkFleet(geometry,block){
+ const park=carBuilder(geometry)
  const fleet=[
   [0,0x191d26,'DEMO 001'],[1,0x606770,'DEMO 002'],[2,0xa12a30,'DEMO 003'],[0,0xc3c6c7,'DEMO 004'],
   [2,0x225683,'DEMO 005'],[0,0x373d42,'DEMO 006'],[1,0xdeddd8,'DEMO 007'],[1,0x172636,'DEMO 008']
@@ -286,7 +418,9 @@ function parkFleet({cube,sphere,plane,outdoorRoundLevels,obj,paint,shadow,sky},b
  fleet.forEach((car,i)=>{
   if(i<8&&i%4!==3)return
   const b=i<8?(i<4?1:-1):(i%3?-1:1)
-  park(car,i,i<8?-10.8*b:87.1,i<8?28:-59+(bays[i-8]+.5)*2.5,b,0)
+  const x=i<8?-10.8*b:87.1,z=i<8?28:-59+(bays[i-8]+.5)*2.5
+  block(x,z,4.4,1.8)
+  park(car,i,x,z,b,0)
  })
  // Indre Slotsgård (P-02, R-court4-11): nose along ±Z, two spaces
  // per paving square. Leave the axial drive and side door approaches open.
@@ -303,74 +437,10 @@ function parkFleet({cube,sphere,plane,outdoorRoundLevels,obj,paint,shadow,sky},b
   [[1,0x49535a,'DEMO 012'],17.1,-33.5,-1],
   [[0,0xb7b9b8,'DEMO 013'],19.7,-33.5,1]
  ]
- innerCars.forEach(([car,x,z,nose],i)=>park(car,i,x,z,0,nose))
-
- function park([type,color,number],i,X,Z,b,f){
-  const a=Math.atan2(-f,b)
-  const world=(x,z)=>[X+b*x-f*z,Z+f*x+b*z]
-  const size=(w,d)=>f?[d,w]:[w,d]
-  const coat=coats[color]??=finish(color,.34,.217,.96)
-  const [shell,panes,posts,bright]=models[type]
-  const put=(g,m,x=0,y=0,z=0,w=1,h=1,d=1,yaw=0,rz=0)=>{
-   const [u,v]=world(x,z)
-   obj(g,m,u,y,v,w,h,d,a+yaw,0,rz)
-  }
-  const bar=(...args)=>put(cube,...args)
-  block(X,Z,...size(4.4,1.8))
-  shadow(X,Z,...size(6.1,3.2))
-  shadow(X,Z,...size(5.25,2.62),.014)
-  for(const x of [-1.22,1.22])shadow(...world(x,0),...size(2.94,2.25),.012)
-  put(shell,coat)
-  put(panes,glass)
-  put(posts,black)
-  put(bright,fittings)
-  bar(black,0,.215,0,4.25,.126,1.36)
-  const plate=new T.MeshStandardMaterial({map:paint(512,108,c=>{
-   c.fillStyle='#aa1726';c.fillRect(0,0,512,108)
-   c.fillStyle='#fffef6';c.fillRect(4,4,504,100)
-   c.fillStyle='#184393';c.fillRect(4,4,46,100)
-   c.fillStyle='#ffdc46'
-   for(let j=0;j<12;j++)c.fillRect(25+14*Math.cos(j*P/6),29+14*Math.sin(j*P/6),4,4)
-   c.fillStyle='white';c.font='bold 22px sans-serif';c.fillText('DK',10,91)
-   c.fillStyle='#11151c';c.font='bold 91px sans-serif';c.fillText(number,62,87,435)
-  })})
-
-  function mountWheels(k){
-   for(const x of [-1.34,1.34]){
-    shadow(...world(x,k*.782),...size(1.03,.68),.016)
-    shadow(...world(x,k*.786),...size(.48,.4),.011)
-    const wheel=(g,m,angle=0)=>put(g,m,x,.32,k*.786,1,1,1,k===1?0:P,angle)
-    wheel(tread,rubber)
-    wheel(rim,wheelMetal)
-    wheel(wheels[type],wheelMetal,i)
-   }
-  }
-
-  for(const k of [-1,1]){
-   const py=k===1?.423:.536
-   bar(black,2.197*k,py,0,.019,.133,.548)
-   put(plane,plate,2.209*k,py,0,.52,.11,1,k*P/2)
-   bar(black,0,.206,k*.854,1.94,.062,.054)
-   for(const x of [-.745,-.047]){
-    bar(black,x,.783,k*.895,.16,.03,.01)
-    bar(alloy,x,.794,k*.9,.144,.021,.016)
-   }
-   bar(black,.8,.958,k*.87,.075,.045,.18)
-   put(sphere,coat,.774,1.003,k*.963,.099,.063,.133)
-   put(sphere,glass,.713,1.004,k*.967,.043,.049,.105)
-   if(type===1)bar(alloy,-.55,1.546,k*.535,1.88,.036,.038)
-   mountWheels(k)
-   bar(black,2.196,.319,k*.559,.018,.104,.23)
-   bar(alloy,2.207,.323,k*.56,.009,.023,.117)
-  }
-  const width=[.76,.774,.69][type]
-  bar(alloy,2.194,.607,0,.018,.164,width)
-  bar(black,2.205,.607,0,.012,.142,width-.028)
-  for(let j=-1;j<=1;j++)bar(0x393e43,2.213,.606+j*.039,0,.008,.013,width-.047)
-  bar(black,2.188,.286,0,.03,.087,.789)
-  bar(alloy,-2.196,.68,0,.01,.018,.718)
-  bar(black,-2.18,.242,0,.044,.083,1.341)
- }
+ innerCars.forEach(([car,x,z,nose],i)=>{
+  block(x,z,1.8,4.4)
+  park(car,i,x,z,0,nose)
+ })
 }
 
 // Rigsdagsgården, rig21: low cast bowls with a rolled lip and recessed foot.

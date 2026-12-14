@@ -45,7 +45,7 @@ export function outsideMap() {
       <g fill="#cca88d" stroke="#916d59" stroke-width="1.2">
         <path d="M-128 -15.5H-92.5V49.5H-128Z M-119.5 -78.5H-92.5V-18.5H-119.5Z"/>
         <circle cx="-106" cy="-48" r="10" fill="#a2b3a5"/>
-        <path d="M-81 16H-66V19H-54.5V41H-81Z M92 -78.5H106V41H92Z"/>
+        <path d="M-81 16H-66V19H-54.5V41H-81Z M92 -78.5H106V41H92Z M92 47H108V76H92Z M92 82H107V180H92Z M71 47H79.46V148H71Z"/>
         <path d="M-92.5 -78.5H92V-66.5H-92.5Z M54.5 38.5H92V41H54.5Z"/>
       </g>
       <path fill="#b77870" stroke="#7b4144" stroke-width="1.6"
@@ -53,7 +53,7 @@ export function outsideMap() {
       <path fill="none" stroke="#e2aaa0" stroke-width="1.4"
         d="M-42 41V-64H42V41 M-54 -78L-42 -64L-31 -50 M54 -78L42 -64L31 -50 M-54 41L-42 26L-27 41 M54 41L42 26L27 41"/>
       <path fill="none" stroke="#fffaf0" stroke-width="5"
-        d="M0 -80V-41 M-73.5 -80V-65 M73 -80V-65 M58.6 37V46 M87.4 37V46 M54 44H89 M-54 44H-89"/>
+        d="M0 -80V-41 M-73.5 -80V-65 M73 -80V-65 M58.6 37V46 M87.4 37V112H80.98V44 M54 44H89 M-54 44H-89"/>
       <path stroke="#fffaf0" stroke-width="2.2" d="M55.96 -80V-65 M64.18 37V44 M66.82 37V44 M80.98 37V44"/>
       <path stroke="#765c4c" stroke-width="2" d="M-18 25H-3 M3 25H18"/>
       <g fill="#60796e" stroke="#fffaf0" stroke-width="1.5">

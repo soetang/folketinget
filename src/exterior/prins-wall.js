@@ -58,7 +58,7 @@ export function prinsWall({rand,iron},{ashMaps,granite,mould,sandstone,chalk,bay
     sash(B,10.5,14,1.75,8)
     for(const s of [-1,1]){
       B(blocks[0],s*1.012,12.25,.214,.274,3.5,.461)
-      B(sandstone,s*.918,12.25,.414,.086,3.5,.137)
+      B(sandstone,s*.898,12.25,.414,.086,3.5,.137)
     }
     B(blocks[2],0,14.22,.238,2.3,.44,.47)
     B(mould,0,14.51,.294,2.46,.14,.56)

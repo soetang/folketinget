@@ -1,3 +1,4 @@
+import {clockFace} from '../render/dial.js'
 import * as T from 'three'
 import {clockAxis as u} from './landsting-reading-room.js'
 
@@ -162,15 +163,8 @@ function paintPanels(c){
 }
 
 function paintDial(c){
-  c.fillStyle='#544538';c.fillRect(0,0,256,256)
-  c.translate(128,128)
-  for(const [r,col] of [[119,'#b3986c'],[114,'#40392e'],[106,'#fffdf4']]){
-    c.fillStyle=col;c.beginPath();c.arc(0,0,r,0,2*P);c.fill()
-  }
-  c.fillStyle='#2e2925'
-  for(let j=0;j<12;j++){
-    c.fillRect(-3,-102,6,16);c.rotate(P/6)
-  }
+  const rings=[[119,'#b3986c'],[114,'#40392e'],[106,'#fffdf4']]
+  clockFace(c,128,'#544538',rings,'#2e2925',102,16)
   c.fillRect(-4,-90,8,105);c.fillRect(-14,-4,88,8)
   for(const x of [0,46]){
     c.beginPath();c.arc(x,0,9,0,2*P);c.fill()

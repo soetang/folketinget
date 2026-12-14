@@ -404,7 +404,8 @@ function buildAisles({course},{ash,base,edge,sand},grain){
  const slabs=[ash(0x91857a),ash(0x786f6a,1),ash(0xa1927e,3),ash(0x827f7c,2)]
  for(const s of sides){
   // Square flags behind a narrow, pale inlay on the granite kerb.
-  course(soot,s*3.79,.064,mid,3.12,.128,len)
+  // Recess the bedding behind the kerb face, retaining dark mortar in the joints.
+  course(soot,s*3.81,.064,mid,3.08,.128,len)
   for(const x of [1.99,2.14])course(0x514b47,s*x,.027,mid,.068,.018,len)
   for(let i=0;i<54;i++){
    const step=len/54,z=start+step*(i+.5)
@@ -1045,6 +1046,9 @@ function addSentryPosts({paint,shadow,cyl,box,orb,obj,iron,face,sky},{ashMaps},b
     lampPost(-25.18,-18.5-s*5.19)
     block(-28.88,-18.5-s*2.07,2.25,.95)
   }
+  // F-rig18/24: the same pedestal lamps stand on the bicycle side
+  // of the clear walk at the foot of the gallery steps.
+  for(const x of [56.1,66.55,75.2,90.65])lampPost(x,33.44)
   block(-30.45,-18.5,1.13,4.8)
   block(-30.65,-20.5,.75,59)
 

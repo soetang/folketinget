@@ -136,15 +136,21 @@ function arcadeStations({cube,plane,obj,box,face,paint,trim,light,iron,dark},lim
       obj(g,m,X-u*sn+v*cs,y,Z-u*cs-v*sn,w,h,d,rot,0,roll)
     }
     const b=(...a)=>put(cube,...a)
-    function pier(lamp,back){
+    function cornerCourses(){
+      // The rusticated face continues round the exposed end of the pier.
+      b(trim,.61,3.81,1.11,5.6,.06,-.838)
+      for(let j=0;j<9;j++)b(plaster,.61,1.35+j*.615,1.09,.581,.13,-.88)
+    }
+    function pier(lamp,back,corner){
       b(plaster,.61,1.88,1.64,3.76,1.22)
-      for(const [y,h,w,m] of [[.42,.55,1.86,trim],[.79,.19,1.94,light],[.97,.17,1.77,chalk],
+      for(const [y,h,w,m] of [[.354,.692,1.86,trim],[.76,.12,1.94,0x726556],[.901,.162,1.77,light],
             [3.46,.15,1.8,light],[3.67,.27,2.02,chalk]])
         b(m,.61,y,w,h,w-.4)
       // Projected rustication, with the recessed joints left in shadow.
       b(trim,-.028,3.81,1.1,5.6,.07)
       for(let j=0;j<9;j++)b(j%3===0?plaster:chalk,-.074,1.35+j*.615,1.08,.581,.13)
-      b(ashlar,-.12,7.69,1.18,.88,.34)
+      b(ashlar,-.12,7.57,1.18,.71,.34)
+      if(corner)cornerCourses()
       if(!back)return
       b(light,3.94,1.92,.77,3.72,.35)
       for(const y of [.66,3.64])b(ashlar,3.87,y,.98,y<1?.96:.29,.47)
@@ -160,9 +166,9 @@ function arcadeStations({cube,plane,obj,box,face,paint,trim,light,iron,dark},lim
         put(globe,opal,1.73,3.13,.185,.179,.185)
       }
     }
-    function opening(parts){
+    function opening(parts,drop=0){
       for(const [g,m,u] of parts)put(g,m,u,spring,1,1,1)
-      b(plaster,-.075,6.37,.37,.57,.23)
+      b(plaster,-.075,6.37-drop/2,.37,.57+drop,.23)
     }
     function window(u,y,w,h,top=false){
       b(dark,u-.046,y,w+.16,h+.16,.135)
@@ -447,6 +453,63 @@ function buildStreetWall({paint,box,obj}){
   }
 }
 
+// The last low opening has a flatter crown than its neighbours. Carry the
+// same deformation through the archivolt and both webs, fixing the spring,
+// the side ribs and the top of the spandrel.
+function basketArch(parts){
+  return parts.map(([source,m,u])=>{
+    const g=source.clone(),p=g.attributes.position
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i)
+      const spread=Math.max(0,1-(x/radius)**2)
+      const drop=Math.max(0,Math.min(1,(y-1.78)/.53,(3.38-y)/.55))
+      p.setXY(i,x*(1+.24*spread),y-.18*drop)
+    }
+    g.computeVertexNormals()
+    return [g,m,u]
+  })
+}
+
+// Teatermuseet: the low copper eave sweeps into the end wall of the
+// mansard. The centre of the quadrant sits one bay back from the corner.
+function theatreReturn({obj,box,face,paint},metal){
+  const X=59,Z=shoulder-pitch
+  function course(m,r,bottom,top,roof=false){
+    const g=new T.BoxGeometry(1,1,1,1,1,20),p=g.attributes.position,uv=g.attributes.uv
+    for(let i=0;i<p.count;i++){
+      const t=(p.getZ(i)+.5)*P/2,outer=p.getX(i)>0
+      const d=outer?Math.min(4.8,(pitch+.02)/Math.sin(t)-r):0
+      const h=roof?d/4.8:1
+      p.setXYZ(i,(r+d)*Math.cos(t),bottom+(p.getY(i)>0?h:0)*(top-bottom),(r+d)*Math.sin(t))
+      uv.setXY(i,t*r/11,h)
+    }
+    g.computeVertexNormals()
+    obj(g,m,X,0,Z,1,1,1)
+  }
+  course(plaster,pitch,7.145,bed)
+  course(ashlar,pitch-.21,bed,drip)
+  course(seam,pitch-.37,drip,11.86)
+  course(metal,pitch-.37,11.86,13.83,true)
+  const angle=.52,yaw=-P/2-angle
+  // A narrow three-light sash under a shallow segmental head.
+  const glass=new T.MeshStandardMaterial({map:paint(120,200,c=>{
+    c.fillStyle='#eee9da';c.fillRect(0,0,120,200)
+    c.fillStyle='#374046'
+    for(let i=0;i<3;i++)for(let j=0;j<5;j++)c.fillRect(8+36*i,10+38*j,32,34)
+  })})
+  const at=(r,y)=>[X+r*Math.cos(angle),y,Z+r*Math.sin(angle)]
+  box(chalk,...at(pitch-.08,9.42),1.86,2.42,.24,yaw)
+  face(glass,...at(pitch-.21,9.42),1.78,2.42,yaw)
+  const cap=new T.Shape()
+  cap.moveTo(-.93,0);cap.quadraticCurveTo(0,.42,.93,0);cap.closePath()
+  obj(new T.ExtrudeGeometry(cap,{depth:.22,bevelEnabled:false}),chalk,...at(pitch,10.63),1,1,1,yaw)
+  for(const a of [.06,1.06,1.48]){
+    const x=X+(pitch-.09)*Math.cos(a),z=Z+(pitch-.09)*Math.sin(a)
+    box(plaster,x,9.73,z,.89,3.45,.25,-P/2-a)
+    box(ashlar,x,11.36,z,1.03,.15,.38,-P/2-a)
+  }
+}
+
 export function buildArcades(geometry,facades,{block}){
   const {cube,obj,box,face,paint,shadow,trim}=geometry
   const limewash=facades.limewash(0xffffff,.95,true)
@@ -464,8 +527,8 @@ export function buildArcades(geometry,facades,{block}){
     const k=n.getY(i)<0?.28+.26*(x/4.5)**2-.07*(z/3.1)**2:.83
     return new T.Color(0xf1dfc4).multiplyScalar(k)
   })
-  const courses=[[ashlar,.21,6.78,.23],[trim,.31,6.96,.14],[chalk,.42,7.11,.16],
-        [ashlar,.15,7.63,.93],[trim,.28,8.12,.1]]
+  const courses=[[ashlar,.21,6.78,.23],[trim,.31,6.96,.14],[0xb6a28d,.42,7.11,.16],
+        [ashlar,.15,7.54,.7],[trim,.28,7.95,.12]]
   // Bertel Thorvaldsens Plads. Keep the dark recess finish inside the arcade.
   // Remove the west faces replaced by the street wall, retaining both returns.
   const backless=cube.clone()
@@ -486,6 +549,8 @@ export function buildArcades(geometry,facades,{block}){
 
     // Leave the first opening clear across the full depth at z=44. The
     // Rigsdagsgården arch beside the palace looks straight into the forecourt.
+    function isGalleryReturn(off){return side>0&&off===pitch}
+    function hasBackWindow(i){return i>0&&!(side>0&&i===1)}
     function lowRange(off){
       const near=off?41:shoulder,far=off?shoulder:turnZ
       const stretch=(m,u,y,w,h,start=near)=>run(m,u+off,y,w,h,start,far)
@@ -497,8 +562,12 @@ export function buildArcades(geometry,facades,{block}){
           if(start<r)face(m,x(13+off),y,(l+r)/2,r-l,h,-P/2)
         }
       }
-      wall(recess,3.62,7.24,off?walkEnd:shoulder+1.29)
-      stretch(trim,2,.09,4.7,.18,off?walkEnd:near)
+      function groundWall(){
+        if(isGalleryReturn(off))galleryReturn()
+        else wall(recess,3.62,7.24,off?walkEnd:shoulder+1.29)
+      }
+      groundWall()
+      stretch(trim,2,.09,4.7,.18,off?walkEnd-.025:near)
       stretch(plaster,2.54,6.82,3,.65)
       // Carry the mouldings past the arch ends at both corners of the return.
       for(const [m,w,y,h] of courses)
@@ -510,12 +579,25 @@ export function buildArcades(geometry,facades,{block}){
       obj(off?linkRoof:low,sheetMetal,x(8.5+off),12.845,(near+far)/2,1,1,1)
     }
 
+    // Rigsdagsgården: turn the first half of the stable end back one
+    // station. Keep the two piers free of the wall, so both low arches
+    // borrow daylight through the open loggia. Close the recess overhead.
+    function galleryReturn(){
+      const end=walkEnd+pitch
+      run(recess,pitch+8.5,3.62,9,7.24,end,shoulder)
+      run(recess,pitch+10.75,3.62,4.5,7.24,walkEnd,end)
+      run(plaster,pitch+6.25,6.86,4.5,.7,walkEnd,end)
+      run(trim,pitch+6.425,.09,4.15,.18,walkEnd,end)
+      station(x(pitch+4.5),first+1.5*pitch,rot).window(4,3.13,2.04,3.36)
+    }
+
     function transverseBay(){
       obj(crossing,limewash,x(pitch+8.5),6.86,(41+walkEnd)/2,1,1,1)
       // The return behind the crossing faces the five arches; the outside
       // wall runs down the narrow lane seen through the archive-side arch.
-      for(const u of [6.25,10.75])station(x(pitch+u),walkEnd-4,P).window(4,3.13,2.04,3.36)
-      if(side>0)run(plaster,pitch+13,3.62,.08,7.24,walkEnd,shoulder)
+      station(x(pitch+10.75),walkEnd-4,P).window(4,3.13,2.04,3.36)
+      if(side<0)station(x(pitch+6.25),walkEnd-4,P).window(4,3.13,2.04,3.36)
+      if(side>0)run(plaster,pitch+13,3.62,.08,7.24,walkEnd-.035,shoulder)
       const elbow=.61+pitch/2
       station(x(elbow),shoulder-.61,P).opening(parts)
       station(x(pitch),shoulder,rot).pier(false,true)
@@ -563,7 +645,7 @@ export function buildArcades(geometry,facades,{block}){
       for(let i=0;i<=18;i++){
         const z=107.5+(i-10.5)*pitch
         const off=i<4?pitch:0
-        station(x(off),z,rot).pier(i%4===2,i!==4)
+        station(x(off),z,rot).pier(i%4===2,i!==4,theatreBay(i-1))
         shadow(x(off+.3),z,4.6,4.6,.19)
         if(i>=4&&i<=17){
           b(plaster,3.52,11.06,z,.27,5.98,1.36)
@@ -580,11 +662,13 @@ export function buildArcades(geometry,facades,{block}){
         b(slate,8.28,22.84,z,1.47,.22,1.91)
       }
     }
+    function theatreBay(i){return side>0&&i===3}
     function straightBay(i,off,a){
       const bay=station(x(off),a,rot)
-      bay.opening(parts)
+      if(theatreBay(i))bay.opening(basketArch(parts),.18)
+      else bay.opening(parts)
       if(i===4||i===10||i===16)bay.portal()
-      else if(i)bay.window(4,3.13,2.04,3.36)
+      else if(hasBackWindow(i))bay.window(4,3.13,2.04,3.36)
       if(i<4||i>16){
         lowWindows(i,off,a,bay)
         return
@@ -598,7 +682,8 @@ export function buildArcades(geometry,facades,{block}){
       }
     }
     function lowWindows(i,off,a,bay){
-      bay.window(4,9.86,2.18,2.72)
+      if(theatreBay(i))theatreReturn(geometry,sheetMetal)
+      else bay.window(4,9.86,2.18,2.72)
       if(side>0&&i<4){
         const lane=station(x(off+13),a,rot+P)
         if(i)lane.window(0,3.13,2.04,3.36)

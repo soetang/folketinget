@@ -508,7 +508,8 @@ export function buildPavilions(geometry,facades,{block,turnX,turnZ}){
     box(ash,side*40.5,6.91,183.2,4,.46,1.6)
     for(const [y,h,e,m] of [[6.61,.12,.29,chalk],[6.94,.46,.19,buff],[7.19,.15,.41,joint],
         [7.34,.16,.68,chalk],[7.5,.17,.9,ash],[7.62,.09,.96,seam],[7.77,.23,0,slate]])
-      box(m,cx,y,187.8,7.5+e,h,10.4+e)
+      // Butt the return against the projecting end of each straight course.
+      box(m,cx+side*e/2,y,187.8,7.5,h,10.4+e)
     for(const [m,y,h,b] of [[buff,8.15,1.06,.54],[chalk,8.64,.13,.68],[joint,8.74,.09,.75],[ash,8.81,.09,.8]]){
       box(m,cx,y,193,7.5,h,b)
       box(m,46*side,y,187.8,b,h,10.4)

@@ -3,7 +3,7 @@ import {tintedSurface} from '../render/mesh-surface.js'
 
 // Sweep all the mouldings for one opening into one indexed, vertex-tinted mesh.
 // Coordinates are in the door plane; positive depth faces the approaching visitor.
-function joinery(){
+export function joinery(){
   const pos=[],rgb=[],idx=[]
   // Section samples are [offset across the stroke, depth, linear brightness].
   function run(path,section,finish){
@@ -30,7 +30,7 @@ function joinery(){
 const sides=[-1,1]
 const walnut=0x693e2b,edge=0x8c563d,stain=0x39211b
 const carving=new T.MeshStandardMaterial({vertexColors:true,roughness:.72})
-const spline=points=>new T.SplineCurve(points.map(([x,y])=>new T.Vector2(x,y))).getPoints(2*points.length)
+export const spline=points=>new T.SplineCurve(points.map(([x,y])=>new T.Vector2(x,y))).getPoints(2*points.length)
 
 // The square face is round-headed, unlike the two cut-away shoulders at
 // the court. Both sides of the raised, stepped transom are visible.

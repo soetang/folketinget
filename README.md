@@ -38,6 +38,8 @@ I [Prins Jørgens Gård](https://soetang.github.io/folketinget/#prins-joergens-g
 
 I modellen kan du gå mellem Rigsdagsgården og Slotspladsen gennem den smalle passage langs slotsmuren. Passagens indvendige overflader og niveauer er skønnet.
 
+Følg det hævede fortov mellem lygterne og Rigsarkivet til den modsatte ende af [Rigsdagsgården](https://soetang.github.io/folketinget/#rigsdagsgaarden). Drej ind i gården før hjørnelygten, og gå gennem buen nærmest Rigsarkivet. Herfra kan du følge [Tøjhusgade](https://commons.wikimedia.org/wiki/File:T%C3%B8jhusgade_from_Christiansborg.jpg) frem til den ternede afmærkning. Gå tilbage ad fortovet ved staldene, og tag trappen gennem den smalle åbning i nabobuen. Gaden er forkortet, og facaderne er fortolkninger.
+
 De 190 pladser på salens gulv følger [Folketingets salsoversigt](https://www.ft.dk/da/folketingssalen/salsoversigten) fra 3. april 2025. Dertil kommer fire siddepladser på podiet, som ses på [Kongehusets billeder fra Folketingets åbning i 2026](https://www.kongehuset.dk/foto-video/folketingets-aabning-2026). Tallene omfatter ikke tilhørerpladserne.
 
 Logerne er fortolket efter billeder fra forskellige år. Åbningen ved pressen, de små balkoner og sæderækkerne bagest i salen er tilpasset modellen. Antallet af pladser i logerne er skønnet.

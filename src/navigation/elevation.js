@@ -1,4 +1,5 @@
 import {westHeight} from '../city/west-approach.js'
+import {courtFootwayHeight} from '../exterior/court-footways.js'
 import {galleryHeight} from '../exterior/court-gallery.js'
 import {MathUtils} from 'three'
 
@@ -48,8 +49,8 @@ export function outdoorHeight({x,z}){
  const ax=Math.abs(x)
  // The kerbs lift the side aisles above the carriageway.
  if(z>=-75.5&&z<=-44.5&&ax>=2.23&&ax<5.35)return .145
- if(z>36&&z<43)return galleryHeight(x,z)
+ if(z>36&&z<43)return Math.max(galleryHeight(x,z),courtFootwayHeight(x,z))
  if(x< -54.5)return westHeight(x,z)
  if(bridgeFootway(ax,z))return .077
- return entranceSteps(x,z)
+ return Math.max(entranceSteps(x,z),courtFootwayHeight(x,z))
 }

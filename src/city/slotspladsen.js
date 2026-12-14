@@ -1,3 +1,5 @@
+import {buildHolmensKirke} from './holmens-kirke.js'
+import {carBuilder} from '../exterior/parking.js'
 import {rodBuilder} from '../render/rod.js'
 import {tintedSurface} from '../render/mesh-surface.js'
 import * as T from 'three'
@@ -578,23 +580,17 @@ export function buildSlotspladsen(geometry,{block,lime}){
   }
 
   function parkCars(){
-    const tyre=new T.CylinderGeometry(1,1,1,14), glazing=0x293941
-    for(let [x,lane,m] of [[-45,1,0x7d3430],[-25,1,0xe5e1d9],[31,1,0x364252],[54,-1,0xc0c4c6],[-61,-1,iron],[22,-1,0x325565]]){
-      let z=road+lane*2.3
-      shadow(x,z,6,3);block(x,z,4.5,1.92)
-      box(m,x,.61,z,4.46,.73,1.84);box(glazing,x,1.13,z,2.72,.59,1.73);box(m,x,1.45,z,2.71,.105,1.77)
-      for(let s of [-1,1]){
-        box(m,x,1.15,z+s*.87,.13,.57,.047)
-        box(glazing,x+s*1.51,1.155,z,.74,.07,1.74,0,0,-s*.85)
-        box(iron,x+s*2.24,.43,z,.05,.18,1.77)
-        box(chalk,x+s*2.27,.553,z,.036,.16,.55)
-        for(let a of [-1,1]){
-          obj(tyre,iron,x+s*1.42,.352,z+a*.86,.34,.23,.34,0,P/2)
-          obj(tyre,ash,x+s*1.42,.352,z+a*.986,.2,.026,.2,0,P/2)
-          box(s===lane?glass:0xb32019,x+s*2.24,.77,z+a*.62,.05,.155,.39)
-        }
-      }
-    }
+    const park=carBuilder(geometry)
+    // Saloon, estate and hatchback. Keep the nose pointing down its lane.
+    const cars=[
+      [-45,1,2,0x7d3430],[-25,1,1,0xe5e1d9],[31,1,0,0x364252],
+      [54,-1,2,0xc0c4c6],[-61,-1,0,iron],[22,-1,1,0x325565]
+    ]
+    cars.forEach(([x,lane,type,color],i)=>{
+      const z=road+lane*2.3
+      block(x,z,4.5,1.92)
+      park([type,color,`DEMO ${201+i}`],i,x,z,lane,0,{scale:1.02,ground:.014})
+    })
   }
 
   // Ved Stranden from the palace: fit five unequal houses into the 80 m run.
@@ -813,7 +809,7 @@ export function buildSlotspladsen(geometry,{block,lime}){
       geo.setIndex(indices);geo.computeVertexNormals()
       obj(geo,new T.MeshStandardMaterial({map}),0,0,0,1,1,1)
     }
-    return {row,wall,finish}
+    return {row,wall,finish,panel}
   }
 
   function buildWaterfront(){
@@ -832,28 +828,49 @@ export function buildSlotspladsen(geometry,{block,lime}){
     rand();rand()
     street(-158,-76,P/2,5)
     street(144,-28,-P/2,7)
+    // A shorter return before the cross street. Leave the long view
+    // down the road to the more distant, paler ranks in R-plazac.
+    street(133,-120,-P/2,4,[13.7,16.9,15.2,17.4])
     quay.finish()
 
-    function street(x,z,r,n){
+    function street(x,z,r,n,heights){
       let dx=Math.cos(r),dz=-Math.sin(r)
       for(let i=0;i<n;i++){
-        let w=16,h=16+rand()*5,b=x+dx*i*w,d=z+dz*i*w
+        const w=16,h=heights?heights[i]:16+rand()*5,b=x+dx*i*w,d=z+dz*i*w
         function part(m,y,f,W,H,D,u=0){box(m,b+u*dx-f*dz,y,d+u*dz+f*dx,W,H,D,r)}
         part(ash,h/2,-8,w,h,16)
         const skin=5+(i*3+n)%5
         quay.wall(skin,b-.08*dz,d+.08*dx,w,h,r)
         for(const side of [-1,1])if(i===(side<0?0:n-1))
           quay.wall(skin,b+8*dz+side*8.08*dx,d-8*dx+side*8.08*dz,16,h,r+side*P/2)
-        part(chalk,h,.02,w,.4,.7)
-        part(i%3?slate:0x834c38,h+2.35,-10.5,w,5,11)
-        for(let s of [-1,1]){
-          box(i%3?slate:0x834c38,b+dz*(8-s*4),h+2.65,d-dx*(8-s*4),w,.3,10,r,s*.56)
-          part(ash,h+5.33,-7,1.16,2,1.32,s*5)
-          part(slate,h+5.55,-7,1.42,.23,1.58,s*5)
+        const belt=h*4.32/(skin===6||skin===9?18:17)
+        part(chalk,belt,.15,w,.2,.44)
+        part(ash,h-.37,.12,w,.19,.4)
+        part(chalk,h-.14,.22,w,.28,.66)
+        part(slate,h+.025,.23,w,.09,.75)
+        for(const s of [-1,1])part(slate,h/2,.18,.13,h-.65,.15,s*7.8)
+        roof(i,b,d,h,part)
+      }
+
+      function roof(i,b,d,h,part){
+        const metal=[10,11,10,12,11][i%5],rise=[4.9,4.2,5.6,3.8][i%4]
+        const at=(u,y,f)=>[b+u*dx-f*dz,y,d+u*dz+f*dx]
+        const a=at(-8,h,.41),c=at(8,h,.41),e=at(8,h,-16),g=at(-8,h,-16)
+        const l=at(i?-8:-4,h+rise,-8),q=at(i===n-1?4:8,h+rise,-8)
+        quay.panel(metal,a,c,q,l);quay.panel(metal,e,g,l,q)
+        quay.panel(metal,g,a,l);quay.panel(metal,c,e,q)
+        part(slate,h+rise,-8,Math.hypot(q[0]-l[0],q[2]-l[2]),.17,.33,
+          i===0?2:i===n-1?-2:0)
+        for(const s of [-1,1]){
+          part(ash,h+rise+.34,-8,.9,2,1.08,s*3.46)
+          part(chalk,h+rise+1.32,-8,1.21,.2,1.39,s*3.46)
         }
-        for(let j=-1;j<=1;j++){
-          part(slate,h+1.46,-1.85,1.95,2.7,3.4,j*4.4)
-          face('dorm',b+dx*j*4.4+.12*dz,h+1.48,d+dz*j*4.4-.12*dx,2,2.62,r)
+        const count=i%2?3:2
+        for(let j=0;j<count;j++){
+          const u=(j-(count-1)/2)*4.48
+          part(slate,h+1.19,-3.02,1.75,2.25,4.92,u)
+          face('dorm',b+dx*u+.49*dz,h+1.25,d+dz*u-.49*dx,1.77,2.1,r)
+          part(slate,h+2.35,-3,2.08,.16,5.54,u)
         }
       }
     }
@@ -862,7 +879,7 @@ export function buildSlotspladsen(geometry,{block,lime}){
   function buildHolmen(){
     // R-plazac and R-taarn-2K519MT: a long brown brick elevation with
     // a stone base and copper roof fills the view straight through the arch.
-    const cream=0xddd4c2, patina=0x79a694, brick=0x965945
+    const cream=0xddd4c2, patina=0x79a694
     const ridge=new T.CylinderGeometry(1,1,1,3,1,false,P/2).toNonIndexed()
     ridge.computeVertexNormals()
     ridge.rotateZ(P/2)
@@ -883,7 +900,7 @@ export function buildSlotspladsen(geometry,{block,lime}){
     front(39.6,55.2,17.1,19,0x79594c,patina,5.6)
     for(const s of [-1,1])for(let i=0;i<5;i++)for(let j=0;j<4;j++)
       part(sash,s<0?-.06:67.26,2.32+j*(s<0?3.37:4.19),-1.4-i*2.8,1.45,2.28,1,plane,s*P/2)
-    buildChurch()
+    buildHolmensKirke({paint,cube,plane,sphere,gold,iron},part,pitch)
 
     function part(m,x,y,z,w,h,d,g=cube,r=0){
       obj(g,m,-45+x*dx+z*dz,y,canal-16-x*dz+z*dx,w,h,d,angle+r)
@@ -928,72 +945,6 @@ export function buildSlotspladsen(geometry,{block,lime}){
         part(j?dark:ash,b,y,.09,1.6,2.46,.1)
         part(n===4?casement:sash,b,y,.2,1.43,2.28,1,plane)
         part(cream,b,y-1.16,.17,1.64,.11,.34)
-      }
-    }
-
-    function buildChurch(){
-      // R-plaza4: Holmens Kirke, two intersecting steep roofs, clock
-      // gable, lantern and the low stone chapel along the canal.
-      const churchWindow=new T.MeshStandardMaterial({map:paint(88,224,c=>{
-        c.fillStyle='#965945';c.fillRect(0,0,88,224)
-        for(const [r,m] of [[44,'#d7c19f'],[37,'#34393b']]){
-          c.fillStyle=m;c.beginPath();c.arc(44,45,r,P,2*P);c.fill()
-          c.fillRect(44-r,45,2*r,179)
-        }
-        c.fillStyle='#9f998e';c.fillRect(42,8,4,216)
-        for(let y=45;y<224;y+=36)c.fillRect(7,y,74,3)
-      })})
-      const cx=126,cz=-17
-      for(const r of [0,P/2]){
-        const len=r?40:56
-        part(brick,cx,5.5,cz,len,11,15,cube,r)
-        pitch(0x343338,cx,11,cz,len+.4,8.4,15.46,r)
-        for(const [y,t] of [[.6,1.2],[10.9,.35]])part(cream,cx,y,cz,len+.32,t,15.44,cube,r)
-      }
-      for(const side of [-1,1])for(let i=0;i<5;i++){
-        const x=cx+side*(9.6+i*4)
-        part(churchWindow,x,6.45,cz+7.56,1.92,6.96,1,plane)
-        part(brick,x+side*1.68,5.51,cz+7.6,.57,10.96,.6)
-      }
-      for(const west of [false,true])clockGable(west)
-      buildLantern()
-      part(cream,165,3.95,6,58,8,9)
-      part(slate,165,8.09,6,58.4,.48,9.42)
-      for(let i=0;i<18;i++)part(sash,137.6+i*3.22,4.55,10.56,1.45,3.82,1,plane)
-
-      function buildLantern(){
-        const drum=new T.CylinderGeometry(1,1,1,8),cone=new T.CylinderGeometry(.04,1,1,8)
-        for(const [y,h,r,m] of [[19,3,2,patina],[21.4,2.8,1.71,slate],[23,.5,2.12,patina],
-            [24,1.66,1.63,patina],[26,2.75,1,slate],[27.5,.46,1.3,patina],[31,6.8,1.18,patina]]){
-          part(m,cx,y,cz,r,h,r,y===31?cone:drum)
-          if(m===slate)for(let i=0;i<8;i++)
-            part(patina,cx+r*Math.cos(i*P/4),y,cz+r*Math.sin(i*P/4),.23,h,.23)
-        }
-        part(gold,cx,34.8,cz,.12,2,.12)
-      }
-
-      // Seen from the palace, both the west end and the transept show a clock.
-      function clockGable(west){
-        function end(m,x,y,z,w,h,d,g=cube){
-          if(west)part(m,cx-28-z,y,cz+x,w,h,d,g,-P/2)
-          else part(m,cx+x,y,cz+20+z,w,h,d,g)
-        }
-        for(const [w,y,h] of [[15,11,1],[11.3,12,3.8],[6.5,15.8,4.1]]){
-          end(brick,0,y+h/2,.27,w,h,.7)
-          end(cream,0,y+h,.29,w+.42,.28,1)
-          for(const s of [-1,1])end(cream,s*(w/2-.28),y+h/2,.68,.26,h,.28)
-        }
-        end(brick,0,20.45,.27,7,1.1,.66,ridge)
-        for(const i of [-1,0,1]){
-          end(churchWindow,i*4.18,6.35,.12,2.12,7.27,1,plane)
-          end(churchWindow,i*4.18,13.89,.71,1.35,2.65,1,plane)
-          const s=west?-1:1
-          part(churchWindow,cx+s*7.58,6.35,cz+13.8+i*3.94,1.92,6.96,1,plane,s*P/2)
-        }
-        end(gold,0,17.85,.7,1.41,1.41,.14,sphere)
-        end(slate,0,17.85,.81,1.27,1.27,.12,sphere)
-        end(chalk,0,18.3,.94,.12,1,.08)
-        end(chalk,.35,17.85,.94,.78,.12,.08)
       }
     }
   }

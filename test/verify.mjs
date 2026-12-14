@@ -1163,6 +1163,32 @@ trip('outer arches and the stepped gallery',
    [80.98,39,null,.81],[80.98,36],[73.42,36],[73.42,40.34,null,.81]].map(outside))
 for(const x of [64.18,66.82])
   trip(`low gallery arch at ${x}`,[[x,36],[x,39,null,.81],[x,44]].map(outside))
+trip('Tøjhusgade / beyond the archive and back through the stepped wicket',
+  [[90.9,32,8,.115],[87.4,32,8],[87.4,36,8],[87.4,41.25,8],
+   [87.4,44,'Tøjhusgade'],[87.4,78,'Tøjhusgade'],
+   [87.4,109,'Tøjhusgade'],[80.98,109,'Tøjhusgade'],
+   [80.98,44,'Tøjhusgade'],[80.98,39,null,.81],[80.98,36,8]].map(outside),()=>{
+    for(const x of [79.46,92,-87.4])assert(!app.valid(x,85),'street wall or mirrored street')
+    assert(app.valid(87.4,112),'short of the crossing')
+    assert(!app.valid(87.4,112.1),'past the pedestrian route')
+    for(const x of [84.46,86.02,88.18,89.7])assert(!app.valid(x,46.6),'walked through bollard')
+  })
+trip('Rigsdagsgården / walk behind the archive lamps',
+  [[90.9,-51,8,.115],[90.9,23.44,8,.115],[90.9,32,8,.115]].map(outside),()=>{
+    for(let i=0;i<9;i++)assert(!app.valid(89.82,23.44-10*i),'walked through lantern')
+    assert(!app.valid(90.65,33.44),'walked through corner lamp')
+    assert(!app.valid(91.7,23.44),'too close to the archive wall')
+  })
+test('Rigsdagsgården / raised flags, lantern and open views along both street routes',()=>{
+  app.visit(8)
+  const lamp=[90.9,1.785,23.44]
+  near(app.linkHit(lamp,[0,-1,0],2)?.[1],.115,.005,'archive paving')
+  near(app.linkHit(lamp,[-1,0,0],2)?.[0],89.82,.12,'lamp post')
+  assert.equal(app.linkHit([90.9,1.785,-51],[0,0,1],83),undefined,'blocked archive walk')
+  assert.equal(app.linkHit([87.4,1.67,36],[0,0,1],73),undefined,'blocked outer arch')
+  assert.equal(app.linkHit([80.98,1.67,109],[0,0,-1],67),undefined,'blocked return walk')
+  assert.equal(app.linkHit([80.98,2.48,39],[0,0,1],4),undefined,'low wicket lintel')
+})
 trip('Rigsdagsgården corner passage to Slotspladsen',
   [[56.4,-62.7,8],[55.96,-67.75],[55.96,-77.25],[56.6,-82,6]].map(outside))
 for(const x of [55.55,56.37])

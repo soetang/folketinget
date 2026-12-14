@@ -1,4 +1,5 @@
 import {apronToe,stairRun} from './elevation.js'
+import {onToejhusgade} from '../exterior/toejhusgade.js'
 import {westKerbOpen} from '../city/west-approach.js'
 import {conversationOpen} from '../vandrehallen/conversation-room.js'
 import {officeOpen} from '../vandrehallen/office-plan.js'
@@ -22,12 +23,19 @@ export function walkableAreas({
  // Outdoors: the perimeter, the routes through the palace, then obstacles.
  function outsideValid(x,z,from){
   const u=Math.abs(x)
-  if(beyondGrounds(u,z)||!gatesOpen(x,z)||!footwayOpen(x,z))return false
+  if(!onArchiveWalk(x,z)&&beyondGrounds(x,z))return false
+  if(!gatesOpen(x,z)||!footwayOpen(x,z))return false
   const offset=Math.abs(z+18.5)
   if(!palaceOpen(x,z,u,offset)||!terraceOpen(x,offset))return false
   return westKerbOpen(x,z)&&horsesAllowStep(x,z,from)&&!blocked(x,z)
  }
- function beyondGrounds(u,z){
+ // Leave room behind the archive lamp bases, short of the downpipes.
+ function onArchiveWalk(x,z){
+  return x>90&&x<=91.34&&between(z,-65.15,38.4)
+ }
+ function beyondGrounds(x,z){
+  if(onToejhusgade(x,z))return false
+  const u=Math.abs(x)
   // Marble Bridge: quarter-circle parapets at (±7.74,200/222).
   // Centreline radius 2, plus half the widest course and walker clearance.
   const dz=Math.max(0,Math.abs(z-211)-11)

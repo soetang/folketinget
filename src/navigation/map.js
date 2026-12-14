@@ -1,5 +1,6 @@
 import {stairFlights} from './elevation.js'
 import {outsideMap} from '../map.js'
+import {onToejhusgade} from '../exterior/toejhusgade.js'
 import {byLawCase,lawCase} from '../vandrehallen/constitution.js'
 import {officeMap,officePlace} from '../vandrehallen/office-plan.js'
 import {halfFlight,nosings,wingFront} from './assembly.js'
@@ -52,10 +53,12 @@ function groundsPlace(x,z){
  if(Math.abs(Math.abs(x)-73)<6&&Math.abs(z+72.5)<7)return 19
  if(Math.abs(x+106)<=13.5&&Math.abs(z+48.5)<=32)return 'Christiansborg Slotskirke'
  if(z< -78.5)return 6
+ if(onToejhusgade(x,z))return 'Tøjhusgade'
  return sideCourt(x,z)??centralGrounds(x,z)
 }
 function sideCourt(x,z){
- if(z>41)return
+ // Keep the east court label through the arch, up to the street.
+ if(z>(x>0?41.55:41))return
  if(x>=92&&x<=106)return 'Rigsarkivet'
  if(Math.abs(x-54.5)<1&&Math.abs(z+18.5)<1.6)return 9
  if(x>=54.5)return 8

@@ -19,6 +19,22 @@ function pavingNoise(data,state){
  return state
 }
 
+function wicketPaving(course,grey,blue,rose){
+ // P-07: three columns of red panels run from the wicket to the
+ // carriage band. A narrow bordered strip passes each cheek.
+ course(0,0,1024,1024,39,50,grey)
+ for(const y of [0,832]){
+  course(0,y,1024,192,39,9,blue)
+  course(0,y+22,1000,148,38,7,grey)
+ }
+ course(0,192,1024,640,39,31,blue)
+ for(let i=0;i<4;i++)for(let j=0;j<3;j++){
+  const x=246*i,y=214+202*j
+  course(x,y,222,192,9,9,rose)
+  course(x+49,y+43,124,106,5,5,grey)
+ }
+}
+
 // Indre Slotsgård, P-01/02/18 and R-court4-11. The new pieces meet
 // edge to edge at y=0, recessed around the Kongeporten passage.
 function paveInnerCourt(field,obj,paint){
@@ -32,7 +48,7 @@ function paveInnerCourt(field,obj,paint){
  let state=4289
  const rnd=()=> (state=state*16807%2147483647)/2147483647
  function finish(kind){
-  const n=1024
+  const n=kind==='sill'?512:1024
   const map=paint(n,n,c=>{
    c.fillStyle='#504f50'
    c.fillRect(0,0,n,n)
@@ -57,7 +73,19 @@ function paveInnerCourt(field,obj,paint){
     }
    }
    const blue=[91,99,110],grey=[146,147,150],rose=[157,128,124],pale=[170,167,163]
-   if(kind==='axis'){
+   function square(){
+    // One bay, including half the surrounding band and light square keys.
+    course(0,0,n,n,48,48,blue)
+    course(32,32,960,960,45,45,grey)
+    course(96,96,832,832,39,39,[111,115,123])
+    course(117,117,790,790,37,37,[151,149,148])
+    course(352,352,320,320,15,15,blue)
+    course(374,374,276,276,13,13,grey)
+    for(const x of [0,992])for(const z of [0,992])course(x,z,32,32,1,1,pale)
+   }
+   if(kind==='sill'){
+    c.save();c.scale(.5,.5);wicketPaving(course,grey,blue,rose);c.restore()
+   }else if(kind==='axis'){
     // 4.24 m worn carriageway, dressed margins and three dark courses.
     course(0,0,n,n,48,48,blue)
     course(35,0,954,n,2,5,[152,149,147])
@@ -75,14 +103,7 @@ function paveInnerCourt(field,obj,paint){
     course(256,0,192,n,11,48,blue)
     course(274,22,156,980,9,46,rose)
    }else{
-    // One bay, including half the surrounding band and light square keys.
-    course(0,0,n,n,48,48,blue)
-    course(32,32,960,960,45,45,grey)
-    course(96,96,832,832,39,39,[111,115,123])
-    course(117,117,790,790,37,37,[151,149,148])
-    course(352,352,320,320,15,15,blue)
-    course(374,374,276,276,13,13,grey)
-    for(const x of [0,992])for(const z of [0,992])course(x,z,32,32,1,1,pale)
+    square()
    }
    const grain=document.createElement('canvas')
    for(const size of [256,n]){
@@ -115,7 +136,13 @@ function paveInnerCourt(field,obj,paint){
   run(panels,2.6,8,-42,25)
   run(panels,8,13.2,-50,25,2.6)
   run(panels,13.2,23.8,-50,-1)
-  run(walk,23.8,31,-50,-1)
+  if(side<0){
+   const edge=31-4.05
+   run(walk,23.8,31,-50,-21)
+   run(walk,23.8,edge,-21,-16)
+   run(walk,23.8,31,-16,-1)
+   strip(finish('sill'),-31,-edge,-21,-16,-31,4.05)
+  }else run(walk,23.8,31,-50,-1)
   run(walk,13.2,18,-1,25)
   run(walk,18,31,-1,9,13.2)
  }

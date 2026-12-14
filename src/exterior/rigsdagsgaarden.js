@@ -1,5 +1,7 @@
 import * as T from 'three'
+import {buildCourtFootways} from './court-footways.js'
 import {buildCourtGallery} from './court-gallery.js'
+import {buildToejhusgade} from './toejhusgade.js'
 import {finishSurface} from './vaults.js'
 
 const P=Math.PI
@@ -8,10 +10,12 @@ export function buildRigsdagsgaarden(geometry,facades,{out,block}){
   const {batch}=geometry
   batch.scene=out
   buildArchive(geometry,facades,block)
+  buildCourtFootways(geometry,facades,block)
   batch.scene=out
   buildGate(geometry,facades,block)
   batch.scene=out
   buildArcade(geometry,facades,block)
+  buildToejhusgade(geometry,facades,block)
 }
 
 // Rigsdagsgården: Rigsarkivet, rig17 and rig23. Leave a plain return at the arcade.
@@ -745,12 +749,20 @@ function buildWestGallery({box,obj,iron},{mould,granite,stones,panes,chalk,sands
   }
 }
 
+function fanJoint(index,angle){
+  const n=Math.min(index,15-index),s=index<8?1:-1
+  if(n>5)return [[3.48/Math.tan(angle),3.48]]
+  const y=n*.6+(angle-index*P/15)*s*2.7
+  if(!n)return [[s*3.59,y]]
+  return [[y/Math.tan(angle),y],[s*3.59,y]]
+}
+
 // Rigsdagsgården: five vaulted bays, facing north into the court.
 function buildArcade(geometry,facades,block){
   const {tex,obj,box,shadow,iron,stone,green}=geometry
   const {limewash,mould,panes,chalk,granite}=facades
   const r=2.24, spring=7, pitch=7.2, depth=1.86
-  const lime=0xd6ccba, joint=0x9b9080, pale=0xe1d7c6, base=0x5e443b
+  const lime=0xeae6dc, joint=0x999588, pale=0xf5f2e9, base=0x5e443b
   const ash=[0xd6ccba,0xd1c6b5,0xd9cfbf,0xccc2b1].map((c,i)=>
     new T.MeshStandardMaterial({color:c,map:tex('ash'+i)}))
   const red=[0x805a4d,0x875e4e,0x715144,0x916e5d].map(color=>limewash(color,.94))
@@ -762,22 +774,20 @@ function buildArcade(geometry,facades,block){
   // F-rig24 and Christiansborg Slot Copenhagen 2014 01: pale dressed
   // courses turn a short way into each mouth above the red plinth.
   const dressedDepth=(2.025-depth)/2+returnDepth
-  const dressings=[0xc9bead,0xbeb5a6].map(color=>limewash(color,.93))
+  // Smooth, very pale horizontal courses, including the returns. Reserve
+  // the darker, granular ashlar for the west gallery.
+  const dressings=[0xf2efe6,0xeeeae1]
   const dressedReturn=returnBlock()
-  const lining=limewash(joint,.95,true)
+  const lining=limewash(0xbab2a6,.95,true)
   finishLining()
-  // Splayed joints fan out from the spring line, meeting the horizontal courses.
+  // F-rig24: the lower fan joints turn horizontal before reaching
+  // the pier axes. The central joint pair runs up to the sill key.
   const blockDepth=j=>j===7?.155:.1
   const voussoirs=Array.from({length:15},(_,j)=>{
-    const a=j*P/15+.003,b=(j+1)*P/15-.003
-    const edge=t=>{
-      const d=Math.min(3.59/Math.abs(Math.cos(t)),3.48/Math.sin(t))
-      return [d*Math.cos(t),d*Math.sin(t)]
-    }
-    const pts=[...arc(a,b,4,r-projection),edge(b)]
-    for(const t of [P-Math.atan2(3.48,3.59),Math.atan2(3.48,3.59)])
-      if(a<t&&t<b)pts.push([Math.sign(Math.cos(t))*3.59,3.48])
-    pts.push(edge(a))
+    const a=j*P/15+.0038,b=(j+1)*P/15-.0038
+    const pts=[...arc(a,b,4,r-projection),...fanJoint(j+1,b)]
+    if(j===5||j===9)pts.push([j===5?3.59:-3.59,3.48])
+    pts.push(...fanJoint(j,a).reverse())
     const block=slab(pts),{position:p,normal:n,uv}=block.attributes
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),y=p.getY(i)
@@ -803,7 +813,7 @@ function buildArcade(geometry,facades,block){
   for(const [y,h,d,m] of [[13.25,.16,2.22,granite],[13.41,.2,2.43,pale],
     [13.56,.12,2.61,mould],[13.95,.68,2.14,stone],[14.34,.13,2.42,green],
     [14.44,.09,2.49,iron]])box(m,73,y,39.93,38,h,d)
-  for(let j=0;j<19;j++)box(ash[j%4],55+j*2,13.97,39.93,1.98,.61,2.2)
+  for(let j=0;j<19;j++)box(dressings[j%2],55+j*2,13.97,39.93,1.98,.61,2.2)
 
   function returnBlock(){
     const block=new T.BoxGeometry(1,.579,dressedDepth)
@@ -863,7 +873,7 @@ function buildArcade(geometry,facades,block){
     for(let k=0;k<8;k++)for(const face of [-1,1]){
       if(face>0&&i===2)continue // plaster continues into the middle recess
       const z=39.93+face*(2.025-dressedDepth)/2
-      obj(dressedReturn,dressings[(k+i)%2],center,2.5+k*.6,z,w+projection,1,1)
+      obj(dressedReturn,dressings[k%2],center,2.5+k*.6,z,w+projection,1,1)
     }
     box(mould,u-s*projection,belt,39.93,w+2*projection,2*half,2.27)
     box(red[2],u-s*projection,shoe/2,39.93,w+2*projection,shoe,2.3)
@@ -875,29 +885,36 @@ function buildArcade(geometry,facades,block){
     const B=(m,u,y,v,w,h,d)=>box(m,x+u,y,z+s*v,w,h,d)
     for(let j=0;j<15;j++){
       const d=blockDepth(j)
-      obj(voussoirs[j],dressings[j%2],x,spring,z+(s<0?-d:-returnDepth),1,1,d+returnDepth)
+      obj(voussoirs[j],dressings[Math.min(j,14-j)%2],x,spring,z+(s<0?-d:-returnDepth),1,1,d+returnDepth)
     }
-    obj(lip,pale,x,spring,z+(s<0?-.165:0),1,1,.165)
+    if(s>0)obj(lip,pale,x,spring,z,1,1,.165)
+    else{
+      B(pale,0,10.53,.125,1.04,.24,.31)
+      geometry.orb(pale,x,10.43,z-.15,.32,.23,.115)
+    }
     for(let k=0;k<5;k++){
       const y=10.77+k*.54
-      if(k===0||k===4)B(ash[(i+k)%4],0,y,.045,7.19,.522,.11)
-      else for(const a of [-1,1])B(ash[(i+k)%4],2.3*a,y,.045,2.59,.522,.11)
+      if(k===0||k===4)B(dressings[k%2],0,y,.045,7.2,.522,.11)
+      else for(const a of [-1,1])B(dressings[k%2],2.23*a,y,.045,2.74,.522,.11)
     }
     buildCasement(B,i,x,z,s)
   }
 
   function buildCasement(B,i,x,z,s){
-    // Deep-set paired white casements under segmental heads.
-    B(iron,0,11.85,.048,2.04,1.64,.11)
-    B(panes[(i+2)%4],0,11.85,.108,1.92,1.48,.045)
+    // F-rig24: the visible glass is about two fifths of the opening
+    // below. Keep the thin sill wider than the cheeks and key.
+    B(iron,0,11.8,.048,1.79,1.22,.11)
+    B(panes[(i+2)%4],0,11.8,.108,1.71,1.12,.045)
     for(const a of [-1,1]){
-      B(lime,a*1.03,11.85,.146,.19,1.62,.29)
-      B(pale,a*1.14,11.85,.25,.07,1.65,.13)
+      B(lime,a*.94,11.8,.146,.2,1.41,.29)
+      B(pale,a*1.043,11.8,.25,.055,1.43,.13)
     }
-    for(let j=-2;j<=2;j++)B(chalk,j*.455,11.85,.164,j%2?.035:.09,1.43,.09)
-    for(let j=0;j<4;j++)B(chalk,0,11.16+j*.46,.17,1.89,j%3?.04:.09,.1)
-    B(joint,0,10.92,.17,2.55,.14,.42)
-    B(pale,0,11.04,.21,2.72,.14,.54)
-    obj(hood,pale,x,12.58,z+(s<0?-.36:0),1,1,.36)
+    for(let j=-2;j<=2;j++)B(chalk,j*.407,11.8,.164,j%2?.031:.078,1.12,.09)
+    for(let j=0;j<4;j++)B(chalk,0,11.266+j*.356,.17,1.7,j%3?.034:.076,.1)
+    B(lime,0,11.105,.09,2.07,.23,.22)
+    B(joint,0,11.085,.17,2.27,.086,.4)
+    B(pale,0,11.16,.21,2.44,.102,.51)
+    B(lime,0,12.487,.09,2.07,.194,.22)
+    obj(hood,pale,x,12.42,z+(s<0?-.36:0),.94,1,.36)
   }
 }

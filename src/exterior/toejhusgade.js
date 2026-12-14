@@ -1,0 +1,252 @@
+import * as T from 'three'
+
+// Commons: Tøjhusgade 01–05, Tøjhusgade from Christiansborg, F-detail3s.
+// Keep the z=44 crossing under the stable return; the walk ends at the
+// chequered speed table well before the quay.
+const P=Math.PI,west=79.46,east=92,turn=47.21,table=112
+const coping=0xb4a592,shade=0x5c534b,slate=0x383c41,clay=0x994e36
+
+export function onToejhusgade(x,z){
+  return z>41.55&&z<=table&&x>west+.58&&x<east-.78
+}
+
+export function buildToejhusgade(g,f,block){
+  const m=finishes(g,f)
+  stableFront(g,m,block)
+  museum(g,m)
+  staldmester(g,m)
+  paving(g,f)
+  fittings(g,block)
+}
+
+function finishes({paint,tex},{dressedBox,linkBed}){
+  let seed=34171
+  const rnd=()=> (seed=seed*16807%2147483647)/2147483647
+  const bond=paint(512,256,c=>{
+    c.fillStyle='#a89a83';c.fillRect(0,0,512,256)
+    for(let i=0;i<32;i++)for(let j=-1;j<16;j++){
+      const x=32*j+16*(i%2),y=8*i
+      c.fillStyle=`hsl(${26+rnd()*14} 19% ${26+rnd()*19}%)`
+      c.fillRect(x,y,31,7)
+      c.fillStyle='#261e1b77';c.fillRect(x,y+6,31,1)
+    }
+  })
+  bond.wrapS=bond.wrapT=T.RepeatWrapping
+  bond.repeat.set(1/4.5,1/2.5)
+  return {
+    brick:dressedBox(bond,0xffffff),base:dressedBox(linkBed.map,0x9e9386),
+    wash:dressedBox(tex('limewash',.35,.35),0xcebfaa),
+    white:dressedBox(tex('limewash',.35,.35),0xded7c9),
+    short:sash(paint,3),tall:sash(paint,7)
+  }
+}
+
+function sash(paint,rows){
+  const map=paint(144,rows*35+12,c=>{
+    c.fillStyle='#ece7db';c.fillRect(0,0,144,rows*35+12)
+    for(let i=0;i<4;i++)for(let j=0;j<rows;j++){
+      const x=5+33*i+Math.floor(i/2)*3,y=4+35*j+(j>=2?4:0)
+      c.fillStyle='#423b32';c.fillRect(x,y,30,32)
+      c.fillStyle=['#354146','#495454','#53616a'][(2*i+j)%3]
+      c.fillRect(x+2,y+2,28,30)
+      c.fillStyle='#abc8d329';c.fillRect(x+2,y+2,28,6)
+    }
+  })
+  map.anisotropy=4
+  return new T.MeshStandardMaterial({map,roughness:.5})
+}
+
+function windows({box,face},m,x,s){
+  return (z,y,w,h,trim=coping)=>{
+    box(shade,x+s*.045,y,z,.11,h+.15,w+.16)
+    face(h<1.6?m.short:m.tall,x+s*.111,y,z,w,h,s*P/2)
+    for(const a of [-1,1])box(trim,x+s*.083,y,z+a*(w+.15)/2,.18,h+.26,.12)
+    box(trim,x+s*.13,y-h/2-.09,z,.32,.16,w+.45)
+    box(trim,x+s*.085,y+h/2+.088,z,.21,.17,w+.32)
+  }
+}
+
+// Moulded arch with a dark inset, never a through route.
+function arch({box,obj},x,z,b,y,r,color,frame){
+  const field=new T.Shape()
+  field.absarc(0,0,r,0,P)
+  field.lineTo(-r,b-y);field.lineTo(r,b-y)
+  const rim=new T.Shape()
+  rim.absarc(0,0,r+.16,0,P)
+  rim.absarc(0,0,r,P,0,true)
+  const profile=(shape,mat,d)=>{
+    const mesh=new T.ExtrudeGeometry(shape,{depth:d,bevelEnabled:false,curveSegments:12})
+    obj(mesh,mat,x-.012,y,z,1,1,1,-P/2)
+  }
+  profile(field,color,.035)
+  profile(rim,frame,.22)
+  for(const a of [-1,1])box(frame,x-.12,(b+y)/2,z+a*(r+.08),.22,y-b,.16)
+  box(frame,x-.13,y+r+.05,z,.26,.34,.23)
+  box(shade,x-.067,y,z,.066,.094,2*r)
+  box(shade,x-.065,(b+y)/2,z,.05,y-b,.042)
+}
+
+function stableFront(g,m,block){
+  const {box}=g
+  // Build out from the low riding range at x=74.26, then the hall at 68.
+  box(m.wash,76.86,9.12,44.105,5.2,5.22,6.21)
+  box(m.wash,76.86,5.865,(turn+95)/2,5.2,11.73,95-turn)
+  box(m.wash,71.15,5.8,80.9,6.32,11.6,28.2)
+  box(m.wash,73.7,7.19,121.6,11.52,14.38,53.2)
+  block(72.36,(turn+95)/2,14.2,95-turn)
+  stableBays(g,m,block)
+  // Return the plinth past the wash at the covered crossing.
+  box(m.base,west,1.16,(turn+148.2-.04)/2,.362,2.32,148.2-turn+.04)
+  box(coping,west,2.34,(turn+148.2)/2,.49,.13,148.2-turn)
+  box(g.green,74.55,12.58,68,10.58,.26,54,0,0,-.16)
+  box(slate,78.4,16.35,121.6,4.76,.22,53.2,0,0,-1.07)
+  box(g.green,72.05,19.74,121.6,11.35,.29,53.2,0,0,-.24)
+  box(slate,72.5,16.46,121.6,9.45,4.24,53.14)
+}
+
+function stableBays(g,m,block){
+  const {box}=g
+  const glass=windows(g,m,west,1)
+  // The stringcourse continues across the change in roof height.
+  box(coping,west,6.62,(41+148.2)/2,.45,.21,148.2-41+.06)
+  for(const [a,b,n,h,lower,upper] of [[41,95,13,11.73,[5.11,1.28],[9.06,2.86]],
+      [95,148.2,13,14.38,[4.23,3.26],[10.3,4.03]]]){
+    const pitch=(b-a)/n
+    for(let j=0;j<n;j++){
+      const z=a+(j+.5)*pitch
+      glass(z,upper[0],1.79,upper[1])
+      if(z<turn+1.15)continue
+      if(j===6)stableGate(g,z,block)
+      else glass(z,lower[0],1.62,lower[1])
+      box(m.wash,west+.055,h/2,z+pitch/2-.32,.129,h,.63)
+      if(j%4===2)box(shade,west+.245,h/2,z+pitch/2-.35,.117,h,.119)
+    }
+    for(const [y,t,d,mat] of [[h-.14,.26,.63,coping],[h,.12,.83,slate]])
+      box(mat,west,y,(a+b)/2,d,t,b-a+.06)
+  }
+}
+
+function stableGate({box},z,block){
+  box(shade,west+.19,3.18,z,.12,5.4,3.18)
+  box(0xa6a7a4,west+.26,3.05,z,.05,4.93,2.82)
+  for(let i=0;i<4;i++)for(let j=0;j<16;j++)
+    box(0x747673,west+.292,1.01+j*.27,z+(i-1.5)*.705,.018,.024,.944,0,i%2?.74:-.74)
+  for(let i=0;i<3;i++)box(shade,west+.33+i*.17,.105*(3-i),z,.34,.21*(3-i),3.12)
+  block(west+.42,z,.84,3.12)
+}
+
+function museum(g,m){
+  const {box}=g
+  const glass=windows(g,m,east,-1)
+  box(m.wash,99,7.45,43.25,14,14.9,4.5)
+  for(const y of [2.4,7.55,12.4])glass(43.27,y,1.62,3.25,shade)
+  box(m.white,99,6.1,51,14,12.2,11)
+  for(const z of [47.55,54.46]){
+    glass(z,1.74,1.43,.93)
+    glass(z,5.51,1.48,2.64)
+    glass(z,9.97,1.48,2.57)
+  }
+  arch(g,east,51,0,3.03,1.59,g.iron,coping)
+  box(shade,east-.14,6,45.68,.15,12,.14)
+  box(m.wash,106,5.49,66.25,28,10.98,19.5)
+  box(m.base,91.98,.98,66.25,.28,1.96,19.5)
+  for(const z of [61.31,71.19]){
+    arch(g,91.84,z,1.28,3.64,1.54,shade,coping)
+    for(const a of [-1,1])arch(g,91.78,z+a*.69,1.32,3.1,.56,slate,coping)
+    arch(g,east,z,7.49,9.05,.53,slate,shade)
+  }
+  box(coping,91.93,11,66.25,.5,.27,20)
+  roof(g,99,51,14,11,12.2,4)
+  // The Tøjhuset ridge is perpendicular to the street.
+  roof(g,106,66.25,19.5,28,11,8,P/2)
+  box(m.brick,92.56,2.72,78.9,1.12,5.44,5.8)
+  box(g.green,92.56,5.47,78.9,1.32,.19,5.8)
+  arch(g,east,78.9,0,2.97,1.25,g.iron,shade)
+}
+
+function roof({obj},x,z,w,d,y,h,yaw=0){
+  const shape=new T.Shape()
+  shape.moveTo(-w/2,0);shape.lineTo(0,h);shape.lineTo(w/2,0)
+  const top=new T.ExtrudeGeometry(shape,{depth:d,bevelEnabled:false})
+  obj(top,clay,x-Math.sin(yaw)*d/2,y,z-Math.cos(yaw)*d/2,1,1,1,yaw)
+}
+
+function staldmester(g,m){
+  const {box}=g
+  const start=81.8,end=191.8,mid=(start+end)/2
+  box(m.brick,99.5,5.45,mid,15,10.9,end-start)
+  const glass=windows(g,m,east,-1)
+  for(let j=0;j<33;j++){
+    const z=start+(j+.5)*(end-start)/33
+    glass(z,8.52,1.27,2.67,shade)
+    if(j===7)box(g.iron,east-.13,2.26,z,.31,4.52,1.9)
+    else{
+      glass(z,3.72,1.27,2.83,shade)
+      box(shade,east-.025,.78,z,.085,.67,1.45)
+    }
+    if(j%5===1)box(shade,east-.21,5.45,z+1.6,.109,10.9,.108)
+    if(j%3===1){
+      box(m.brick,99.5,15.3,z,1.17,3.68,1.24)
+      box(shade,99.5,17.1,z,1.35,.19,1.42)
+    }
+  }
+  for(const [y,h,mat] of [[1.87,.28,coping],[6.88,.21,shade],[10.82,.38,shade]])
+    box(mat,east,y,mid,.47,h,end-start+.08)
+  roof(g,99.5,mid,15.4,end-start,10.9,4.52)
+}
+
+function paving({paint,box,face,tex},f){
+  let seed=9427
+  const rnd=()=> (seed=seed*16807%2147483647)/2147483647
+  const asphalt=paint(512,1024,c=>{
+    c.fillStyle='#77777a';c.fillRect(0,0,512,1024)
+    for(let i=0;i<34;i++){
+      c.fillStyle=i%2?'#32292012':'#fff7ef0d'
+      c.fillRect(rnd()*512,rnd()*1024,11+rnd()*97,38+rnd()*250)
+    }
+    for(let i=0;i<95000;i++){
+      c.fillStyle=i%2?'#261c1544':'#faf9ef40'
+      c.fillRect(rnd()*512,rnd()*1024,1+rnd(),1.42)
+    }
+    for(const x of [0,512]){
+      const grad=c.createLinearGradient(x,0,x===0?36:476,0)
+      grad.addColorStop(0,'#2318088a');grad.addColorStop(1,'#23180800')
+      c.fillStyle=grad;c.fillRect(x,0,x===0?36:-36,1024)
+    }
+  })
+  asphalt.wrapT=T.RepeatWrapping;asphalt.repeat.y=10;asphalt.anisotropy=8
+  const road=new T.MeshStandardMaterial({map:asphalt,roughness:.95})
+  face(road,86.21,.012,116,7.56,152,0,-P/2)
+  const flag=f.dressedBox(tex('granite_tilediff',.38,.38),0xccc6bc)
+  for(const [x,a,b] of [[80.98,41.64,148],[90.99,41,192]]){
+    const n=Math.ceil((b-a)/1.15),d=(b-a)/n
+    for(let j=0;j<n;j++){
+      const z=a+d*(j+.5)
+      for(const s of [-1,1])box(flag,x+s*.37,.016,z,.636,.038,d-.014)
+      box(flag,x<85?82.34:90.08,.02,z,.18,.04,d-.011)
+    }
+  }
+  for(let i=0;i<14;i++)box(0xdacfc1,82.8+i*.51,.02,table+.3+i%2*.47,.49,.01,.46)
+  for(const x of [85.68,89.16])for(let i=0;i<5;i++)
+    box(0xe4ded1,x,.019,42.4+i*1.84,.12,.009,.87)
+}
+
+function fittings({box,cyl,shadow,iron},block){
+  for(const x of [84.46,86.02,88.18,89.7]){
+    block(x,46.6,.37,.37)
+    cyl(iron,x,.47,46.6,.188,.93)
+    cyl(coping,x,.89,46.6,.192,.045)
+    shadow(x,46.6,1.22,1.22)
+  }
+  for(const z of [49,71,93,115,137]){
+    box(iron,85.73,8.26,z,12.62,.023,.023)
+    cyl(iron,85.73,7.95,z,.021,.62)
+    cyl(0x653d35,85.73,7.53,z,.29,.26,.124)
+    cyl(0xe5ded1,85.73,7.39,z,.259,.041)
+  }
+  for(const z of [52,81,104]){
+    cyl(shade,87,.016,z,.33,.012)
+    cyl(iron,87,.024,z,.292,.008)
+    for(let i=-3;i<=3;i++)box(shade,87+.065*i,.03,z,.026,.008,.38)
+  }
+}

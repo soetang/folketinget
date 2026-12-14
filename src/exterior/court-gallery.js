@@ -60,6 +60,21 @@ function soffit({obj},m,x,y,z,r,rise,top,depth){
   obj(g,m,x,y,z,1,1,1)
 }
 
+// The stepped passage has a dressed red base on both sides. Carry
+// alternate half courses right up to the square arrises on the lane.
+function wicketCourses(box,red,x,w,head){
+  const n=Math.ceil(w/1.05),run=w/n,h=head/4
+  for(let i=0;i<6;i++){
+    const shift=i%2*.5
+    for(let j=0;j<n+shift;j++){
+      const left=Math.max(0,j-shift),right=Math.min(n,j+1-shift)
+      const u=x+(left+right-n)*run/2,width=(right-left)*run-.014
+      box(red[(i+j)%4],u,(i+.5)*h,41.83,width,h-.014,.09)
+      if(i<4)box(red[(i+j)%4],u,(i+.5)*h,39.934,width,h-.014,.078)
+    }
+  }
+}
+
 // F-detail3s: square lintel at the lower end; from the bicycle court the
 // entrance is round-headed and offset towards the archive.
 function archivePassage(g,f,block,wash,vault,red){
@@ -71,11 +86,7 @@ function archivePassage(g,f,block,wash,vault,red){
     block(x,40.8,w,2.06)
     box(red[2],x,head/2,40.88,w,head,1.86)
     box(wash,x,(3.3+head)/2,40.88,w,3.3-head,1.86)
-    for(let i=0;i<6;i++){
-      const n=Math.ceil(w/1.05),run=w/n
-      for(let j=0;j<n;j++)
-        box(red[(i+j)%4],x+(j-(n-1)/2)*run,(i+.5)*head/4,41.83,run-.013,head/4-.013,.09)
-    }
+    wicketCourses(box,red,x,w,head)
   }
   soffit(g,vault,wicket,head,39.95,half,half,3.3,1.34)
   const angle=Math.PI/11
@@ -84,16 +95,22 @@ function archivePassage(g,f,block,wash,vault,red){
   cut.absarc(0,0,half+.32,angle*.48,-angle*.48,true)
   cut.closePath()
   const stone=new T.ExtrudeGeometry(cut,{depth:.1,bevelEnabled:false,curveSegments:2})
-  for(let i=0;i<11;i++)g.obj(stone,red[i%4],wicket,head,39.868,1,1,1,0,0,(i+.5)*angle)
+  for(let i=0;i<11;i++){
+    const key=i===5
+    g.obj(stone,red[i%4],wicket,head,key?39.822:39.868,1,1,key?1.5:1,0,0,(i+.5)*angle)
+  }
+  box(red[2],wicket,3.285,39.9,.45,.11,.14)
+  box(red[1],wicket,2.88,41.846,2*half,.53,.098)
+  box(f.mould,wicket,2.62,41.86,2*half+.16,.078,.115)
   box(red[2],wicket,2.95,41.36,2*half,.7,1.03)
   box(wash,80.2,6.31,40.88,4.48,6.02,1.86)
-  box(f.mould,80.2,3.26,41.59,4.48,.13,.69)
+  box(f.mould,80.2,3.26,41.59,4.54,.13,.69)
 }
 
 function lowArcade(g,f,block,wash,vault){
   // The existing return pier at x=65.20 carries both inner arches.
   // Leave the opening towards the palace narrower than its neighbour.
-  soffit(g,vault,65.8,3.88,40.09,2.24,2.14,9.3,.94)
+  soffit(g,vault,65.8,3.88,40.09,2.24,2.14,9.3,1.17)
   for(const [x,r] of [[64.18,.62],[66.82,1.22]]){
     soffit(g,vault,x,3.7,41.24,r,1.14,6.53,1.06)
   }
@@ -129,6 +146,12 @@ function doorLeaves({box,orb,iron,gold,obj},{panes}){
     orb(gold,73+s*.096,2.09,z-.24,.054,.054,.067)
   }
   box(iron,73,3.56,z-.176,2.17,.094,.1)
+  box(0x39211e,73,2.2,z-.211,.075,2.71,.067)
+  for(const s of [-1,1]){
+    box(iron,73+s*1.049,2.68,z-.19,.092,3.67,.08)
+    box(0x502e26,73+s*.53,.937,z-.212,1.01,.188,.064)
+  }
+  box(0x502e26,73,3.475,z-.21,2.12,.08,.063)
 }
 
 function doorSurround(g,f){
@@ -146,6 +169,8 @@ function doorSurround(g,f){
   box(mould,73,4.69,z,3.53,.21,.6)
   box(sandstone,73,4.94,z+.05,3.38,.29,.45)
   box(mould,73,5.13,z,3.89,.12,.76)
+  box(sandstone,73,5.23,z-.04,3.99,.084,.81)
+  for(let j=-7;j<=7;j++)box(mould,73+j*.214,5.014,z-.197,.12,.115,.121)
   const field=new T.Shape()
   field.moveTo(-1.88,0)
   field.quadraticCurveTo(0,1.32,1.88,0)

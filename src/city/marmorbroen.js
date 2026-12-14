@@ -1,3 +1,4 @@
+import {citySheet,streetRelief,washes} from './skyline.js'
 import {texturedTriangles,tintedSurface} from '../render/mesh-surface.js'
 import * as T from 'three'
 
@@ -869,29 +870,13 @@ function buildOuterCity(paint,out){
   let state=16341
   const rnd=()=> (state=state*16807%2147483647)/2147483647
   const pick=a=>a[Math.floor(rnd()*a.length)]
-  const plaster=[0xd4c4a6,0xc3b3a5,0xb58873,0xad8065,0xd1ae80,0xb7af9f]
   const roofs=[0x8e5140,0x985e49,0x5c595a,0x484951,0x655b57,0x62847e,0x975141]
-  // Four sash bays, four floors; the lower half carries roof lights, seams
-  // and a blank strip for unpatterned surfaces. Mipmaps filter the fine lines.
-  const map=paint(128,256,c=>{
-    c.fillStyle='#fff';c.fillRect(0,0,128,256)
-    for(let i=0;i<4;i++){
-      for(let j=0;j<4;j++){
-        c.fillStyle=(i+j)%3?'#777b80':'#616974'
-        c.fillRect(32*i+9,32*j+6,14,21)
-        c.fillStyle='#c9c7c3';c.fillRect(32*i+8,32*j+27,16,2)
-      }
-      c.fillStyle='#d5d4d2';c.fillRect(i*32,132,2,68)
-      if(i%2===0){
-        c.fillStyle='#4b4d51';c.fillRect(i*32+7,166,17,20)
-        c.fillStyle='#fff';c.fillRect(i*32+7,166,17,4)
-      }
-    }
-    c.fillStyle='#b9b6b4';c.fillRect(0,0,128,4);c.fillRect(0,121,128,7)
-  })
+  const map=paint(512,1792,citySheet)
+  map.anisotropy=4
   map.wrapS=T.RepeatWrapping
   const pos=[],rgb=[],uv=[],indices=[],tint=new T.Color()
-  const blankUV=[.1,.1],roofUV=[.23,.48],wallUV=[.5,1]
+  const blankUV=[.025,.025],roofUV=[.058,.14]
+  const wallUV=washes.map((_,k)=>[1-(k*256+254)/1792,1-(k*256+2)/1792])
   buildSkirt()
   buildDistricts()
   const geo=new T.BufferGeometry()
@@ -905,8 +890,10 @@ function buildOuterCity(paint,out){
   // Counterclockwise quad or triangle, from the sill/eave upwards.
   function panel(a,b,c,d,color,light=1,repeat=0,roof=false){
     const i=pos.length/3
-    tint.setHex(color).multiplyScalar(light)
-    const [v0,v1]=repeat?(roof?roofUV:wallUV):blankUV
+    const facade=repeat&&!roof
+    tint.setHex(facade?0xffffff:color).multiplyScalar(light)
+    const [v0,v1]=panelUV(color,repeat,roof)
+    repeat*=.5
     pos.push(...a,...b,...c)
     uv.push(0,v0,repeat,v0,repeat,v1)
     indices.push(i,i+1,i+2)
@@ -914,6 +901,11 @@ function buildOuterCity(paint,out){
       pos.push(...d);uv.push(0,v1);indices.push(i,i+2,i+3)
     }
     shadePanel(d?4:3,repeat,roof)
+  }
+
+  function panelUV(color,repeat,roof){
+    if(!repeat)return blankUV
+    return roof?roofUV:wallUV[washes.indexOf(color)]
   }
 
   function shadePanel(count,repeat,roof){
@@ -982,13 +974,18 @@ function buildOuterCity(paint,out){
     if(w>75 && d>75 && rnd()<.65)row(depth,(d-depth)*.5,1,0,w-2*depth)
     if(lantern)buildLantern()
 
+    function facesSquare(x,z,dz){
+      return x0===186&&z0<0&&(dz?x===depth:z===d-depth)
+    }
+
     function row(x,z,dx,dz,length){
+      const exposed=facesSquare(x,z,dz)
       const count=Math.max(1,Math.round(length/(17+rnd()*11)))
       const p=(u,y,v)=>at(x+dx*u-dz*v,y,z+dz*u+dx*v)
       let l=0
       for(let i=0;i<count;i++){
         const r=i===count-1?length:length*(i+1)/count+(rnd()-.5)*5
-        const h=12+6*rnd(),rise=3.7+2*rnd(),tile=pick(roofs),wall=pick(plaster)
+        const h=12+6*rnd(),rise=3.7+2*rnd(),tile=pick(roofs),wall=pick(washes)
         const bays=Math.max(1,Math.round((r-l)/3.3))/4
         const a=p(l,h,depth),b=p(r,h,depth),c=p(r,h,0),e=p(l,h,0)
         const f=p(l+(i?0:4),h+rise,depth/2),g=p(r-(i<count-1?0:4),h+rise,depth/2)
@@ -1000,6 +997,7 @@ function buildOuterCity(paint,out){
         panel(p(r,0,depth),p(r,0,0),c,b,wall,.64,1)
         panel(e,a,f,null,i?wall:tile,.76)
         panel(b,c,g,null,i<count-1?wall:tile,.84)
+        if(exposed)streetRelief(panel,p,l,r,h,depth,bays*4)
         buildChimney(p,l+(r-l)*.4,h+rise,wall)
         l=r
       }

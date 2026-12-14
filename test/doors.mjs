@@ -149,3 +149,25 @@ checkHallDoor(48,-14.55,1)
 checkHallDoor(35.4,-57.1,-1)
 console.log('Vandrehallen: 18 reciprocal doorway rays')
 assert.equal(failures.length, 0, failures.join('\n'))
+
+// Oblique views expose the end of the schedule-board wall. If the panel,
+// rail and plaster share an end face, the visible finish changes with each step.
+function checkScheduleCorner(){
+  app.visit(2)
+  const meshes=solids(app.doors.interior)
+  for(const [x,z] of [[39.4,-50.35],[38.15,-51.15],[37.1,-51.85]]){
+    assert(app.valid(x,z),'schedule approach no longer walkable')
+    camera.position.set(x,10.1,z)
+    for(const y of [8.54,9.24,10.01,10.14]){
+      const target=new T.Vector3(35.3,y,-52.72)
+      const hits=cast(target.clone().sub(camera.position),meshes,6)
+      const first=hits[0]
+      assert(first && first.point.distanceTo(target)<.001,`missing corner at ${x},${y},${z}`)
+      const tied=hits.some(hit=>hit.distance-first.distance<.00005 &&
+        (hit.object!==first.object || hit.instanceId!==first.instanceId))
+      assert(!tied,`competing wall finishes at ${x},${y},${z}`)
+    }
+  }
+}
+checkScheduleCorner()
+console.log('Schedule board: 12 oblique rays, one visible wall finish each')

@@ -199,7 +199,7 @@ function westPediment({obj},B,stone,{granite,mould,scroll}){
     for(const k of [-1,1])obj(scroll,stone[2],-55.72,13.787,entryZ+u+k*.304,.73,.73,1,-P/2)
   }
   for(const [y,w,h,v,m] of [
-    [14.056,4.13,.112,1.29,stone[0]],[14.165,4.21,.106,1.39,stone[2]],
+    [14.046,4.13,.132,1.29,stone[0]],[14.165,4.21,.106,1.39,stone[2]],
     [14.26,4.23,.084,1.28,mould],[14.36,4.32,.116,1.44,stone[0]],
     [14.537,4.41,.238,1.39,granite],[14.72,4.58,.128,1.55,stone[1]],
     [14.842,4.78,.116,1.68,mould]
