@@ -1,3 +1,24 @@
+# Design twice
+
+For each substantial change, sketch two distinct solutions before choosing.
+Compare them against the same source evidence, constraints and acceptance
+checks. Prototype both when the tradeoff depends on appearance or performance.
+Record the choice and why the alternative lost in the private review notes.
+For performance work, compare identical first and repeat walks, including
+reverse approaches. Preserve visual fidelity, resolution, shadows, HDR,
+antialiasing and animation cadence. Verify visual parity before publishing.
+
+# Direct integration handoffs
+
+When working with agents, the integration agent owns the shared private
+`TODO.md` and `queue/`. Implementation agents send results and blockers
+directly to integration through their own queue entries. Include changed
+files, both designs, evidence, checks, remaining risks and replay steps.
+Integration requests revisions directly, checks the combined result and
+tracks each assignment through release or a documented hold. Send the
+publishing agent verified batches or blockers that need a decision.
+Commit and push each verified batch promptly and confirm deployment.
+
 # Shared-object review
 
 For visual or layout changes, find the builder, its callers, mirrored or rotated
