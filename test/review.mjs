@@ -18,6 +18,41 @@ globalThis.reviewView=([stop,x,z,heading,tilt])=>{
   error:gl.getError(),lost:gl.isContextLost()}
 }`
 
+const repeatHook=`
+globalThis.reviewView=([stop,x,z,heading,tilt])=>{
+ visit(stop)
+ C.position.set(x,1.67+height({x,z}),z)
+ yaw=heading*Math.PI/180
+ pitch=tilt*Math.PI/180
+ const gl=R.getContext()
+ function sample(){
+  tick(last)
+  const pixels=new Uint8Array(canvas.width*canvas.height*4)
+  gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+  return pixels
+ }
+ // Hold wind and water at the same instant, as well as actor time.
+ // Warm the camera before invalidating the static shadow map.
+ const clock=performance.now()
+ performance.now=()=>clock
+ try{
+  tick(last+1000/60)
+  sun.shadow.needsUpdate=true
+  const baked=sample(),repeat=sample()
+  let changed=0,peak=0
+  for(let i=0;i<baked.length;i+=4){
+   const delta=Math.max(Math.abs(baked[i]-repeat[i]),Math.abs(baked[i+1]-repeat[i+1]),
+    Math.abs(baked[i+2]-repeat[i+2]))
+   if(delta>8)changed++
+   peak=Math.max(peak,delta)
+  }
+  return {image:canvas.toDataURL(),valid:valid(x,z),position:C.position.toArray(),
+   changed,peak,baked:!sun.shadow.needsUpdate,error:gl.getError(),lost:gl.isContextLost()}
+ }finally{
+  delete performance.now
+ }
+}`
+
 async function capture(page,dir,views){
   const results=[]
   for(const [name,pose] of Object.entries(views)){
@@ -41,6 +76,13 @@ async function report(dir,results){
   for(const r of results)assert(r.valid,'Blocked camera: '+r.name)
 }
 
+function checkRepeat(results){
+  for(const r of results){
+    console.log(r.name,r.changed,'pixels changed by >8; peak',r.peak)
+    assert(r.baked&&r.changed===0,'Check shadow update: '+r.name)
+  }
+}
+
 async function main(){
   for(const views of Object.values(families)){
     for(const name of Object.keys(views))assert.match(name,/^[a-z0-9-]+$/i)
@@ -48,16 +90,20 @@ async function main(){
   const family=process.argv[2]
   if(!family)return console.log('Available review sets:',Object.keys(families).join(', '))
   assert(Object.hasOwn(families,family),'Unknown review set: '+family)
+  const repeat=process.argv.includes('--rebake')
+  if(repeat)assert.equal(family,'exterior-rebake','Use exterior-rebake for the static shadow comparison')
   const dir=await mkdtemp(join(tmpdir(),'review-'+family+'-'))
   const browser=await chromium.launch()
   try{
-    const page=await browser.newPage({viewport:{width:896,height:560}})
+    const page=await browser.newPage({viewport:repeat?{width:608,height:380}:{width:896,height:560}})
     page.setDefaultTimeout(240000)
     const errors=[]
     page.on('pageerror',error=>errors.push(error.message))
-    await setup(page,hook)
+    await setup(page,repeat?repeatHook:hook)
     await page.waitForFunction(()=>typeof globalThis.reviewView==='function')
-    await report(dir,await capture(page,dir,families[family]))
+    const results=await capture(page,dir,families[family])
+    await report(dir,results)
+    if(repeat)checkRepeat(results)
     assert.deepEqual(errors,[])
   }finally{
     await browser.close()
