@@ -152,13 +152,13 @@ export function buildGalleryApproach(geometry,timber,{glass,publicGallery}){
  }
 
  function finishFoyerBays(){
-  waymark('LOGETRAPPEN',10,11.238,18.181,1.54,P)
+  waymark('TIL TRAPPEN',10,11.238,18.181,1.54,P)
   for(const s of [-1,1])for(const x of [4,7.15,10.3])
    plasterBay(s*x,14.6,0,1.18,1.7)
   for(const x of [-10.25,-7.12,-4,-.87,2.26,5.39,8.12])
    plasterBay(x,18.4,P,x>8?.57:1.15,1.7)
   waymark('TILHØRERLOGEN',10.3,9.655,14.616,1.79,0,true)
-  waymark('LOGETRAPPEN',-.87,9.655,18.384,1.67,P,true)
+  waymark('TIL TRAPPEN',-.87,9.655,18.384,1.67,P,true)
  }
 
  function finishFoyerCeiling(){

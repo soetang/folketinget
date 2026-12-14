@@ -467,6 +467,8 @@ test('destination links and fallback',()=>{
     assert(s.x===x && s.z===z && s.place===i,'wrong link destination')
   }
   assert.equal(hashes.size,app.stops.length)
+  app.follow('#logetrappen')
+  assert.equal(step().place,21,'old visitor stair link')
   app.follow('#__unknown__')
   at(step(),'outside',0,0)
 })
@@ -1181,7 +1183,7 @@ test('upper door / solid jambs / lower gate stays separate',()=>{
   assert.equal(app.doors.camera.rotation.y,Math.PI)
   tap('KeyM')
   near(parseFloat($('dot').style.rotate),Math.PI/2,1e-8,'red plan heading')
-  assert.match($('chart').querySelector('svg').innerHTML,/Til Logetrappen/)
+  assert.match($('chart').querySelector('svg').innerHTML,/Til trappen/)
   app.face(0)
   step()
   near(parseFloat($('dot').style.rotate),-Math.PI/2,1e-8,'reverse plan heading')

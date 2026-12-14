@@ -1,3 +1,4 @@
+import {archedSurrounds} from './abildgaard.js'
 import {oval} from './decoration.js'
 import {buildAlexanderTrim} from './alexander.js'
 import * as T from 'three'
@@ -39,7 +40,6 @@ function court(c,i){
  shape(c,i===2?'#702b22':'#43261f','M43 0Q122 13 146 61L116 139 200 163V0Z')
  line(c,'#d19d54',3,'M66 0Q135 27 150 59L132 137M160 63L181 115')
  shape(c,'#625443','M0 190L200 157V200H0')
- if(i===4){c.translate(200,0);c.scale(-1,1)}
  if(i!==2){
   shape(c,'#504735','M0 82L19 74V54H32V76L58 87V160H0')
   for(let n=0;n<5;n++){
@@ -107,17 +107,51 @@ function birds(c){
  }
  oval(c,'#ad4630',100,98,10,27)
 }
-function lunette(c){
- wash(c,'#913d29','#aa5534')
- for(let n=0;n<20;n++)line(c,'#f2b35255',1,`M${n*10} 0v200M0 ${10*n}h200`)
- for(const [w,col] of [[100,'#efe5cf'],[94,'#64583d'],[92,'#727965'],[83,'#ffdea2'],[81,'#3f2a1a']])oval(c,col,100,200,w,w*1.94)
- c.translate(100,175);c.scale(1,1.9)
- for(let j=-3;j<=3;j++){
-  c.save();c.rotate(j*.45)
-  const d='M0 -14Q-21 -48 4 -60C32 -63 10 -30 3 -44Q1 -53 8 -49'
-  line(c,'#a36b2e',6,d);line(c,'#ffd77c',1.5,d);c.restore()
+function supplicant(c,x,y,robe,fold){
+ c.save();c.translate(x,y)
+ shape(c,robe,'M-13 9Q-41 19 -35 65L-61 86Q-24 99 25 86L31 75 4 54 -4 30 24 11 22 5 0 15Z')
+ shape(c,fold,'M-16 14Q-31 31 -27 55L-53 84 -22 75 -9 48 -16 78 21 84 -4 58Z')
+ oval(c,'#301e1a',-8,-2,13,13)
+ oval(c,'#d5a479',-2,0,8,10,.42)
+ shape(c,robe,'M-23 13Q-18 -26 0 -12L-11 0 -16 22Z')
+ line(c,'#d7ad87',5,'M20 9L35 -11 36 -20M16 8L32 -9')
+ line(c,'#ffe0ab',1.5,'M-11 -7L2 -10M0 0L6 2M21 7L32 -9M-23 32L-27 53 -42 72')
+ c.restore()
+}
+function audience(c){
+ wash(c,'#30201d','#604431')
+ shape(c,'#201719','M72 0H200V200H0V150L67 124Z')
+ for(let j=0;j<7;j++){
+  const x=16+j*27,y=40+Math.sin(j*2)*16
+  oval(c,['#583d2b','#3e3330','#23252b'][j%3],x,y+39,19,34)
+  oval(c,'#211818',x,y,10,12)
+  oval(c,'#996142',x-3,y+3,6,8)
  }
- oval(c,'#c18436',0,-16,17,21);oval(c,'#eed298',0,-16,12,16)
+ shape(c,'#683138','M0 83L105 75 126 145 0 166Z')
+ line(c,'#c49358',3,'M0 87L106 79 119 141M7 155L90 142')
+ shape(c,'#2d4d56','M0 129L11 57 42 46 64 68 96 76 90 84 46 78 57 114Z')
+ oval(c,'#cca079',32,38,10,13)
+ line(c,'#d1a96b',4,'M19 32L16 20 26 26 31 16 36 25 45 18 42 31ZM34 55L46 73 80 78')
+ c.save();c.translate(200,0);c.scale(-1,1)
+ supplicant(c,76,99,'#98423b','#642532')
+ supplicant(c,42,102,'#e1cba5','#958575')
+ c.restore()
+}
+function vision(c){
+ wash(c,'#94754a','#211c22')
+ for(let j=0;j<12;j++)oval(c,'#eee0ba32',22+6*j,35+23*Math.sin(j),38,17,-.41)
+ shape(c,'#453126','M0 54L50 90 136 67 200 89V200H0')
+ for(let j=0;j<4;j++){
+  const x=111+24*j,y=50+j*7
+  oval(c,j%2?'#36242a':'#20262b',x,y+61,24,57,-.16)
+  oval(c,'#251b18',x,y,13,15);oval(c,'#af7954',x-6,y+2,8,10)
+  line(c,'#ac8c63',2,`M${x-13} ${y+14}l13 13 9 -10`)
+ }
+ shape(c,'#343c46','M200 119L117 151 94 194 200 184Z')
+ shape(c,'#cbbf9e','M15 66Q57 81 53 24L69 25 76 51 115 56 93 71 62 59Z')
+ oval(c,'#d4a579',62,19,8,10)
+ line(c,'#f1deb3',3,'M53 37L41 58 16 64M71 34L88 49 105 53')
+ supplicant(c,62,97,'#c58a38','#825026')
 }
 function view(c){
  wash(c,'#d2dee9','#fffced')
@@ -159,7 +193,7 @@ function clock(c){
  line(c,'#241d17',5,'M-43 -28L0 0 57 -41');oval(c,'#af792c',0,0,8,8)
 }
 function studies(g){
- const motifs=[rider,rider,court,court,court,coast,coast,silk,filigree,filigree,birds,lunette,view,mirror,panel,clock]
+ const motifs=[rider,rider,court,vision,audience,coast,coast,silk,filigree,filigree,birds,court,view,mirror,panel,clock]
  const map=g.paint(1024,1024,c=>{
   motifs.forEach((draw,i)=>{
    c.save();c.translate(256*(i%4),256*Math.floor(i/4));c.scale(1.28,1.28)
@@ -206,7 +240,11 @@ function wall({g,art,block,wood,glow},edge,r){
   const [x,z]=at(u,d)
   g.cyl(m,x,floor+y,z,b,h,t,n)
  }
- return {box,image,frame,turn,solid,wood,glow}
+ function mesh(geo,m,u,y,d,w,h,t=1){
+  const [x,z]=at(u,d)
+  g.obj(geo,m,x,floor+y,z,w,h,t,r)
+ }
+ return {box,image,mesh,frame,turn,solid,wood,glow}
 }
 
 function bay(w,u,curtain){
@@ -428,17 +466,6 @@ function banquet(k){
  }
  for(const u of [-12.4,-3.4])pendant(k,x,u,1.53,1)
 }
-function archedDoor(w,u,open){
- if(!open)closed(w,u,chalk,10)
- w.image(11,u,4.667,.35,3.5,2.49)
- w.box(chalk,u,3.41,.335,3.39,.109,.089)
- for(const s of sides){
-  w.box(0x747762,u+s*1.48,1.716,.304,.298,3.432,.09)
-  w.box(gilt,u+s*1.346,1.712,.35,.042,3.425,.042)
-  w.box(claret,u+s*1.836,2.222,.162,.247,2.39,.075)
-  w.box(claret,u+s*1.836,4.708,.162,.247,2.414,.075)
- }
-}
 function pier(w,u,width){
  w.frame(13,u,2.54,width,2.51)
  for(const s of sides){
@@ -460,11 +487,14 @@ function timepiece(w,u){
 }
 function abildgaard(k){
  const stairs=wall(k,7,pi),greenSide=wall(k,-8.4,0)
- archedDoor(stairs,-38.6,true);archedDoor(stairs,-33.936,false)
+ const surround=archedSurrounds(k.g)
+ surround(stairs,-38.6,1.3)
+ closed(stairs,-33.936,chalk,10)
+ surround(stairs,-33.936,1.2)
  pier(stairs,-36.273,.92);timepiece(stairs,-36.273)
  stairs.frame(3,-42.48,3.51,2.85,4.37)
  greenSide.frame(4,-42.48,3.51,2.85,4.37)
- greenSide.frame(10,-38.6,4.93,2.74,1.74)
+ surround(greenSide,-38.6,1.2)
  pier(greenSide,-34.53,1.86)
  casework(greenSide,-34.53,1.765,1.08,chalk,10)
  const window=wall(k,-31.6,-half)
@@ -476,8 +506,8 @@ function abildgaard(k){
   for(const s of sides)seat(window,u+s*1.24,chalk,claret)
  }
  const side=wall(k,-44.5,half)
- side.frame(3,-4.76,3.52,3.77,4.42)
- side.frame(10,.4,4.88,2.88,1.77)
+ side.frame(11,-4.76,3.52,3.77,4.42)
+ surround(side,.4,1.2)
  pier(side,4.33,1.73)
  casework(side,4.33,1.81,1.04,chalk,10)
  for(const u of [-7.43,-2.16,2.45,6.16])seat(side,u,chalk,claret)

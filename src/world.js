@@ -417,7 +417,7 @@ function seatControl(p){
    const a=p.x<41?-1:1
    seatView={row,z:11.02+row*1.25-73}
    p.x=41+1.19*a;p.z=seatView.z-.13-.14*row
-   yaw=0;pitch=-.315
+   yaw=0;pitch=-.24
   }
   clearControls()
  }
@@ -564,7 +564,7 @@ const stops=[
 ['Grundloven',lawCase.x-1.28,lawCase.z+.10,-P/2,-.595],['Den Røde Gang',redX,redZ-32,redYaw,.041],
 ['Kongeporten',0,-52,0,.18],['Rytterstatuen',-7,55,-2.279,.37],
 ['Rideskolen',0,104,-.54,-.055],['Gårdporten',73,-66,0,.09],
-['Tilhørerlogen',41.52,-62.59,.012,-.645],['Logetrappen',48,-27,0,.17],
+['Tilhørerlogen',41.52,-62.59,.012,-.29],['Trappe til tilhørerpladserne',48,-27,0,.17],
 ['Logens foyer',41,-38.5,0,-.11],['Statsministerportrætter',...pmStop],
 ['Samtaleværelset',49.65,-14.55,-.48,.06],
 ['Læseværelserne',23.75,-67,.36,.04],
@@ -572,7 +572,7 @@ const stops=[
 ['Prins Jørgens Gård',-77.65,-24.5,-P/2,.169],...royalStops]
 // Links describe the last chosen starting point, not every step.
 const stopIds=stops.map(([name])=>name.toLowerCase().replaceAll('æ','ae').replaceAll('ø','oe').replaceAll('å','aa').replaceAll(' ','-'))
-const stopAliases={partigangen:'den-roede-gang',laesesalen:'laesepulten'}
+const stopAliases={logetrappen:'trappe-til-tilhoererpladserne',partigangen:'den-roede-gang',laesesalen:'laesepulten'}
 function chooseStop(i,setup){
  visit(i,setup)
  const url=new URL(window.location.href)

@@ -11,7 +11,7 @@ export function boxSeats({$,look,clearControls,focusView}){
  function settle(p){
   p.x=27.99-.91*row
   p.z=-71.14+.76*index
-  look(-Math.PI/2,-.31)
+  look(-Math.PI/2,-.16)
   $('boxPlace').textContent=`${row?'Bageste':'Forreste'} række · ${index+1}/4`
   $('boxPrev').disabled=index===0
   $('boxNext').disabled=index===3

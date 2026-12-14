@@ -474,7 +474,7 @@ export function buildRedHall(geometry,{plaque}){
  function endWalls(){
   const ret=wall(0,36,P)
   bay(ret,4,true);cornice(ret,4)
-  plaque('LOGETRAPPEN',0,Y+3.33,35.98,2.14,P)
+  plaque('TRAPPE',0,Y+3.33,35.98,2.14,P)
   const end=wall(0,4,0)
   end(red,0,H/2,-.15,4,H,.3)
   cornice(end,4)

@@ -34,7 +34,7 @@ Gå gennem Vandrehallen mod Landstingssalen. Før døren ligger portrætgallerie
 
 Til højre for indgangen til Landstingssalen fører passagen under uret til [Landstingets Læsesal](https://soetang.github.io/folketinget/#landstingets-laesesal). Gå ind mellem mødebordene, og vend dig om for at se det andet ur over døren. På [planen fra 1926](https://user-9y8ca5x.cld.bz/RigsdagenPaaChristiansborg-1926/40/) var det en læsesal. Udsigten gennem dørene og billeder fra høringer i [2024](https://www.ft.dk/udvalg/udvalgene/SUU/kalender/72558/hoering.htm) og [2026](https://www.ft.dk/samling/20251/almdel/SOU/bilag/100/3124851.pdf) tyder på, at det i dag er mødelokale 1-133. Rummets nummer og den præcise møblering er ikke bekræftet. [Læsepulten](https://soetang.github.io/folketinget/#laesepulten) med avisen står stadig i selve Vandrehallen.
 
-Gå op ad Logetrappen fra Forhallen. På den øverste repos kan du gå ligeud gennem den åbne dør til [Den Røde Gang](https://soetang.github.io/folketinget/#den-roede-gang) på 2. sal. Gruppeværelset ligger på højre hånd. Gå tilbage gennem døren med skiltet **Logetrappen**. Forbindelsen fra trappen, gangens forløb og gruppeværelset er fortolkninger i modellen.
+Gå op ad [trappen til tilhørerpladserne](https://soetang.github.io/folketinget/#trappe-til-tilhoererpladserne) fra Forhallen. Indgangen til højre er historisk belagt. Trappens retning, længde og etagehøjder er skøn. På den øverste repos kan du gå ligeud gennem den åbne dør til [Den Røde Gang](https://soetang.github.io/folketinget/#den-roede-gang) på 2. sal. Gruppeværelset ligger på højre hånd. Gå tilbage gennem døren med skiltet **Trappe**. Forbindelsen fra trappen, gangens forløb og gruppeværelset er fortolkninger i modellen.
 
 De fleste partier har deres gruppeværelse langs Den Røde Gang. Her mødes folketingsgrupperne for at drøfte politik. Socialdemokratiets gruppeværelse ligger i stueetagen ved Fællessalen. Fordelingen kan ændre sig efter et valg, så modellen viser et eksempel uden partinavn. Se [DR om fordelingen i marts 2026](https://www.dr.dk/nyheder/politik/folketingsvalg/de-fineste-vaerelser-til-de-stoerste-partier-kampen-om-christiansborgs-kvadratmeter-er-i-gang) og [omtalen af gruppeværelset ved Fællessalen](https://noah.dk/nyheder/debatmoede-om-europaeisk-og-dansk-energipolitik).
 
@@ -74,7 +74,7 @@ HTML-filer må ikke indeholde indlejret JavaScript. Brug eksterne scriptfiler og
 
 ### Find koden
 
-- `src/world.js` samler scenerne og styrer gåturen. Under `src/navigation/` ligger betjeningen i `controls.js`, højderne i `elevation.js` og kortets etager og stednavne i `map.js`. `red-route.js` knytter Den Røde Gangs lokale koordinater til Logetrappen.
+- `src/world.js` samler scenerne og styrer gåturen. Under `src/navigation/` ligger betjeningen i `controls.js`, højderne i `elevation.js` og kortets etager og stednavne i `map.js`. `red-route.js` knytter Den Røde Gangs lokale koordinater til trappen til tilhørerpladserne.
 - `src/exterior/`, `src/ridebanen/` og `src/city/` indeholder henholdsvis slottets ydre, rideanlægget og byen omkring slottet.
 - `src/chamber/` indeholder Folketingssalen og logerne. `src/vandrehallen/` indeholder Vandrehallen og Grundloven. Øvrige rum, trapper og elevatorer ligger i `src/interior/`.
 - `src/actors/` indeholder de gående personer. `src/render/` har de fælles geometrifunktioner og tegner scenelagene.
@@ -100,7 +100,7 @@ npm run test:walk -- --help
 npm run test:walk -- --suite doors --device both --out /tmp/gaatur --timeout 2400
 ```
 
-`npm run test:doors` bruger kun CPU'en. Den tester for huller og overlappende flader ved tilhørerlogens udgang og for blokeret udsyn fra østindgangen til forhallen. Den kontrollerer også gulv, loft og udsyn i begge retninger gennem døren mellem Logetrappen og Den Røde Gang.
+`npm run test:doors` bruger kun CPU'en. Den tester for huller og overlappende flader ved tilhørerlogens udgang og for blokeret udsyn fra østindgangen til forhallen. Den kontrollerer også gulv, loft og udsyn i begge retninger gennem døren mellem trappen og Den Røde Gang.
 
 `npm run test:walk` kører `npm test` og `npm run build`, før Playwright åbner den lokale side i Chromium. `--skip-unit` springer kun `npm test` over.
 

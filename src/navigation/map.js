@@ -29,7 +29,7 @@ const walkPlans={
   placeAt:x=>inGroupRoom(x)?'Gruppeværelse':15
  },
  visitor:{
-  label:'Logetrappen og tilhørerlogen',projection:[1.1,0,0,1.1,8.9,77],
+  label:'Trappe og tilhørerloge (skitse)',projection:[1.1,0,0,1.1,8.9,77],
   placeAt(x,z){
    if(walkState.visitorLayer!=='gallery')return 21
    return z> -58.5?22:20
@@ -200,7 +200,7 @@ function parliamentaryMap(layer,projection){
      <path stroke="#863143" stroke-width="1.6" d="M${redX} -28V-23"/>
      <circle cx="48" cy="-25.5" r="1.25" fill="#006758" stroke="white"/>`
     labels=[[87,11,'Tilhørerlogen',27,53,-60.8],[22,36,'Logens foyer',26,29,-38.5],
-            [86,43,'Logetrappen',25,52,-31],[29,51,'Den Røde Gang',30,redX,-23],[86,51,'Forhallen',19,48,-25.5]]
+            [86,43,'Trappe til logen',25,52,-31],[29,51,'Den Røde Gang',30,redX,-23],[86,51,'Forhallen',19,48,-25.5]]
    }else if(layer==='red'){
     drawing=`
      <path d="M-2 4H2V36H-2Z" fill="#edc0b9"/>
@@ -210,7 +210,7 @@ function parliamentaryMap(layer,projection){
      <rect x="4.08" y="15" width="4.8" height="8" rx=".7" fill="#518073" stroke="none"/>
      <path d="M-1 36V40H1V36" fill="#f3cf86"/>
      <path d="M0 36V39M-.55 38.45L0 39L.55 38.45" stroke="#863143" stroke-width=".4" fill="none"/>`
-    labels=[[19,33,'Til Logetrappen',29,1,39],[89,33,'Den Røde Gang',30,2,9],
+    labels=[[19,33,'Til trappen',29,1,39],[89,33,'Den Røde Gang',30,2,9],
             [56.4,51,'Gruppeværelse',29,10.48,19]]
    }else if(layer==='upper'){
     // Both doors beside the hearth, the straight clock passage and the
@@ -287,7 +287,7 @@ function parliamentaryMap(layer,projection){
     labels=[[16,14.4,'Hovedtrappen',25.5,39,-2],[40.6,14.4,'Forhallen',17,34,-18.5],
             [63.5,14.4,'Paternoster',21.5,20.1,-60.05,'75.75 13'],[95.5,4.3,'Fællessalen',23,30,-69],
             [20,48.5,'Sidegang (skitse)',32,53.3,-9.25],[47,48.5,'Indgang',15.6,54.5,-18.5],
-            [69,48.5,'Logetrappen',24,49.2,-37],[89,48.5,'Foyer',11,45,-56]]
+            [69,48.5,'Trappe til logen',24,49.2,-37],[89,48.5,'Foyer',11,45,-56]]
    }
 
    // Reserve fixed widths for long Danish names, including on fallback

@@ -261,14 +261,14 @@ export async function walk(context, origin, suite, directory, run) {
     await wheel(0,53,-1)
     assert((await sample('foyer-inside', true)).area.endsWith('Forhallen'))
 
-    await visit('Logetrappen')
+    await visit('Trappe til tilhørerpladserne')
     await turn(1)
     assert(Math.abs((await sample('visitor-exit', true)).camera.yaw) > 3, 'Expected to face the foyer')
     await wheel(1,-22.8,1)
     await turn(-1)
     assert((await sample('visitor-return', true)).area.endsWith('Forhallen'))
     await wheel(1,-27,-1)
-    assert((await sample('visitor-reentry')).area.endsWith('Logetrappen'))
+    assert((await sample('visitor-reentry')).area.endsWith('Trappe til tilhørerpladserne'))
 
     await visit('Folketingssalen')
     await wheel(1,-59,-1)

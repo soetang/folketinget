@@ -1,3 +1,4 @@
+import {procession as mountedProcession,reception} from './christian-murals.js'
 import {oval,line} from './decoration.js'
 import * as T from 'three'
 import {royalFloor as F,royalRooms} from './plan.js'
@@ -33,6 +34,19 @@ function scene(c,rand){
   line(c,'#693c31',1,-4,-92,2,-92)
   oval(c,'#a46b51',-8,-51,3,4)
   oval(c,light,4,-72,2,2)
+  c.restore()
+ }
+ function guest(x,y,h,i,gown=false){
+  c.save();c.translate(x,y);c.scale((x<120?1:-1)*h/100,h/100)
+  figure(0,0,100,i,gown)
+  const silk=coat[i%coat.length]
+  line(c,silk,8,-8,-76,-11,-55,9,-59)
+  line(c,'#fff1c14d',1.6,-10,-76,-14,-53,8,-56)
+  oval(c,'#d1ad70',-8,-77,6,2)
+  oval(c,'#d49d76',12,-59,4,2.7)
+  for(let j=0;j<5;j++)oval(c,'#d1ad70',7,-73+j*5,1,1)
+  oval(c,gown?'#d7c3a9':'#27222a',-3,-97,8,5)
+  line(c,'#ffdfaf',1.8,5,-95,8,-90,5,-90)
   c.restore()
  }
  function court(){
@@ -82,7 +96,7 @@ function scene(c,rand){
    line(c,'#ad9b7f',3,x+17,0,x+17,72)
   }
   for(let i=0;i<14;i++)line(c,'#746453',5,0,102+i*11,255,90+i*11)
-  for(let i=0;i<10;i++)figure(25+i*24,137+i*10,66+i*6,i)
+  for(let i=0;i<10;i++)guest(25+i*24,137+i*10,66+i*6,i)
  }
  function history(n){
   if(n===0) court()
@@ -94,24 +108,28 @@ function scene(c,rand){
   if(n===3)line(c,'#c8b994',14,88,157,96,39,104,157)
   for(let i=0;i<11;i++)figure(20+i*21,190+rand()*35,58+rand()*44,n+i)
  }
- function dynasty(){
+ function dynasty(group=false){
   court();oval(c,'#ae8242',128,132,46,74);oval(c,'#742b25',128,136,39,67)
+  if(group){
+   for(let i=0;i<12;i++)guest(12+i*21,174+rand()*19,62+rand()*24,i)
+   guest(22,234,119,1);guest(230,232,114,2,true)
+  }
   figure(60,221,160,0);figure(192,225,171,4)
   figure(130,201,112,3);figure(119,231,69,2)
  }
- return [family,crossing,steps,dynasty,...[0,1,2,3].map(n=>()=>history(n)),
+ return {panorama:()=>dynasty(true),studies:[family,crossing,steps,()=>dynasty(),...[0,1,2,3].map(n=>()=>history(n)),
   ...[0,2].map(n=>()=>{court();figure(130,223,181,n,n===2)}),
-  ...[1,2].map(n=>()=>{landscape();figure(93,200,95,n,true);figure(160,205,107,2,true)})]
+  ()=>mountedProcession(c,rand,guest),()=>{court();reception(rand,guest)}]}
 }
 
 function rug(c){
- wash(c,'#173568','#274f8d')
- c.fillStyle='#dfae66';c.fillRect(20,20,216,216)
- oval(c,'#de5756',128,128,118,118);oval(c,'#c44473',128,128,95,95)
+ wash(c,'#233959','#34537a')
+ c.fillStyle='#c8a572';c.fillRect(20,20,216,216)
+ oval(c,'#b9695c',128,128,106,108);oval(c,'#a8596b',128,128,89,91)
  for(let i=0;i<19;i++){
   c.save();c.translate(128,128);c.rotate(i*2*P/19)
-  c.strokeStyle=['#a23263','#f07e65','#386196','#e05650'][i%4];c.lineWidth=5
-  c.beginPath();c.moveTo(0,-36);c.bezierCurveTo(55,-72,-40,-77,0,-94);c.stroke();c.restore()
+  c.strokeStyle=['#893f5c','#cf7966','#476285','#bb5755'][i%4];c.lineWidth=5
+  c.beginPath();c.moveTo(0,-36);c.bezierCurveTo(55,-72,-40,-77,0,-89);c.stroke();c.restore()
  }
  c.fillStyle='#f9cc78';c.fillRect(96,90,64,76)
  for(const x of [98,132])for(const y of [92,132]){
@@ -146,7 +164,7 @@ function pictures(g){
  let seed=127
  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
  const sheet=g.paint(1024,1024,c=>{
-  const studies=[...scene(c,rand),rug,sky,mirror]
+  const studies=[...scene(c,rand).studies,rug,sky,mirror]
   let cell=0
   for(const study of studies){
    const n=cell===0?2:1
@@ -381,18 +399,61 @@ function stool(w,u){
  w.box(oxblood,u,.466,.537,.62,.102,.463)
 }
 
+// The shell's casing ends at 3.84 m. A recessed tympanum carries the
+// paired sprays, ribbon tails and crowned oval above that course.
+function overdoor(w){
+ const {box,shape,ball,gold}=w
+ box(0xb9a68c,0,4.03,.185,2.88,.37,.11)
+ for(const y of [3.89,4.22])box(ivory,0,y,.27,3.04,.086,.26)
+ for(let i=-6;i<=6;i++)box(0xe4d4bb,i*.21,4.07,.26,.115,.115,.053,P/4)
+ shape(ball,0xa18e76,0,4.27,.152,1.42,.84,.105)
+ arch(w,0,4.26,1.45,.88,ivory)
+ for(const s of signs){
+  box(ivory,s*.416,4.53,.39,.61,.104,.11,-s*.44)
+  for(let i=0;i<6;i++){
+   const x=.38+i*.155,y=4.8-.011*i*i
+   box(0xe1cfb1,s*x,y,.34,.31,.095,.15,-s*i*.13)
+   shape(ball,ivory,s*x,y-.104,.386,.088,.145,.075)
+  }
+  for(let i=0;i<4;i++)shape(ball,ivory,s*(.092+i*.072),5.22-i*.031,.37,.071,.156,.085)
+ }
+ shape(ball,ivory,0,4.86,.431,.334,.424,.165)
+ shape(ball,0xb7a088,0,4.86,.536,.256,.344,.094)
+ shape(ball,ivory,0,4.86,.59,.19,.272,.072)
+ shape(ball,gold,0,5.407,.37,.054,.072,.054)
+}
+
+function crystalDrops(w,u,d,h,r){
+ for(let i=0;i<12;i++){
+  const t=i*P/6
+  for(let j=0;j<4;j++){
+   const radius=r*(.33+j*.21),y=h-1.29-.27*j
+   w.shape(w.gem,ivory,u+radius*Math.cos(t),y,d+radius*Math.sin(t),.037,.164,.037)
+  }
+  w.shape(w.gem,w.glow,u+r*Math.cos(t),h-2.51-.1*(i%2),d+r*Math.sin(t),.044,.144,.044)
+ }
+}
+
 function christian({a,south,north,west,east,centre,x,h}){
  const {g,pics,gold}=a
  for(const u of [-3.6,0,3.6])bay(south,u,navy)
  g.face(pics[13],x,F+.014,-71.55,7.92,8.48,0,-P/2)
- for(const [s,u,w,mural,tapestry,portrait] of [[1,4,4.44,3,11,9],[-1,-3.45,3.58,2,12,10]]){
+ overdoor(west);overdoor(east)
+ const panorama=g.paint(512,384,c=>{
+  let seed=97
+  c.scale(2,1.5)
+  const {panorama:draw}=scene(c,()=>((seed=seed*16807%2147483647)/2147483647))
+  draw()
+ })
+ north.panel(0,3.51,5.73,4.63,new T.MeshStandardMaterial({map:panorama}))
+ for(const [s,u,w,mural,tapestry] of [[1,4,4.54,3,11],[-1,-3.45,3.62,2,12]]){
   west.panel(u,3.51,w,4.63,pics[mural])
   consoleTable(west,u,1.88)
   for(const k of signs){
    chair(west,u+k*1.387,navy)
    candles(west,u+k*.69)
   }
-  east.panel(-u,3.51,w-.17,4.63,pics[tapestry])
+  east.panel(-u,3.51,w,4.63,pics[tapestry])
   chair(east,-u,navy,1.61)
   marbleBust(east,-u-1.238)
   south.frame(s*1.8,3.51,1.1,4.63)
@@ -401,9 +462,11 @@ function christian({a,south,north,west,east,centre,x,h}){
   north.frame(s*3.93,3.51,1.69,4.63)
   north.face(pics[15],s*3.93,3.53,.205,1.32,1.94)
   marbleBust(north,s*3.93)
-  north.panel(s*1.465,3.51,2.52,4.63,pics[portrait])
   chair(north,s*1.465,navy)
-  for(const d of [-3.04,3.04])pendant(centre,s*3.27,d,h,.565)
+  for(const d of [-3.04,3.04]){
+   pendant(centre,s*3.27,d,h,.565)
+   crystalDrops(centre,s*3.27,d,h,.565)
+  }
  }
  chainFrieze([north,south,east,west],gold)
 }
