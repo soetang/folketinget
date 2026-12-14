@@ -184,14 +184,14 @@ function guides(){
 }
 
 function queueRails(){
- // Preserve both queue guides and their end points.
+ // Stop the queue guides short of the broad first stair.
  const post=new T.LatheGeometry([[0,.035],[.17,.035],[.17,.059],[.11,.092],[.047,.118],
   [.046,.157],[.029,.167],[.022,.864],[.046,.884],[.046,.902],[.031,.91],[.031,.951],
   [.047,.956],[.047,.976],[0,.981]].map(p=>new T.Vector2(...p)),16)
  const cord=new T.TubeGeometry(new T.QuadraticBezierCurve3(new T.Vector3(0,.92,.7),
-  new T.Vector3(0,.27,1.61),new T.Vector3(0,.92,2.52)),24,.027,8,false)
+  new T.Vector3(0,.64,1.085),new T.Vector3(0,.92,1.47)),24,.027,8,false)
  for(const x of [-1.3,1.3]){
-  for(const z of [.7,2.52]){
+  for(const z of [.7,1.47]){
    shadow(x,z,.63,.63,.044)
    obj(post,bronze,x,0,z,1,1,1)
    orb(bronze,x,1.018,z,.065,.065,.065)

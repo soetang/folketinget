@@ -9,26 +9,37 @@ const trim=.24,head=3.35,top=3.84
 // mitres for crisp normals; coordinates at both sides of a joint coincide.
 function sheet(geometry,material){
  const xyz=[],uv=[],rgb=[],indices=[],color=new T.Color()
+ function vertex([x,y,z,u,v,gain=1]){
+  xyz.push(x,royalFloor+y,z)
+  uv.push(u,v)
+  rgb.push(color.r*gain,color.g*gain,color.b*gain)
+ }
  function polygon(tint,...points){
   const first=xyz.length/3
   color.setHex(tint)
-  for(const [x,y,z,u,v] of points){
-   xyz.push(x,royalFloor+y,z)
-   uv.push(u,v)
-   rgb.push(color.r,color.g,color.b)
-  }
+  for(const p of points)vertex(p)
   for(let i=2;i<points.length;i++)indices.push(first,first+i-1,first+i)
+ }
+ // Only flat fields can share vertices across courses.
+ function grid(tint,columns,rows,sample){
+  const n=columns.length
+  color.setHex(tint)
+  for(let j=0;j<rows.length;j++)for(let i=0;i<n;i++){
+   const k=xyz.length/3
+   vertex(sample(columns[i],rows[j]))
+   if(i&&j)indices.push(k-n-1,k-n,k,k-n-1,k,k-1)
+  }
  }
  function submit(){
   geometry.obj(geometry.texturedTriangles(xyz,uv,indices,rgb),material,0,0,0,1,1,1)
  }
- return {polygon,submit}
+ return {polygon,grid,submit}
 }
 
 // Local axes: along the wall to the viewer's right, up, into the room.
 // The plan line is the centre of a partition, including inside the reveal.
 function wallRun(room,x,z,dx,dz,length){
- const point=(u,y,d)=>[x+dx*u-dz*d,y,z+dz*u+dx*d,u*.65,y*.55]
+ const point=(u,y,d,gain=1)=>[x+dx*u-dz*d,y,z+dz*u+dx*d,u*.65,y*.55,gain]
  const openings=[]
  for(const [px,pz,width] of royalDoors){
   const u=(px-x)*dx+(pz-z)*dz
@@ -155,13 +166,16 @@ function portal(run,l,r){
 
 // Cut the floor to the mouldings rather than placing a second sill over it.
 // Use world coordinates for both texture maps right through every threshold.
-function floorPoint([x,y,z]){
- return [x,y,z,x/2.5,-z/2.5]
+function floorPoint([x,y,z],gain=1){
+ return [x,y,z,x/2.5,-z/2.5,gain]
 }
 
-function floorStrip(run,l,r,d0,d1){
+// Use the last 8 cm of the floor itself for the skirting contact.
+// Fade the ends of the casing out towards the clear opening.
+const skirting=.65
+function floorStrip(run,l,r,d0,d1,left=skirting,right=skirting){
  const {point,floor,centre,length}=run
- const a=floorPoint(point(l,0,d0)),b=floorPoint(point(r,0,d1))
+ const a=floorPoint(point(l,0,d0),left),b=floorPoint(point(r,0,d1),right)
  const c=floorPoint(point(r===length-.22?length-.3:r,0,.3))
  const d=floorPoint(point(l===.22?.3:l,0,.3))
  floor(0xffffff,a,d,c,b)
@@ -173,41 +187,76 @@ function threshold(run,l,r){
  const {floor,point}=run
  for(let i=1;i<lining.length;i++){
   const a=lining[i-1][1],b=lining[i][1]
-  floor(0xffffff,...[point(l,0,a),point(l,0,b),point(r,0,b),point(r,0,a)].map(floorPoint))
+  floor(0xffffff,...[point(l,0,a),point(l,0,b),point(r,0,b),point(r,0,a)].map(p=>floorPoint(p)))
  }
- floorStrip(run,l,r,.23,.23)
+ floorStrip(run,l,r,.23,.23,1,1)
+ const fade=u=>1-(1-skirting)*u/trim
  let w=0,d=.23
  for(const [u,e] of casing){
-  floorStrip(run,l-u,l-w,e,d)
-  floorStrip(run,r+w,r+u,d,e)
+  floorStrip(run,l-u,l-w,e,d,fade(u),fade(w))
+  floorStrip(run,r+w,r+u,d,e,fade(w),fade(u))
   w=u;d=e
  }
+}
+
+// Keep the falloff in metres, not in fractions of a wall. Only real
+// room corners shade the field; cuts above jambs share the same profile.
+function plasterField({length,h,wall,grid,point},a,b,base){
+ const l=a||.12,r=b===length?b-.12:b,cap=h-.4
+ if(cap<=base)return
+ const columns=[l,...[.25,.78,length-.78,length-.25].filter(x=>x>l&&x<r),r]
+ const rows=[[base,base===1?.79:1]]
+ if(base===1)rows.push([1.13,.96],[1.39,1])
+ for(const [y,gain] of [[cap-.53,1],[cap-.13,.9],[cap,.7]]){
+  if(y>base)rows.push([y,gain])
+ }
+ grid(wall,columns,rows,(u,[y,gain])=>{
+  const distance=Math.min(u,length-u)-.12
+  const corner=1-.19*Math.max(0,1-distance/.66)**2
+  return point(u,y,.12,gain*corner)
+ })
+}
+
+// The plaster turns from the outermost cornice bead onto the ceiling.
+// Nested mitred bands keep all four edges continuous at the corners.
+function ceilingField({x0,x1,z0,z1,h,plaster}){
+ let outer
+ for(const [inset,gain] of [[.38,.72],[.5,.9],[.91,1]]){
+  const inner=[[x0+inset,z0+inset],[x1-inset,z0+inset],
+   [x1-inset,z1-inset],[x0+inset,z1-inset]].map(([x,z])=>[x,h,z,0,0,gain])
+  if(outer)for(let i=0;i<4;i++){
+   const j=(i+1)%4
+   plaster(0xf6efdf,outer[i],outer[j],inner[j],inner[i])
+  }
+  outer=inner
+ }
+ plaster(0xf6efdf,...outer)
 }
 
 // The return overlooks the stair well. Its rail and soffit are built
 // from the stair side; keep the two short wall ends and the floor here.
 function overlook(run,a,b){
- const {point,plaster,wall,h,x1}=run
+ const {x1}=run
  const l=x1+22.9,r=x1+31
  for(const [u,v] of [[a,l],[r,b]]){
-  const bottom=edge(run,u,v,1,.12),top=edge(run,u,v,h-.4,.12)
-  plaster(wall,...bottom,top[1],top[0])
+  plasterField(run,u,v,1)
   wainscot(run,u,v)
  }
- plaster(wall,point(l,5.8,.12),point(r,5.8,.12),point(r,h-.4,.12),point(l,h-.4,.12))
- floorStrip(run,a,b-.22,.22,.22)
+ plasterField(run,l,r,5.8)
+ floorStrip(run,a,l,.22,.22)
+ floorStrip(run,l,r,.22,.22,1,1)
+ floorStrip(run,r,b-.22,.22,.22)
 }
 
 function side(run,stair){
- const {cuts,h,plaster,wall,length,openings}=run
+ const {cuts,length,openings}=run
  for(let i=1;i<cuts.length;i++){
   const a=cuts[i-1],b=cuts[i]
   if(stair&&b===length){
    overlook(run,a,b)
    continue
   }
-  const lower=edge(run,a,b,i%2?1:top,.12),upper=edge(run,a,b,h-.4,.12)
-  plaster(wall,...lower,upper[1],upper[0])
+  plasterField(run,a,b,i%2?1:top)
   if(i%2){
    wainscot(run,a,b)
    floorStrip(run,a||.22,b===length?b-.22:b,.22,.22)
@@ -221,19 +270,17 @@ function side(run,stair){
 }
 
 function shellRoom(geometry,materials,room){
- const {x0,x1,z0,z1,h}=room
+ const {x0,x1,z0,z1}=room
  const plaster=sheet(geometry,materials.plaster),wood=sheet(geometry,materials.wood)
  const floor=sheet(geometry,materials.floor)
  const centre=floorPoint([(x0+x1)/2,0,(z0+z1)/2])
- const base={...room,centre,plaster:plaster.polygon,wood:wood.polygon,floor:floor.polygon}
+ const base={...room,centre,grid:plaster.grid,plaster:plaster.polygon,wood:wood.polygon,floor:floor.polygon}
  const width=x1-x0,depth=z1-z0
  side(wallRun(base,x0,z0,1,0,width))
  side(wallRun(base,x1,z0,0,1,depth))
  side(wallRun(base,x1,z1,-1,0,width),room.id==='return')
  side(wallRun(base,x0,z1,0,-1,depth))
- const ceiling=(x,z)=>[x,h,z,0,0]
- plaster.polygon(0xf6efdf,ceiling(x0+.38,z0+.38),ceiling(x1-.38,z0+.38),
-  ceiling(x1-.38,z1-.38),ceiling(x0+.38,z1-.38))
+ ceilingField(base)
  plaster.submit()
  wood.submit()
  floor.submit()
@@ -246,6 +293,8 @@ export function buildRoyalShell(geometry,timber){
  const plaster=new T.MeshStandardMaterial({vertexColors:true,roughness:.89})
  const wood=new T.MeshStandardMaterial({vertexColors:true,map:timber.chamberFinish.oak.map,roughness:.42})
  const marble=geometry.surface('marble_01',1,1,0xfff9ef)
- const finishes={abildgaard:abildgaardFloor(geometry),return:marble,queen:geometry.mat(0x80212a)}
+ const inlay=abildgaardFloor(geometry)
+ for(const surface of [floor,marble,inlay])surface.vertexColors=true
+ const finishes={abildgaard:inlay,return:marble,queen:geometry.mat(0x80212a)}
  for(const room of royalRooms)shellRoom(geometry,{floor:finishes[room.id]??floor,plaster,wood},room)
 }

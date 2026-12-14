@@ -68,6 +68,8 @@ function touchesDesk(side,out,w,d){
 function behindDais(x,q,u){
   // Continue the left landing around the two-place counter.
   if((u<2.96&&q< -1.06)||(u<3.58&&q< -1.21))return true
+  // The bottom two nosings flare past the side of each landing.
+  if(touchesDesk(Math.abs(u-3.06),q+1.99,.425,.28))return true
   // Include the rounded oak enclosure and its projecting bead on the right.
   if(touchesDesk(Math.abs(x-4.63),q+3.67,1.25,.27))return true
   return x< -3.13&&x> -6.565&&q< -2.565

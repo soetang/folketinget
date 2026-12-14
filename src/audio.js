@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {officePlace} from './vandrehallen/office-plan.js'
-import {stairFlights,stairRun} from './navigation/elevation.js'
+import {onApproach,stairFlights,stairRun} from './navigation/elevation.js'
 import {redX,redZ,inGroupRoom} from './navigation/red-route.js'
 
 function redCarpet(x,z){
@@ -280,7 +280,7 @@ export function createAudio(walkState,{C,height}){
   }
 
   function onStoneApron(x,z) {
-    return !walkState.upper && Math.abs(x-41)<1.43 && stairRun(z)<=0
+    return !walkState.upper && onApproach(x,z)
   }
 
   function onSteps(x, z, outside) {

@@ -6,7 +6,7 @@ const sideAxis=13,landing=1.65
 
 // Prins Jørgens Gård, looking east. The eight and ten regular bays
 // flank a double bay. Its masonry is centred at -25, the portal is not.
-export function prinsWall({rand,iron},{ashMaps,granite,mould,sandstone,chalk,bayGlass,panes}){
+export function prinsWall({rand,iron},{ashMaps,granite,mould,sandstone,glazing,bayGlass,panes}){
   const blocks=[0xd2c4ac,0xeee2cd,0xe6d7bd].map((color,i)=>
     new T.MeshStandardMaterial({map:ashMaps[i],color,roughness:.92}))
   // The foot of the pale wall has a darker, less even splash course.
@@ -25,13 +25,13 @@ export function prinsWall({rand,iron},{ashMaps,granite,mould,sandstone,chalk,bay
     for(let i=0;i<n;i++){
       const centre=a+(i+.5)*width,axis=first===undefined?null:first+i
       const portal=axis===0,z=portal?westAxis:centre,mid=centre-z
-      const build=(B,course)=>storey(B,course,axis,mid,width)
+      const build=(B,course)=>storey(B,course,axis,mid,width,z)
       const lower=axis===null?null:{mid,portal,build}
       bays.push({z,width,lower})
     }
   }
 
-  function storey(B,course,axis,mid,width){
+  function storey(B,course,axis,mid,width,z){
     const left=mid-width/2,right=mid+width/2
     if(axis===0){
       // The doorway fills |u|<2.45 to the underside of the belt.
@@ -40,7 +40,7 @@ export function prinsWall({rand,iron},{ashMaps,granite,mould,sandstone,chalk,bay
     }else{
       const door=axis===3||axis===8,raised=axis===9
       masonry(B,width,door,raised)
-      sash(B,4.4,7.37,1.7,6)
+      sash(B,z,4.4,7.37,1.7,6)
       sill(B)
       lintel(B)
       if(axis===8)liftDoor(B)
@@ -59,7 +59,7 @@ export function prinsWall({rand,iron},{ashMaps,granite,mould,sandstone,chalk,bay
       course(left,-1.035,y,.7,j)
       course(1.035,right,y,.7,j)
     }
-    sash(B,10.5,14,1.75,8)
+    sash(B,z,10.5,14,1.75,8)
     for(const s of [-1,1]){
       B(blocks[0],s*1.012,12.25,.214,.274,3.5,.461)
       B(sandstone,s*.898,12.25,.414,.086,3.5,.137)
@@ -141,10 +141,11 @@ export function prinsWall({rand,iron},{ashMaps,granite,mould,sandstone,chalk,bay
     B(mould,0,3.951,.166,1.49,.07,.224)
   }
 
-  function sash(B,base,top,width,rows){
+  function sash(B,z,base,top,width,rows){
+    const chalk=glazing.paint
     const h=top-base,y=(base+top)/2,r=width/2
     B(mould,0,y,.025,width+.24,h+.03,.07)
-    B(bayGlass[Math.floor(rand()*3)],0,y,.081,width,h,.05)
+    glazing.glaze(bayGlass[Math.floor(rand()*3)],-54.5,z,-Math.PI/2,base+.045,top-.045,width,rows,{depth:.106})
     for(const s of [-1,1]){
       if(rows===6)B(sandstone,s*(r+.056),y,.113,.112,h,.266)
       B(chalk,s*(r-.034),y,.136,.076,h,.064)

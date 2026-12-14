@@ -5,7 +5,7 @@ const P=Math.PI
 
 export function buildSlotspladsenFront(geometry,facades,{out}){
   const {batch,obj,box,orb,texturedTriangles,paint,iron,dark}=geometry
-  const {stones,granite,mould,chalk,panes,scroll,archRing,bayGlass,palaceSeam,palace,courtAxes,westAxes,
+  const {stones,granite,mould,chalk,panes,scroll,archRing,glazing,bayGlass,palaceSeam,palace,courtAxes,westAxes,
     eastAxes}=facades
 
   // Slotspladsen — positive relief projects towards the square.
@@ -19,6 +19,7 @@ export function buildSlotspladsenFront(geometry,facades,{out}){
   stoneCourses()
   entranceArch()
   windowBays()
+  glazing.submit()
 
   const grain=shaftMap(false)
   const pink=new T.MeshStandardMaterial({map:grain,color:0xcfb7ae,roughness:.73,vertexColors:true})
@@ -82,15 +83,26 @@ export function buildSlotspladsenFront(geometry,facades,{out}){
   }
 
   function windowBays(){
+    // The exposed face here points towards -Z, unlike the unrotated boxes.
+    function bar(x,y,v,w,h,d){
+      obj(glazing.profile,glazing.paint,x,y,Z-v,w,h,d,P)
+    }
+
     function roundWindowHead(x,top,hi,r,v){
       const cap=new T.Shape()
       cap.absarc(0,0,r,0,P,false);cap.closePath()
-      relief(cap,bayGlass[1],x,top,v+.072,.16)
+      // The extruded cap UVs are in metres. Stay inside this room's
+      // atlas tile and continue the upper part of the window behind the arch.
+      const fan=new T.ExtrudeGeometry(cap,{depth:.16,bevelEnabled:false,curveSegments:24})
+      const {uv,position}=fan.attributes
+      for(let i=0;i<position.count;i++)
+        uv.setXY(i,.5-position.getX(i)/(2*r),1-position.getY(i)/(2*r))
+      obj(fan,bayGlass[1],x,top,Z-v-.072,1,1,1)
       arch(chalk,x,top,v+.2,r-.07,r-.07,.08,.14)
       arch(granite,x,top,v+.24,r,r,.28,.44)
       for(let j=-1;j<=1;j++){
         let l=Math.sqrt(1-j*j/4)*r
-        B(chalk,x+j*r/2,top+l/2,v+.12,.052,l,.1)
+        bar(x+j*r/2,top+l/2,v+.12,.052,l,.1)
       }
       B(ash,x,hi+.09,v+.27,.39,.47,.23)
     }
@@ -98,12 +110,13 @@ export function buildSlotspladsenFront(geometry,facades,{out}){
     function windowBay(x,lo,hi,w,round=false){
       const r=w/2,top=hi-(round?r:0),h=top-lo,y=lo+h/2,v=.49
       B(soot,x,y,v-.08,w+.28,h+.18,.22)
-      B(bayGlass[1],x,y,v+.04,w,h,.064)
+      const n=Math.round(h/.54)
+      glazing.glaze(bayGlass[1],x,Z,P,lo,top,w,n,{depth:v+.072})
       for(let s of sides){
         B(ash,x+s*(r+.14),y,v,.28,h+.16,.48)
         B(mould,x+s*(r+.24),y,v+.25,.065,h+.08,.09)
-        B(chalk,x+s*(r-.04),y,v+.14,.094,h,.14)
-        B(chalk,x+s*r*.5,y,v+.11,.042,h,.085)
+        bar(x+s*(r-.04),y,v+.14,.094,h,.14)
+        bar(x+s*r*.5,y,v+.11,.036,h,.085)
       }
       glazingBars()
       if(round)roundWindowHead(x,top,hi,r,v)
@@ -112,11 +125,10 @@ export function buildSlotspladsenFront(geometry,facades,{out}){
       B(pale,x,lo-.035,v+.1,w+.78,.095,.69)
 
       function glazingBars(){
-        B(chalk,x,y,v+.14,.098,h,.13)
-        const n=Math.round(h/.54)
+        bar(x,y,v+.14,.098,h,.13)
         for(let j=0;j<=n;j++){
           const frame=j===0||j===n||j===Math.round(n*.6)
-          B(chalk,x,lo+h*j/n,v+.12,w,frame?.105:.043,.1)
+          bar(x,lo+h*j/n,v+.12,w,frame?.105:.036,.1)
         }
       }
     }

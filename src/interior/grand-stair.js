@@ -1,6 +1,6 @@
 import {northPassages} from './folketing-passages.js'
 import {stairPassages} from './stair-passage.js'
-import {stoneApron,stairRise} from '../navigation/elevation.js'
+import {apronRise,stoneApron,stairRise,tileStart,wideSteps} from '../navigation/elevation.js'
 import {landstingFlights as mainRuns} from '../navigation/landsting-flight.js'
 import {texturedTriangles} from '../render/mesh-surface.js'
 import * as T from 'three'
@@ -568,24 +568,42 @@ function foldedSoffit(){
 const lampRun=-1.22
 const scroll=new T.TorusGeometry(.053,.009,6,16,1.72*P)
 const handgrip=new T.CylinderGeometry(.018,.018,1,12)
-function approachSteps({box,shadow},stone,Z){
- const {start,going,count}=stoneApron
+const apronLevel=n=>.03+apronRise*n
+const rest=apronLevel(wideSteps.count),crest=apronLevel(wideSteps.count+stoneApron.count)
+function approachSteps({box,shadow},stone,Z,flight,base){
+ const {start,going,count,width}=flight
  for(let i=0;i<count;i++){
-  const s=start+i*going,w=[5.62,5.08,4.62][i]??4,y=level(i+1)
+  const s=start+i*going,y=base+(i+1)*apronRise
+  const w=flight===wideSteps?width:[width,5.08,4.62][i]??4
   box(stone,41,(y+.03)/2-.02,Z(s+going/2),w,y-.07,going)
   box(stone,41,y-.021,Z(s+going/2-.007),w+.012,.042,going+.014)
   box(0xa19780,41,y-.003,Z(s-.008),w-.12,.008,.013)
  }
- shadow(41,Z(start),5.9,.61,.035)
- shadow(41,Z(-.03),3.58,.54,level(count)+.005)
+ shadow(41,Z(start),width+.23,.46,base+.005)
 }
 
-// A round brass grip rises from the second tread, doglegs past the
-// lamp and terminates on the arch reveal, clear of the oak flight.
-function apronRail({obj,cyl,orb,box},brass,Z,side,deck){
+// A short timber cheek keeps the tiled half-landing distinct from the
+// lower window aisle. Brass follows the four shallow treads into its cap.
+function lowerRail(g,{brass,walnut},Z,side){
+ const {box,cyl}=g
+ const x=41+side*2.83,rail=41+side*2.69
+ const end=stoneApron.start,span=end-tileStart,mid=Z((tileStart+end)/2)
+ box(walnut,x,.77,mid,.13,1.48,span)
+ box(0x98603f,x,1.494,mid,.17,.073,span+.035)
+ box(0x704024,x,rest+.075,mid,.16,.15,span)
+ for(const s of [tileStart,end]){
+  box(walnut,x,.78,Z(s),.18,1.5,.16)
+  box(0x98603f,x,1.545,Z(s),.21,.062,.2)
+ }
+ const toe=wideSteps.start+.12,top=tileStart-.14
+ cyl(brass,rail,apronLevel(1)+.41,Z(toe),.017,.82)
+ cyl(brass,rail,apronLevel(1)+.016,Z(toe),.043,.032,.025)
+ grip(g,brass,Z,side,[[2.69,apronLevel(1)+.82,toe],[2.69,rest+.82,top],[2.69,rest+.82,tileStart]])
+ box(brass,(x+rail)/2,rest+.82,Z(tileStart),.14,.033,.033)
+}
+
+function grip({obj,orb},brass,Z,side,points){
  const X=u=>41+side*u
- const toe=stoneApron.start+1.5*stoneApron.going
- const points=[[2.32,level(2)+.82,toe],[1.69,deck+.19,-1.34],[1.69,deck+.81,-.18]]
  for(let i=1;i<points.length;i++){
   const [u,y,s]=points[i-1],[v,h,t]=points[i]
   const dx=X(v)-X(u),dz=Z(t)-Z(s),span=Math.hypot(dx,dz)
@@ -593,29 +611,42 @@ function apronRail({obj,cyl,orb,box},brass,Z,side,deck){
    Math.atan2(dx,dz),Math.atan2(span,h-y))
  }
  for(const [u,y,s] of points)orb(brass,X(u),y,Z(s),.019,.019,.019)
- cyl(brass,X(2.32),level(2)+.41,Z(toe),.017,.82)
- cyl(brass,X(2.32),level(2)+.016,Z(toe),.044,.032,.026)
- // Return the intermediate fixing into the stone cheek.
- box(brass,X(1.75),deck-.09,Z(-.76),.16,.026,.026)
- cyl(brass,X(1.69),deck+.205,Z(-.76),.013,.59)
- box(brass,X(1.86),deck+.81,Z(-.18),.36,.033,.033)
 }
 
-function approach(g,{brass,glow},stone,wash,Z){
- const {obj,box,cyl,orb,face}=g
- const deck=level(stoneApron.count),bronze=0x2c2922
- approachSteps(g,stone,Z)
+// The upper rail doglegs past the lamp to the reveal. Its intermediate
+// fixing is halfway along the second segment, on the plinth's inner face.
+function apronRail(g,brass,Z,side){
+ const {box,cyl}=g,X=u=>41+side*u
+ const toe=stoneApron.start+1.5*stoneApron.going
+ const foot=rest+2*apronRise
+ grip(g,brass,Z,side,[[2.32,foot+.82,toe],[1.69,crest+.38,-1.34],[1.69,crest+.81,-.18]])
+ cyl(brass,X(2.32),foot+.41,Z(toe),.017,.82)
+ cyl(brass,X(2.32),foot+.016,Z(toe),.044,.032,.026)
+ box(brass,X(1.75),crest-.09,Z(-.76),.16,.026,.026)
+ cyl(brass,X(1.69),crest+.2525,Z(-.76),.013,.685)
+ box(brass,X(1.86),crest+.81,Z(-.18),.36,.033,.033)
+}
+
+function approach(g,timber,stone,wash,Z){
+ const {obj,box,cyl,orb,face,shadow}=g
+ const {brass,glow}=timber
+ const bronze=0x2c2922
+ approachSteps(g,stone,Z,wideSteps,.03)
+ approachSteps(g,stone,Z,stoneApron,rest)
+ shadow(41,Z(-.03),3.58,.54,crest+.005)
  for(const side of [-1,1]){
+  lowerRail(g,timber,Z,side)
   const post=41+side*2.045,z=Z(lampRun)
-  // Run the stone all the way down onto the third step. The lamp
-  // socket sits on the cap, not on a second free-standing pedestal.
-  box(stone,post,deck/2-.04,Z(-.95),.51,deck-.08,1.3)
-  box(stone,post,deck-.056,Z(-.95),.55,.112,1.34)
-  box(stone,post,deck-.139,Z(-.95),.535,.032,1.315)
-  cyl(bronze,post,deck+.028,z,.216,.056,.205,24)
-  cyl(brass,post,deck+.063,z,.198,.014,.194,24)
-  standard(post,z,deck+.07)
-  apronRail(g,brass,Z,side,deck)
+  // The plinth starts at the tiled landing and finishes flush with
+  // the top of the eighth tread. The standard stays on the arch datum.
+  box(stone,post,rest/2,Z(-.95),.51,rest,1.3)
+  box(stone,post,(rest+crest)/2-.04,Z(-.95),.51,crest-rest-.08,1.3)
+  box(stone,post,crest-.056,Z(-.95),.55,.112,1.34)
+  box(stone,post,crest-.139,Z(-.95),.535,.032,1.315)
+  cyl(bronze,post,crest+.028,z,.216,.056,.205,24)
+  cyl(brass,post,crest+.063,z,.198,.014,.194,24)
+  standard(post,z,crest+.07)
+  apronRail(g,brass,Z,side)
  }
  // Individual pear bulbs above an open iron basket.
  function standard(x,z,y){

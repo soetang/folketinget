@@ -101,12 +101,17 @@ function inlay(c){
 
 function plateRim(c){
  oval(c,128,128,124,124,'#ac8144')
- oval(c,128,128,119,119,'#fff5d9')
+ const sheen=c.createLinearGradient(30,26,226,230)
+ for(const [t,col] of [[0,'#fff9da'],[.36,'#ceb47b'],[.72,'#f9dfad'],[1,'#fff9db']])sheen.addColorStop(t,col)
+ oval(c,128,128,119,119,sheen)
  oval(c,128,128,94,94,'#c8ad73')
- oval(c,128,128,91,91,'#fff9e2')
+ const well=c.createRadialGradient(122,140,51,128,128,92)
+ well.addColorStop(0,'#fff8df');well.addColorStop(.8,'#f8edcc');well.addColorStop(1,'#c7ae78')
+ oval(c,128,128,91,91,well)
  for(let i=0;i<48;i++){
   const a=i*pi/24
-  oval(c,128+110*Math.cos(a),128+110*Math.sin(a),6,2,'#c89e4a',a+.55)
+  oval(c,128+110*Math.cos(a),128+110*Math.sin(a),7,3,'#975a25',a+.55)
+  oval(c,128+101*Math.cos(a),128+101*Math.sin(a),2,2,'#9b6828')
  }
 }
 
@@ -270,7 +275,8 @@ function sheetMaterials(g){
   tex.offset.set(i%4/4+.002,1-(Math.floor(i/4)+h)/4+.002)
   const m=new T.MeshStandardMaterial({map:tex,alphaTest:.42,side:T.DoubleSide,roughness:.65})
   if(i===6||i===7){
-   m.emissive.setHex(0x685a48)
+   m.emissive.setHex(0xbb9550)
+   m.roughness=.24
    m.emissiveMap=tex
   }
   cells[i]=m

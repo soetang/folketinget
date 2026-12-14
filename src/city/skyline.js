@@ -3,6 +3,23 @@
 // together and reserve geometry for ledges and roof silhouettes.
 export const washes=[0xe0dcd2,0xcebaa7,0xba795c,0x964f42,0xd3b789,0xb5b7af]
 
+// A diffuse sky above the darker reflected eaves. Keep the break broad
+// enough to survive the mip chain. Height increases down the facade;
+// phase is a fixed bay variation, never camera or simulation time.
+export function reflectedGlass(c,x,y,w,h,level,phase){
+  const pale=phase<.38,edge=.68-.42*level+.18*(phase-.5)
+  const wash=c.createLinearGradient(0,y,0,y+h)
+  wash.addColorStop(0,pale?'#bacbd0':'#8fa6b6')
+  wash.addColorStop(edge,pale?'#889da6':'#657d8d')
+  wash.addColorStop(edge+.09,pale?'#646b6b':'#414d56')
+  wash.addColorStop(1,pale?'#454e52':'#27333e')
+  c.fillStyle=wash;c.fillRect(x,y,w,h)
+  // Soft return at the jamb and a shadow cast by the top rail.
+  c.fillStyle='#19232e63'
+  c.fillRect(x,y,w,h*.085)
+  c.fillRect(x,y,w*.085,h)
+}
+
 export function citySheet(c){
   const ivory='#f3eee1',lead='#333938'
   function rect(m,x,y,w,h){c.fillStyle=m;c.fillRect(x,y,w,h)}
@@ -34,9 +51,7 @@ export function citySheet(c){
   function glazing(x,y,h,k,j,a){
     for(const s of [-1,1]){
       const u=x+(s<0?-11:1.5)
-      const sky=a<5?'#90a6b0':'#526a7c',base=a===8?'#d8ad77':'#1c242c'
-      rect(fade(y,h,sky,base),u,y+2,9.5,h-4)
-      rect('#1920289c',u,y+2,9.5,3)
+      reflectedGlass(c,u,y+2,9.5,h-4,j/3,(a+.4*s+.5)/13)
       if((a+s)%4===0)rect('#fff4d59e',u,y+h*.39,6,h*.61-2)
       if(k===2&&j===1)shutter(x+(s<0?-28:17),y,h)
     }
@@ -66,15 +81,18 @@ export function citySheet(c){
     for(let y=192;y<256;y+=9)rect('#4e382d70',0,y,512,1)
     for(let i=0;i<8;i++){
       const x=i*64+32
-      rect('#41281525',x-32,0,3,187)
-      rect('#fff3dc56',x-29,0,3,187)
+      // Højbro corner: some lots have full-height piers, others plain plaster.
+      if(k===1||k===5){
+        rect('#41281556',x-32,0,5,187)
+        rect('#fff3dc86',x-27,0,4,187)
+      }
       sash(x,17,k===1?20:30,k,i,0)
       sash(x,68,39,k,i,1)
       sash(x,131,41,k,i,2)
       base(x,k,i)
     }
     rect(fade(0,19,'#352620c9','#35262000'),0,0,512,19)
-    for(const y of [3,184]){
+    for(const y of k===0||k===3?[3,55,184]:[3,184]){
       rect('#311e186b',0,y+2,512,9)
       rect(ivory,0,y,512,4)
     }
@@ -84,10 +102,13 @@ export function citySheet(c){
   rect('#fff',0,1536,512,256)
   for(let i=0;i<512;i+=8)rect('#291d215e',i,1536,2,153)
   for(let i=0;i<150;i+=9)rect('#594b414a',0,1536+i,512,1)
-  for(let x=64;x<512;x+=128){
-    rect('#343943',x-14,1600,28,37)
-    rect('#ebe8df',x-11,1604,22,29)
-    for(const j of [-9,1])rect('#414958',x+j,1607,8,23)
+  for(let i=0;i<4;i++){
+    const x=64+i*128,y=1600+[0,4,-3,4][i]
+    rect('#291d21a6',x-18,y+28,36,17)
+    rect('#343943',x-14,y,28,37)
+    rect('#ebe8df',x-11,y+4,22,29)
+    for(const j of [-9,1])rect('#414958',x+j,y+7,8,23)
+    rect('#26272b',x-17,y-3,34,5)
   }
 }
 

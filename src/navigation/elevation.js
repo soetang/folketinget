@@ -10,17 +10,30 @@ import {MathUtils} from 'three'
 export const stairRun=z=>Math.abs(z+18.5)-8.5
 // Both arch crests are at run zero. Both landings open into side
 // passages, so stair state begins at the oak flight.
-export const apronToe=-2.56, stairRise=.15
-export const stoneApron={start:apronToe,going:.32,count:8,base:0}
-export const stairFlights=[stoneApron,...landstingFlights]
+// Plate 2 and the reverse view across Forhallen show four shallow
+// risers, a tiled rest, then eight. Fit both to the fixed 1.20 m rise.
+export const apronRise=.10, stairRise=.15
+export const wideSteps={start:-5.28,going:.28,count:4,width:5.7}
+export const stoneApron={start:-2.56,going:.32,count:8,width:5.62}
+export const tileStart=wideSteps.start+wideSteps.going*wideSteps.count
+export const approaches=[wideSteps,stoneApron]
+export const stairFlights=[...approaches,...landstingFlights]
 export const stairFoot=landstingFlights[0].start
 
+export function onApproach(x,z){
+ const s=stairRun(z)
+ return s>=wideSteps.start&&s<=0&&Math.abs(x-41)<wideSteps.width/2
+}
+
+function climb(run,flights,rise){
+ let rises=0
+ for(const {start,going,count} of flights)
+  rises+=MathUtils.clamp((run-start)/going,0,count)
+ return rise*rises
+}
 export function stairHeight(z){
  const run=stairRun(z)
- let rises=0
- for(const {start,going,count} of stairFlights)
-  rises+=MathUtils.clamp((run-start)/going,0,count)
- return 2.43+stairRise*rises
+ return 2.43+climb(run,approaches,apronRise)+climb(run,landstingFlights,stairRise)
 }
 
 // Raised pedestrian flags on Marmorbroen follow the curved returns.

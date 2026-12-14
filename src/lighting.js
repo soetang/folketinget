@@ -1,3 +1,4 @@
+import {roomLight,lightOrigin,lightScale} from './room-light.js'
 import {
   DepthTexture, HalfFloatType, LinearFilter, NearestFilter, RGFormat, ShaderMaterial,
   Vector2, WebGLRenderTarget
@@ -60,10 +61,35 @@ const occlusion=`
     gl_FragColor.r=min(.64,total*.123)*(1.-smoothstep(80.,130.,d));
   }`
 
+// Interpolate the world ray before applying the per-pixel view depth.
+const resolveVertex=`
+  varying vec2 coord;
+  varying vec3 lightEye,lightRay;
+  uniform vec2 projection;
+  uniform mat4 viewToWorld;
+  uniform vec3 lightOrigin,lightScale;
+  void main(){
+    coord=uv;
+    lightEye=(viewToWorld[3].xyz-lightOrigin+.5)*lightScale;
+    lightRay=mat3(viewToWorld)*vec3(position.xy*projection,-1.)*lightScale;
+    gl_Position=vec4(position.xy,0.,1.);
+  }`
+
 const finish=`
   varying vec2 coord;
   uniform sampler2D frame,depth,contacts;
   uniform vec2 stepSize,clipPlanes;
+  varying vec3 lightEye,lightRay;
+  uniform bool rooms;
+  uniform highp sampler3D roomFill;
+  vec3 bounce(vec3 color,float d){
+    if(!rooms)return color;
+    vec2 ends=texture(roomFill,lightEye+lightRay*d).rg*(255./128.);
+    vec3 gain=vec3(ends.x,mix(ends.x,ends.y,.43),ends.y);
+    // Keep luminous glass, lamps and hot metal highlights bright.
+    float peak=max(color.r,max(color.g,color.b));
+    return color*mix(gain,vec3(1.),smoothstep(1.,2.,peak));
+  }
   void main(){
     float z=texture2D(depth,coord).r;
     float d=clipPlanes.x/(1.-z*(1.-clipPlanes.x/clipPlanes.y));
@@ -77,7 +103,7 @@ const finish=`
       weight+=w;
       shadow+=tap.r*w;
     }
-    vec3 color=texture2D(frame,coord).rgb;
+    vec3 color=bounce(texture2D(frame,coord).rgb,d);
     color*=1.-vec3(.92,.97,1.)*shadow/weight;
     gl_FragColor=vec4(color,1.);
     #include <tonemapping_fragment>
@@ -101,22 +127,26 @@ export function contactLighting(renderer,camera){
     type:HalfFloatType,format:RGFormat,depthBuffer:false,minFilter:NearestFilter,magFilter:NearestFilter
   })
   const uniforms={
+    rooms:{value:false},roomFill:{value:roomLight()},viewToWorld:{value:camera.matrixWorld},
+    lightOrigin:{value:lightOrigin},lightScale:{value:lightScale},
     depth:{value:scene.depthTexture},frame:{value:scene.texture},contacts:{value:mask.texture},
     inverseSize:{value:new Vector2()},scenePerMask:{value:new Vector2()},
     projection:{value:new Vector2()},
     stepSize:{value:new Vector2()},clipPlanes:{value:new Vector2()}
   }
-  const quad=fragmentShader=>new FullScreenQuad(new ShaderMaterial({
-    uniforms,vertexShader,fragmentShader,depthTest:false,depthWrite:false
+  const quad=(fragmentShader,vertex)=>new FullScreenQuad(new ShaderMaterial({
+    uniforms,vertexShader:vertex,fragmentShader,depthTest:false,depthWrite:false
   }))
-  const shade=quad(occlusion),compose=quad(finish)
+  const shade=quad(occlusion,vertexShader),compose=quad(finish,resolveVertex)
   return {
     // Keep multisample colour and depth intact between room layers. Only
     // the final layer must resolve them for the two full-screen passes.
-    setFinalLayer(final){
+    setFinalLayer(final,lit){
+      if(lit)uniforms.rooms.value=true
       scene.deferResolve=!final
     },
     begin(){
+      uniforms.rooms.value=false
       const {width,height}=renderer.domElement
       // Some mobile GPUs can render HDR but cannot multisample it. Keep the
       // lighting there too, using extra spatial samples when size permits.

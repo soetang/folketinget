@@ -518,24 +518,33 @@ function sideGroups(royal,row){
  return [[-4.75,7],[-1.28,3],[1.28,3],[4.75,7]]
 }
 
-function sideRank({rail,loc,a,side},{obj},finish,back,row){
- const {edge,oak,leather,walnut}=finish
+// Sheet 94618609: chairs on the flanks follow the sweep back into
+// the chamber. Turn each complete frame normal to the row, leaving the
+// central box and its two stepped approaches on their original axes.
+function sideRank({box,loc,a,side},{obj},finish,back,row){
  const royal=side===1,y=4.36+.3*row
  for(const [center,count] of sideGroups(royal,row)){
   for(let i=0;i<count;i++){
    const u=center+(i-(count-1)/2)*.55
-   // The end seats turn back toward the hall on sheet 09.
-   const v=.07-.69*row+.095*(u/7)**2
-   rail(walnut,u,y+.374,v,.472,.06,.434)
-   rail(leather,u,y+.449,v+.014,.48,.09,.43)
-   for(const s of [-1,1]){
-    rail(oak,u+s*.19,y+.18,v+.173,.038,.36,.04)
-    rail(oak,u+s*.19,y+.21,v-.184,.04,.42,.046)
-   }
-   obj(back,edge,...loc(u,y,v-.221),1,1,1,a,-.061)
-   if(royal&&row<2)rail(leather,u,y+.733,v-.184,.406,.469,.074)
+   const end=Math.max(0,Math.abs(u)-2.62)
+   const v=.07-.69*row+.006*end*end
+   const turn=-Math.sign(u)*Math.atan(.012*end)
+   const point=(x,h,z)=>loc(u+x*Math.cos(turn)+z*Math.sin(turn),y+h,
+    v+z*Math.cos(turn)-x*Math.sin(turn))
+   sideChair(box,obj,finish,back,point,a+turn,royal&&row<2)
   }
  }
+}
+
+function sideChair(box,obj,{edge,oak,leather,walnut},back,point,yaw,padded){
+ box(walnut,...point(0,.374,0),.472,.06,.434,yaw)
+ box(leather,...point(0,.449,.014),.48,.09,.43,yaw)
+ for(const s of [-1,1]){
+  box(oak,...point(s*.19,.18,.173),.038,.36,.04,yaw)
+  box(oak,...point(s*.19,.21,-.184),.04,.42,.046,yaw)
+ }
+ obj(back,edge,...point(0,0,-.221),1,1,1,yaw,-.061)
+ if(padded)box(leather,...point(0,.733,-.184),.406,.469,.074,yaw)
 }
 
 function buildSideDeck(wall,geometry,finish,back){

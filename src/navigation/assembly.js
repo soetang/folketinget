@@ -1,4 +1,4 @@
-import {stairHeight} from './elevation.js'
+import {onApproach,stairHeight} from './elevation.js'
 import {diningFloor} from './snap-dining.js'
 import {gateHeight} from './gate-route.js'
 
@@ -9,14 +9,13 @@ export const riser=.15, nosings=[7.2,7.54,7.88,8.22,8.56,8.9]
 export const stageRise=nosings.length*riser, halfFlight=1.63, wingFront=8.42
 
 export function groundFloor(x,z){
+  if(onApproach(x,z))return stairHeight(z)
   if(z< -18.5)return folketingFloor(x,z)
   if(z>=23.3)return diningFloor(x,z)
-  if(z>=-12.56&&z< -10&&x<44.6)return stairHeight(z)
   if(z>=-7||z>=-10&&x<44.6)return 3.63
   return assemblyHeight(x,z)
 }
 function folketingFloor(x,z){
-  if(z<=-24.44&&z>=-27&&Math.abs(x-41)<1.43)return stairHeight(z)
   if(z< -27&&z>=-41&&x>=36.16&&x<=44.95)return 3.63
   return assemblyHeight(x,z)
 }

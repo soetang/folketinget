@@ -826,16 +826,18 @@ function daisLandings(box,{oak,cream,walnut,edge,top},field){
   box(oak,s*1.06,.8775,-3.3,.24,.155,1.52)
   box(cream,s*1.06,.965,-3.3,.24,.02,1.52)
   box(walnut,s*3.233,.802,-3.25,.065,.005,1.04)
-  // Dark underside, fine bright bead and pale tread on all four nosings.
+  // October 2025 stair detail: below the rounded enclosure the lower
+  // two nosings fan outwards. Keep the inside edge against the rail.
   for(let i=0;i<4;i++){
-   const x=s*2.99,z=-2.54+.27*i,h=.8-.2*i
+   const flare=i>=2?.14:0
+   const x=s*(2.99+flare/2),z=-2.54+.27*i,h=.8-.2*i
    if(i){
-    box(field,x,(h-.022)/2,z-.135,.70,h-.022,.27)
-    box(cream,x,h-.011,z-.125,.71,.022,.29)
-    box(edge,x,h-.168,z+.003,.70,.022,.01)
-   }else box(cream,x,h-.011,z+.01,.71,.022,.02)
-   box(walnut,x,h-.0385,z+.004,.71,.033,.032)
-   box(top,x,h-.061,z+.004,.71,.012,.032)
+    box(field,x,(h-.022)/2,z-.135,.70+flare,h-.022,.27)
+    box(cream,x,h-.011,z-.125,.71+flare,.022,.29)
+    box(edge,x,h-.168,z+.003,.70+flare,.022,.01)
+   }else box(cream,x,h-.011,z+.01,.71+flare,.022,.02)
+   box(walnut,x,h-.0385,z+.004,.71+flare,.033,.032)
+   box(top,x,h-.061,z+.004,.71+flare,.012,.032)
   }
  }
 }

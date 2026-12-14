@@ -491,18 +491,18 @@ for(const side of [37.6,43.56,44.39]){
     assert(!app.valid(41,-35),'crossed through the stair')
     assert(!app.valid(36.16,-29),'stepped off the raised passage')
     assert(!app.valid(44.95,-31),'entered the visitor stair through the wall')
-    walk([41,-23,'ground',2.43])
+    walk([41,-23,'ground',2.83])
   })
 }
 for(const side of [37.5,43.5]){
-  test(`Snapstinget / eight rises, side passage ${side}, café and return`,()=>{
+  test(`Snapstinget / four and eight rises, side passage ${side}, café and return`,()=>{
     app.visit(9)
     const route=[[51,-18.5],[41,-18.5],[41,-13],[41,-9],[side,-9],[side,-6.36]]
     const axis=side<41?37.5:44.5
     const door=axis<41?38.3:43.7
     route.push([axis,-4.56],[axis,9.8],[door,9.8],[door,16],[39.8,16],[39.8,24.3])
     for(const [x,z] of [...route.slice(1),...route.slice(0,-1).reverse()])
-      walk([x,z,'ground',z< -12.56?2.43:3.63],{precise:true})
+      walk([x,z,'ground',z===-13?2.83:z< -13?2.43:3.63],{precise:true})
   })
 }
 test('Snapstinget / café to both sides of the Restaurant buffet',()=>{
@@ -885,8 +885,11 @@ const foyer = [...entrance,[41,-18.5,'ground',2.43,9]]
 function grandStair(dir){
   const z = run => -18.5+dir*(8.5+run)
   return [
-    [41,z(-2.89),'ground',2.43,10],
-    [41,z(-1.28),'ground',3.03,10],
+    [41,z(-5.48),'ground',2.43,10],
+    [41,z(-4.72),'ground',2.63,10],
+    [41,z(-3.98),'ground',2.83,10],
+    [41,z(-2.89),'ground',2.83,10],
+    [41,z(-1.28),'ground',3.23,10],
     [41,z(.58),'ground',3.63,10],
     [41,z(1.70),'ground',3.63,10],
     [41,z(6.39),'stairs',5.58,10],
@@ -903,8 +906,8 @@ test('Hovedtrappen / apron cheeks, level upper crossing and direct arrival',()=>
   for(const z of [-25.6,-11.4]){
     for(const x of [38.95,43.05])assert(!app.valid(x,z),'entry through apron handrail')
   }
-  walk([41,-26.65,'ground',3.466,10])
-  walk([41,-24.1,'ground',2.43,10])
+  walk([41,-26.65,'ground',3.521,10])
+  walk([41,-24.1,'ground',2.83,10])
   app.visit(2)
   at(step(),'upper',8.43,2)
   for(const z of [-18.5,-25.8,-11.2,-18.5])walk([42.15,z,'upper',8.43])
@@ -919,8 +922,8 @@ test('east entrance / exterior stone clears both stairs and the west passage',()
 })
 trip('entrance',foyer)
 trip('Forhallen / open pair and crossing behind both niches', [...entrance,
-  [46,-18.5,'ground',2.43],[46,-17.96],[43.4,-17.96],[43.4,-14.2],
-  [43.4,-22.8,'ground',2.43]],()=>{
+  [46,-18.5,'ground',2.43],[46,-17.96],[43.4,-17.96],[43.4,-14.2,'ground',2.816],
+  [43.4,-22.8,'ground',2.816]],()=>{
   for(const z of [-14.2,-22.8]){
     assert(!app.valid(44.65,z),'walked through a sculpture')
     assert(app.valid(46,z),'outer approach blocked')
@@ -974,7 +977,7 @@ trip('south stairs / portraits / Landstingssalen', [...foyer,...south,
   [48,17.9,'upper',8.43,23],[50.25,19.9,'upper',8.43,23],[48,21.9,'upper',8.43,23],
   [41,21.9,'upper',8.43,23],[41,23,'upper',8.43,23],[41,28,'upper',8.43,11]])
 trip('ground corridor / Fællessalen', [...foyer,
-  [41,-23.5,'ground',2.43],[32.2,-23.5,'ground',2.43],[32.2,-43,'ground',2.43],
+  [36,-20.9,'ground',2.43],[36,-23.5,'ground',2.43],[32.2,-23.5,'ground',2.43],[32.2,-43,'ground',2.43],
   [41,-43,'ground',2.43],[41,-61,'ground',2.43],[41,-69,'ground',2.43,12],
   [33,-69,'ground',2.88],[31,-69,'ground',3.33,12],
   [31,-65,'ground',3.33]])
@@ -1159,7 +1162,7 @@ function followCabin(ascending) {
   return s
 }
 trip('paternoster / via Fællessalen to the clock passage and back', [...foyer,
-  [41,-23.5,'ground',2.43],[32.2,-23.5,'ground',2.43],[32.2,-43,'ground',2.43],
+  [36,-20.9,'ground',2.43],[36,-23.5,'ground',2.43],[32.2,-23.5,'ground',2.43],[32.2,-43,'ground',2.43],
   [41,-43,'ground',2.43],[41,-56.75,'ground',2.43],[28.5,-56.75,'ground',2.43],
   [28.5,-63.1,'ground',2.43],[20.1,-63.1,'ground',2.43,13]],()=>{
   for(const x of [26.05,37])assert(!app.valid(x,-59.65),'walked through the return stair')
@@ -1644,8 +1647,8 @@ test('steering into a bridge rail, carriageway wall or stair cheek keeps forward
   app.seed(-5.04,-68)
   along(-5.05,-1)
   app.visit(10)
-  walk([41,-26.65,'ground',3.466,10])
-  walk([42.4,-26.65,'ground',3.466,10],{precise:true})
+  walk([41,-26.65,'ground',3.521,10])
+  walk([42.4,-26.65,'ground',3.521,10],{precise:true})
   along(42.42,1)
 })
 

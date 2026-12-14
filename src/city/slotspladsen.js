@@ -1,3 +1,4 @@
+import {reflectedGlass} from './skyline.js'
 import {buildHolmensKirke} from './holmens-kirke.js'
 import {carBuilder} from '../exterior/parking.js'
 import {rodBuilder} from '../render/rod.js'
@@ -640,7 +641,12 @@ export function buildSlotspladsen(geometry,{block,lime}){
     })
     const roofs=['#424347','#934d38','#7fa599']
     roofs.forEach((_,i)=>tiles.push([672*i,1024,672,256]))
+    // Reuse the strip below the tallest first-row lot (420 px). Each
+    // opening has a gutter so minification samples the frame, not its neighbour.
+    const windows=tiles.length
+    for(let i=0;i<8;i++)tiles.push([8+i*64,432,48,72])
     const map=paint(W,H,c=>{
+      for(let i=0;i<8;i++)paintJoinery(c,tiles[windows+i],i)
       function rect(m,x,y,w,h){c.fillStyle=m;c.fillRect(x,y,w,h)}
       function fade(y,h,a,b){
         const g=c.createLinearGradient(0,y,0,y+h)
@@ -682,21 +688,31 @@ export function buildSlotspladsen(geometry,{block,lime}){
 
           function sash(x,y,b,t,j){
             const a=tones[50*k+5*j+Math.round(x)],l=x-b/2
-            rect('#372d2585',l-.08,y-.09,b+.16,t+.2)
+            // Ved Stranden: lit arris, shaded return and a darker head.
+            rect('#554438ac',l-.1,y-.12,b+.18,t+.18)
+            rect('#f6eddbb0',l+b,y,.065,t)
             rect(frame,l,y,b,t)
-            rect(fade(y,t,a<.3?'#7b888c':'#49565d',a>.78?'#7e7364':'#21282b'),l+.09,y+.09,b-.18,t-.18)
-            rect('#19171588',l+.09,y+.09,b-.18,.14)
-            if(a<.42)rect('#eadfc694',l+.1,y+.14,b*.26,t-.25)
+            reflectedGlass(c,l+.09,y+.09,b-.18,t-.18,j/f,a)
+            if(a<.24)rect('#eadfc694',l+.1,y+.14,b*.26,t-.25)
+            if(a>.86)rect('#dad7c7a6',l+.09,y+.09,b-.18,t*.24)
             rect(frame,x-.046,y,.092,t)
             if(t>1.3){
               rect(frame,l,y+t*.32,b,.095)
               if(k!==1&&k!==7)rect(frame,l,y+t*.67,b,.038)
             }
-            rect('#392f2688',l-.16,y+t+.08,b+.32,.16)
+            rect(fade(y+t,.37,'#36291ed9','#36291e00'),l-.16,y+t,b+.32,.37)
             rect('#ede4d1',l-.13,y+t,b+.26,.09)
           }
 
           function upperStoreys(x){
+            // Returned pilasters seen on the Højbro corner, kept to the
+            // light, vertically divided street fronts.
+            if([5,9].includes(k)){
+              const edge=x-bay/2
+              rect('#563b2d60',edge,0,.26,h-4.42)
+              rect('#fff4e49c',edge,0,.18,h-4.42)
+              rect('#fff4e4b0',edge,.21,.33,.31)
+            }
             for(let j=0;j<f;j++){
               const t=k===2&&!j?1.06:step*(j===0?.52:.64),y=(j+.51)*step-t/2
               sash(x,y,Math.min(1.48,bay*.54),t,j)
@@ -726,7 +742,8 @@ export function buildSlotspladsen(geometry,{block,lime}){
           function shopfront(x,i){
             const l=x-bay*.39,b=bay*.78
             rect(k===7?'#453630':'#313e3a',l,h-3.85,b,3.8)
-            rect(fade(h-3.25,2.8,'#718080','#222728'),l+.12,h-3.25,b-.24,2.8)
+            reflectedGlass(c,l+.12,h-3.25,b-.24,2.8,1,tones[k*60+i])
+            rect('#273134',x-.048,h-3.25,.096,2.8)
             rect('#202725',l,h-2.65,b,.11)
             for(let j=0;j<4;j++)rect('#e4c78d8c',l+.26+j*.4,h-.98,.24,.46)
             c.fillStyle=ivory;c.font='.26px serif';c.textAlign='center'
@@ -757,7 +774,23 @@ export function buildSlotspladsen(geometry,{block,lime}){
     function wall(k,x,z,w,h,r=0){
       const a=w/2*Math.cos(r),b=w/2*Math.sin(r)
       panel(k,[x-a,0,z+b],[x+a,0,z-b],[x+a,h,z-b],[x-a,h,z+b])
+      principalSills(k,x,z,w,h,r)
     }
+
+    // Only the principal storey needs parallax. Use the same stone batch
+    // as the projecting belt and match the lowest upper sash in the atlas.
+    function principalSills(k,x,z,w,h,r){
+      const [width,height,n,f]=lots[k],pitch=w/n
+      const step=(height-4.4)/f,y=h*(4.4+.17*step)/height
+      const span=(Math.min(1.48,.54*width/n)+.26)*w/width
+      const dx=Math.cos(r),dz=Math.sin(r)
+      for(let i=0;i<n;i++){
+        const u=(i+.5)*pitch-w/2
+        if(k===2&&Math.abs(u)<4.25)continue
+        box(chalk,x+dx*u+dz*.11,y-.055,z-dz*u+dx*.11,span,.11,.26,r)
+      }
+    }
+
     function row(left,z){
       for(let k=0;k<5;k++){
         rand() // Retire one original seeded lot height.
@@ -834,7 +867,7 @@ export function buildSlotspladsen(geometry,{block,lime}){
       geo.setIndex(indices);geo.computeVertexNormals()
       obj(geo,new T.MeshStandardMaterial({map}),0,0,0,1,1,1)
     }
-    return {row,wall,finish,panel}
+    return {row,wall,finish,panel,windows}
   }
 
   function buildWaterfront(){
@@ -847,7 +880,7 @@ export function buildSlotspladsen(geometry,{block,lime}){
     street(8,canal-91,0,4)
     street(80,canal-112,.07,6)
     box(ash,0,-.17,canal-88,350,.3,100)
-    buildHolmen()
+    buildHolmen(quay)
     // The west row already reaches the corner at z=-148. Retire the two
     // duplicate lots' height draws to keep the surviving streets on their seeds.
     rand();rand()
@@ -886,49 +919,54 @@ export function buildSlotspladsen(geometry,{block,lime}){
         quay.panel(metal,g,a,l);quay.panel(metal,c,e,q)
         part(slate,h+rise,-8,Math.hypot(q[0]-l[0],q[2]-l[2]),.17,.33,
           i===0?2:i===n-1?-2:0)
-        for(const s of [-1,1]){
-          part(ash,h+rise+.34,-8,.9,2,1.08,s*3.46)
-          part(chalk,h+rise+1.32,-8,1.21,.2,1.39,s*3.46)
+        roofDetails(part,i,h,rise,b,d)
+      }
+
+      // Højbro and the aerial: grouped dormers under short hoods, and
+      // staggered stacks rather than an identical pair on every ridge.
+      function roofDetails(part,i,h,rise,b,d){
+        const type=(i*3+n)%5
+        const stacks=[[-3,3],[2.5],[-3.4],[-2,3.2],[-2.8]][type]
+        for(const u of stacks){
+          const height=1.48+type*.13
+          part(ash,h+rise+height/2-.6,-8,.9,height,1.08,u)
+          part(chalk,h+rise+height-.6,-8,1.13,.18,1.29,u)
         }
-        const count=i%2?3:2
+        const count=[3,2,2,3,2][type],width=[1.49,1.82,1.71,1.54,1.92][type]
+        const top=[1.91,2.1,1.78,2.17,2.09][type],depth=(top+.1)*8.41/rise
         for(let j=0;j<count;j++){
-          const u=(j-(count-1)/2)*4.48
-          part(slate,h+1.19,-3.02,1.75,2.25,4.92,u)
-          face('dorm',b+dx*u+.49*dz,h+1.25,d+dz*u-.49*dx,1.77,2.1,r)
-          part(slate,h+2.35,-3,2.08,.16,5.54,u)
+          const u=(j-(count-1)/2)*4.3
+          part(slate,h+top/2,-.56-depth/2,width,top,depth,u)
+          face('dorm',b+dx*u+.49*dz,h+top*.55,d+dz*u-.49*dx,width,top*.89,r)
+          part(slate,h+top,-.38-depth/2,width+.28,.15,depth+.46,u)
         }
       }
     }
   }
 
-  function buildHolmen(){
+  function buildHolmen(quay){
     // R-plazac and R-taarn-2K519MT: a long brown brick elevation with
     // a stone base and copper roof fills the view straight through the arch.
     const cream=0xddd4c2, patina=0x79a694
     const ridge=new T.CylinderGeometry(1,1,1,3,1,false,P/2).toNonIndexed()
     ridge.computeVertexNormals()
     ridge.rotateZ(P/2)
-    const joinery=(frame,cols,rows)=>new T.MeshStandardMaterial({map:paint(96,160,c=>{
-      c.fillStyle='#504840';c.fillRect(0,0,96,160)
-      c.fillStyle=frame;c.fillRect(4,5,90,153)
-      const w=76/cols,h=138/rows
-      for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
-        const x=10+i*w+(i>=cols/2?3:0),y=11+j*h+(j>=rows/3?4:0)
-        c.fillStyle=j<rows/3?'#5c6a71':i===0?'#464f54':'#283339'
-        c.fillRect(x,y,w-2,h-2)
-        c.fillStyle='#17171566';c.fillRect(x,y,w-2,3)
-      }
-    })})
-    const sash=joinery('#ede8db',4,6),casement=joinery('#f5eee0',2,3)
     const angle=.28,dx=Math.cos(angle),dz=Math.sin(angle)
     front(6,12,14.6,4,cream,0x964f37,4.5)
     front(39.6,55.2,17.1,19,0x79594c,patina,5.6)
     for(const s of [-1,1])for(let i=0;i<5;i++)for(let j=0;j<4;j++)
-      part(sash,s<0?-.06:67.26,2.32+j*(s<0?3.37:4.19),-1.4-i*2.8,1.45,2.28,1,plane,s*P/2)
+      windowBay(i,j,s<0?-.06:67.26,2.32+j*(s<0?3.37:4.19),-1.4-i*2.8,1.45,2.28,s<0,s*P/2)
     buildHolmensKirke({paint,cube,plane,sphere,gold,iron},part,pitch)
 
     function part(m,x,y,z,w,h,d,g=cube,r=0){
       obj(g,m,-45+x*dx+z*dz,y,canal-16-x*dz+z*dx,w,h,d,angle+r)
+    }
+    // All the sashes go into the existing quay batch, including the returns.
+    function windowBay(i,j,x,y,z,w,h,small,r=0){
+      const u=-45+x*dx+z*dz,v=canal-16-x*dz+z*dx
+      const a=w/2*Math.cos(angle+r),b=w/2*Math.sin(angle+r)
+      const k=quay.windows+(small?4:0)+((i*3+j+Math.floor(i/3))%4)
+      quay.panel(k,[u-a,y-h/2,v+b],[u+a,y-h/2,v-b],[u+a,y+h/2,v-b],[u-a,y+h/2,v+b])
     }
     function pitch(m,x,y,z,w,h,d,r=0){
       part(m,x,y+h/3,z,w,2*h/3,d/Math.sqrt(3),ridge,r)
@@ -950,7 +988,7 @@ export function buildSlotspladsen(geometry,{block,lime}){
         buildOpenings(b,i,n,h)
         if(n===4?i===1||i===2:i%2===0){
           part(slate,b,h+.8,-1.89,1.83,1.64,3)
-          part(casement,b,h+.95,-.33,1.32,1.32,1,plane)
+          windowBay(i,3,b,h+.95,-.33,1.32,1.32,true)
           part(slate,b,h+1.62,-1.91,2.16,.13,3.7)
           part(metal,b,h+1.74,-1.91,2.24,.15,3.82)
         }
@@ -968,11 +1006,26 @@ export function buildSlotspladsen(geometry,{block,lime}){
         const dressed=n>4&&j===2&&i%3===1
         if(dressed)part(cream,b,y+1.23,.16,1.86,.18,.4)
         part(j?dark:ash,b,y,.09,1.6,2.46,.1)
-        part(n===4?casement:sash,b,y,.2,1.43,2.28,1,plane)
+        windowBay(i,j,b,y,.2,1.43,2.28,n===4)
         part(cream,b,y-1.16,.17,1.64,.11,.34)
       }
     }
   }
+}
+
+// R-plazac: narrow divided lights on the brick range, broader casements
+// at the pale corner. Four fixed variants of each, using the same reveals.
+function paintJoinery(c,[x,y,w,h],i){
+  const cols=i<4?4:2,rows=i<4?6:3,variant=i%4
+  c.fillStyle='#594d42';c.fillRect(x-4,y-4,w+8,h+8)
+  c.fillStyle='#ede8db';c.fillRect(x+3,y+3,w-6,h-6)
+  reflectedGlass(c,x+5,y+5,w-10,h-10,.2+variant*.2,[.2,.72,.44,.32][variant])
+  if(variant===3){
+    c.fillStyle='#e3ded0a6';c.fillRect(x+5,y+5,w-10,15)
+  }
+  c.fillStyle='#eee9dd'
+  for(let j=1;j<cols;j++)c.fillRect(x+5+j*(w-10)/cols-1,y+5,j===cols/2?2.5:1,h-10)
+  for(let j=1;j<rows;j++)c.fillRect(x+5,y+5+j*(h-10)/rows-1,w-10,j===rows/3?2.5:1)
 }
 
 function paintTablet(c,W){

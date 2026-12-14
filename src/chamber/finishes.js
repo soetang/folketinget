@@ -2,7 +2,7 @@ import * as T from 'three'
 
 const P=Math.PI
 
-// Only the front is exposed. Each mitre has its own normals, but all five
+// Only the front is exposed. Each mitre has its own normals, but all
 // faces share the same cut of oak. The outer lip sinks into the backing.
 function raisedFieldProfile(fall){
   const pos=[],uv=[],rgb=[],indices=[]
@@ -16,12 +16,17 @@ function raisedFieldProfile(fall){
     indices.push(i,i+1,i+2,i,i+2,i+3)
   }
   const corners=[[-1,-1],[1,-1],[1,1],[-1,1]]
-  const centre=corners.map(([x,y])=>[.462*x,.444*y,.5,1])
-  const lip=corners.map(([x,y])=>[.5*x,.5*y,.5-fall,.63])
-  face(...centre)
-  for(let i=0;i<4;i++){
-    const j=(i+1)%4
-    face(lip[i],lip[j],centre[j],centre[i])
+  // Q-vandre-58055: a thin dark rebate and a narrow catching edge
+  // separate the flat panel from its wider bevel. Keep the original depth.
+  const contour=(w,h,drop,tone)=>corners.map(([x,y])=>[w*x,h*y,.5-drop*fall,tone])
+  let inner=contour(.462,.444,0,1)
+  face(...inner)
+  for(const outer of [contour(.482,.475,.73,.77),contour(.489,.484,.43,1.04),contour(.5,.5,1,.54)]){
+    for(let i=0;i<4;i++){
+      const j=(i+1)%4
+      face(outer[i],outer[j],inner[j],inner[i])
+    }
+    inner=outer
   }
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
@@ -30,6 +35,51 @@ function raisedFieldProfile(fall){
   g.setIndex(indices)
   g.computeVertexNormals()
   return g
+}
+
+// One periodic cut shared by painted millwork, rails and broad fields.
+// A coordinate hash keeps the pores independent of the scene random stream.
+function fibre(i){
+ const h=Math.imul(i^0x57ad123,0x45d9f3b)
+ return (Math.imul(h^(h>>>16),0x45d9f3b)>>>0)/4294967296
+}
+
+// Uneven growth bands, broken earlywood pores and short pale oak rays.
+// Wrap the small features too, so no edge shows up at the next board cut.
+function oakFigure(){
+ const field=new Float32Array(512*512)
+ for(let i=0;i<4600;i++){
+  const ray=i<580,x=fibre(4*i)*512,y=fibre(4*i+1)*512
+  const w=ray?2+fibre(4*i+2)*8:.92,h=ray?1.24:2+fibre(4*i+2)*9
+  const gain=(ray?19:-26)*(.4+fibre(4*i+3))
+  for(let v=Math.ceil(y-h);v<=y+h;v++)for(let u=Math.ceil(x-w);u<=x+w;u++){
+   const r=((u-x)/w)**2+((v-y)/h)**2
+   if(r<1)field[(v&511)*512+(u&511)]+=gain*(1-r)
+  }
+ }
+ return field
+}
+
+function oakGrain(c){
+ const image=c.createImageData(512,512),pixels=image.data
+ const field=oakFigure()
+ for(let y=0;y<512;y++){
+  const v=y*P/256
+  for(let x=0;x<512;x++){
+   const u=x*P/256
+   const drift=Math.sin(v+2*u)
+   const cut=u+.04*drift+.009*Math.sin(3*v-7*u)
+   const phase=39*cut+1.65*Math.sin(9*cut)+.3*Math.sin(4*v)
+   const ring=Math.max(0,Math.sin(phase))
+   const figure=6*Math.sin(5*cut+1.9*drift)+4*Math.cos(17*cut+v)+3*Math.sin(31*cut+.8*drift)
+   const p=y*512+x
+   const pore=field[p]*(.65+.65*ring)
+   const tone=figure+3-17*ring**6+pore+6*(fibre(p)-.5)
+   const i=4*p
+   pixels[i]=232+tone;pixels[i+1]=226+tone;pixels[i+2]=220+tone;pixels[i+3]=255
+  }
+ }
+ c.putImageData(image,0,0)
 }
 
 export function createTimberFinishes(geometry,{hall}){
@@ -55,24 +105,7 @@ const chamberFinish=(()=>{
  const finish=(color,roughness,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness})
  // R-dais0: softly figured oak, a lighter lip to the rails and dark reveals.
  // Periodic across both seams. The grain never draws from the seating RNG.
- const grain=paint(512,512,c=>{
-  const image=c.createImageData(512,512),pixels=image.data
-  for(let y=0;y<512;y++){
-   const v=y*P/256
-   for(let x=0;x<512;x++){
-    const u=x*P/256
-    const drift=Math.sin(v+2*u)
-    const cut=u+.04*drift+.009*Math.sin(3*v-7*u)
-    const ring=Math.sin(47*cut+1.6*Math.sin(9*cut)+.3*Math.sin(4*v))
-    const pore=Math.sin(183*cut+.8*Math.sin(21*v+11*u))
-    const figure=3.5*Math.sin(7*cut+1.9*drift)+3*Math.cos(17*cut+v)+4*Math.sin(31*cut+.8*drift)
-    const tone=figure+1-19.4*Math.max(0,ring)**6+5*pore
-    const i=4*(y*512+x)
-    pixels[i]=232+tone;pixels[i+1]=226+tone;pixels[i+2]=220+tone;pixels[i+3]=255
-   }
-  }
-  c.putImageData(image,0,0)
- })
+ const grain=paint(512,512,oakGrain)
  grain.wrapS=grain.wrapT=T.RepeatWrapping
  grain.anisotropy=4
  function timber(color,roughness){

@@ -5,7 +5,7 @@ import {diningOpen} from './snap-dining.js'
 import {folketingZ,landstingZ} from '../vandrehallen/landing-plan.js'
 import {gateOpen,gateSill} from './gate-route.js'
 import {stairBlocksLobby} from './box-route.js'
-import {apronToe,stairRun} from './elevation.js'
+import {stoneApron,stairRun,wideSteps} from './elevation.js'
 import {tingStairOpen} from '../exterior/ting-stair.js'
 import {onToejhusgade} from '../exterior/toejhusgade.js'
 import {westKerbOpen} from '../city/west-approach.js'
@@ -138,6 +138,11 @@ export function walkableAreas({
  }
 
  function groundValid(x,z){
+  // Between the queue and the niche screen: keep the outer vestibule
+  // and the western route to Fællessalen on the original floor.
+  const s=stairRun(z)
+  if(s>wideSteps.start-.22&&s<=0&&x>37.82&&x<44.6)
+   return Math.abs(x-41)<(s<stoneApron.start-.26?2.42:1.42)
   if(onSnapSide(x,z))return snapOpen(x,z)
   return mainFoyer(x,z)
  }
@@ -166,10 +171,6 @@ export function walkableAreas({
   return Math.abs(z+61)>.75||Math.abs(x-28.5)<.5
  }
  function approachOpen(x,z,d){
-  // Clear the projecting nosings and standards before the layer change.
-  // Leave the full western route to Fællessalen beside the cheek.
-  if(stairRun(z)>apronToe-.23&&z>=-27&&x>=37.7&&x<44)
-   return d<1.42
   if(z< -27&&x>36.16)return folketingPassageOpen(x,z)
   if(z< -26)return assemblyPassageOpen(x,z)
   return foyerOpen(x,z,d)
@@ -200,7 +201,7 @@ export function walkableAreas({
  function receptionOpen(x,z){
   // Information counter, velvet guides and coat hooks.
   if(insideBox(x,z,36.1,-16.25,.78,2.13))return false
-  if(between(x,36.4,39.02)&&Math.abs(Math.abs(z+16.25)-1.3)<.4)return false
+  if(between(x,36.4,37.97)&&Math.abs(Math.abs(z+16.25)-1.3)<.4)return false
   return !(x>49.95&&z> -12.43)
  }
 
@@ -349,10 +350,10 @@ function besideLift(x,z){
  return x>=22.93&&z< -59.3
 }
 
-// A ground-floor route branches off above the eight stone risers.
+// A ground-floor route branches off above the two stone runs.
 // The central flight has its own stair state from the far edge of the landing.
 function between(value,low,high){return value>low&&value<high}
-function onSnapSide(x,z){return z>=-12.56&&x<44.6||z>=-7}
+function onSnapSide(x,z){return z>=-10+stoneApron.start&&x<44.6||z>=-7}
 function snapOpen(x,z){
  if(z>=23.3)return diningOpen(x,z)
  if(z>=6)return cafeOpen(x,z)||greenOpen(x,z)

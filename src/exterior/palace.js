@@ -1,3 +1,4 @@
+import {palaceGlazing} from './palace-glazing.js'
 import {eastEntry,eastSteps} from './east-entry.js'
 import {westAxis} from '../city/west-approach.js'
 import {innerDronningeporten} from './dronningeporten.js'
@@ -156,57 +157,9 @@ function facadeFinishes(geometry){
     return texturedTriangles(p,uv)
   })()
 
-  // Ridebanen: pale blinds in the end bays, much deeper rooms behind the fans.
-  // Bake the light behind the glass once; the sky still reflects as the eye moves.
-  const bayGlass=[94,161,116,132,73].map((horizon,i)=>{
-    const blind=i===3,lit=i===4,deep=i===0||lit
-    const image=paint(128,256,c=>{
-      function wash(x,y,u,v,stops){
-        const g=c.createLinearGradient(x,y,u,v)
-        for(const [t,col] of stops)g.addColorStop(t,col)
-        c.fillStyle=g;c.fillRect(0,0,128,256)
-      }
-      paintCurtains(c,i,blind,deep)
-      if(lit){
-        for(const [x,y] of [[35,169],[45,180],[57,174],[74,169],[86,180],[97,172]]){
-          const g=c.createRadialGradient(x,y,0,x,y,5)
-          g.addColorStop(0,'#ffe4a9');g.addColorStop(.24,'#ffb85bd9');g.addColorStop(1,'#f88e3200')
-          c.fillStyle=g;c.fillRect(x-5,y-5,10,10)
-        }
-      }
-      // Cool high reflection above a broken eaves line. Slight changes in
-      // tilt between adjoining lights break up the reflection at the bars.
-      for(let j=0;j<4;j++){
-        const x=32*j,y=horizon+10*Math.sin(5*i+2*j)
-        const g=c.createLinearGradient(x,0,x+12,y)
-        g.addColorStop(0,deep?'#647e9c88':'#90aec9bf')
-        g.addColorStop(1,deep?'#abc0ca16':'#bed7e250')
-        c.fillStyle=g;c.fillRect(x,0,32,y)
-        c.fillStyle='#cec1af24';c.fillRect(x,y+3,32,3)
-        c.fillStyle='#b9defa1a';c.fillRect(x+4,0,2,y)
-      }
-      wash(0,0,128,0,[[0,'#070e1bc9'],[.13,'#070e1b00'],[.87,'#070e1b00'],[1,'#070e1bab']])
-      wash(0,0,0,256,[[0,'#100e192e'],[.12,'#100e1900'],[.84,'#100e1900'],[1,'#100e1977']])
-    })
-    return new T.MeshStandardMaterial({color:0x242729,emissive:0xffffff,emissiveMap:image,
-      emissiveIntensity:.75,envMap:sky,envMapIntensity:.85,metalness:.18,roughness:.2})
-  })
-
+  const glazing=palaceGlazing(geometry)
   return {ashMaps,dressedSheet,dressedBox,...vaults,stones,granite,sandstone,mould,
-      chalk,panes,scroll,archRing,maskStone,masks,distantMasks,maskKey,splitStone,bayGlass}
-}
-
-function paintCurtains(c,i,blind,deep){
-  // Uneven folds behind the vertical meeting rails.
-  c.fillStyle=blind?'#bdb59e':deep?'#171619':'#30363a'
-  c.fillRect(0,0,128,256)
-  for(let x=0;x<128;x+=9){
-    if(!blind&&x>(i===2?53:18)&&x<114)continue
-    const w=7+2*Math.cos(x*3)
-    const g=c.createLinearGradient(x,0,x+w,0)
-    g.addColorStop(0,'#2c201a44');g.addColorStop(.63,'#ffe7c344');g.addColorStop(1,'#eedeca08')
-    c.fillStyle=g;c.fillRect(x,0,w,256)
-  }
+      chalk,panes,scroll,archRing,maskStone,masks,distantMasks,maskKey,splitStone,glazing,bayGlass:glazing.bayGlass}
 }
 
 function facesCourt(x,z,t){
@@ -272,7 +225,8 @@ const {batch,rand,cube,sphere,shapes,obj,box,orb,cyl,texturedTriangles,paint,iro
 const finishes=facadeFinishes(geometry)
 // Collect the projecting bases before Kongeporten starts the outdoor obstacle list.
 const footprints=[]
-const {stones,granite,sandstone,mould,chalk,panes,scroll,archRing,maskStone,masks,maskKey,splitStone,bayGlass}=finishes
+const {stones,granite,sandstone,mould,panes,scroll,archRing,maskStone,masks,maskKey,splitStone,bayGlass}=finishes
+const {glaze,submit,profile,paint:chalk}=finishes.glazing
 
 function bayPane(lo,z,round){
   const k=Math.floor(rand()*4) // one draw per opening, including cellar lights
@@ -330,7 +284,7 @@ function stoneCourse(put,footingTop){
 function bay(x,z,w,t,grand,{door,end,lower}={}){
   const co=Math.cos(t),si=Math.sin(t)
   function put(g,m,u,y,v,l,h,d,angle=0){obj(g,m,x+u*co+v*si,y,z-u*si+v*co,l,h,d,t,0,angle)}
-  function B(m,u,y,v,l,h,d,angle=0){put(cube,m,u,y,v,l,h,d,angle)}
+  function B(m,u,y,v,l,h,d,angle=0){put(m===chalk?profile:cube,m,u,y,v,l,h,d,angle)}
   function bead(m,u,y,v,l,h,d){put(sphere,m,u,y,v,l,h,d)}
   // Cut back the bond behind the court gate after drawing each stone,
   // so the remaining bays keep their seeded joints and colours.
@@ -367,7 +321,8 @@ function bay(x,z,w,t,grand,{door,end,lower}={}){
     if(hood)hi-=.28
     const h=hi-lo,r=b/2,top=hi-(round?r:0),sy=(top+lo)/2
     B(0x302a27,0,(hi+lo)/2,.019,b+.34,h+.21,.06)
-    B(bayPane(lo,z,round),0,(hi+lo)/2,.067,b,h,.095)
+    const n=Math.round((top-lo)/.52)
+    glaze(bayPane(lo,z,round),x,z,t,lo,top,b,n,{rise:hi-top})
     sash()
     if(round)roundHead(top,hi,r)
     else B(granite,0,hi+.13,.34,b+.63,.24,.45)
@@ -382,11 +337,11 @@ function bay(x,z,w,t,grand,{door,end,lower}={}){
         B(granite,sign*(r+.125),sy,.24,.25,top-lo+.14,.51)
         B(mould,sign*(r+.22),sy,.48,.074,top-lo,.11)
         B(chalk,sign*(r-.04),sy,.185,.094,top-lo,.14)
-        B(chalk,sign*r*.5,sy,.172,.037,top-lo,.09)
+        B(chalk,sign*r*.5,sy,.157,.032,top-lo,.084)
       }
       B(chalk,0,sy,.197,.082,top-lo,.116)
-      const n=Math.round((top-lo)/.52),transom=principal?Math.round(n/2):Math.floor(n*.64)
-      for(let j=0;j<=n;j++)B(chalk,0,lo+(top-lo)*j/n,.181,b,j===n||j===0||j===transom?.094:.043,.094)
+      const transom=principal?Math.round(n/2):Math.floor(n*.64)
+      for(let j=0;j<=n;j++)B(chalk,0,lo+(top-lo)*j/n,.181,b,j===n||j===0||j===transom?.094:.036,.094)
     }
   }
   function roundHead(top,hi,r){
@@ -395,7 +350,7 @@ function bay(x,z,w,t,grand,{door,end,lower}={}){
       B(j===7?sandstone:granite,(r+.15)*Math.cos(a),top+(r+.15)*Math.sin(a),.31,j===7?.49:.34,(r+.17)*.205,.56,a)
       if(j%2)B(chalk,r*.5*Math.cos(a),top+r*.5*Math.sin(a),.18,r,.042,.083,a)
     }
-    put(archRing,chalk,0,top,.19,r,r,r)
+    put(archRing,finishes.chalk,0,top,.19,r,r,r)
     for(let sign of [-1,1]){B(stones[10],sign*(r+.04),hi-.19,.18,.51,.68,.39);B(stones[10],sign*(r-.24),hi,.15,.4,.45,.34)}
   }
   function courtPediment(hi){
@@ -437,7 +392,7 @@ function bay(x,z,w,t,grand,{door,end,lower}={}){
       return
     }
     B(iron,0,.81,.53,1.93,1.27,.1)
-    B(bayGlass[0],0,.81,.59,1.78,1.14,.05)
+    glaze(bayGlass[0],x,z,t,.24,1.38,1.78,3,{depth:.615})
     for(const u of [-.89,-.445,0,.445,.89])B(chalk,u,.81,.637,u===0?.085:.047,1.17,.08)
     for(const y of [.23,.61,1,1.39])B(chalk,0,y,.634,1.84,.054,.072)
     const width=2.09,depth=.37
@@ -527,7 +482,13 @@ function endBay(x,z,w,t,grand,{low,left},B,course){
   function windowOpening([lo,hi,b,n,rise]){
     const r=b/2,top=hi-rise,h=top-lo,y=lo+h/2,fan=grand&&lo===9.1
     B(0x302a27,0,(lo+hi)/2,.019,b+.34,hi-lo+.18,.06)
-    B(bayPane(lo,z,fan),0,(lo+hi)/2,.067,b,hi-lo,.095)
+    const half=endLights()
+    function endLights(){
+      const columns=grand&&lo<15?6:4
+      const head=fan?{columns,rise}:{columns,extension:rise}
+      glaze(bayPane(lo,z,fan),x,z,t,lo,top,b,n,head)
+      return columns/2
+    }
     for(const a of [-1,1]){
       B(granite,a*(r+.125),y,.24,.25,h+.1,.51)
       B(mould,a*(r+.22),y,.48,.074,h,.11)
@@ -546,16 +507,15 @@ function endBay(x,z,w,t,grand,{low,left},B,course){
     if(lo===2.1||lo>18)for(const a of [-1,1])B(mould,a*(r+.12),lo-.38,.34,.26,.34,.45)
 
     function mullions(){
-      const half=grand&&lo<15?3:2
       for(let j=1-half;j<half;j++){
         const u=j*r/half,extra=rise&&!fan?rise*Math.sqrt(1-(u/r)**2):0
-        B(chalk,u,y+extra/2,.178,j?.037:.09,h+extra,.096)
+        B(chalk,u,y+extra/2,.178,j?.032:.09,h+extra,.096)
       }
     }
     function transoms(){
       for(let j=0;j<=n;j++){
         if(j===n&&rise&&!fan)continue
-        B(chalk,0,lo+h*j/n,.191,b,!j||j===n||2*j===n?.095:.041,.096)
+        B(chalk,0,lo+h*j/n,.191,b,!j||j===n||2*j===n?.095:.036,.096)
       }
     }
     function archedHead(){
@@ -569,11 +529,11 @@ function endBay(x,z,w,t,grand,{low,left},B,course){
         return new T.ExtrudeGeometry(shape,{depth:1,bevelEnabled:false,curveSegments:12})
       })()
       put(infill,granite,0,top,.025,r,rise,.45)
-      put(archRing,chalk,0,top,.19,r,rise,1.3)
+      put(archRing,finishes.chalk,0,top,.19,r,rise,1.3)
       put(archRing,mould,0,top,.48,r+.22,rise+.23,1.5)
       put(maskKey,mould,0,hi+.09,.48,.5,.5,.31)
       if(fan){
-        put(archRing,chalk,0,top,.19,.52,.52,1)
+        put(archRing,finishes.chalk,0,top,.19,.52,.52,1)
         for(let j=1;j<8;j++){
           const a=j*P/8
           B(chalk,r*.5*Math.cos(a),top+r*.5*Math.sin(a),.18,r,.042,.083,a)
@@ -788,7 +748,7 @@ function eastBay(x,z,w,t){
     }
     obj(g,m,x+u*co+v*si,y,z-u*si+v*co,l,h,d,t,0,a)
   }
-  function B(m,u,y,v,l,h,d,a=0){put(cube,m,u,y,v,l,h,d,a)}
+  function B(m,u,y,v,l,h,d,a=0){put(m===chalk?profile:cube,m,u,y,v,l,h,d,a)}
   function bead(m,u,y,v,l,h,d,a=0){put(sphere,m,u,y,v,l,h,d,a)}
   // Circular segments, shared across the wing. A solid cap has a flat underside.
   const rise=.32,R=(1+rise*rise)/(2*rise)
@@ -831,7 +791,8 @@ function eastBay(x,z,w,t){
     const r=b/2,top=arched?hi-rise:hi,h=top-lo,y=lo+h/2
     const glass=bayPane(lo,z,false),bar=cellar?stones[6]:chalk
     B(shade,0,(hi+lo)/2,.019,b+.34,hi-lo+.18,.06)
-    B(glass,0,y,.067,b,h,.095)
+    if(cellar)B(glass,0,y,.067,b,h,.095) // put() clips these at the passage
+    else glaze(glass,x,z,t,lo,top,b,n)
     sash()
     transoms()
     if(cellar){
@@ -841,8 +802,8 @@ function eastBay(x,z,w,t){
     }
     if(arched){
       // The arch ends on the jambs; the white glazing bars run to the curved sash.
-      put(profiles.fan,glass,0,top,.02,1,1,.095)
-      put(profiles.sash,chalk,0,top-.045,.129,1,1,.126)
+      put(profiles.fan,glass,0,top,0,1,1,.095)
+      put(profiles.sash,finishes.chalk,0,top-.045,.129,1,1,.126)
       put(profiles.arch,ash,0,top+.015,.025,1,1,.482)
       put(profiles.lip,mould,0,top+.015,.435,1,1,.117)
       put(maskKey,grey,0,7.77,.5,.68,.49,.24)
@@ -862,14 +823,14 @@ function eastBay(x,z,w,t){
       }
       for(let k=-1;k<=1;k++){
         const u=k*r/2,extra=arched?Math.sqrt(R*R-u*u)+rise-R:0
-        B(bar,u,y+extra/2,.176,k?.037:.103,h+extra,.096)
+        B(bar,u,y+extra/2,.176,k?.032:.103,h+extra,.096)
       }
     }
     function transoms(){
       const last=arched?n-1:n
       for(let j=0;j<=last;j++){
         const heavy=j===0||j===n||i>=3&&2*j===n
-        B(bar,0,lo+h*j/n,.186,b,heavy?.095:.041,.096)
+        B(bar,0,lo+h*j/n,.186,b,heavy?.095:.036,.096)
       }
     }
     function sill(){
@@ -971,6 +932,7 @@ for(const k of [-1,1]){
   batch.seed=k<0?2004915923:903327752
 }
 streetFacades()
+submit()
 return {...finishes,footprints,seamBox,palaceSeam,palace,footway,courtAxes,westAxes,eastAxes}
 
 function courtRange(k){

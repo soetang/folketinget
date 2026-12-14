@@ -58,9 +58,12 @@ function needsRoomCulling(scene){
  return scene!==out&&(scene!==hall||!daylight.shadow.needsUpdate)
 }
 
+const litRooms=new Set([ground,interior,hall,royal.suite])
 function drawLayer(scene,final,planes){
  if(scene===hall)prepareHallShadows()
- contactPass?.setFinalLayer(final)
+ // The street shell overlaps the rooms. Only sample interior lighting
+ // when the frame includes a layer with room finishes.
+ contactPass?.setFinalLayer(final,litRooms.has(scene))
  const previous=R.clippingPlanes
  if(planes)R.clippingPlanes=planes
  if(needsRoomCulling(scene)){

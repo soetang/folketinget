@@ -1,3 +1,4 @@
+import {apronRise,stoneApron,tileStart,wideSteps} from '../navigation/elevation.js'
 import {vaultGeometry} from './groin-vault.js'
 import {buildLobbyStair} from './lobby-stair.js'
 import * as T from 'three'
@@ -24,15 +25,15 @@ function crossingLight(x,z){
 // About twelve square flags across the clear four metres, inferred from
 // the people and steps in the overlook. Cut the last course at each riser.
 // One batch, with independent cuts from the existing grey veined stone.
-function crossing({obj,tex,tintedVaultGeometry}){
+function crossing({obj,box,tex,tintedVaultGeometry}){
  const points=[],normals=[],uv=[],colors=[],indices=[]
  let seed=704
  const sample=()=>((seed=seed*16807%2147483647)/2147483647)
- function flag(x0,x1,z0,z1){
+ function flag(x0,x1,z0,z1,y=0){
   const n=points.length/3,u=sample(),v=sample()
   const tone=(sample()<.19?1.31:.72)+.32*sample()
   for(const [x,z] of [[x0,z0],[x0,z1],[x1,z1],[x1,z0]]){
-   points.push(x,0,z)
+   points.push(x,y,z)
    normals.push(0,1,0)
    uv.push(u+(x-x0)/1.6,v-(z-z0)/1.6)
    const [r,g,b]=crossingLight(x,z)
@@ -56,6 +57,17 @@ function crossing({obj,tex,tintedVaultGeometry}){
  courses(38.72,43.28,-27,-25.5)
  courses(34,44.65,-25.5,-11.5)
  courses(38.72,43.28,-11.5,-10)
+ // Two full-width tiled rests between the short flights. Keep the
+ // joints clear of the brass sockets and carry the cut through the dado.
+ const h=wideSteps.count*apronRise,span=stoneApron.start-tileStart
+ for(const dir of [-1,1]){
+  const mid=-18.5+dir*(8.5+tileStart+span/2)
+  box(0x776b57,41,h/2+.022,mid,wideSteps.width,h,span)
+  for(let i=0;i<12;i++)for(let j=0;j<4;j++){
+   const w=wideSteps.width/12,x=41+(i-6)*w,z=mid+(j-2)*span/4
+   flag(x,x+w,z,z+span/4,h)
+  }
+ }
  const floor=tintedVaultGeometry(points,normals,colors,indices)
  floor.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
  const stone=new T.MeshStandardMaterial({map:tex('bridge_marble'),vertexColors:true,roughness:.36})
@@ -329,7 +341,7 @@ tablet('FÆLLESSALEN  →',32.94,2.74,-44.8,2.76)
 // A four-metre clear arch under each cross-guard. The stepped stone
 // courses turn through the reveal and read from both flights and foyer.
 function stairArches(){
-// Both eight-step aprons reach 1.23. The spring band sits just below
+// Both split approaches reach 1.23. The spring band sits just below
 // the opals; the much shallower crown still clears the upper sightline.
 const springLine=3.72,rise=.94,head=5.83-springLine
 const stairHead=new T.Shape()

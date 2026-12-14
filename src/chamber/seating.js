@@ -59,23 +59,28 @@ function seatMembers({batch,rand,shadow},seated){
 function memberRows(run){
  for(const a of [-1,1]){
   // Counts and tangential widths, from the front to the rear corners.
-  const arcs=a<0?[[3,.59],[6,.56],[9,.55],[12,.585],[15,.575],[14,.66],[8,.64]]:
-                 [[4,.60],[6,.64],[9,.618],[13,.613],[17,.567],[14,.66],[6,.64]]
+  const arcs=a<0?[[3,.63],[6,.62],[9,.63],[12,.585],[15,.575],[14,.66],[8,.64]]:
+                 [[4,.56],[6,.64],[9,.64],[13,.613],[17,.567],[14,.66],[6,.64]]
   for(const [i,[n,width]] of arcs.entries()){
    // Wider cross passage after the third arc; the rear pair starts
    // well out to the sides to clear the entrance and back passage.
-   const r=3.46+1.13*i+(i>=3?.55:0)
-   const start=i===6?(a<0?.65:.61):Math.asin((.67+.02*i)/r)
-   run(a,n,width,r,start,0,-1.30)
+   // R-desks1: the second and third runs flatten towards the wings.
+   // Retreat each centre by the radius gain to keep the axial pitch.
+   // Keep the outer ranks concentric beyond the broad cross aisle.
+   const offset=[0,1.16,1.65][Math.min(i,2)]
+   const r=3.46+1.13*i+(i>=3?.55:0)+offset
+   const start=i===6?(a<0?.65:.61):Math.asin((.67+.005*i)/r)
+   run(a,n,width,r,start,0,-1.30-offset)
   }
-  // Start the left returns beyond the lower clerks' counter. The
-  // staggered inner ends follow the two diagonal passages.
-  const returns=a<0?[[4,.65,-2.05],[5,.60,-2.05],[6,.56,-2.05],
+  // Keep the first minister desk clear of both the speaking approach
+  // at x=3.02 and the flared turn onto the lower step. The short desk
+  // on that side has three places against four opposite (April 2025).
+  const returns=a<0?[[4,.55,-1.26],[5,.55,-1.75],[6,.56,-1.87],
                      [6,.66,-2.45],[6,.68,-2.26],[2,.66,-2.35]]:
-                    [[3,.69,-2.15],[5,.61,-2.84],[6,.60,-3.18],
+                    [[3,.55,-.79],[5,.55,-1.75],[6,.56,-1.92],
                      [5,.64,-2.62],[4,.66,-2.16],[2,.66,-2.35]]
   for(const [i,[n,width,z]] of returns.entries())
-   run(a,n,width,0,P/2,[4.02,5.34,6.8,8,9.2,10.4][i],z+n*width)
+   run(a,n,width,0,P/2,[3.6,5.2,6.8,8,9.2,10.4][i],z+n*width)
  }
 }
 

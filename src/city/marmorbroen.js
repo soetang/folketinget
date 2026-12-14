@@ -1,4 +1,4 @@
-import {citySheet,streetRelief,washes} from './skyline.js'
+import {citySheet,reflectedGlass,streetRelief,washes} from './skyline.js'
 import {texturedTriangles,tintedSurface} from '../render/mesh-surface.js'
 import * as T from 'three'
 
@@ -30,11 +30,14 @@ export function buildMarmorbroen(geometry,facades,{C,out,block}){
   const sash=new T.MeshStandardMaterial({map:paint(128,192,c=>{
     const rect=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
     rect('#69574b',0,0,128,192);rect('#dfd4bf',5,6,120,185)
-    for(let i=0;i<4;i++)for(let j=0;j<6;j++){
-      const x=12+i*26+(i>=2?4:0),y=13+j*28+(j>=2?5:0)
-      rect(j<2?'#475860':'#283339',x,y,24,26)
-      rect('#869599',x+2,y+2,21,3)
-      if(i===0||i===3)rect('#877f76',x+(i===0?0:15),y+5,9,21)
+    // Keep the reflection continuous behind all six rows of small panes.
+    reflectedGlass(c,12,13,106,171,.47,.51)
+    for(const x of [12,109])rect('#d5c9ae73',x,70,9,114)
+    for(const x of [36,62,92])rect('#dfd4bf',x,13,x===62?6:2,171)
+    for(const y of [39,67,100,128,156]){
+      const h=y===67?7:2
+      rect('#dfd4bf',12,y,106,h)
+      rect('#19263066',12,y+h,106,2)
     }
   })})
   const walls=[0xc9ae87,0xddd0bc,0x975e49,0xc28b5b,0xb5ab9c,0x864f3b,0xdac29c]
@@ -435,13 +438,12 @@ export function buildMarmorbroen(geometry,facades,{C,out,block}){
     const glass=Array.from({length:6},(_,k)=>panel((c,rect)=>{
       const ivory=k<4?'#faf4e5':'#e0d9c9'
       rect(ivory,4,4,152,232)
-      const sky=c.createLinearGradient(0,0,0,238)
-      sky.addColorStop(0,k%2?'#8f9ea9':'#687d8b')
-      sky.addColorStop(.49,k%2?'#4c575c':'#39444b')
-      sky.addColorStop(1,'#24262a')
-      rect(sky,12,12,136,216)
-      c.fillStyle='#24262780';c.beginPath()
-      c.moveTo(12,135);c.lineTo(48,109);c.lineTo(148,130);c.lineTo(148,228);c.lineTo(12,228);c.fill()
+      reflectedGlass(c,12,12,136,216,k%2?.28:.64,k%2?.2:.71)
+      // One soft neighbouring roof across both leaves, behind the crossbar.
+      const ridge=96+k*9
+      c.fillStyle='#30373b55';c.beginPath()
+      c.moveTo(12,ridge+23);c.lineTo(48,ridge);c.lineTo(148,ridge+18)
+      c.lineTo(148,228);c.lineTo(12,228);c.fill()
       paintCurtains(rect,k)
       function bar(x,y,w,h){
         rect('#16171a88',x+2,y+3,w+2,h+2);rect(ivory,x,y,w,h)
@@ -562,7 +564,9 @@ export function buildMarmorbroen(geometry,facades,{C,out,block}){
       }
 
       function buildSash(b,y,height,bottom){
-        face(glass[style+(jitter()<.42?1:0)],b,y,z+inset-.04,opening,height,P)
+        // The upper floors catch more sky; keep one seeded draw per sash.
+        const bright=jitter()<.21+.53*y/h
+        face(glass[style+Number(bright)],b,y,z+inset-.04,opening,height,P)
         box(casing,b,bottom-.055,near?z-.015:z-.026,opening+.22,.11,near?.39:.37)
       }
 
@@ -917,12 +921,15 @@ function buildOuterCity(paint,out){
     const facade=repeat&&!roof
     tint.setHex(facade?0xffffff:color).multiplyScalar(light)
     const [v0,v1]=panelUV(color,repeat,roof)
+    // Shift by whole bays so party walls never bisect an opening. Keep the
+    // half-rate dormers at the same phase as the windows below them.
+    const start=repeat?((Math.round(a[0])+Math.round(a[2]))&3)/4:0
     repeat*=.5
     pos.push(...a,...b,...c)
-    uv.push(0,v0,repeat,v0,repeat,v1)
+    uv.push(start,v0,start+repeat,v0,start+repeat,v1)
     indices.push(i,i+1,i+2)
     if(d){
-      pos.push(...d);uv.push(0,v1);indices.push(i,i+2,i+3)
+      pos.push(...d);uv.push(start,v1);indices.push(i,i+2,i+3)
     }
     shadePanel(d?4:3,repeat,roof)
   }

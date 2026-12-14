@@ -1,6 +1,6 @@
 import {boxPlan,boxMap} from '../chamber/box-seats.js'
 import {folketingZ,landstingZ} from '../vandrehallen/landing-plan.js'
-import {stairFlights} from './elevation.js'
+import {approaches,stairFlights,stairRun,wideSteps} from './elevation.js'
 import {royalPlans,royalMap} from './royal-map.js'
 import {westAxis} from '../city/west-approach.js'
 import {outsideMap} from '../map.js'
@@ -89,8 +89,9 @@ function withMainStairsAndLift(roomAt){
  }
 }
 function atStairLanding(x,z){
- if(Math.abs(x-41)>=2)return false
- return (z>=-41&&z<=(walkState.upper?-27:-21.4))||(z>=(walkState.upper?-10:-13)&&z<=4)
+ const run=stairRun(z)
+ const lower=!walkState.upper&&run<0
+ return Math.abs(x-41)<(lower?wideSteps.width/2:2)&&run<=14&&run>=(lower?wideSteps.start-.32:0)
 }
 // West of Fællessalen the passage bends around the side stair.
 function inLiftPassage(x,z){
@@ -194,9 +195,11 @@ function parliamentaryMap(layer,projection){
    const stairs=`<g fill="#f3cf86" stroke="#885925">
     <path d="M39 -41H43V-29H39Z M39 -8H43V4H39Z"/>
     ${[-1,1].map(dir=>`<g transform="translate(41 ${dir<0?-27:-10}) scale(1 ${dir})">
-      ${layer==='ground'?`<path d="M-2.65 0V-2.56H2.65V0Z"/>`:''}
-      ${stairFlights.slice(layer==='ground'?0:1).map(({start,count,going})=>
-        `<path d="M0 ${start}v${going*count}" stroke-width="${start<0?5.2:3.9}" stroke-dasharray=".25 1"/>`).join('')}
+      ${layer==='ground'?approaches.map(({start,count,going,width})=>
+        `<path d="M0 ${start}v${going*count}" stroke="#f3cf86" stroke-width="${width}"/>
+         <path d="M0 ${start}v${going*count}" stroke-width="${width}" stroke-dasharray=".08 ${going-.08}"/>`).join(''):''}
+      ${stairFlights.slice(approaches.length).map(({start,count,going})=>
+        `<path d="M0 ${start}v${going*count}" stroke-width="3.9" stroke-dasharray=".25 1"/>`).join('')}
     </g>`).join('')}
    </g>`
    const sideStair=`<path d="M22.51 -58.5V-53.31H25.59V-58.5Z" fill="#f3cf86" stroke="#885925"/>

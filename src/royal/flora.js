@@ -6,30 +6,66 @@ const ivory=0xe7dfd0,bead=0xf5ebd9,recess=0xb3a38e,brass=0x775533
 const china=0xfff5dc,leaf=0xb68b41
 const half=2.2,cut=1.1,back=-53,axis=32,front=-45.93
 
-// Side light, a darker overhead reveal, and the faint return of the
-// opposite cabinet in the glass. All panes share a single transparent batch.
-function lining(c){
- const g=c.createLinearGradient(0,0,0,512)
- for(const [t,col] of [[0,'#413e32'],[.22,'#716b50'],[.63,'#948d70'],[1,'#b1a582']])
+// The lamps wash the back of each dish, with a much darker return at the
+// side jambs. Positions below follow the 2/3/2 and staggered arrangements.
+function lantern(c,x,y,r){
+ const g=c.createRadialGradient(x,y,0,x,y,r)
+ for(const [t,col] of [[0,'#fff3ba'],[.46,'#ffec9ce6'],[.72,'#ffdc7766'],[1,'#ffdf7600']])
   g.addColorStop(t,col)
  c.fillStyle=g
+ c.fillRect(x-r,y-r,2*r,2*r)
+}
+
+function lining(c,style){
+ const g=c.createLinearGradient(0,0,0,512)
+ for(const [t,col] of [[0,'#29271d'],[.15,'#605e42'],[.64,'#7b724e'],
+  [.77,'#dfbd76'],[.8,'#867046'],[.9,'#dabb7c'],[1,'#67583d']])g.addColorStop(t,col)
+ c.fillStyle=g
  c.fillRect(0,0,256,512)
- for(const y of [62,166,272,365]){
-  const pool=c.createRadialGradient(128,y,8,128,y,93)
-  pool.addColorStop(0,'#fff6ca80')
-  pool.addColorStop(1,'#fff6ca00')
-  c.fillStyle=pool
-  c.fillRect(0,y-93,256,186)
- }
+ plateLights(c,style)
+ for(const s of sides)lantern(c,128+s*58,396,98)
  for(const x of [0,256]){
-  const spill=c.createRadialGradient(x,270,0,x,270,130)
-  spill.addColorStop(0,'#fff6bb40')
-  spill.addColorStop(1,'#fff2bb00')
-  c.fillStyle=spill
+  const shade=c.createLinearGradient(x,0,x?216:40,0)
+  shade.addColorStop(0,'#1d150f96');shade.addColorStop(1,'#26190500')
+  c.fillStyle=shade
   c.fillRect(0,0,256,512)
  }
 }
 
+function plateLights(c,style){
+ if(style===0){
+  lantern(c,128,153,67)
+  for(const s of sides){
+   lantern(c,128+s*46,51,54)
+   lantern(c,128+s*80,155,57)
+   lantern(c,128+s*43,267,59)
+  }
+ }else{
+  for(let i=0;i<3;i++){
+   const y=69+i*109
+   if(style===1&&i!==1)lantern(c,128,y,75)
+   else for(const s of sides)lantern(c,128+s*60,y,57)
+  }
+ }
+}
+
+function cabinetLights(g){
+ const map=g.paint(768,512,c=>{
+  for(let i=0;i<3;i++){
+   c.save()
+   c.translate(256*i,0)
+   c.beginPath();c.rect(0,0,256,512);c.clip()
+   lining(c,i)
+   c.restore()
+  }
+ })
+ return [0,1,2].map(i=>{
+  const tile=map.clone()
+  tile.repeat.x=254/768
+  tile.offset.x=(i*256+1)/768
+  return new T.MeshBasicMaterial({map:tile,color:new T.Color(1.58,1.36,1.12)})
+ })
+}
 function reflections(c){
  const g=c.createLinearGradient(0,0,247,22)
  for(const [t,col] of [[0,'#fffac132'],[.15,'#cedff410'],[.16,'#f8f6dd26'],[.24,'#f4fcff11'],
@@ -49,7 +85,9 @@ function banquet(c){
  }
  c.fillStyle='#6f2431'
  c.fillRect(0,157,256,355)
- c.fillStyle='#e8d7ba'
+ const damask=c.createLinearGradient(0,0,256,110)
+ for(const [t,col] of [[0,'#856147'],[.31,'#dfba88'],[.64,'#ffedbc'],[1,'#957044']])damask.addColorStop(t,col)
+ c.fillStyle=damask
  c.beginPath()
  c.moveTo(112,144)
  c.lineTo(220,144)
@@ -62,6 +100,12 @@ function banquet(c){
    const x=167-t*2+s*(38+t*2.7)
    oval(c,'#ae8050',x,y,r*1.14,r*.39)
    oval(c,'#fff3dc',x,y-1,r,r*.31)
+   oval(c,'#b49a65',x,y-1,r*.78,r*.23)
+   oval(c,'#f2dfba',x,y-2,r*.72,r*.21)
+   for(let j=0;j<12;j++){
+    const a=pi*j/6
+    oval(c,'#7b8552',x+r*.86*Math.cos(a),y-1+r*.27*Math.sin(a),r*.061,r*.031)
+   }
    line(c,'#735234',2,x-r*1.23,y-r*.29,x-r*1.1,y+r*.49)
   }
   const x=167-t*2
@@ -71,7 +115,11 @@ function banquet(c){
    line(c,'#fff8d8',r*.17,x+s*r,y-r*4,x+s*r,y-r*6)
    oval(c,'#ffe590',x+s*r,y-r*6,r*.16,r*.33)
   }
-  for(let i=0;i<9;i++)oval(c,i%2?'#773446':'#657142',x+(i-4)*r*.4,y-r*(.8+Math.sin(i)*.45),r*.48,r*.44)
+  for(let i=0;i<38;i++){
+   const u=x+Math.sin(7*i)*r*1.82,v=y-r*(.85+Math.sin(i)*.47)
+   oval(c,['#663529','#556040','#983933','#cfa754'][i%4],u,v,r*.24,r*.1,i)
+   oval(c,'#fff4ba99',u,v-r*.09,r*.076,r*.038)
+  }
  }
 }
 
@@ -101,8 +149,8 @@ function fittings(g){
  const glass=print(reflections)
  glass.transparent=true
  glass.depthWrite=false
- return {glass,inside:print(lining),picture:print(banquet),dish:platter(),
-  glaze:new T.MeshStandardMaterial({vertexColors:true,roughness:.27,side:T.DoubleSide}),
+ return {glass,inside:cabinetLights(g),picture:print(banquet),dish:platter(),
+  glaze:new T.MeshStandardMaterial({vertexColors:true,emissive:0x5b4827,roughness:.22,side:T.DoubleSide}),
   handle:new T.TorusGeometry(1,.17,4,10),
   covered:porcelain([[.56,0,leaf],[.56,.09],[.45,.14],[.8,.31],[1,.68],[1,.73,leaf],
    [1,.8,leaf],[.94,.84],[.86,.97],[.48,1.12],[.1,1.15],[.21,1.3,leaf],[0,1.35,leaf]],16),
@@ -199,12 +247,14 @@ function surround(f,w){
 function cabinet(f,w,style){
  cupboard(f,w,style===0)
  surround(f,w)
- f.face(f.inside,0,1.979,-.519,w-.25,2.24)
+ const liningIndex=style===0?0:style%2?1:2
+ f.face(f.inside[liningIndex],0,1.979,-.519,w-.25,2.24)
  f.box(f.glow,0,3.074,-.271,w-.3,.026,.338)
  f.face(f.glass,0,1.967,-.031,w-.28,2.25)
  f.box(0xdacda9,0,.846,-.275,w-.28,.028,.505)
  if(style===3){
-  f.face(f.picture,0,1.953,-.119,w-.48,2.066)
+  f.face(f.picture,0,1.953,-.43,w-.59,2.066)
+  for(const s of sides)f.box(brass,s*(w-.58)/2,1.953,-.421,.024,2.073,.025)
   return
  }
  for(const y of [1.093,1.36]){
