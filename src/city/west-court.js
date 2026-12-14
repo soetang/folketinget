@@ -1,3 +1,4 @@
+import {sillWash} from '../exterior/vaults.js'
 import {buildWestApproach,westAxis as entryZ,threshold} from './west-approach.js'
 import {buildPrinsFixtures} from '../exterior/prins-wall.js'
 import {westCourtEnd} from '../exterior/paving.js'
@@ -18,10 +19,11 @@ export function buildWestCourt(geometry,facades,{block,bronze}){
   buildWestApproach(geometry,facades,block)
   buildPrinsFixtures(geometry,facades,block)
   buildSlotskirke(geometry,facades,{block,render})
-  buildChapelLink(geometry,facades,block,render)
+  const wash=sillWash(geometry)
+  buildChapelLink(geometry,facades,block,render,wash)
   paveCourt(geometry)
   buildThorvaldsensMuseum(geometry,{block})
-  buildSouthGallery(geometry,facades,block)
+  buildSouthGallery(geometry,facades,block,wash)
   const rod=rodBuilder(geometry.obj,10)
   buildSouthEntrance(geometry,facades,block,rod)
   buildCourtBronzes(geometry,facades,{block,bronze,entryZ})
@@ -230,13 +232,13 @@ function westPediment({obj},B,stone,{granite,mould,scroll}){
 
 // The low link, recessed 5 m from the square. A single opening, five bays
 // per side and an eleventh attic window over the crown (view6).
-function buildChapelLink(geometry,facades,block,render){
+function buildChapelLink(geometry,facades,block,render,wash){
   const {surface,obj,box,face,cyl,shadow,iron,copper,green}=geometry
   const {linkBed,linkMasonry,stones,sandstone,chalk,panes,seamBox}=facades
   const granite=stones[0]
   const cx=-73.5,cz=-67.25,r=2.53,spring=5.04,span=19-r
   const cut=0xbcb2a3,joint=0x8e867a,lead=0x454846
-  const {bed,backing:linkBacking,vault,innerRib}=linkMasonry(12.5,r)
+  const {bed,backing:linkBacking,vault,innerRib}=linkMasonry(12.5,r,.145)
   const rib=innerRib(cut),foot=innerRib(granite)
   buildPiers()
   buildPassage()
@@ -263,7 +265,7 @@ function buildChapelLink(geometry,facades,block,render){
       box(z===cz?rib:cut,cx+r*Math.cos(a),spring+r*Math.sin(a),z,.142,.27,.36,0,0,a)
     }
     cyl(iron,cx,6.99,cz,.027,1.14)
-    box(0xe4cf9f,cx,6.16,cz,.46,.54,.46)
+    box(new T.MeshBasicMaterial({color:0xffe6ae}),cx,6.16,cz,.46,.54,.46)
     for(const s of [-1,1]){
       box(iron,cx,6.16+s*.29,cz,.56,.065,.56)
       for(const k of [-1,1])box(iron,cx+s*.23,6.16,cz+k*.23,.045,.58,.045)
@@ -297,6 +299,13 @@ function buildChapelLink(geometry,facades,block,render){
     return row===0||row===transom||row===rows?.077:.026
   }
 
+  function underSill(u,y,w,h,court){
+    const side=court?1:-1
+    const base=y-h/2
+    const depth=y<3?.065:.026
+    wash(cx+u,base-.145,cz+side*(6.25+depth),w+.57,y<3?.35:.98,court?0:P)
+  }
+
   function sash(B,u,y,w,h,rows,court){
     const half=court?2:3,transom=court?4:5
     const bar=y<3?0x9c988e:court?0xccc6b9:chalk
@@ -307,6 +316,7 @@ function buildChapelLink(geometry,facades,block,render){
     for(let j=0;j<=rows;j++){
       B(bar,u,y-h/2+h*j/rows,.169,w,railThickness(j,transom,rows),.069)
     }
+    underSill(u,y,w,h,court)
     B(sandstone,u,y-h/2-.078,.17,w+.33,.14,.4)
   }
 
@@ -419,7 +429,7 @@ function paveCourt({paint,face}){
 
 // South end (views 0 and 7). The three-bay gallery meets the existing
 // riding-ground loggia end to end at z=41, without covering its roof.
-function buildSouthGallery({box,copper,obj},{stones,mould,sandstone,panes,chalk},block){
+function buildSouthGallery({box,copper,obj},{stones,mould,sandstone,panes,chalk},block,wash){
   const granite=stones[0],plaster=0xd4cbbd
   const courses=[[1.38,2.76,sandstone,.22],[2.83,.21,granite,.52],[11.68,.19,mould,.46],[11.88,.21,granite,.7],[12.48,1,copper,.35],[13.03,.15,soot,.6]]
   box(plaster,-60.25,6.43,30,11.5,12.86,22)
@@ -446,6 +456,7 @@ function buildSouthGallery({box,copper,obj},{stones,mould,sandstone,panes,chalk}
   dressedWing()
 
   function courtWindow(x,y,h,w){
+    wash(x,y-h/2-.2,18.99,w+.76,.91,P)
     box(mould,x,y,18.86,w+.4,h+.35,.25)
     box(panes[0],x,y,18.7,w,h,.14)
     for(let j=-2;j<=2;j++)box(chalk,x+j*w/4,y,18.6,j%2?.04:.09,h,.1)
@@ -470,6 +481,7 @@ function buildSouthGallery({box,copper,obj},{stones,mould,sandstone,panes,chalk}
   }
 
   function laneWindow(x,z,y,h,n,i){
+    wash(x-.16,y-h/2-.12,z,2.1,.77,-P/2)
     box(panes[i%3],x,y,z,.06,h,1.68)
     const bar=y<2?mould:chalk
     for(let k=-2;k<=2;k++)box(bar,x-.056,y,z+k*.41,.05,h,k%2?.032:.063)

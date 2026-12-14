@@ -14,6 +14,7 @@ function lantern(c,x,y,r){
   g.addColorStop(t,col)
  c.fillStyle=g
  c.fillRect(x-r,y-r,2*r,2*r)
+ if(y<340)oval(c,'#544123a8',x,y+5,28,44)
 }
 
 function lining(c,style){
@@ -23,6 +24,11 @@ function lining(c,style){
  c.fillStyle=g
  c.fillRect(0,0,256,512)
  plateLights(c,style)
+ for(const y of [342,397,458]){
+  const shade=c.createLinearGradient(0,y,0,y+39)
+  shade.addColorStop(0,'#352310ab');shade.addColorStop(1,'#47362100')
+  c.fillStyle=shade;c.fillRect(0,y,256,39)
+ }
  for(const s of sides)lantern(c,128+s*58,396,98)
  for(const x of [0,256]){
   const shade=c.createLinearGradient(x,0,x?216:40,0)
@@ -137,7 +143,7 @@ function porcelain(profile,segments){
 }
 
 function platter(){
- const dish=porcelain([[.28,0],[.32,.014],[.5,.072],[.48,.084],[.358,.045],[.29,.026],[0,.026]],28)
+ const dish=porcelain([[.28,0],[.32,.014],[.5,.072],[.49,.084],[.466,.078],[.358,.045],[.29,.026],[0,.026]],48)
  dish.rotateX(pi/2)
  const {position,uv}=dish.attributes
  for(let i=0;i<position.count;i++)uv.setXY(i,.5+position.getX(i)*.94,.5+position.getY(i)*.94)
@@ -149,8 +155,22 @@ function fittings(g){
  const glass=print(reflections)
  glass.transparent=true
  glass.depthWrite=false
+ // A stronger reflection at grazing angles keeps the glass legible in motion.
+ glass.onBeforeCompile=shader=>{
+  shader.vertexShader='varying float edgeGlow;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+   #include <project_vertex>
+   vec3 paneNormal=normal;
+   #ifdef USE_INSTANCING
+    paneNormal=mat3(instanceMatrix)*paneNormal;
+   #endif
+   float facing=abs(dot(normalize(normalMatrix*paneNormal),normalize(mvPosition.xyz)));
+   edgeGlow=pow(1.0-min(1.0,facing),3.0);`)
+  shader.fragmentShader='varying float edgeGlow;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+   #include <map_fragment>
+   diffuseColor.a+=edgeGlow*.32;`)
+ }
  return {glass,inside:cabinetLights(g),picture:print(banquet),dish:platter(),
-  glaze:new T.MeshStandardMaterial({vertexColors:true,emissive:0x5b4827,roughness:.22,side:T.DoubleSide}),
+  glaze:new T.MeshStandardMaterial({vertexColors:true,emissive:0x82612d,roughness:.22,side:T.DoubleSide}),
   handle:new T.TorusGeometry(1,.17,4,10),
   covered:porcelain([[.56,0,leaf],[.56,.09],[.45,.14],[.8,.31],[1,.68],[1,.73,leaf],
    [1,.8,leaf],[.94,.84],[.86,.97],[.48,1.12],[.1,1.15],[.21,1.3,leaf],[0,1.35,leaf]],16),
@@ -160,7 +180,8 @@ function fittings(g){
 }
 
 function plate(f,u,y,w,h,i){
- f.object(f.dish,f.art(6+i%2),u,y,-.518,w,h,w)
+ f.object(f.dish,f.art([6,7,16,17][i%4]),u,y,-.51,w,h,w)
+ for(const s of sides)f.box(brass,u+s*w*.185,y-h*.45,-.49,.012,.038,.057)
 }
 
 function tureen(f,x,y,r){
@@ -185,8 +206,8 @@ function centre(f){
  plate(f,0,2.428,.473,.576,1)
  for(const s of sides){
   plate(f,s*.348,2.875,.342,.342,(s+1)/2)
-  plate(f,s*.613,2.419,.406,.473,(1-s)/2)
-  plate(f,s*.326,1.93,.446,.434,(s+1)/2)
+  plate(f,s*.613,2.419,.406,.473,2+(1-s)/2)
+  plate(f,s*.326,1.93,.446,.434,1+(s+1)/2)
   tureen(f,s*.601,1.37,.222)
   tea(f,s*.56,1.103)
   f.object(f.tray,f.glaze,s*.48,.86,-.25,.285,.23,.162)

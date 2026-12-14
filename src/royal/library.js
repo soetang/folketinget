@@ -136,12 +136,42 @@ function botanical(c,petal){
   oval(c,x,y-3,27,6,'#9b9f4b',a)
   line(c,'#30401d',2,x-25*Math.cos(a),y-25*Math.sin(a),x+25*Math.cos(a),y+25*Math.sin(a))
  }
+ blossoms(c,petal)
+}
+
+function blossoms(c,petal){
  for(const [x,y] of [[84,74],[165,72],[123,113]]){
   for(let j=0;j<7;j++){
    const a=j*2*pi/7
    oval(c,x+12*Math.sin(a),y+12*Math.cos(a),12,7,petal,-a+pi/2)
   }
   oval(c,x,y,7,7,'#b89336')
+  for(let k=0;k<9;k++){
+   const a=k*2*pi/9
+   oval(c,x+5*Math.sin(a),y+5*Math.cos(a),1.6,1.6,'#65321e')
+  }
+ }
+}
+
+// Alternate a spray of umbels with a single nodding bell on the smaller services.
+function wildflowers(c,bell){
+ plateRim(c)
+ line(c,'#485a28',3,113,207,122,162,140,109,137,69)
+ for(const s of sides){
+  for(const y of [134,169]){
+   const x=127+s*24
+   oval(c,x,y-9,31,7,'#617235',-s*.54)
+   line(c,'#babe76',1.5,x-s*24,y+4,x+s*24,y-22)
+  }
+  if(bell){
+   line(c,'#53552b',2,137,75,137+s*26,65,137+s*37,83)
+   for(let j=-1;j<=1;j++)oval(c,137+s*37+j*7,92,7,17,['#67529c','#b3a5d6','#8371b5'][j+1],-.29*j)
+  }else for(let i=0;i<6;i++){
+   const x=137+s*(i+.3)*8,y=61+i*i*1.5
+   line(c,'#697032',1.6,140,109,x,y)
+   oval(c,x,y,7,6,'#cc7927')
+   oval(c,x-1,y-2,5,4,'#ffcb51')
+  }
  }
 }
 
@@ -269,13 +299,13 @@ function sheetMaterials(g){
  const cells={}
  return i=>{
   if(cells[i])return cells[i]
-  const tex=map.clone()
+  const tex=i>15?g.paint(256,256,c=>wildflowers(c,i===17)):map.clone()
   const w=[0,8,12].includes(i)?2:1,h=i===0?2:1
-  tex.repeat.set(w/4-.004,h/4-.004)
-  tex.offset.set(i%4/4+.002,1-(Math.floor(i/4)+h)/4+.002)
+  if(i<16)tex.repeat.set(w/4-.004,h/4-.004)
+  if(i<16)tex.offset.set(i%4/4+.002,1-(Math.floor(i/4)+h)/4+.002)
   const m=new T.MeshStandardMaterial({map:tex,alphaTest:.42,side:T.DoubleSide,roughness:.65})
-  if(i===6||i===7){
-   m.emissive.setHex(0xbb9550)
+  if([6,7,16,17].includes(i)){
+   m.emissive.setHex(0xd0ac68)
    m.roughness=.24
    m.emissiveMap=tex
   }

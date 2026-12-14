@@ -14,7 +14,9 @@ export function roomLight(){
  const pixels=new Uint8Array(width*height*depth*2).fill(128)
  stateRooms(pixels)
  // The lit display cases stand out against a subdued parquet floor.
- fill(pixels,-53.8,-45.6,8,13,29,35,78)
+ const cases=fill(pixels,-53.8,-45.6,8,13,29,35,68)
+ cases.pendant(-53,10.45,32,3.35)
+ for(const z of [29.8,34.2])for(const x of [-51,-49,-47])cases.pendant(x,10.45,z,2.85)
  parliament(pixels)
  stairLights(pixels)
  groundRooms(pixels)

@@ -1,3 +1,4 @@
+import {sillWash} from './vaults.js'
 import * as T from 'three'
 import {rodBuilder} from '../render/rod.js'
 import {westAxis} from '../city/west-approach.js'
@@ -6,7 +7,8 @@ const sideAxis=13,landing=1.65
 
 // Prins Jørgens Gård, looking east. The eight and ten regular bays
 // flank a double bay. Its masonry is centred at -25, the portal is not.
-export function prinsWall({rand,iron},{ashMaps,granite,mould,sandstone,glazing,bayGlass,panes}){
+export function prinsWall(geometry,{ashMaps,granite,mould,sandstone,glazing,bayGlass,panes}){
+  const {rand,iron}=geometry,wash=sillWash(geometry)
   const blocks=[0xd2c4ac,0xeee2cd,0xe6d7bd].map((color,i)=>
     new T.MeshStandardMaterial({map:ashMaps[i],color,roughness:.92}))
   // The foot of the pale wall has a darker, less even splash course.
@@ -42,6 +44,7 @@ export function prinsWall({rand,iron},{ashMaps,granite,mould,sandstone,glazing,b
       masonry(B,width,door,raised)
       sash(B,z,4.4,7.37,1.7,6)
       sill(B)
+      wash(-54.724,4.21,z,2.91,1.19,-Math.PI/2)
       lintel(B)
       if(axis===8)liftDoor(B)
       else if(door)cellarDoor(B)

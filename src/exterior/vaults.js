@@ -21,6 +21,30 @@ export function passageLight(z,depth,radius){
   return .09+.54*(sky(z)+sky(depth-z))
 }
 
+// Contact under projecting stone fades into two fine runoff marks.
+// Keep the wash on the wall plane, behind the brackets and window bars.
+export function sillWash({paint,face}){
+  const map=paint(128,96,c=>{
+    const band=c.createLinearGradient(0,0,0,96)
+    for(const [t,a] of [[0,.5],[.09,.27],[.33,.07],[1,0]])
+      band.addColorStop(t,`rgba(51,39,26,${a})`)
+    c.fillStyle=band
+    c.fillRect(0,0,128,96)
+    for(const x of [13,112]){
+      const drip=c.createRadialGradient(x,0,0,x,0,10)
+      drip.addColorStop(0,'#58442a28');drip.addColorStop(1,'#58442a00')
+      c.save();c.scale(1,x===13?8:6)
+      c.fillStyle=drip;c.fillRect(x-10,0,20,10);c.restore()
+    }
+    const edge=c.createLinearGradient(0,0,128,0)
+    for(const [t,a] of [[0,0],[.09,1],[.91,1],[1,0]])edge.addColorStop(t,`rgba(0,0,0,${a})`)
+    c.globalCompositeOperation='destination-in'
+    c.fillStyle=edge;c.fillRect(0,0,128,96)
+  })
+  const wash=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false})
+  return (x,y,z,w,h,angle)=>face(wash,x,y-h/2,z,w,h,angle)
+}
+
 export function vaultFinishes({tex,mat,obj},dressedSheet,dressedBox){
   // F-rig23 / F-view6: the narrow gaps in the nine courses expose mortar,
   // not the cream render of the outer elevations. Tint the reveal face only.
@@ -39,8 +63,8 @@ export function vaultFinishes({tex,mat,obj},dressedSheet,dressedBox){
     m.vertexColors=true
     return m
   }
-  function linkMasonry(depth,radius){
-    const light=z=>passageLight(z,depth,radius)
+  function linkMasonry(depth,radius,lamp=0){
+    const light=z=>passageLight(z,depth,radius)+lamp/(1+((z-depth/2)/radius)**2)
     function course(side){
       const g=new T.BoxGeometry(1,1,1,1,1,8)
       return finishSurface(g,(x,y,z,n,uv,i)=>{
