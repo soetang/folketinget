@@ -119,7 +119,7 @@ const maskBatches=out.children.filter(o=>o.material===maskStone).map(mesh=>{
  return {mesh,full,far}
 })
 installExteriorCulling(out,sun)
-const {seesRedDoor,seesEastRooms}=createOpenings(C)
+const {seesRedDoor,eastRooms}=createOpenings(C)
 function drawStairAndCorridor(showHall){
  const showRed=walkState.visitorLayer!=='gallery'&&seesRedDoor()
  drawLayer(visitor,!showHall&&!showRed)
@@ -203,13 +203,13 @@ function drawPalace(x,z){
   drawLayer(royal.arrival,true)
   return
  }
- const outside=walkState.mode==='outside'
- if(outside){
-  const exteriorOnly=!seesEastRooms(x,z,atEastVestibule(walkState,x,z))
-  drawLayer(out,exteriorOnly)
-  if(exteriorOnly)return
- }
- drawMainFloors(x,z,outside)
+ if(walkState.mode!=='outside')return drawMainFloors(x,z,false)
+ const view=eastRooms(x,z,atEastVestibule(walkState,x,z))
+ drawLayer(out,!view)
+ if(!view)return
+ if(view==='foyer')return drawMainFloors(x,z,true)
+ if(view!=='upper')drawLayer(ground,view==='trim')
+ if(view!=='trim')drawLayer(interior,true)
 }
 
 function drawVisitorRoute(z){

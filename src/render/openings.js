@@ -11,6 +11,7 @@ const redDoor=new T.Box3(
 // Keep the full face of the entrance bay in the test, not just the door:
 // the outer capitals project through the wall at both ends of the terrace.
 const entranceBay=new T.Box3(new T.Vector3(53.8,2,-26),new T.Vector3(55.5,8.6,-11))
+const entryOpening=new T.Box3(new T.Vector3(54.25,2.1,-20.3),new T.Vector3(54.75,7,-16.7))
 const upperFront=new T.Box3(new T.Vector3(53.8,8,-62),new T.Vector3(55.6,15.2,16))
 
 // Only test openings on routes that can actually see the adjoining rooms.
@@ -22,12 +23,13 @@ export function createOpenings(camera){
   projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
   return view.setFromProjectionMatrix(projection)
  }
- function seesEastRooms(x,z,clipped){
-  if(x<=53.8||Math.abs(z+18.5)>=24)return false
-  if(x<=55.8)return true
-  if(lens().intersectsBox(entranceBay))return true
-  // The upper returns can project beyond the stone only without westClip.
-  return !clipped&&view.intersectsBox(upperFront)
+ function eastRooms(x,z,clipped){
+  if(x<=53.8||Math.abs(z+18.5)>=24)return
+  if(x<=55.8||lens().intersectsBox(entryOpening))return 'foyer'
+  // From a grazing angle only the ground-floor capitals are visible.
+  if(view.intersectsBox(entranceBay))return clipped?'trim':'facade'
+  // Only the upper returns can project beyond the stone without westClip.
+  if(!clipped&&view.intersectsBox(upperFront))return 'upper'
  }
- return {seesEastRooms,seesRedDoor:()=>lens().intersectsBox(redDoor)}
+ return {eastRooms,seesRedDoor:()=>lens().intersectsBox(redDoor)}
 }

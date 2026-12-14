@@ -241,6 +241,22 @@ test('Rigsdagsgården / pass the bicycles, then look back through the east entra
     }
   } finally { up('KeyW'); app.resize(1200,800) }
 })
+test('Rigsdagsgården / grazing the projecting entry capitals and the upper return',()=>{
+  try{
+    app.resize(390,844)
+    for(const [z,capital] of [[4.5,-11.53],[-41.5,-25.47]]){
+      app.seed(63,z)
+      const length=Math.hypot(63-54.985,capital-z)
+      app.face(Math.atan2(63-54.985,z-capital),Math.atan2(6.96-1.67,length))
+      assert(step().ground,'missing terrace capital')
+    }
+    app.seed(65,-35)
+    app.face(Math.PI/2,.83)
+    const s=step()
+    assert(s.interior&&!s.ground&&!s.visitor,'only the upper return is in view')
+  }finally{app.resize(1200,800)}
+})
+
 test('chamber spawn faces the aisle / key and touch pad',()=>{
   for (const touch of [false,true]) {
     $('inside').click()
