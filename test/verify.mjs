@@ -1807,6 +1807,43 @@ test('Kongeporten and courtyard / solid columns and projecting sill bars',()=>{
   assert(app.valid(0,-80.12))
 })
 
+test('Marmorbroen / climb and descend both city-bank returns without a recessed strip',()=>{
+  const {T,out}=app.doors
+  const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.3)
+  const faces=[]
+  out.updateMatrixWorld(true)
+  out.traverseVisible(mesh=>{
+    if(!mesh.isMesh||mesh.material.transparent||!mesh.material.visible)return
+    const box=new T.Box3().setFromObject(mesh)
+    if(box.max.z>=225&&box.min.z<=227&&box.min.y<.2&&box.max.y>=0)faces.push(mesh)
+  })
+  for(const x of [-13,-10,-8.6,8.6,10,13]){
+    // The stone beneath each footfall should rise continuously, including
+    // the joint where the top step used to drop back to the paving.
+    let previous=0
+    for(const z of [226.65,226.34,226.10,225.95]){
+      ray.ray.origin.set(x,.2,z)
+      const height=ray.intersectObjects(faces,false)[0]?.point.y
+      assert(height>=previous-.001&&height<.1,`Unexpected drop or obstruction at ${x}, ${z}`)
+      previous=height
+    }
+    assert(previous>.07)
+    app.seed(x,228.7)
+    for(const heading of [0,Math.PI]){
+      app.face(heading)
+      down('KeyW')
+      try{
+        for(let i=0;i<25;i++){
+          const s=step(25)
+          assert(app.valid(s.x,s.z))
+          near(s.x,x,.001,'sideways deflection')
+        }
+      }finally{up('KeyW')}
+      near(state().z,heading?228.7:225.075,.05,'bridge approach')
+    }
+  }
+})
+
 test('steering into a bridge rail, carriageway wall or stair cheek keeps forward progress',()=>{
   function along(x,dir){
     app.face(-dir*(Math.PI/2-.23))

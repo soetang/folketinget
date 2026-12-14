@@ -2,6 +2,7 @@ import {museumEdges,nybroLimes} from './museum-square.js'
 import {roadSurface} from '../exterior/asphalt.js'
 import {citySheet,reflectedGlass,streetRelief,washes} from './skyline.js'
 import {texturedTriangles,tintedSurface} from '../render/mesh-surface.js'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import * as T from 'three'
 
 const P=Math.PI
@@ -324,7 +325,19 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
 
   function buildBanks(){
     const paving=surface('cobblestone_floor_01',70,27,0xd2c4b8)
-    face(paving,0,0,291.5,350,135,0,-P/2)
+    // B-3: grey setts continue to the street, without a painted centre stripe.
+    // Cut the opening out of the bank rather than laying a second skin on it.
+    const inset=7.72
+    function patch(x,z,w,h){
+      const g=new T.PlaneGeometry(w,h),{position,uv}=g.attributes
+      for(let i=0;i<uv.count;i++)
+        uv.setXY(i,.5+(x+position.getX(i))/350,.5+(291.5-z+position.getY(i))/135)
+      obj(g,paving,x,0,z,1,1,1,0,-P/2)
+    }
+    for(const s of [-1,1])patch(s*(175+inset)/2,291.5,175-inset,135)
+    patch(0,294,2*inset,130)
+    const apron=surface('cobblestone_floor_01',8,2.5,0xadc2d6)
+    face(apron,0,0,226.5,2*inset,5,0,-P/2)
     const quay=surface('granite_wall',64,1,0x928982)
     // B-43: coursed stone continues around the swept end and down to the
     // damp band. Unroll the bend from the tangent on the straight section.
@@ -416,11 +429,14 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
     slab.color.multiplyScalar(1.7)
     slab.normalScale.set(.38,.38)
     // B-6: cool grey and warm pale flags, staggered across the walk.
-    const flags=[slab,...[0xc6c7ca,0xe2d2b7,0xf5f4ed].map(tint=>{
+    const flags=[slab,...[0xe0e0df,0xeaddca,0xf5f4ed].map(tint=>{
       const stone=slab.clone()
       stone.color.setHex(tint).multiplyScalar(1.7)
       return stone
     })]
+    const cutStone=slab.clone()
+    cutStone.color.setHex(0xffffff)
+    cutStone.vertexColors=true
     const longRail=railCourses(22,14),endRail=railCourses(6.26,4,false,true),turnRail=railCourses(P,3,true)
     for(const s of [-1,1])buildSide(s)
 
@@ -442,19 +458,85 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
     }
 
     function paveWalk(s){
-      // Hold the original curb, walking level and both tangent points.
+      // Five-course patches keep the original 55 courses and 129 stones.
+      // Break the transverse joint inside each patch without sliver infills.
       let seed=s<0?237:641
       const draw=()=>((seed=seed*16807%2147483647)/2147483647)
-      for(let row=0;row<55;row++){
-        const split=.45+.84*draw()
-        const cuts=row%3?[0,split,1.74]:[0,.34+.24*draw(),1.08+.3*draw(),1.74]
+      let z=200
+      for(const [patch,count] of [5,5,5,5,5,5,5,5,5,4,6].entries()){
+        const cuts=patch%3?[0,.56+.62*draw(),1.74]:[0,.38+.2*draw(),1.03+.25*draw(),1.74]
         for(let i=1;i<cuts.length;i++){
           const a=cuts[i-1],b=cuts[i]
-          box(flags[Math.floor(draw()*4)],s*(3.82+(a+b)/2),.035,200.2+row*.4,b-a-.012,.083,.388)
+          let start=z
+          for(let row=1;row<=count;row++){
+            const stop=z+row*.4+(row===count?0:(draw()-.5)*.19)
+            box(flags[Math.floor(draw()*4)],s*(3.82+(a+b)/2),.035,(start+stop)/2,b-a-.008,.083,stop-start-.008)
+            start=stop
+          }
         }
+        z+=count*.4
       }
     }
 
+    function fanFlags(s,end){
+      // Cut both lanes on the same 24 chords as the curb, with offset headers.
+      const pieces=[]
+      for(const [inner,outer,cuts] of [[2.21,3.006,[0,5,11,15,20,24]],[3.014,3.89,[0,3,7,10,14,17,21,24]]]){
+        for(let i=1;i<cuts.length;i++){
+          const first=cuts[i-1],last=cuts[i]
+          const g=new T.BoxGeometry(1,.083,1,1,1,last-first),p=g.attributes.position
+          const tint=flags[(i+(inner>3?2:0)+(s===end?1:0))%4].color
+          const rgb=[]
+          for(let j=0;j<p.count;j++){
+            const u=.5-s*end*p.getZ(j),d=inner+(outer-inner)*(.5+p.getX(j))
+            const t=(first+u*(last-first))*P/48+Math.sign(.5-u)*Number(u===0||u===1)*.004/d
+            p.setX(j,-s*d*Math.cos(t))
+            p.setZ(j,end*d*Math.sin(t))
+            rgb.push(tint.r,tint.g,tint.b)
+          }
+          g.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+          g.computeVertexNormals()
+          pieces.push(g)
+        }
+      }
+      obj(mergeGeometries(pieces),cutStone,s*7.74,.035,211+end*11,1,1,1)
+    }
+
+    // B-30: the upper step backs onto the landing, with a narrow joint
+    // instead of a recessed strip of paving. Keep the two shallow
+    // courses and landing lip at their measured model levels, rooted at grade.
+    function apron(s){
+      const parts=[]
+      for(const [back,front,top,radius,cuts] of [
+        [225.89,226,.0815,.07,[7.74,9.12,10.36,11.55,12.88,14]],
+        [226.006,226.49,.061,.24,[7.77,8.94,10.57,11.78,13.04,13.99]],
+        [226.496,226.8,.038,.145,[7.77,9.36,10.82,12.08,13.17,13.99]]
+      ]){
+        for(let i=1;i<cuts.length;i++){
+          const a=s*(cuts[i-1]+.007),b=s*(cuts[i]-.007)
+          const r=i===1?radius:0
+          const outline=new T.Shape()
+          outline.moveTo(a,-back-.004)
+          outline.lineTo(b,-back-.004)
+          outline.lineTo(b,-front+.004)
+          outline.lineTo(a+s*r,-front+.004)
+          if(r)outline.quadraticCurveTo(a,-front+.004,a,-front+.004+r)
+          outline.closePath()
+          const g=new T.ExtrudeGeometry(outline,{depth:top-.004,bevelThickness:.004,
+            bevelSize:.004,bevelSegments:3,curveSegments:6})
+          const p=g.attributes.position,uv=g.attributes.uv,rgb=[]
+          const tint=flags[(i+Math.round(top*100))%4].color
+          for(let j=0;j<p.count;j++){
+            const y=p.getZ(j),shade=y<top-.005?.48:y<top-.001?1.12:1
+            rgb.push(tint.r*shade,tint.g*shade,tint.b*shade)
+            uv.setXY(j,p.getX(j)*1.6+i,p.getY(j)*1.6+y)
+          }
+          g.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+          parts.push(g)
+        }
+      }
+      obj(mergeGeometries(parts),cutStone,0,0,0,1,1,1,0,-P/2)
+    }
     function buildPier(s,x,end,halfBay){
       const z=211+end*halfBay
       // Masonry and portrait panels sit directly above the two river piers.
@@ -475,7 +557,7 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
       bend(trim,s,end,2.57,.79,-.116,.21)
       bend(bankCurve,s,end,2.04,.92,-1.65,.16)
       bend(sand,s,end,2.97,2.14,.012,.044)
-      bend(slab,s,end,3.05,1.68,.035,.083)
+      fanFlags(s,end)
       bend(pale,s,end,3.95,.15,.04,.082)
       bend(soot,s,end,4.11,.15,.002,.013)
       box(bankFace,s*10.87,-1.04,bank,6.26,2.14,.75)
@@ -489,8 +571,8 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
       block(s*10.87,bank,6.26,.57)
       box(sand,s*10.87,.012,bank+end*.97,6.26,.044,2.14)
       for(let i=0;i<5;i++)box(slab,s*(7.74+(i+.5)*6.26/5),.035,bank+end*1.05,6.26/5-.008,.083,1.68)
-      box(end<0?slab:pale,s*10.87,.04,bank+end*1.945,6.26,.083,.11)
-      if(end>0)box(soot,s*10.87,.002,bank+2.11,6.26,.013,.15)
+      if(end<0)box(slab,s*10.87,.04,bank-1.945,6.26,.083,.11)
+      else apron(s)
     }
 
     function portrait(s,z){
@@ -778,8 +860,6 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
     })})
     moorBoats(obj,groups)
     const start=14,len=80-start,mid=start+len/2
-    for(let j=0;j<16;j++)for(const dx of [-.079,.079])
-      box(j%3?0xa49d94:0x938e87,dx,.005,224.15+j*.30,.147,.011,.29)
     for(const s of [-1,1]){
       buildApproach(s)
       buildTimberQuay(s)
@@ -797,7 +877,6 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
 
     function buildApproach(s){
       // B-4 and B-30: shallow nosings and round guard stones flanking the setts.
-      if(start===14)for(let i=0;i<2;i++)box(flag,s*10.88,.033-.012*i,226.34+i*.31,6.22,.056-.022*i,.30)
       cyl(trim,s*7.72,.079,226.09,.32,.158,.32,16)
       cyl(light,s*7.72,.462,226.09,.248,.646,.206,16)
       orb(light,s*7.72,.782,226.09,.206,.109,.206)
