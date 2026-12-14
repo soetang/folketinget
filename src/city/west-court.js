@@ -1,5 +1,6 @@
 import {buildWestApproach,westAxis as entryZ,threshold} from './west-approach.js'
 import {buildPrinsFixtures} from '../exterior/prins-wall.js'
+import {westCourtEnd} from '../exterior/paving.js'
 import {buildCourtBronzes} from './court-bronzes.js'
 import {rodBuilder} from '../render/rod.js'
 import * as T from 'three'
@@ -361,10 +362,10 @@ function paveCourt({paint,face}){
   const period=12.8*Math.SQRT2
   const map=paint(1024,1024,draw)
   map.wrapS=map.wrapT=T.RepeatWrapping
-  map.repeat.set(38/period,102/period)
-  map.offset.set((20-38)/period,.5+(entryZ-41)/period)
+  map.repeat.set(38/period,(westCourtEnd+61)/period)
+  map.offset.set((20-38)/period,.5+(entryZ-westCourtEnd)/period)
   map.anisotropy=8
-  face(new T.MeshStandardMaterial({map}),-73.5,0,-10,38,102,0,-P/2)
+  face(new T.MeshStandardMaterial({map}),-73.5,0,(westCourtEnd-61)/2,38,westCourtEnd+61,0,-P/2)
 
   function draw(c){
     const image=c.createImageData(1024,1024),p=image.data
@@ -410,28 +411,31 @@ function paveCourt({paint,face}){
 
 // South end (views 0 and 7). The three-bay gallery meets the existing
 // riding-ground loggia end to end at z=41, without covering its roof.
-function buildSouthGallery({box,copper},{stones,mould,sandstone,panes,chalk},block){
+function buildSouthGallery({box,copper,obj},{stones,mould,sandstone,panes,chalk},block){
   const granite=stones[0],plaster=0xd4cbbd
   const courses=[[1.38,2.76,sandstone,.22],[2.83,.21,granite,.52],[11.68,.19,mould,.46],[11.88,.21,granite,.7],[12.48,1,copper,.35],[13.03,.15,soot,.6]]
   box(plaster,-60.25,6.43,30,11.5,12.86,22)
-  box(plaster,port,6.7,28.5,15,13.4,25)
-  block(-60.25,30,11.5,22.4);block(port,28.5,15,25.4)
+  // Leave 20 cm for the deep, plain reveals on the museum side.
+  box(plaster,port+.1,6.7,23.5,14.8,13.4,15)
+  block(-60.25,30,11.5,22.4);block(port-.13,28.5,15.26,25.4)
   // Dress only the exposed faces. The front takes both outer corners;
   // the short return ends at the gallery band in the re-entrant corner.
   for(const [y,h,m,d] of courses){
     const p=d/2
     box(m,port,y,16-p/2,15+2*p,h,p)
-    box(m,-81-p/2,y,28.5,p,h,25)
+    if(y>2)box(m,-81-p/2,y,23.5,p,h,15)
     box(m,-66+p/2,y,16+(3-p)/2,p,h,3-p)
     box(m,-60.25,y,19-p/2,11.5,h,p)
   }
   box(soot,-60.25,13,30,11.5,.25,22)
-  box(soot,port,13.5,28.5,15,.25,25)
+  box(soot,port,13.5,23.5,15,.25,15)
   const windows=[[1.42,1.12,1.86],[6.26,3.68,2.14],[10.44,1.94,1.82]]
   for(const x of [-64,-60.25,-56.5])for(const [y,h,w] of windows)courtWindow(x,y,h,w)
 
-  // Continue the gallery around the corner into the lane beside the museum.
-  for(let i=0;i<6;i++)for(const [y,h] of windows)laneWindow(i,y,h)
+  // Five plain bays before the lower, dressed wing in the oblique
+  // across Prins Jørgens Gård. The far wing's pitch is estimated.
+  plainReturn()
+  dressedWing()
 
   function courtWindow(x,y,h,w){
     box(mould,x,y,18.86,w+.4,h+.35,.25)
@@ -443,14 +447,49 @@ function buildSouthGallery({box,copper},{stones,mould,sandstone,panes,chalk},blo
     if(y===6.26)box(sandstone,x,8.48,18.54,3.02,.18,.69)
   }
 
-  function laneWindow(i,y,h){
-    const z=16+(i+.5)*25/6
-    box(mould,-81.13,y,z,.29,h+.24,2.16)
-    box(panes[i%3],-81.31,y,z,.1,h,1.85)
-    for(let k=-2;k<=2;k++)box(chalk,-81.39,y,z+k*.46,.075,h,k%2?.033:.076)
-    const n=Math.round(h/.47)
-    for(let j=0;j<=n;j++)box(chalk,-81.39,y-h/2+h*j/n,z,.076,.05,1.88)
-    box(granite,-81.28,y-h/2-.08,z,.54,.16,2.34)
+  function plainReturn(){
+    for(const [b,t,m] of [[0,.89,sandstone],[1.99,2.76,sandstone],[2.76,4.3,plaster],
+                           [7.3,9.1,plaster],[11.1,13.4,plaster]]){
+      box(m,-80.9,(b+t)/2,23.5,.2,t-b,15)
+    }
+    for(let i=0;i<5;i++){
+      const z=17.5+3*i
+      for(const [y,h,n] of [[1.44,1.1,3],[5.8,3,6],[10.1,2,4]]){
+        for(const s of [-1,1])box(y<2?sandstone:plaster,-80.9,y,z+s*1.17,.2,h,.66)
+        laneWindow(-80.85,z,y,h,n,i)
+      }
+    }
+  }
+
+  function laneWindow(x,z,y,h,n,i){
+    box(panes[i%3],x,y,z,.06,h,1.68)
+    const bar=y<2?mould:chalk
+    for(let k=-2;k<=2;k++)box(bar,x-.056,y,z+k*.41,.05,h,k%2?.032:.063)
+    for(let j=0;j<=n;j++)box(bar,x-.06,y-h/2+h*j/n,z,.05,j===n-2?.082:.04,1.68)
+    box(mould,x-.112,y-h/2-.062,z,.31,.124,1.87)
+  }
+
+  function dressedWing(){
+    box(plaster,port,5.75,36,15,11.5,10)
+    box(sandstone,-81.04,3.2,36,.08,6.4,10)
+    for(let i=1;i<=9;i++)box(mould,-81.09,i*.64,36,.023,.025,10)
+    for(const y of [1.32,6.4,11.4])box(granite,-81.12,y,36,.25,.19,10)
+    for(let i=0;i<3;i++){
+      const z=31+(i+.5)*10/3
+      for(const [y,h,n] of [[3.95,3.68,8],[8.8,3.12,6]]){
+        box(granite,-81.11,y,z,.12,h+.32,2)
+        laneWindow(-81.19,z,y,h,n,i)
+        box(sandstone,-81.17,y+h/2+.18,z,.34,.19,2.32)
+      }
+    }
+    // Hip the dark pitch in from both ends, clear of the arcade at z=41.
+    const roof=new T.BoxGeometry(15.96,3.65,10),p=roof.attributes.position
+    for(let i=0;i<p.count;i++)if(p.getY(i)>0){
+      p.setX(i,p.getX(i)*.56)
+      p.setZ(i,p.getZ(i)*.32)
+    }
+    roof.computeVertexNormals()
+    obj(roof,0x41494b,port,13.325,36,1,1,1)
   }
 }
 
@@ -524,12 +563,16 @@ function buildSouthEntrance(geometry,facades,block,rod){
 
 function buildCourtFurnishings(geometry,facades,block,rod){
   const {obj,cyl,orb,shadow,box,iron,green}=geometry
-  const {mould,granite,scroll}=facades
+  const {granite,scroll}=facades
   buildLanterns()
-  for(let j=0;j<4;j++){
-    const x=-90.7+j*2.39
-    cyl(mould,x,.42,39.5,.19,.81,.152)
-    block(x,39.5,.4,.4)
+  // Two court views constrain the near spacing and the museum end;
+  // intervening posts are obscured. Keep the wide opening before the lamp.
+  const z=21
+  for(const x of [-82.35,-83.95,-85.55,-90.45]){
+    cyl(granite,x,.33,z,.2,.66,.185)
+    orb(granite,x,.65,z,.185,.135,.185)
+    shadow(x,z,1,1,.012)
+    block(x,z,.4,.4)
   }
 
   function buildLanterns(){

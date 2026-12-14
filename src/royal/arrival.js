@@ -550,9 +550,12 @@ function stair(g){
  block(g,plaster,turn,-18,corner,corner+.1,hall,landing-.1)
  flight(g,-20,landing,corner,16,.28,0)
  block(g,plaster,turn,-18,-60.4,-59.08,hall,upper)
- for(const [x,y,z,w,d,r] of [[-29.36,hall,axis,2.28,3.92,-H],[-21.57,landing,axis,2.28,.86,-H],[-20,landing,-53.03,2.28,3.14,0],[-20,upper,-59.74,2.28,1.32,0]]){
+ for(const [x,y,z,w,d,r] of [[-29.36,hall,axis,2.28,3.92,-H],[-21.57,landing,axis,2.28,.86,-H],[-20,landing,-53.03,2.28,3.14,0]]){
   carpet(g,x,y,z,w,d,r)
  }
+ // The runner turns into the red-carpeted return (visitor guide, p. 59).
+ carpet(g,-20,upper,-60.42,2.28,2.68)
+ carpet(g,-22.8,upper,-62.9,2.28,17.54,-H)
  g.box(chalk,-21.9,8.94,-59.74,.22,1.06,1.32)
  g.box(g.brass,-21.9,9.49,-59.74,.23,.065,1.32)
 }
@@ -565,19 +568,67 @@ function wallLamp(g,x,y,z){
   g.orb(g.glow,a,b+.28,z+.22,.06,.113,.06)
  }
 }
+function landingRail(g){
+ const z=-60.4,x=-26.95
+ for(const [y,h,d,m] of [[.1,.2,.44,chalk],[.21,.04,.32,gilt],[.98,.14,.29,chalk],[1.08,.065,.32,g.brass]]){
+  g.box(m,x,upper+y,z,8.1,h,d)
+ }
+ for(let i=0;i<=30;i++){
+  const u=-31+i*.27
+  if(i%10===0){
+   g.box(chalk,u,upper+.57,z,.36,.78,.34)
+   frame(g,gilt,u,upper+.57,z-.17,.25,.58,.021,.029)
+  }else{
+   g.box(chalk,u,upper+.56,z,.108,.72,.16)
+   for(const y of [.29,.84])g.box(g.brass,u,upper+y,z,.156,.056,.19)
+   g.rod(g.brass,[u,upper+.31,z],[u,upper+.82,z],.085)
+  }
+ }
+}
+function stairHead(g){
+ // Match the gallery opening in shell.js, leaving solid piers at both ends.
+ for(const [a,b] of [[-31.22,-31],[-22.9,-21.9],[-18.1,-18]]){
+  block(g,plaster,a,b,-60.51,-60.21,upper,14.82)
+ }
+ block(g,plaster,-31,-22.9,-60.51,-60.21,upper+5.8,14.82)
+ block(g,plaster,-21.9,-18.1,-60.4,-60.21,upper+3.35,14.82)
+ for(const x of [-31,-22.9]){
+  g.box(chalk,x,11.33,-60.39,.14,5.8,.49)
+  g.box(gilt,x,11.33,-60.135,.038,5.8,.028)
+ }
+ g.box(chalk,-26.95,14.23,-60.39,8.3,.19,.53)
+ g.box(gilt,-26.95,14.16,-60.39,8.27,.047,.55)
+ landingRail(g)
+ wallLamp(g,-22.4,10.96,-60.12)
+ // Matching lunettes over the flight and the turn to Tårngalleriet (pp. 27, 59).
+ lunette(g,-20,12.22,-60.14,0)
+ lunette(g,-14.2,12.345,-62.9,-H)
+ for(const x of [-21.94,-18.06])g.box(gilt,x,10.13,-60.18,.067,3.4,.09)
+ for(const [y,h,d,m] of [[11.85,.14,.21,chalk],[11.96,.07,.24,gilt],[12.15,.095,.25,chalk]]){
+  g.box(m,-20,y,-60.21,4,h,d)
+ }
+ for(let i=-16;i<=16;i++)g.box(gilt,-20+i*.115,12.07,-60.13,.052,.15,.1)
+}
+function lunette(g,x,y,z,r){
+ arc(g,g.brass,x,y,z,1.94,1.61,.079,.17,r)
+ arc(g,chalk,x,y,z,1.78,1.46,.26,.18,r)
+ arc(g,gilt,x,y,z,1.62,1.32,.052,.17,r)
+ const c=Math.cos(r),s=Math.sin(r)
+ g.box(chalk,x,y-.038,z,3.98,.083,.162,r)
+ for(let i=1;i<14;i++){
+  const t=i*P/14,u=1.78*Math.cos(t),v=y+1.46*Math.sin(t)
+  g.box(putty,x+u*c+.09*s,v,z-u*s+.09*c,.22,.151,.033,r,0,t-H)
+  g.orb(gilt,x+u*c+.115*s,v,z-u*s+.115*c,.044,.044,.044)
+ }
+}
 function stairWell(g){
  floor(g,chalk,-31.42,-17.8,-60.4,-50.4,14.95)
  block(g,plaster,-31.42,-31.22,-60.4,-54.6,hall,14.84)
  block(g,plaster,-31.42,-31.22,-54.6,-50.4,7.99,14.84)
  block(g,plaster,-31.42,-17.8,-50.6,-50.4,hall,14.84)
  block(g,plaster,-18,-17.8,-60.4,-50.6,hall,14.84)
- // The gallery shell faces into the gallery. Close its reverse here,
- // carrying both jambs and the soffit to the middle of the partition.
  block(g,plaster,-31.22,turn,-60.4,-60.21,hall,upper)
- for(const [a,b] of [[-31.22,-21.9],[-18.1,-18]]){
-  block(g,plaster,a,b,-60.4,-60.21,upper,14.82)
- }
- block(g,plaster,-21.9,-18.1,-60.4,-60.21,upper+3.35,14.82)
+ stairHead(g)
  for(const [a,b] of [[-31.2,-28],[-28,-24.3],[-24.3,-21.4],[-21.4,-18]]){
   g.box(ochre,(a+b)/2,6.17,-50.64,b-a-.35,3.63,.105)
   frame(g,chalk,(a+b)/2,6.17,-50.71,b-a-.62,3.32,.04,.04)
@@ -599,9 +650,6 @@ function stairWell(g){
   frame(g,chalk,x,5.59,-60.08,3.04,4.64,.065,.09)
   wallLamp(g,x,5.33,-59.98)
  }
- for(const x of [-22.69,-26.91])wallLamp(g,x,10.73,-59.91)
- arc(g,g.brass,-20,12.28,-60.07,1.94,1.41,.098,.15)
- arc(g,chalk,-20,12.28,-60.08,1.8,1.29,.17,.14)
 }
 function vase(g){
  const x=-27.4,z=-54.49

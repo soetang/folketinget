@@ -586,7 +586,73 @@ function effigy(p){
  block(0,.44,.828,.601)
 }
 
+// Looking up the last flight (visitor guide p. 27): marble bust and
+// gilt oval between the dark window hangings, behind the chandeliers.
+function landingBust(p){
+ const {box,gem,block,g,at}=p
+ frame(p,gold,0,3.44,.15,3.35,4.59,.05)
+ for(const [w,h,d,m] of [[.85,1.14,.18,brass],[.81,1.1,.204,leaf],[.74,1.02,.224,gold],[.703,.978,.245,0x51483e]]){
+  g.orb(m,...at(0,3.17,d),w,h,.041)
+ }
+ for(let i=0;i<32;i++){
+  const t=i*pi/16
+  gem(leaf,.784*Math.sin(t),3.17+1.062*Math.cos(t),.262,.044,.072,.034,-t)
+ }
+ for(const s of sides){
+  gem(gold,s*.14,4.34,.207,.097,.238,.068,-s*.68)
+  gem(leaf,s*.1,2.035,.199,.073,.165,.062,s*.81)
+ }
+ block(0,.61,.6,.6)
+ box(0xcbbca6,0,.643,.61,.444,1.286,.444)
+ for(const y of [.072,1.26])box(ivory,0,y,.61,.594,.144,.594)
+ box(gold,0,.169,.61,.492,.043,.492)
+ g.orb(ivory,...at(0,1.51,.61),.38,.227,.195)
+ gem(ivory,0,1.725,.61,.116,.176,.105)
+ g.orb(ivory,...at(0,1.923,.628),.143,.196,.146)
+ g.orb(0xdacdb8,...at(0,1.992,.584),.153,.14,.149)
+ gem(ivory,-.023,1.914,.767,.029,.045,.047)
+ for(const s of sides)gem(0xe4d6be,.127*s,1.57,.77,.053,.172,.028,-s*.74)
+ g.shadow(-20,-64.79,1.38,1.25,floor+.015)
+}
+
+function landingWindow(p){
+ const {box,glass}=p
+ box(glass,0,3.14,.148,1.82,4.19,.04)
+ for(const x of [-.9,0,.9])box(ivory,x,3.14,.19,.06,4.21,.06)
+ for(let i=0;i<=7;i++)box(ivory,0,1.04+i*.6,.196,1.86,.046,.054)
+ box(ivory,0,1.035,.232,2.3,.089,.256)
+ for(const s of sides){
+  for(let i=0;i<5;i++){
+   box(i%2?0x47372e:coal,s*(.791+.114*i),2.72,.244+.045*(i%2),.134,5.397,.107,0,s*.029)
+  }
+ }
+ box(gold,0,5.45,.249,2.74,.097,.234)
+}
+
+function stairGallery(ctx){
+ landingBust(station(ctx,-20,-65.4))
+ for(const x of [-29.5,-24.3,-16.17])landingWindow(station(ctx,x,-65.4))
+ const table=station(ctx,-26.91,-65.4)
+ table.block(0,.58,1.39,.69)
+ table.box(gold,0,.881,.58,1.34,.147,.632)
+ table.box(ivory,0,.978,.58,1.413,.068,.691)
+ for(const s of sides){
+  for(const z of [.32,.84])table.box(gold,s*.568,.408,z,.063,.816,.063)
+  bergere(station(ctx,-26.91+s*1.17,-64.73),true)
+ }
+ table.cyl(brass,0,1.22,.58,.122,.412,.246)
+ for(let i=0;i<23;i++){
+  const t=i*2.4,r=Math.sqrt(i/23)*.39
+  table.gem([wine,0xa35b61,0x77504a][i%3],r*Math.cos(t),1.79-r*r*2,.58+r*Math.sin(t),.151,.155,.145)
+ }
+ const door=station(ctx,-14,-62.9,-pi/2)
+ sconces(door,-2.116)
+ sconces(door,2.116)
+ for(const x of [-27,-20])chandelier(ctx,x,-62.9,6.6,3.58,.611,12)
+}
+
 function gallery(ctx){
+ stairGallery(ctx)
  for(const s of sides){
   const z=-62.9+s*2.5,a=s===1?pi:0
   for(const [i,x] of [-12.42,-9.41,-6.45,-3.22,3.22,6.49].entries()){

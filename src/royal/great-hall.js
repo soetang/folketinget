@@ -43,7 +43,8 @@ function pavement(g){
   c.globalAlpha=.72
   c.drawImage(marble,0,0,512,512)
  },4,12)
- tile.roughness=.29
+ // Keep the dark courses visible through the reflected window light.
+ tile.roughness=.49
  g.face(tile,X,8.44,Z,14,40,0,-half)
  const bounce=g.paint(128,128,c=>{
   const light=c.createRadialGradient(64,64,0,64,64,64)
@@ -250,24 +251,21 @@ function upperReturn(w,m){
 // submitting each prism or each of the sixty candle sockets separately.
 function venetian(g){
  const xyz=[],rgb=[],uv=[],idx=[],tone=new T.Color()
- function vertex(x,y,z,tint){
-  xyz.push(x,y,z)
-  tone.setHex(tint)
+ function curve(a,r,y,b,tint,gain=1){
+  xyz.push(r*Math.sin(a)+b*Math.cos(a),y,r*Math.cos(a)-b*Math.sin(a))
+  tone.setHex(tint).multiplyScalar(gain)
   rgb.push(tone.r,tone.g,tone.b)
   uv.push(0,0)
  }
- function curve(a,r,y,b,t){
-  vertex(r*Math.sin(a)+b*Math.cos(a),y,r*Math.cos(a)-b*Math.sin(a),t)
- }
  function strip(points,a){
   const n=xyz.length/3
-  for(const [r,h,w,t] of points){
+  for(const [r,h,w,t,gain] of points){
    const i=xyz.length/3
    // A triangular section catches light from below as well
    // as across the hall, where flat ribbon arms turn edge-on.
-   curve(a,r-w*.48,h,-w,t)
-   curve(a,r-w*.48,h,w,0xfff7df)
-   curve(a,r+w,h,0,0xfffdf3)
+   curve(a,r-w*.48,h,-w,t,gain)
+   curve(a,r-w*.48,h,w,0xfff7df,gain)
+   curve(a,r+w,h,0,0xfffdf3,gain)
    if(i===n)continue
    for(let j=0;j<3;j++){
     const p=i+j,q=i+(j+1)%3
@@ -290,13 +288,15 @@ function venetian(g){
   [.48,4.24,ivory],[.29,4.32,stone],[.32,4.48,ivory],[.43,4.82,stone],
   [.45,5.08,0xffebb2],[.21,5.32,stone],[.11,5.56,ivory],[.25,5.67,stone],
   [.08,5.9,ivory],[.31,6.11,stone],[.14,6.2,0xe8c684],[0,6.38,ivory]],12)
+ // Only the candle tips carry high linear colour values. The bowls and
+ // pendants retain their shading, all in the same instanced mesh.
  function tier(count,r,y,offset){
   for(let i=0;i<count;i++){
    const a=(i+offset)*2*pi/count
    const warm=0xd4ad75,clear=0xc4bdac
    strip([[.15,y-.32,.045,warm],[r*.67,y-.47,.036,clear],[r*.91,y-.35,.033,ivory],
     [r,y-.1,.029,clear],[r,y,.098,warm],[r,y+.045,.029,ivory],
-    [r,y+.195,.024,0xffdf9a],[r,y+.23,.045,0xfffcee],[r,y+.335,.001,0xffffff]],a)
+    [r,y+.195,.024,0xffdf9a],[r,y+.23,.045,0xfffcee,7],[r,y+.335,.001,0xffffff,7]],a)
    if(i%2===0)strip([[r*.88,y-.29,.01,warm],[r*.89,y-.46,.013,ivory],
     [r*.9,y-.54,.056,clear],[r*.9,y-.62,.001,ivory]],a)
   }
@@ -307,18 +307,18 @@ function venetian(g){
  tier(6,.345,5.44,.5)
  const mesh=g.texturedTriangles(xyz,uv,idx,rgb)
  const glass=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.14,
-  emissive:0xffe6bc,emissiveIntensity:.42,flatShading:true})
+  emissive:0xffe6bc,emissiveIntensity:.065,flatShading:true})
  const shine=g.paint(128,128,c=>{
   const glow=c.createRadialGradient(64,64,1,64,64,64)
   for(const [i,t] of [[0,'#fffadaec'],[.46,'#ffecb78c'],[1,'#ffdfa000']])glow.addColorStop(i,t)
   c.fillStyle=glow
   c.fillRect(0,0,128,128)
  })
- const flare=new T.MeshBasicMaterial({map:shine,blending:T.AdditiveBlending,transparent:true,
+ const flare=new T.MeshBasicMaterial({map:shine,blending:T.AdditiveBlending,transparent:true,opacity:.27,
   depthWrite:false,side:T.DoubleSide})
  return (x,z)=>{
   g.obj(mesh,glass,x,floor,z,1,1,1)
-  for(const angle of [0,half])g.face(flare,x,floor+4.8,z,2.98,2.76,angle)
+  for(const angle of [0,half])g.face(flare,x,floor+5.08,z,2.98,2.28,angle)
   g.cyl(iron,x,floor+8,z,.024,3.64,.024,6)
   g.cyl(ivory,x,floor+9.81,z,.17,.24,.63,16)
   g.cyl(0xb79866,x,floor+9.69,z,.14,.12,.19,12)

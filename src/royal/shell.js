@@ -182,10 +182,28 @@ function threshold(run,l,r){
  }
 }
 
-function side(run){
+// The return overlooks the stair well. Its rail and soffit are built
+// from the stair side; keep the two short wall ends and the floor here.
+function overlook(run,a,b){
+ const {point,plaster,wall,h,x1}=run
+ const l=x1+22.9,r=x1+31
+ for(const [u,v] of [[a,l],[r,b]]){
+  const bottom=edge(run,u,v,1,.12),top=edge(run,u,v,h-.4,.12)
+  plaster(wall,...bottom,top[1],top[0])
+  wainscot(run,u,v)
+ }
+ plaster(wall,point(l,5.8,.12),point(r,5.8,.12),point(r,h-.4,.12),point(l,h-.4,.12))
+ floorStrip(run,a,b-.22,.22,.22)
+}
+
+function side(run,stair){
  const {cuts,h,plaster,wall,length,openings}=run
  for(let i=1;i<cuts.length;i++){
   const a=cuts[i-1],b=cuts[i]
+  if(stair&&b===length){
+   overlook(run,a,b)
+   continue
+  }
   const lower=edge(run,a,b,i%2?1:top,.12),upper=edge(run,a,b,h-.4,.12)
   plaster(wall,...lower,upper[1],upper[0])
   if(i%2){
@@ -209,7 +227,7 @@ function shellRoom(geometry,materials,room){
  const width=x1-x0,depth=z1-z0
  side(wallRun(base,x0,z0,1,0,width))
  side(wallRun(base,x1,z0,0,1,depth))
- side(wallRun(base,x1,z1,-1,0,width))
+ side(wallRun(base,x1,z1,-1,0,width),room.id==='return')
  side(wallRun(base,x0,z1,0,-1,depth))
  const ceiling=(x,z)=>[x,h,z,0,0]
  plaster.polygon(0xf6efdf,ceiling(x0+.38,z0+.38),ceiling(x1-.38,z0+.38),
@@ -225,5 +243,6 @@ export function buildRoyalShell(geometry,timber){
  floor.normalScale.setScalar(.6)
  const plaster=new T.MeshStandardMaterial({vertexColors:true,roughness:.89})
  const wood=new T.MeshStandardMaterial({vertexColors:true,map:timber.chamberFinish.oak.map,roughness:.42})
- for(const room of royalRooms)shellRoom(geometry,{floor,plaster,wood},room)
+ const marble=geometry.surface('marble_01',1,1,0xfff9ef)
+ for(const room of royalRooms)shellRoom(geometry,{floor:room.id==='return'?marble:floor,plaster,wood},room)
 }

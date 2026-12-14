@@ -4,6 +4,8 @@ import {westAxis} from '../city/west-approach.js'
 const P=Math.PI
 const west=54.5,east=92,north=-67.75,south=40,portal=-18.5,arch=73
 const width=east-west,depth=south-north
+// The court diamonds stop at the gallery; the museum lane continues in setts.
+export const westCourtEnd=19
 
 // The two paving atlases need over eight million successive Park–Miller
 // samples. Split the product at bit 31: 2^31 ≡ 1 (mod 2^31−1), so folding
@@ -158,7 +160,7 @@ function cobblestoneField(obj,paint,surface){
  court.lineTo(east,-north);court.lineTo(west,-north);court.closePath()
  field.holes.push(court)
  const flags=new T.Path()
- flags.moveTo(-92.5,-41);flags.lineTo(-54.5,-41)
+ flags.moveTo(-92.5,-westCourtEnd);flags.lineTo(-54.5,-westCourtEnd)
  flags.lineTo(-54.5,61);flags.lineTo(-92.5,61);flags.closePath()
  field.holes.push(flags)
  paveInnerCourt(field,obj,paint)

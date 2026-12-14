@@ -9,11 +9,31 @@ export const pendantZ=[-1.2,6.4]
 const axis=(pendantZ[0]+pendantZ[1])/2
 const soffit=12.26
 
-export function buildSoffit({obj,box},{cream,white}){
+// One open-backed casting for the foliage. Its edges sink into the
+// underlying plaster; the raised midrib catches light on both folds.
+function leafCasting(){
+  const tone=[.61,.7,1,.7,.76,.98,.76,.64]
+  return tintedSurface([
+    0,0,-1,  -.86,0,-.48, 0,-1,-.48, .86,0,-.48,
+    -1,0,.18, 0,-.8,.18, 1,0,.18,  0,0,1
+  ],tone.flatMap(t=>[t,t*.97,t*.92]),[
+    0,2,1, 0,3,2, 1,2,4, 2,5,4, 2,3,6, 2,6,5, 4,5,7, 5,6,7
+  ])
+}
+
+function ellipse(w,d,steps){
+  return inset=>Array.from({length:steps},(_,i)=>{
+    const a=2*Math.PI*i/steps
+    return [(w-inset)*Math.cos(a),(d-inset)*Math.sin(a)]
+  })
+}
+
+export function buildSoffit({obj,box},{cream}){
   box(cream,0,13,3,27,.3,17)
   // Close the back of the last beam into the gallery lintel.
   box(cream,0,12.56,10.4,26,.64,.54)
-  const leaf=new T.SphereGeometry(1,6,4)
+  const leaf=leafCasting()
+  const white=new T.MeshStandardMaterial({vertexColors:true,roughness:.94})
   const position=[],color=[],index=[]
   const edges=[-13,...pendantX,13]
   const bays=[-5,...pendantZ,10.2]
@@ -37,12 +57,12 @@ export function buildSoffit({obj,box},{cream,white}){
     }
   }
   const plaster=tintedSurface(position,color,index)
-  obj(plaster,new T.MeshStandardMaterial({vertexColors:true,roughness:.94}),0,0,0,1,1,1)
+  obj(plaster,white,0,0,0,1,1,1)
 
   // Sweep from the outside in. Duplicate vertices across arrises to keep
   // a crisp normal on the beam cheeks. A little shade under each lip:
   // the chamber's directional shadow does not reach into these returns.
-  function mould(x,z,outline,profile){
+  function mould(x,z,outline,profile,centre){
     let last
     for(const [inset,y,tone] of profile){
       const ring=outline(inset).map(([u,v])=>[x+u,y,z+v,tone])
@@ -58,6 +78,12 @@ export function buildSoffit({obj,box},{cream,white}){
         }
       }
       last=ring
+    }
+    if(centre){
+      const k=position.length/3,start=k-2*last.length+1
+      position.push(x,centre,z)
+      color.push(1,.97,.92)
+      for(let i=0;i<last.length;i++)index.push(k,start+2*i,start+2*((i+1)%last.length))
     }
   }
 
@@ -101,12 +127,28 @@ export function buildSoffit({obj,box},{cream,white}){
       const n=Math.round(Math.hypot(a-u,b-v)/.16)
       for(let j=0;j<n;j++){
         const t=(j+.5)/n
-        obj(leaf,white,x+u+(a-u)*t,12.75,z+v+(b-v)*t,.085,.068,.123,Math.atan2(a-u,b-v)+.52)
+        obj(leaf,white,x+u+(a-u)*t,12.78,z+v+(b-v)*t,.103,.105,.148,Math.atan2(a-u,b-v)+.52)
       }
     }
-    for(const s of [-1,1])for(let i=-4;i<=4;i++){
-      const a=i*.26
-      obj(leaf,white,x+s*.23*Math.sin(a),12.77,z+s*(2.47+.23*Math.cos(a)),.088,.123,.305,a)
+    for(const s of [-1,1]){
+      for(let i=-5;i<=5;i++){
+        const a=i*.23
+        obj(leaf,white,x+.32*Math.sin(a),12.86,z+s*(2.36+.32*Math.cos(a)),.116,.18,.39,s>0?a:Math.PI-a)
+      }
+      for(const side of [-1,1])foliage(x,z,side,s,1.21,2.52)
+    }
+  }
+
+  // Swept acanthus returns fill the spandrels between the inner frame
+  // and the stepped corners. Mirror at both axes.
+  function foliage(x,z,side,end,u,v){
+    for(const [a,b,c,d,w] of [
+      [-.54,.21,.03,.12,.078],[-.37,.14,.12,.26,.095],[-.19,.06,.24,.14,.12],
+      [-.08,.12,.22,-.13,.14],[.04,.13,.34,-.03,.095],[.13,.05,.29,-.34,.1],
+      [.15,-.09,.36,-.22,.079]
+    ]){
+      const angle=Math.atan2(side*(c-a),end*(d-b))
+      obj(leaf,white,x+side*(u+(a+c)/2),12.86,z+end*(v+(b+d)/2),w,.13,Math.hypot(c-a,d-b)/2,angle)
     }
   }
 
@@ -150,22 +192,63 @@ export function buildSoffit({obj,box},{cream,white}){
     }
   }
 
-  // The smaller fields carry oval wreaths, not more copies of the centre.
-  // Leave their individual territorial devices unresolved.
+  // Two ranks of overlapping laurel following the tangent of the oval.
   function medallion(x,z){
-    function oval(inset){
-      return Array.from({length:36},(_,i)=>{
-        const a=i*Math.PI/18
-        return [(1.52-inset)*Math.cos(a),(1.15-inset)*Math.sin(a)]
-      })
-    }
+    const oval=ellipse(1.52,1.15,40)
     mould(x,z,oval,[
-      [0,12.86,.7],[.06,12.73,.97],[.12,12.73,1],[.17,12.78,.65],
-      [.38,12.78,.72],[.42,12.71,.97],[.5,12.71,1],[.54,12.86,.59]
+      [0,12.86,.7],[.05,12.73,.97],[.10,12.73,1],[.13,12.78,.65],
+      [.42,12.78,.72],[.45,12.71,.97],[.49,12.71,1],[.52,12.86,.59]
     ])
     oval(.275).forEach(([u,v],i)=>{
-      obj(leaf,white,x+u,12.744,z+v,.083,.086,.165,-i*Math.PI/18+(i%2?.54:-.54))
+      const a=i*Math.PI/20
+      const t=Math.atan2(-1.245*Math.sin(a),.875*Math.cos(a))
+      for(const s of [-1,1])
+        obj(leaf,white,x+u+s*.058*Math.cos(t),12.79,z+v-s*.058*Math.sin(t),.089,.125,.166,t+s*.46)
     })
+    for(const s of [-1,1]){
+      for(const end of [-1,1])foliage(x,z,s,end,1.28,.84)
+      for(let i=-3;i<=3;i++)
+        obj(leaf,white,x+.074*i,12.787,z+s*(1.076-.009*i*i),.086,.16,.17,Math.atan2(.51*i,s))
+    }
+    shield(x,z)
+  }
+
+  // F-aa6a: rolled oval cartouche, inset tablet and small scrolls at the
+  // ends. Keep less legible devices abstract, without assigning territories.
+  function shield(x,z){
+    mould(x,z,ellipse(.948,.605,28),[
+      [0,12.86,.55],[.048,12.714,.83],[.108,12.678,1],[.193,12.69,.93],
+      [.226,12.727,.67],[.25,12.71,1],[.274,12.728,.84]
+    ],12.728)
+    for(const s of [-1,1]){
+      mould(x+s*.87,z,ellipse(.119,.127,10),[
+        [0,12.76,.6],[.029,12.638,1],[.063,12.65,.78]
+      ],12.63)
+      for(const t of [-1,1])
+        obj(leaf,white,x+s*.836,12.738,z+t*.165,.077,.102,.127,Math.atan2(-s*.34,t))
+    }
+    device(x,z)
+  }
+
+  function device(x,z){
+    if(x===5&&z>pendantZ[1]){
+      const cross=[[-.17,-.28],[.17,-.28],[.094,-.067],[.54,-.103],[.54,.103],[.094,.067],
+        [.17,.28],[-.17,.28],[-.094,.067],[-.54,.103],[-.54,-.103],[-.094,-.067]]
+      mould(x,z,k=>cross.map(([u,v])=>[k*u,k*v]),[[1,12.735,.56],[.96,12.681,.98]],12.681)
+    }else if(x>pendantX[3]&&z<pendantZ[0]){
+      for(const u of [-.24,0,.24])
+        mould(x+u,z,ellipse(.081,.265,12),[[0,12.734,.61],[.022,12.69,.96]],12.69)
+    }else{
+      // Block in the broad, uneven silhouettes on the gallery side and
+      // the taller return. The smaller contours are lost in foreshortening.
+      const upright=Math.abs(x)>pendantX[3]&&z<axis
+      const outline=ellipse(.48,.192,24)(0).map(([u,v],i)=>{
+        const a=i*Math.PI/12
+        const r=1+.14*Math.cos(4*a)+.08*Math.sin(7*a+x)
+        return upright?[-v*r,u*r*.51]:[u*r,v*r+.064*Math.sin(3*a+x)]
+      })
+      mould(x,z,k=>outline.map(([u,v])=>[k*u,k*v]),[[1,12.74,.59],[.89,12.692,.94]],12.665)
+    }
   }
 
   // Paired tapering swags on the beam faces, meeting at a small boss.
@@ -174,16 +257,19 @@ export function buildSoffit({obj,box},{cream,white}){
     const n=length>6?4:2
     for(let i=1;i<n;i++){
       const t=length*(i/n-.5)
-      obj(leaf,white,x+t*dx,soffit,z+t*dz,.179,.093,.179)
+      mould(x+t*dx,z+t*dz,ellipse(.193,.193,16),[
+        [0,soffit+.01,.62],[.022,soffit-.05,1],[.05,soffit-.052,.95],
+        [.064,soffit-.026,.58],[.09,soffit-.066,.93]
+      ],soffit-.106)
     }
     for(let i=0;i<n;i++){
       const span=length/n,count=Math.round((span-.5)/.17)
       const mid=length*((i+.5)/n-.5)
       for(let j=0;j<count;j++){
         const f=(j+.5)/count
-        const t=mid+(f-.5)*(span-.5),r=.053+.085*Math.sin(Math.PI*f)
+        const t=mid+(f-.5)*(span-.5),r=.053+.105*Math.sin(Math.PI*f)
         for(const s of [-1,1])
-          obj(leaf,white,x+t*dx+s*r*.5*dz,soffit,z+t*dz-s*r*.5*dx,r*.68,.079,.157,a+(i%2?-s:s)*.54)
+          obj(leaf,white,x+t*dx+s*r*.5*dz,soffit+.006,z+t*dz-s*r*.5*dx,r*.71,.067+r*.43,.182,a+(i%2?Math.PI-s*.54:s*.54))
       }
     }
   }

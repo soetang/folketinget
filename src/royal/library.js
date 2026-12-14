@@ -275,7 +275,11 @@ function frame(ctx,x,z,r=0){
   block(a,b,width,depth)
   g.shadow(a,b,width+.65,depth+.65,floor+.026)
  }
- return {...ctx,box,face,column,solid}
+ function turn(u,s){
+  const [a,,b]=at(u,0,0)
+  return frame(ctx,a,b,r+s*east)
+ }
+ return {...ctx,box,face,column,solid,turn}
 }
 
 function border(f,u,y,d,w,h,m=gilt,s=.055){
@@ -289,14 +293,18 @@ function windowBay(f,u,w,h,fabric){
  const {box,face,glass,solid}=f,y=1.1+h/2
  face(glass,u,y,.15,w,h)
  border(f,u,y,.225,w+.14,h+.14,ivory,.13)
- box(ivory,u,1.09,.31,w+.31,.12,.43)
  for(let i=-1;i<=1;i++)box(ivory,u+i*w/4,y,.19,i===0?.077:.032,h,.07)
  for(let i=1;i<7;i++)box(ivory,u,1.1+h*i/7,.2,w,i===5?.08:.032,.055)
  solid(u,.27,w+.34,.5)
  if(fabric===peacock){
+  box(ivory,u,1.12,.224,w+.15,.24,.208)
+  face(f.art(15),u,1.125,.332,w-.04,.18)
+  box(ivory,u,1.242,.266,w+.18,.056,.292)
+  box(gilt,u,1.24,.413,w+.18,.024,.016)
   for(let j=0;j<6;j++)box(fabric,u,1.1+h-.065-j*.101,.29+j*.009,w,.12,.08)
   return
  }
+ box(ivory,u,1.09,.31,w+.31,.12,.43)
  curtains(box,u,w,h)
 }
 
@@ -339,43 +347,67 @@ function chandelier(ctx,x,z,h,scale){
  f.column(ctx.glow,0,y-.82*scale,0,.04,.32*scale,.19*scale)
 }
 
-function bookBay(f,u,w,y,h){
+function bookBay(f,u,w,y,h,first){
  const {art,box,face}=f
- box(ink,u,y,.314,w,h,.28)
  face(art(0),u,y,.46,w,h)
  for(const s of sides){
-  box(ivory,u+s*w/2,y,.51,.103,h+.05,.14)
-  box(gilt,u+s*w/2,y,.587,.023,h,.018)
+  // Each stile runs back to the wall. Adjacent bays share the same stile.
+  if(first||s===1){
+   box(ivory,u+s*w/2,y,.35,.104,h,.46)
+   box(gilt,u+s*w/2,y,.587,.023,h,.018)
+  }
   box(gilt,u+s*(w/2-.114),y+h/2-.079,.499,.22,.07,.065,s*pi/4)
  }
- for(let i=-1;i<=1;i++)box(f.timber,u,y+i*h/4,.484,w,.037,.055)
+ for(let i=-1;i<=1;i++)box(f.timber,u,y+i*h/4,.484,w-.1,.037,.055)
+}
+
+// The sides of the cases form the panelled reveals at windows and doors.
+// Run the dado around the corner, then frame the tall field above the sill.
+function bookReturn(f,x,s){
+ const side=f.turn(x+s*.052,s),centre=-s*.375
+ border(side,-s*.408,.51,-.014,.336,.72,bronze,.016)
+ border(side,centre,2.21,-.014,.218,1.76,gilt,.016)
+ side.box(gilt,centre,2.21,.006,.094,.094,.02,pi/4)
+ side.box(bronze,centre,2.21,.018,.052,.052,.016,pi/4)
+ for(const k of sides)side.box(gilt,centre,2.21+k*.1,.006,.02,.08,.019)
+}
+
+function pilaster(f,x){
+ const {box}=f
+ box(ivory,x,.515,.622,.208,1.03,.22)
+ box(gilt,x,1.04,.622,.236,.065,.258)
+ box(ivory,x,2.17,.617,.195,2.25,.236)
+ for(let k=-1;k<=1;k++)box(bronze,x+k*.054,2.1,.742,.025,1.96,.024)
+ box(gilt,x,3.12,.62,.32,.13,.34)
+ box(gilt,x,5.04,.5,.29,.12,.32)
+ f.column(bronze,x,5.19,.57,.07,.224,.117)
+ for(const k of sides){
+  box(gilt,x+k*.053,5.287,.674,.082,.08,.04,k*.28)
+  box(ink,x+k*.051,5.29,.699,.026,.026,.015)
+ }
 }
 
 function bookRun(f,u,w,n,gallery){
  const {box,face,art,solid}=f
  solid(u,.38,w+.12,gallery?.76:.6)
- box(ivory,u,.5,.42,w,1,.42)
+ box(ivory,u,.62,.375,w+.104,1.24,.51)
+ box(bronze,u,.044,.39,w+.12,.088,.54)
+ box(gilt,u,1.011,.405,w+.14,.042,.57)
+ box(gilt,u,1.24,.405,w+.14,.04,.57)
+ box(ivory,u,3.29,.37,w+.12,.12,.5)
+ box(ivory,u,3.4,.418,w+.14,.16,.596)
+ if(gallery)box(gilt,u,5.04,.37,w+.12,.09,.5)
  for(let j=0;j<n;j++){
   const x=u-w/2+(j+.5)*w/n
   border(f,x,.51,.641,w/n-.16,.72,bronze,.019)
-  bookBay(f,x,w/n,2.085,2.13)
-  face(art(15),x,3.28,.573,w/n-.09,.21)
-  if(gallery)bookBay(f,x,w/n,4.24,1.56)
+  face(art(15),x,1.125,.634,w/n-.14,.18)
+  bookBay(f,x,w/n,2.245,1.97,j===0)
+  if(gallery)bookBay(f,x,w/n,4.24,1.52,j===0)
  }
- box(gilt,u,1.011,.51,w+.09,.08,.36)
- box(ivory,u,3.41,.462,w+.12,.16,.51)
- if(!gallery)return
  for(const s of sides){
   const x=u+s*w/2
-  box(ivory,x,2.17,.617,.195,2.25,.236)
-  for(let k=-1;k<=1;k++)box(bronze,x+k*.054,2.1,.742,.025,1.96,.024)
-  box(gilt,x,3.12,.62,.32,.13,.34)
-  box(gilt,x,5.04,.5,.29,.12,.32)
-  f.column(bronze,x,5.19,.57,.07,.224,.117)
-  for(const k of sides){
-   box(gilt,x+k*.053,5.287,.674,.082,.08,.04,k*.28)
-   box(ink,x+k*.051,5.29,.699,.026,.026,.015)
-  }
+  bookReturn(f,x,s)
+  if(gallery)pilaster(f,x)
  }
 }
 
@@ -393,8 +425,11 @@ function balcony(f,w){
 function library(ctx){
  const seats=frame(ctx,-31.24,20.4,east)
  const inner=frame(ctx,-31.6,20.4,east),court=frame(ctx,-26.3,20.4,west)
- for(const u of [-4,0,4])bookRun(inner,u,3.94,4,true)
- for(const u of [-4.18,0,4.18])bookRun(court,u,2.49,2,true)
+ bookRun(inner,0,11.88,12,true)
+ for(const s of sides)pilaster(inner,s*1.98)
+ // Three glazed cases between the windows; the outer runs meet the end cases.
+ bookRun(court,0,2.49,3,true)
+ for(const s of sides)bookRun(court,s*4.435,3,3,true)
  for(const u of [-2.09,2.09])windowBay(court,u,1.45,3.77,peacock)
  for(const wall of [inner,court])balcony(wall,12.12)
  libraryEnds(ctx)

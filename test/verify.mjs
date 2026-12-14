@@ -1177,6 +1177,20 @@ trip('Prins Jørgens Gård / between the stands and plinth, around the side stai
   assert(landing,'missing side landing')
   near(landing[1],1.65,.02,'side landing height')
 })
+trip('Thorvaldsens Museum / court steps, bollard gap and west arcade', [
+  [-74.25,-.79],[-74.96,-.79],[-75.91,-.79],[-83.3,10],[-88.4,18],
+  [-88.4,28],[-88.31,39.5],[-88.31,44],[-83,44],
+].map(outside),()=>{
+  for(const x of [-82.35,-83.95,-85.55,-90.45]){
+    const top=app.linkHit([x,1.67,21],[0,-1,0],2)
+    near(top?.[1],.78,.04,'stone bollard height')
+    assert(!app.valid(Math.max(-90,x),21),'walked through bollard')
+  }
+  assert(!app.valid(-87.1,26.5),'walked through lane lamp')
+  const post=app.linkHit([-74.96,1.67,-.79],[-8.99,-1.2,21.79],24)
+  near(post?.[2],20.83,.08,'step return masks the second bollard')
+  assert.equal(app.linkHit([-88.4,1.67,17],[0,0,1],28),undefined,'blocked museum lane')
+})
 trip('Slotspladsen / chapel approach and return',
   [[0,-94],[-15,-92],[-72,-92],[-76.22,-102.66],[-89,-102.66]].map(outside))
 test('chapel quay / crossing, rail and public walking boundary',()=>{
