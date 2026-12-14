@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {snapClock} from './snap-clock.js'
 
 // Google tour, October 2013: 35/42 outside the two arches, 40 looking
 // in four directions, 34 towards the members' room, 45/50 towards the
@@ -185,9 +186,7 @@ function screens(g){
   glazedDoor(g,x)
  }
  box(ivory,41,2.84,12.37,.42,.59,.1)
- box(ink,41,2.9,12.424,.344,.344,.015)
- for(const [y,w,h] of [[2.97,.018,.14],[2.9,.127,.019]])
-  box(ivory,41+w/2,y,12.437,w,h,.014)
+ g.face(snapClock(g.paint),41,2.84,12.424,.412,.55)
  box(0x138a6d,41,2.32,12.37,.25,.23,.11)
 }
 
@@ -264,8 +263,8 @@ function members({box,slab,face,parquet,label,glass,cyl,brass}){
   const x=39.8+a*1.758
   box(glass,x,1.416,22.67,.022,2.83,1.202)
   box(0x725335,x,.041,22.67,.034,.082,1.202)
-  cyl(brass,x-a*.087,1.213,22.172,.017,1.285)
-  for(const y of [.65,1.77])box(brass,x-a*.049,y,22.172,.112,.026,.026)
+  for(const s of sides)cyl(brass,x+s*.071,1.29,22.172,.019,1.51)
+  for(const y of [.62,1.96])box(brass,x,y,22.172,.146,.026,.026)
  }
 }
 
@@ -299,6 +298,11 @@ function gallery(paint){
 function counters(g){
  const {box,face,wash,glow,paint,label}=g
  const prints=gallery(paint)
+ // The high table meets a single backlit print between the glass arches.
+ box(wash,41,1.49,12.348,1.94,1.032,.056)
+ box(glow,41,1.978,12.416,1.94,.034,.18)
+ box(steel,41,2.035,12.432,1.94,.079,.224)
+ face(prints[0],41,1.49,12.38,.82,.546)
  // Shelf axes point into the café. Leave the west arch and both dining
  // room jambs clear, even at the ends of the bar tops.
  function shelf(x,z,r,w,n){
@@ -310,7 +314,7 @@ function counters(g){
   B(honey,1.006,.226,w,.045,.452)
   for(let i=0;i<n;i++){
    const k=((i+.5)/n-.5)*w
-   face(prints[i%3],x+u*k-v*.055,1.49,z+v*k+u*.055,.52,.348,r)
+   face(prints[i%3],x+u*k-v*.055,1.49,z+v*k+u*.055,.72,.48,r)
    stool(g,x+u*k-v*.719,z+v*k+u*.719)
   }
  }

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {snapClock} from './snap-clock.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
 // Google Arts & Culture, October 2013: aRYlX1aejcA1bA_Dgf-H3Q looking in,
@@ -9,7 +10,7 @@ tables.push([19.88,20.36,3.54])
 
 // [centre x,z, half x,z], including chair backs and walking clearance.
 const pads=tables.map(([x,z,length])=>[x,z,1.22,length/2+.27])
-pads.push([20,15.92,1.15,1.15],[25.68,18.7,3.53,.66],[30.4,21.34,.72,1.54])
+pads.push([20,15.92,1.15,1.15],[25.68,18.7,3.55,.76],[30.4,21.34,.72,1.54])
 
 export function greenOpen(x,z){
  if(x<21.34||x>31||z<14.75||z>22.32)return false
@@ -83,7 +84,8 @@ function buffet({box,cyl,orb,shadow},timber){
  for(let i=0;i<3;i++){
   const x=23.32+i*1.88
   box(linen,x,floor+.76,z,1.878,.02,.815)
-  for(const s of sides)box(linen,x,floor+.59,z+s*.407,1.878,.35,.017)
+  // 54_150: the hem flares out, leaving the legs exposed.
+  for(const s of sides)box(linen,x,floor+.59,z+s*.451,1.878,.36,.014,0,-s*.25)
  }
  box(linen,22.386,floor+.59,z,.016,.35,.815)
  cyl(0x698e78,28.57,floor+.86,z,.083,.22,.059)
@@ -116,7 +118,7 @@ function doors(run,u,w,head,{white,cream,brass}){
 }
 
 function walls({box},timber){
- const {glow,white,cream,brass}=timber,green=0x529c85
+ const {glow,white,cream,brass}=timber,green=0x76ad99
  function wall(x,z,yaw,length,openings){
   const run=wallBox(box,x,z,yaw)
   function field(a,b){
@@ -125,7 +127,8 @@ function walls({box},timber){
    run(cream,mid,1.64,w,.82,.16)
    run(white,mid,1.3,w,.14,.196)
    run(white,mid,1.43,w,.026,.18)
-   run(glow,mid,2.095,w,.09,.181)
+   run(glow,mid,2.095,w,.09,.19)
+   run(white,mid,2.041,w,.018,.204)
    run(brass,mid,2.155,w,.03,.203)
   }
   let edge=-length/2
@@ -190,12 +193,8 @@ function decoration({box,face,paint},{brass}){
   }
  })
  face(new T.MeshStandardMaterial({map:grille,alphaTest:.5}),30.864,4.97,18.7,1.03,.84,-P/2)
- const clock=paint(128,128,c=>{
-  c.fillStyle='#f7f3e7';c.fillRect(0,0,128,128)
-  c.strokeStyle='#49392d';c.lineWidth=5;c.beginPath();c.arc(64,64,58,0,P*2)
-  c.moveTo(32,45);c.lineTo(64,64);c.lineTo(83,28);c.stroke()
- })
- face(new T.MeshBasicMaterial({map:clock}),30.855,4.395,18.7,.26,.26,-P/2)
+ box(0xe7ded0,30.897,4.395,18.7,.062,.293,.224)
+ face(snapClock(paint),30.864,4.395,18.7,.216,.288,-P/2)
 }
 
 function chandeliers({obj,box,cyl,orb},{brass,glow}){

@@ -272,16 +272,19 @@ function pressBackdrop(paint,bays){
   // The oblique Skejten view shows warm pools on pale plaster behind
   // the second desk. Keep them on the lining, out of the hall lighting.
   function lining(lo,w,n){
-   fade(lo,0,w,1.19,'#978b7a','#ded1b5')
+   // R-dais1: pale plaster is visible above the rear desks in both wings.
+   fade(lo,0,w,1.19,'#c7bcac','#fff4da')
    if(n===2)fade(lo,0,w,.65,'#efc58180','#60372655',true)
-   if(lo>0){
-    for(const x of [lo+1.29,lo+w-.53]){
+   if(n===5){
+    for(const x of [lo+.85,lo+w-.85]){
      const pool=c.createRadialGradient(x,.23,.012,x,.29,.69)
      pool.addColorStop(0,'#fff6dc')
      pool.addColorStop(.24,'#ffe0a6ad')
      pool.addColorStop(1,'#ffd89900')
      fill(pool,x-.7,0,1.4,1.13)
     }
+   }
+   if(lo>0){
     fill('#594134',lo+1.91,.146,1.54,.99)
     for(const x of [lo+1.96,lo+2.7])fade(x,.191,.69,.94,'#785847','#98765a')
    }

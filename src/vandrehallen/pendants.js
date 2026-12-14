@@ -101,16 +101,18 @@ function suspension(){
 }
 
 function upperBasket(){
- hoop(.78,.089,.024,bronze);hoop(.78,-.056,.024,bronze)
+ // F-vand: dark double rim and stays silhouette the stair baskets.
+ const rim=arms===10?patina:bronze
+ hoop(.78,.089,.024,rim);hoop(.78,-.056,.024,rim)
  hoop(.773,-.086,.014,gilt);hoop(.58,-.263,.024,gilt)
  // Opposed scrolls run around the rim, meeting at the lower rail.
  const volute=[[.78,.02,.036],[.774,.09,.11],[.76,.062,.18],[.76,-.008,.178],
   [.77,-.04,.125],[.78,-.005,.08],[.777,.04,.108],[.773,.019,.142]]
- const scroll=curl('basketScroll',bronze,.011,[
+ const scroll=curl('basketScroll',rim,.011,[
   ...volute.map(([r,h,a])=>[r,h,-a]).reverse(),[.78,-.056],...volute
  ],28)
  const stay=curl('basketStay',patina,.012,[[.082,1.1],[.39,.6],[.78,.09],[.884,.056],[.9,-.027],[.9,-.236]],10)
- const crest=curl('basketCrest',bronze,.011,[
+ const crest=curl('basketCrest',rim,.011,[
   [.78,.09],[.837,.16],[.901,.145],[.913,.078],[.85,.064],[.849,.113],[.88,.113]
  ],12)
  const ribsPerArm=arms===10?2:3

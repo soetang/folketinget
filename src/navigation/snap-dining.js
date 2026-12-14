@@ -12,6 +12,8 @@ const pads=diningTables.map(([x,z,a,n,round])=>{
  return [x,z,a?d:w,a?w:d]
 })
 function nearRail(u,v){
+ // Include the projecting brass light brackets on all four piers.
+ if(Math.abs(u-2.45)<.62&&Math.abs(v-2.7)<.31)return true
  if(u>3.03||v>3.28)return false
  if(u>1.87&&v>2.12)return true
  if(Math.abs(u-2.45)<.32)return true

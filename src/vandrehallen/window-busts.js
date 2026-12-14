@@ -9,6 +9,12 @@ export function buildWindowBust({box,obj,shadow,tex,paint},u,v,a,landsting){
   const stone=plinthStone(paint,tex('bridge_marble').image,mantle,bare)
   for(const [y,h,w] of [[.132,.204,.407],[.26,.052,.37],[.883,1.194,.335],[1.505,.05,.27]])
     box(stone,u,y,v,w,h,w)
+  // X32-pm-images-alt49019: small freestanding sign beside the draped bust.
+  if(mantle){
+    box(0x282728,u-.331,.05,v,.21,.04,.18)
+    box(0x282728,u-.331,.639,v,.018,1.16,.018)
+    box(0x282728,u-.331,1.245,v,.209,.151,.02)
+  }
   shadow(u,v,.85,.66)
   shadow(u,v,.29,.29,1.531)
 

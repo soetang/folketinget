@@ -299,8 +299,9 @@ function stationery(i,t,at,part,occupied,ready){
  }
 
  function preparedPapers(){
-  if(layout<(ready?.24:.76))return
-  if(ready&&layout>.9){
+  // R-desks1: the session papers extend into some empty places.
+  if(layout<(ready?.16:.6))return
+  if(ready&&layout>.82){
    part(chamberFinish.white,.075*shift,1.024,-.56,.212,.012,.3)
    sheet(0,.086*shift,1.031,-.557,.207,turn*.65)
   }else{

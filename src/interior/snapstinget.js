@@ -61,7 +61,7 @@ function shell({box,face,surface},{brass,glow}){
  box(brass,39.8,2.95,23.43,3.6,.06,.023)
 }
 
-function windowWall({box,obj,face,paint},{brass}){
+function windowWall({box,obj,face,paint},{brass,glow}){
  const arch=new T.Shape()
  arch.moveTo(-1.48,3.29)
  arch.quadraticCurveTo(0,4.23,1.48,3.29)
@@ -77,23 +77,40 @@ function windowWall({box,obj,face,paint},{brass}){
  for(const x of snapWindows){
   const end=x-1.48
   box(ochre,(start+end)/2,2.225,39.6,end-start,4.39,1.8)
+  if(start>32.4){
+   const mid=(start+end)/2,w=end-start-.04
+   box(sage,mid,.57,38.66,w,1.08,.08)
+   box(brass,mid,1.16,38.633,w,.09,.134)
+   box(glow,mid,1.09,38.597,w,.036,.018)
+  }
   obj(head,ivory,x,0,38.7,1,1,1)
   for(const s of sides){
    box(ivory,x+s*1.467,1.66,39.6,.026,3.26,1.8)
    for(let i=0;i<7;i++)box(iron,x+s*1.45,2.84+i*.028,39.27,.009,.014,.43)
   }
   face(daylight,x,2.22,40.47,2.94,3.18,P)
-  box(ivory,x,.36,40.27,2.96,.66,.46)
-  box(brass,x,.705,40.23,2.96,.03,.54)
-  for(let i=-3;i<=3;i++)box(ivory,x+i*.42,2.21,40.405,i?.037:.121,3.15,.094)
-  for(let i=0;i<=7;i++)box(ivory,x,.75+i*.42,40.4,2.94,i===4?.125:.036,.11)
+  casement(box,brass,x)
   start=x+1.48
  }
  box(ochre,(start+47)/2,2.225,39.6,47-start,4.39,1.8)
 }
 
+// S198: three panes per sash, a heavy central meeting stile and a slotted sill.
+function casement(box,brass,x){
+ box(ivory,x,.36,40.27,2.96,.66,.46)
+ box(ivory,x,.705,40.23,2.96,.03,.54)
+ for(let i=0;i<5;i++)box(iron,x,.721,40.04+i*.047,2.68,.003,.018)
+ box(brass,x,.701,39.957,2.96,.024,.009)
+ for(const s of sides){
+  box(ivory,x+s*1.41,2.21,40.4,.09,3.15,.12)
+  for(const d of [.49,.94])box(ivory,x+s*d,2.21,40.405,.032,3.15,.094)
+ }
+ box(ivory,x,2.21,40.39,.144,3.15,.15)
+ for(let i=0;i<=7;i++)box(ivory,x,.75+i*.38,40.4,2.94,i===4?.134:.032,i===4?.16:.11)
+}
+
 function diningWell(g,{brass,glow}){
- const {box}=g
+ const {box,orb}=g
  for(const s of sides){
   const z=31.2+s*2.7
   box(sage,39.65,-.12,z+s*.04,4.9,.3,.08)
@@ -102,22 +119,25 @@ function diningWell(g,{brass,glow}){
   box(brass,39.65,-.118,z-s*.298,1.86,.004,.033)
   for(const t of sides){
    rail(g,brass,39.65+t*1.69,z,1.52,0,1)
-   box(glow,39.65+t*.68,-.051,z-s*.006,.08,.04,.016)
+   orb(glow,39.65+t*.68,-.051,z-s*.006,.033,.033,.01)
   }
   rail(g,brass,39.65+s*2.45,31.2,5.4,P/2,4)
  }
 }
 
-function rail({box},brass,x,z,len,a,n){
+function rail({box,obj,shapes},brass,x,z,len,a,n){
  const w=len/n
- box(brass,x,.94,z,len,.068,.087,a)
+ // The brass tube sits above a separate crossbar, clear of the fine X wires.
+ const tube=shapes.snapRail??=new T.CylinderGeometry(.026,.026,1,12)
+ obj(tube,brass,x,.957,z,1,len,1,a,0,P/2)
+ box(iron,x,.784,z,len,.032,.037,a)
  box(iron,x,.17,z,len,.034,.044,a)
  for(let i=0;i<=n;i++){
   const u=i*w-len/2
-  box(iron,x+u*Math.cos(a),.48,z-u*Math.sin(a),.048,.9,.048,a)
+  box(iron,x+u*Math.cos(a),.506,z-u*Math.sin(a),.041,.952,.051,a)
   if(i===n)break
-  for(const s of sides)box(0xa6a7a2,x+(u+w/2)*Math.cos(a),.54,z-(u+w/2)*Math.sin(a),
-   Math.hypot(w,.72),.035,.035,a,0,s*Math.atan(.72/w))
+  for(const s of sides)box(0xa6a7a2,x+(u+w/2)*Math.cos(a),.477,z-(u+w/2)*Math.sin(a),
+   Math.hypot(w,.614),.018,.018,a,0,s*Math.atan(.614/w))
  }
 }
 
@@ -133,8 +153,10 @@ function piers({box},{brass,glow}){
   for(const [y,w,h,m] of [[.18,.64,.3,sage],[1.15,.59,.056,brass],[3.54,.61,.09,brass],
     [3.65,.74,.13,ivory],[3.75,.83,.07,brass],[3.88,.98,.17,ivory]])box(m,x,y,z,w,h,w)
   for(const s of sides){
-   box(brass,x+s*.28,2.34,z,.04,1.92,.17)
-   box(glow,x+s*.316,2.34,z,.04,1.79,.112)
+   // S108: the slim tube stands off the pier on two gilt brackets.
+   for(const y of [1.46,3.22])box(brass,x+s*.313,y,z,.106,.049,.103)
+   box(brass,x+s*.345,2.34,z,.029,1.715,.065)
+   box(glow,x+s*.319,2.34,z,.024,1.715,.042)
   }
  }
  for(const x of xs)box(ivory,x,4.19,31,.67,.46,15.4)

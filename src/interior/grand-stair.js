@@ -34,7 +34,7 @@ function stairFinishes(paint){
  let state=3071
  const noise=()=>((state=state*16807%2147483647)/2147483647)
  const stoneMap=paint(256,256,c=>{
-  c.fillStyle='#87867d';c.fillRect(0,0,256,256)
+  c.fillStyle='#797971';c.fillRect(0,0,256,256)
   for(let i=0;i<27000;i++){
    c.fillStyle=i%3?'#27241f24':'#fff9e82b'
    c.fillRect(noise()*256,noise()*256,.5+noise()*1.7,.45+noise())
@@ -60,10 +60,10 @@ function stairFinishes(paint){
   }
  })
  grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.anisotropy=8
- const honey=new T.MeshStandardMaterial({map:grain,color:0x9e7350,roughness:.35})
+ const honey=new T.MeshStandardMaterial({map:grain,color:0xb18152,roughness:.35})
  const quarter=honey.clone()
  quarter.map=grain.clone();quarter.map.rotation=P/2
- quarter.color.setHex(0x805939)
+ quarter.color.setHex(0x935e38)
  const oak=honey.clone();oak.vertexColors=true
  return {graphite,border,strip,honey,quarter,oak}
 }
@@ -522,10 +522,10 @@ function course(s,top,depth,step){
   }
  }
  const edge=halfSpan(s)
- band([[-edge,.42],[-1.69,.46],[-1.46,.53],[-1.28,.6]])
+ band([[-edge,.29],[-1.69,.34],[-1.46,.43],[-1.28,.54]])
  band([[-1.28,.91],[-1.18,1],[-.494,1],[-.49,.57],[-.486,.98],
   [.486,.98],[.49,.57],[.494,1],[1.18,1],[1.28,.91]])
- band([[1.28,.6],[1.46,.53],[1.69,.46],[edge,.42]])
+ band([[1.28,.54],[1.46,.43],[1.69,.34],[edge,.29]])
 }
 for(const {start,base,count,going} of mainRuns)
  for(let i=0;i<count;i++)course(start+i*going,level(base+i+1),going,true)

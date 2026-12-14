@@ -216,7 +216,7 @@ function galleryMouldings(paint){
   for(const sx of [-1,1])for(const sy of [-1,1]){
    c.save();c.translate(128,320);c.scale(sx,sy)
    for(const tone of ['#a49b8f','#fffdf7']){
-    c.lineWidth=7;c.strokeStyle=tone;c.beginPath()
+    c.lineWidth=5;c.strokeStyle=tone;c.beginPath()
     c.moveTo(0,303);c.bezierCurveTo(208,308,22,141,108,58)
     c.quadraticCurveTo(120,50,123,0)
     // Q-land-sakena: the raised stems curl back into the corner fields.
@@ -224,7 +224,9 @@ function galleryMouldings(paint){
     c.bezierCurveTo(94,52,68,76,65,57)
     c.moveTo(83,211);c.bezierCurveTo(80,242,22,247,36,207)
     c.bezierCurveTo(43,190,68,212,51,217)
-    c.stroke();c.translate(-5,-4)
+    c.moveTo(16,288);c.bezierCurveTo(57,278,81,238,93,207)
+    c.moveTo(14,79);c.quadraticCurveTo(45,99,51,135)
+    c.stroke();c.translate(-3,-3)
    }
    c.restore()
   }
@@ -417,7 +419,7 @@ function wallElevations({box,obj,face,orb,paint,sphere,plane},{brass},{roughHalf
    b(pearl,7.725,4.8,-.112,.55,9.6,.224)
    b(pearl,end,1.18,-.112,4.4,2.36,.224)
    b(pearl,end,7.16,-.112,4.4,4.88,.224)
-   b(0x484441,end,3.54,-1.69,4.34,2.3,.13)
+   b(0x302e2c,end,3.54,-1.69,4.34,2.3,.13)
    for(const s of [-1,1]){
     b(relief,end+s*2.15,3.54,-.84,.1,2.36,1.68)
     b(recess,end,3.54+s*1.14,-.84,4.2,.08,1.68)
@@ -435,8 +437,8 @@ function wallElevations({box,obj,face,orb,paint,sphere,plane},{brass},{roughHalf
     // Only the two outer leaves have handles; the middle two are blind.
     if(i===0||i===3){
      const hand=i===0?1:-1
-     b(brass,u+hand*.379,1.154,.18,.044,.127,.066)
-     b(brass,u+hand*.335,1.185,.222,.134,.027,.039)
+     b(0x574735,u+hand*.379,1.154,.166,.037,.111,.046)
+     b(0x574735,u+hand*.344,1.185,.197,.107,.021,.027)
     }
    }
   }
@@ -450,9 +452,10 @@ function wallElevations({box,obj,face,orb,paint,sphere,plane},{brass},{roughHalf
      orb(chalk,x-.078,h,z+u,.063,.078,.051)
    }
    // Stepped gallery front behind the turned railing, with six reading shades.
-   b(0x958e83,end,3.112,-.73,4.14,1.336,.168)
+   b(0x736e67,end,3.112,-.73,4.14,1.336,.168)
    b(pearl,end,3.342,-.34,4.14,.051,.66)
    b(pearl,end,3.78,-.684,4.14,.074,.306)
+   b(recess,end,3.724,-.559,4.14,.038,.058)
    for(let j=0;j<6;j++){
     const u=end+(j-2.5)*.623
     b(relief,u,3.577,-.619,.548,.304,.062)

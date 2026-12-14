@@ -32,6 +32,17 @@ export function northPassages(g,timber,wood,wash,Z){
  for(const [a,b] of [[36.26,38.99],[43.01,44.935]]){
   const x=(a+b)/2
   box(quarter,x,2.04,-40.853,b-a,1.62,.096)
+  // N0/N1: recessed fields under a stepped cap. Keep the existing
+  // closed returns, with all beads behind the plinth face.
+  const count=Math.round((b-a)/.68),pitch=(b-a)/count
+  for(let i=0;i<count;i++){
+   const u=a+(i+.5)*pitch
+   for(const sign of [-1,1]){
+    box(honey,u+sign*(pitch/2-.078),2.08,-40.798,.027,1.292,.028)
+    box(honey,u,2.08+sign*.66,-40.798,pitch-.129,.028,.028)
+   }
+  }
+  box(oak,x,2.785,-40.838,b-a,.052,.126)
   box(honey,x,2.877,-40.838,b-a,.091,.143)
   box(oak,x,1.317,-40.818,b-a,.175,.184)
  }
@@ -101,7 +112,7 @@ function underFlight(g,timber,Z){
  box(0xd7b775,41,deck-.062,z,4,.124,d)
  box(oak,41,2.69,start,4,2.92,.1)
  box(oak,41,3.407,end+.125,4,4.36,.096)
- const glass=new T.MeshStandardMaterial({color:0xbad1d5,transparent:true,opacity:.145,depthWrite:false,roughness:.22})
+ const glass=new T.MeshStandardMaterial({color:0xbad1d5,transparent:true,opacity:.095,depthWrite:false,roughness:.22})
  const cap=s=>.03+.15*(last.base+Math.max(0,s-last.start)/last.going)-.182
  const profile=new T.Shape()
  profile.moveTo(sill,deck);profile.lineTo(sill,cap(sill));profile.lineTo(last.start,cap(last.start))
@@ -111,6 +122,7 @@ function underFlight(g,timber,Z){
   const h=cap(s)-deck
   box(timber.brass,42.955,deck+h/2,Z(s),.038,h,.032)
  }
+ glassHead(box,timber.brass,Z,cap,sill,last.start)
  for(const y of [deck+.03,3.24])box(timber.brass,42.955,y,z,.04,.032,d)
  for(const s of [sill,13.78]){
   const h=cap(s)-deck
@@ -118,6 +130,15 @@ function underFlight(g,timber,Z){
   box(oak,39,deck+.085,Z(s),.335,.17,.335)
  }
  greenTable(g,timber,z)
+}
+
+function glassHead(box,brass,Z,cap,sill,turn){
+ // 44-328: a thin brass head follows the underside of the last rake.
+ for(const [a,b] of [[sill,turn],[turn,14]]){
+  const rise=cap(b)-cap(a)
+  box(brass,42.955,(cap(a)+cap(b))/2-.084,Z((a+b)/2),
+   .04,.032,Math.hypot(b-a,rise),0,Math.atan2(rise,b-a))
+ }
 }
 
 function greenTable({box,cyl,orb},timber,z){

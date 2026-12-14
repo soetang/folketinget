@@ -17,14 +17,14 @@ export function stairPassages(g,timber,folds){
   cyl:(m,x,y,z,...args)=>g.cyl(m,x,deck+y,z,...args)
  }
  const lamp=scrollLamp(local,timber.glow,g.paint)
- const glass=new T.MeshStandardMaterial({color:0xc0caca,emissive:0x667488,roughness:.36})
+ const glass=new T.MeshStandardMaterial({color:0xc0caca,emissive:0x667488,roughness:.29})
  const wood=timber.panelFinish(0x9a5832,.38)
  const trim=timber.panelFinish(0xbe8048,.33)
  const place=local.box
  local.box=(m,...dims)=>place(m===oak?wood:m===bead?trim:m,...dims)
  passageVaults(g)
  paving(g)
- cheeks(local,folds,lamp)
+ cheeks(local,folds,lamp,displayPrints(g.paint))
  cupboard(local,folds,timber.brass)
  courtWall(local,glass,lamp)
  eastWall(local,glass,lamp)
@@ -65,7 +65,7 @@ function paving({box,face,paint}){
  function strip(a,b,c,d,w){
   const tile=map.clone()
   tile.repeat.y=(d-c)/w
-  const m=new T.MeshStandardMaterial({map:tile,roughness:.36})
+  const m=new T.MeshStandardMaterial({map:tile,roughness:.29})
   const x=(a+b)/2,z=(c+d)/2
   box(red,x,deck-.078,z,b-a,.15,d-c)
   face(m,x,deck,z,w,d-c,0,-P/2)
@@ -91,7 +91,30 @@ function cupboard({box},folds,brass){
  box(brass,x+.051,.82,z+.38,.029,.026,.137)
 }
 
-function cheeks({obj,box},folds,lamp){
+// Pano 25/36: individual coloured prints on light mounts. Original
+// cut-paper studies stand in for the small, unresolved illustrations.
+function displayPrints(paint){
+ const inks=['#305663','#a14e38','#d09b41','#526d4d']
+ return inks.map((ink,i)=>{
+  const map=paint(384,192,c=>{
+   c.fillStyle='#efe8d6';c.fillRect(0,0,384,192)
+   c.fillStyle='#d5d6c6';c.fillRect(38,22,308,135)
+   for(let j=0;j<4;j++){
+    const x=78+j*73,h=51+32*Math.sin(i*3+j)
+    c.fillStyle=inks[(i+j)%4]
+    c.beginPath()
+    c.moveTo(x-33,145);c.lineTo(x-12,h+32);c.lineTo(x+23,h+21)
+    c.lineTo(x+32,144);c.fill()
+    c.beginPath();c.arc(x+5,h+5,14,0,2*P);c.fill()
+   }
+   c.fillStyle=ink;c.fillRect(154,169,76,3)
+  })
+  map.anisotropy=8
+  return new T.MeshStandardMaterial({map,roughness:.62})
+ })
+}
+
+function cheeks({obj,box},folds,lamp,prints){
  const profile=new T.Shape()
  profile.moveTo(2,0)
  for(const [s,y] of folds)if(s>=2)profile.lineTo(s,Math.max(.01,y-deck-.105))
@@ -108,16 +131,22 @@ function cheeks({obj,box},folds,lamp){
   // The upper return carries the second display after the staircase ends.
   box(cream,x-side*.095,2.29,5,.23,4.58,2)
   lamp(x+side*.02,3.54,side<0?P:0)
-  for(const [z,d] of [[.98,3.82],[5.01,1.9]]){
-   box(0x564f42,x+side*.109,.551,z,.182,1.102,d)
-   box(0x3e3b32,x+side*.153,1.224,z,.084,.418,d,0,0,side*.32)
-   const n=Math.floor(d/.77)
-   for(let i=0;i<n;i++){
-    const u=z+d*((i+.5)/n-.5)
-    box(0xe5dbbf,x+side*.199,1.239,u,.008,.31,d/n-.085,0,0,side*.32)
-    for(let j=0;j<3;j++)
-     box(0x635d54,x+side*(.226-j*.008),1.169+j*.024,u,.009,.012,d/n-.24,0,0,side*.32)
-   }
+  displayCases(obj,box,x,side,prints)
+ }
+}
+
+const mount=new T.PlaneGeometry()
+function displayCases(obj,box,x,side,prints){
+ for(const [z,d] of [[.98,3.82],[5.01,1.9]]){
+  box(0x564f42,x+side*.109,.551,z,.182,1.102,d)
+  box(0x3e3b32,x+side*.153,1.224,z,.084,.418,d,0,0,side*.32)
+  const n=Math.floor(d/.77)
+  for(let i=0;i<n;i++){
+   const u=z+d*((i+.5)/n-.5)
+   const print=prints[(i+(side>0?2:0)+(z>4?1:0))%prints.length]
+   // 48 mm along the tilted normal clears the case by 6 mm.
+   obj(mount,print,x+side*(.153+.048*Math.cos(.32)),1.224+.048*Math.sin(.32),u,
+    d/n-.085,.31,1,side*P/2,-.32)
   }
  }
 }
