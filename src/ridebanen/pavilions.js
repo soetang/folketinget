@@ -340,6 +340,8 @@ export function buildPavilions(geometry,facades,{block,turnX,turnZ}){
         // B-2: project outwards only on the two pavilions. Keep the
         // full-height lining clear between the dressed mouths.
         if(pav)B(m,u+(i?1:-1)*e/4,y,depth/2,b+e/2,h,depth+e)
+        // The pavilion owns the shared corner; stop the loggia at its nosing.
+        else if((x>0&&i===0)||(x<0&&i===n))B(m,u+Math.sign(x)*e/2,y,depth/2,b,h,depth+e)
         else B(m,u,y,depth/2,b+e,h,depth+e)
       }
     }

@@ -241,41 +241,50 @@ buildNaveDetails(geometry,timber,rooms,{windowResponds,revealFront,arcadeFront})
 
 const ground=buildFoyer(geometry,timber,rooms)
 buildGrandStair(geometry,timber,rooms)
-const {lifts,liftX,liftFront}=buildLifts(geometry,timber,rooms,{ground})
+const foyerLift=buildLifts(geometry,timber,rooms,{ground,x:35.5,z:-29.5})
+const lifts=foyerLift.lanes.flatMap(lane=>lane.cars)
 let upper=false,stair=false,riding=null,liftAction=null
 function useLift(){const action=liftAction;liftAction=null;if(action)action()}
-let rideTime=0,waiting=null,entryX=0,entryZ=0,entryYaw=0,rideHeight=0
+let rideTime=0,waiting=null,entryU=0,entryV=0,entryYaw=0,rideHeight=0
 
 function advanceLiftCars(){
  for(const car of lifts){
-  const {x,cabin,idx,dir}=car
+  const {cabin,idx,dir}=car
   car.height=((tm*.83+idx*3+1.5)%18-4.5)*dir+(dir===1?0:6)
-  cabin.position.set(x,car.height,liftFront-.92)
+  cabin.position.y=car.height
  }
 }
 
-function atLift(p){
- return !stair&&mode==='inside'&&Math.abs(p.x-liftX)<2.1&&
-   p.z<liftFront+(upper?3.14:3.45)&&p.z>liftFront-.5
+function atLift(distance,side){
+ if(stair||mode!=='inside')return false
+ return distance>0&&distance<(upper?3.14:3.45)&&Math.abs(side)<2.1
 }
-
-function offerLift(p,towards){
- const dir=upper?-1:1,level=upper?6:0
+function offerLift(p,dx,dz){
+ const bank=foyerLift
+ const distance=bank.out(p.x-bank.x,p.z-bank.z)
+ const side=bank.side(p.x-bank.x,p.z-bank.z)
+ if(!atLift(distance,side))return ''
+ const {u,dir,cars}=bank.lanes[upper?1:0],level=upper?6:0
  liftAction=()=>{
   // Allow enough time to walk sideways to the selected cabin.
-  const lateral=Math.abs(p.x-(liftX+dir*.91))
+  const lateral=Math.abs(side-u)
   const lead=lateral<.26?.1:.45+.83*Math.log(lateral/.26)/5
-  waiting=lifts.filter(c=>c.dir===dir&&(level-c.height)*dir>lead)
+  waiting=cars.filter(c=>(level-c.height)*dir>lead)
    .sort((a,b)=>(b.height-a.height)*dir)[0]
  }
- if(towards&&p.z<liftFront+1.35&&Math.abs(p.x-liftX)<1.86)liftAction()
+ // Require a deliberate approach, not a slight drift along the front.
+ const towards=-bank.out(dx,dz)>Math.abs(bank.side(dx,dz))
+ if(towards&&distance<1.35&&Math.abs(side)<1.86)useLift()
  return upper?'Gå frem eller tryk E · Ned til stuen':'Gå frem eller tryk E · Op til Vandrehallen'
 }
 
 function boardWhenReady(p,dt){
- // Stay on the landing until boarding: the down car sits beyond the west mouldings.
- const nextX=T.MathUtils.damp(p.x,waiting.x,5,dt)
- if(!upper||!hallFurniture(nextX,p.z))p.x=nextX
+ // Align parallel to the sill while keeping a walkable route back out.
+ const {bank}=waiting
+ const u=bank.side(p.x-bank.x,p.z-bank.z),v=bank.out(p.x-bank.x,p.z-bank.z)
+ const next=T.MathUtils.damp(u,waiting.u,5,dt)
+ const x=bank.worldX(next,v),z=bank.worldZ(next,v)
+ if(insideValid(x,z)){p.x=x;p.z=z}
  const diff=((upper?6:0)-waiting.height)*waiting.dir
  if(diff>=.45||diff<=-.1)return
  // A held stick can still back out until the car arrives.
@@ -283,8 +292,8 @@ function boardWhenReady(p,dt){
  riding=waiting
  waiting=null
  rideTime=tm
- entryX=p.x
- entryZ=p.z
+ entryU=bank.side(p.x-bank.x,p.z-bank.z)
+ entryV=v
  entryYaw=yaw
 }
 
@@ -295,31 +304,35 @@ function rideLift(p){
  const remaining=(target-riding.height)*riding.dir
  const leave=T.MathUtils.smoothstep(.86-remaining,0,.86)
  const lerp=T.MathUtils.lerp
- p.x=lerp(lerp(entryX,riding.x,board),liftX,leave)
- p.z=lerp(lerp(entryZ,liftFront-.92,board),liftFront+1.56,leave)
+ // Cross the sill squarely before returning to the landing centre.
+ const {bank}=riding
+ const align=T.MathUtils.smoothstep(elapsed,0,.3)
+ const centre=T.MathUtils.smoothstep(leave,.4,1)
+ const u=lerp(lerp(entryU,riding.u,align),0,centre)
+ const v=lerp(lerp(entryV,-.92,board),1.56,leave)
+ p.x=bank.worldX(u,v)
+ p.z=bank.worldZ(u,v)
  rideHeight=lerp(lerp(6-target,riding.height,board),target,leave)
  if(elapsed<2.1){
   const turn=T.MathUtils.smoothstep(elapsed,.42,2.1)
-  yaw=entryYaw+T.MathUtils.euclideanModulo(P-entryYaw+P,2*P)*turn-P*turn
+  yaw=entryYaw+T.MathUtils.euclideanModulo(bank.yaw+P-entryYaw+P,2*P)*turn-P*turn
  }
  if(remaining>0)return riding.dir>0?'På vej op · 1. sal':'På vej ned · Stuen'
  upper=target>0
  riding=null
- p.x=liftX
- p.z=liftFront+1.56
  clearControls()
  return ''
 }
 
-function updateLifts(dt,towards){
+function updateLifts(dt,dx,dz){
  const p=C.position,btn=$('enter')
  advanceLiftCars()
  liftAction=null
  if(waiting)boardWhenReady(p,dt)
- let label=''
+ let label
  if(riding)label=rideLift(p)
  else if(waiting)label='Venter på elevatoren…'
- else if(atLift(p))label=offerLift(p,towards)
+ else label=offerLift(p,dx,dz)
  btn.hidden=!label
  btn.textContent=label
 }
@@ -371,7 +384,7 @@ const {chamberOpen,hallFurniture,assemblyFurniture}=roomClearances({
  memberBounds,memberScale,windowPlaces,windowResponds,revealFront,hearthPier
 })
 const {outsideValid,groundValid,upperValid}=walkableAreas({
- footway,obstacles,movingObstacles,portalZ,guardPier,liftX,liftFront,
+ footway,obstacles,movingObstacles,portalZ,guardPier,liftX:foyerLift.x,liftFront:foyerLift.z,
  chamberOpen,hallFurniture,assemblyFurniture
 })
 
@@ -672,7 +685,7 @@ function tryStep(p,dx,dz){
 // tangent of an angled obstacle, checking layer transitions at every step.
 function walkBy(p,dx,dz){
  const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.03))
- if(waiting&&dz>1e-6)waiting=null
+ if(waiting&&waiting.bank.out(dx,dz)>1e-6)waiting=null
  dx/=steps
  dz/=steps
  for(let i=0;i<steps;i++){
@@ -689,7 +702,7 @@ function moveFromInput(dt){
  const {dx,dz}=controls.sample(dt)
  const p=C.position,bx=p.x,bz=p.z
  walkBy(p,dx,dz)
- updateLifts(dt,dz<0)
+ updateLifts(dt,dx,dz)
  seatControl(p)
  walk+=Math.hypot(p.x-bx,p.z-bz)
  p.y=height(p)+(seatView?1.24+.10*seatView.row:1.67)+.018*Math.sin(walk*3.4)

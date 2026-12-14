@@ -860,21 +860,26 @@ function ride(ascending) {
     tap('KeyE')
   }
   target = ascending ? 'lift up' : 'lift down'
-  const s = followCabin()
+  const s = followCabin(ascending)
   at(s,ascending?'upper':'ground',ascending?8.43:2.43,13)
   assert(Math.abs(s.x-35.5)<1 && s.z>-29.5 && s.z< -25,'wrong lift exit')
   step()
 }
 
-function followCabin() {
-  let s = state(), boarded = false
+function followCabin(ascending) {
+  let s = state(), midTrip = false
   for (let i=0;i<1200 && (s.waiting || s.riding);i++) {
-    boarded ||= s.riding
+    if (s.riding && Math.abs(s.y-7.1)<.1) {
+      // Facing the doors from the landing, left goes up and right goes down.
+      near(s.x,ascending?34.59:36.41,.03,'wrong paternoster cabin')
+      near(s.z,-30.42,.03,'outside the moving cabin')
+      midTrip = true
+    }
     const prev = s
     s = step()
     assert(Math.abs(s.y-prev.y)<.2,'lift height discontinuity')
   }
-  assert(boarded && !s.waiting && !s.riding,'incomplete lift trip')
+  assert(midTrip && !s.waiting && !s.riding,'incomplete lift trip')
   return s
 }
 trip('paternoster (walk up / E down)', [...foyer,[35.5,-18.5,'ground',2.43],[35.5,-25,'ground',2.43]],()=>{
@@ -1354,7 +1359,7 @@ function checkStaleLiftHolds(touch,ring,queue) {
 }
 
 function checkDownQueueExit(touch,exit) {
-  // Facing out after the ride. Allow the down queue to align with the west cabin.
+  // Facing out after the ride. Allow the down queue to align with the right cabin.
   $('enter').click()
   for(let i=0;i<16;i++)step(30)
   assert(state().waiting)
@@ -1364,6 +1369,14 @@ function checkDownQueueExit(touch,exit) {
   assert(!away.waiting&&!away.riding&&away.z>exit.z&&app.valid(away.x,away.z),
     'cancelling the down queue trapped the walker against the wall')
 }
+
+test('walking past the paternoster does not queue a ride',()=>{
+  app.visit(13)
+  walk([33.25,-26.63,'ground'])
+  const start=walk([33.25,-28.4,'ground'])
+  const end=walk([37.35,start.z,'ground'])
+  assert(!end.waiting&&!end.riding,'caught by a passing cabin')
+})
 
 test('backing out of a lift queue cancels waiting',()=>{
   app.visit(13);step();tap('KeyE')

@@ -135,14 +135,29 @@ function cabinWood(geometry){
   return {panelWood,apronWood,apron}
 }
 
-export function buildLifts(geometry,timber,rooms,{ground}){
-  const {mat,cube,sphere,obj,box,face,paint,iron}=geometry
+// Origin at the middle of the sill. Local +u is right when facing the
+// doors; +v points out to the landing (+Z at yaw 0).
+export function buildLifts(geometry,timber,rooms,{ground,x,z,yaw=0}){
+  const {mat,cube,sphere,plane,paint,iron}=geometry
   const {glow,cream,white}=timber
-  const {plaque}=rooms
+  const c=Math.cos(yaw),s=Math.sin(yaw)
+  const worldX=(u,v)=>x+c*u+s*v,worldZ=(u,v)=>z-s*u+c*v
+  const point=(u,y,v)=>[worldX(u,v),y,worldZ(u,v)]
+  const bank={
+    x,z,yaw,worldX,worldZ,
+    side:(dx,dz)=>c*dx-s*dz,
+    out:(dx,dz)=>s*dx+c*dz,
+    lanes:[
+      {u:-.91,dir:1,label:'↑   1. SAL',cars:[]},
+      {u:.91,dir:-1,label:'↓   STUEN',cars:[]}
+    ]
+  }
+  function obj(g,m,u,y,v,w,h,d,ry=0,rx=0,rz=0){
+    geometry.obj(g,m,...point(u,y,v),w,h,d,yaw+ry,rx,rz)
+  }
+  const box=(...args)=>obj(cube,...args)
+  const face=(m,u,y,v,w,h,r=0)=>obj(plane,m,u,y,v,w,h,1,r)
 
-  const lifts=[]
-  const liftX=35.5,liftFront=-29.5
-  const x=liftX
   const {brass,satin,plate,ruby}=liftMetals(geometry)
   const grip=new T.TubeGeometry(new T.CatmullRomCurve3([
   [0,-.214],[.05,-.214],[.084,-.205],[.105,-.18],[.111,-.145],
@@ -170,8 +185,8 @@ export function buildLifts(geometry,timber,rooms,{ground}){
 
   function landingHardware(){
     for(let level of [0,6]){
-      for(let a of [-1,1])fittings((g,m,u,...args)=>obj(g,m,x+.925*a+u,...args),.72,level+1.12,liftFront-.092)
-      controls((g,m,u,...args)=>obj(g,m,x+u,...args),level+1.172,liftFront,1)
+      for(let a of [-1,1])fittings((g,m,u,...args)=>obj(g,m,.925*a+u,...args),.72,level+1.12,-.092)
+      controls(obj,level+1.172,0,1)
     }
   }
 
@@ -227,12 +242,12 @@ export function buildLifts(geometry,timber,rooms,{ground}){
   function shaft(){
     // Close the pit under the first threshold and the joint at the upper sill.
     // The rear and sides of the iron shaft already descend to y=-3.5.
-    box(iron,x,-3.49,-30.45,4,.12,1.9)
-    box(iron,x,-1.75,-29.57,4,3.5,.14)
-    box(iron,x,5.94,-29.57,4,.16,.14)
+    box(iron,0,-3.49,-.95,4,.12,1.9)
+    box(iron,0,-1.75,-.07,4,3.5,.14)
+    box(iron,0,5.94,-.07,4,.16,.14)
 
-    box(iron,x,6,liftFront-1.83,4,19,.14)
-    for(const a of [-1,1])box(iron,x+1.86*a,6,liftFront-.96,.11,19,1.69)
+    box(iron,0,6,-1.83,4,19,.14)
+    for(const a of [-1,1])box(iron,1.86*a,6,-.96,.11,19,1.69)
   }
 
   function landings(){
@@ -260,7 +275,7 @@ export function buildLifts(geometry,timber,rooms,{ground}){
         }
       }
     })})
-    for(const a of [-1,1])face(lining,x+.925*a,4.4,liftFront-.176,1.44,2.96,P)
+    for(const a of [-1,1])face(lining,.925*a,4.4,-.176,1.44,2.96,P)
     // Dark landing mat with a fine transverse joint at each threshold.
     const matting=new T.MeshStandardMaterial({roughness:.91,map:paint(1024,256,c=>{
       const g=c.createLinearGradient(0,0,0,256)
@@ -280,34 +295,34 @@ export function buildLifts(geometry,timber,rooms,{ground}){
     const vermilion=0xb34b34,drum=new T.CylinderGeometry(1,1,1,36)
     for(const level of [0,6]){
       for(const a of [-1,1]){
-        box(white,x+1.91*a,level+1.46,liftFront-.32,.53,2.92,.64)
-        box(cream,x+1.748*a,level+1.46,liftFront+.018,.2,2.92,.036)
-        box(white,x+1.757*a,level+1.46,liftFront+.123,.179,2.92,.174)
-        box(white,x+1.842*a,level+1.46,liftFront+.133,.024,2.92,.178)
-        box(vermilion,x+2.007*a,level+1.46,liftFront+.1,.306,2.92,.2)
-        box(white,x+1.906*a,level+.106,liftFront+.211,.508,.16,.042)
-        box(cream,x+1.906*a,level+.2,liftFront+.208,.508,.028,.042)
-        const u=x+.925*a
-        obj(drum,satin,u,level+2.908,liftFront+.019,.171,.025,.171)
-        obj(drum,iron,u,level+2.876,liftFront+.019,.18,.042,.18)
-        obj(drum,glow,u,level+2.849,liftFront+.019,.171,.016,.171)
+        box(white,1.91*a,level+1.46,-.32,.53,2.92,.64)
+        box(cream,1.748*a,level+1.46,.018,.2,2.92,.036)
+        box(white,1.757*a,level+1.46,.123,.179,2.92,.174)
+        box(white,1.842*a,level+1.46,.133,.024,2.92,.178)
+        box(vermilion,2.007*a,level+1.46,.1,.306,2.92,.2)
+        box(white,1.906*a,level+.106,.211,.508,.16,.042)
+        box(cream,1.906*a,level+.2,.208,.508,.028,.042)
+        const u=.925*a
+        obj(drum,satin,u,level+2.908,.019,.171,.025,.171)
+        obj(drum,iron,u,level+2.876,.019,.18,.042,.18)
+        obj(drum,glow,u,level+2.849,.019,.171,.016,.171)
       }
-      box(white,x,level+1.46,liftFront-.087,.41,2.92,.174)
-      box(iron,x,level+1.46,liftFront-.835,.38,2.92,1.32)
-      box(white,x,level+4.4,liftFront-.087,4.32,2.96,.174)
-      box(vermilion,x,level+4.44,liftFront+.024,4.32,2.88,.048)
-      box(cream,x,level+2.957,liftFront+.105,4.32,.074,.21)
-      box(white,x,level+2.997,liftFront+.111,4.32,.012,.222)
-      box(darkOak,x,level+.015,liftFront+.24,3.68,.041,.816)
-      box(matting,x,level+.036,liftFront+.24,3.67,.005,.81)
-      box(satin,x,level+.037,liftFront+.646,3.68,.004,.013)
-      face(letters,x,level+1.467,liftFront+.003,.367,.17)
-      for(const a of [-1,1])plaque(a>0?'↑   1. SAL':'↓   STUEN',x+a*.91,level+3.16,liftFront+.06,1.45)
+      box(white,0,level+1.46,-.087,.41,2.92,.174)
+      box(iron,0,level+1.46,-.835,.38,2.92,1.32)
+      box(white,0,level+4.4,-.087,4.32,2.96,.174)
+      box(vermilion,0,level+4.44,.024,4.32,2.88,.048)
+      box(cream,0,level+2.957,.105,4.32,.074,.21)
+      box(white,0,level+2.997,.111,4.32,.012,.222)
+      box(darkOak,0,level+.015,.24,3.68,.041,.816)
+      box(matting,0,level+.036,.24,3.67,.005,.81)
+      box(satin,0,level+.037,.646,3.68,.004,.013)
+      face(letters,0,level+1.467,.003,.367,.17)
+      for(const {u,label} of bank.lanes)rooms.plaque(label,...point(u,level+3.16,.06),1.45,yaw)
     }
   }
 
   function landingLights(){
-    const gl=new T.PointLight(0xffedc4,5,4);gl.position.set(x,2.97,liftFront+.76);ground.add(gl)
+    const gl=new T.PointLight(0xffedc4,5,4);gl.position.set(...point(0,2.97,.76));ground.add(gl)
     const gl2=gl.clone();gl2.position.y+=6;ground.add(gl2)
   }
 
@@ -316,11 +331,13 @@ export function buildLifts(geometry,timber,rooms,{ground}){
   shaft()
   landings()
   landingLights()
-  for(let a of [-1,1])for(let i=0;i<6;i++){
-    let cabin=new T.Group();ground.add(cabin)
-    let car={x:x+a*.91,cabin,height:0,dir:a,idx:i}
-    lifts.push(car)
+  for(const {u,dir,cars} of bank.lanes)for(let idx=0;idx<6;idx++){
+    const cabin=new T.Group()
+    cabin.position.set(...point(u,0,-.92))
+    cabin.rotation.y=yaw
+    ground.add(cabin)
     cabin.add(trimKit.clone())
+    cars.push({bank,cabin,height:0,u,dir,idx})
   }
-  return {lifts,liftX,liftFront}
+  return bank
 }

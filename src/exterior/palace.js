@@ -210,15 +210,17 @@ function paintCurtains(c,i,blind,deep){
 function facesCourt(x,z,t){
   return (Math.abs(x)===31&&t===-Math.sign(x)*P/2)||(z===-50&&t===0)
 }
-function behindWestReturns(x,z,t){
-  return x===-54.5&&t===-P/2&&((z>=-73.5&&z<=-61)||z>=19)
+function westReturn(x,z,t){
+  if(x!==-54.5||t!==-P/2)return
+  if(z>=19)return 'gallery'
+  if(z>=-73.5&&z<=-61)return 'link'
 }
 function bayRows(x,z,t,grand,courtyard,lower){
   // The courtyard ranges have straight lintels and low cellar lights.
   const rows=[[2.1,5.6,courtyard?1.77:2.14,!courtyard],[9.1,14.7,2.16,grand&&!courtyard],
               [16.1,17.5,1.58,false],[19.6,23.1,2.04,false]]
   if(lower)return rows.slice(lower.portal?3:2)
-  if(behindWestReturns(x,z,t))return rows.slice(2)
+  if(westReturn(x,z,t))return rows.slice(2)
   return rows
 }
 function layBayWall(course,w,rows,lower){
@@ -407,7 +409,9 @@ function bay(x,z,w,t,grand,{door,end,lower}={}){
   }
   function northCorridor(){return courtyard&&x===31&&z> -45&&z< -21.5}
   function stringCourses(){
-    const base=lower?14:door?7.7:0,mid=lower?lower.mid:0
+    // The south gallery closes the west range from z=19 up to its roof.
+    const gallery=westReturn(x,z,t)==='gallery'
+    const base=lower||gallery?14:door?7.7:0,mid=lower?lower.mid:0
     const corridor=northCorridor()
     for(let [y,h,d,m] of [[.28,.56,.63,mould],[.61,.12,.74,granite],[7.54,.26,.62,mould],[7.87,.4,.8,granite],[8.19,.21,1.14,mould],[8.37,.19,1.27,granite],[24.4,.32,.82,mould],[24.8,.33,1.03,granite],[25.16,.19,1.22,dark]])if(y>base){
       // At the north corridor keep the granite face at x=30.39, but stop
@@ -430,8 +434,11 @@ function endFace(x,z,w,t,axes,low=false){
   const cap=low?22.4:25.2
   for(const [y,h,d,m] of [[.28,.56,.63,mould],[.61,.12,.74,granite],[7.54,.26,.62,mould],
     [7.87,.4,.8,granite],[8.19,.21,1.14,mould],[8.37,.19,1.27,granite],
-    [cap-.82,.32,.82,mould],[cap-.46,.36,1.03,granite],[cap-.15,.25,1.27,mould]])
-    B(m,0,y,.21,w,h,d)
+    [cap-.82,.32,.82,mould],[cap-.46,.36,1.03,granite],[cap-.15,.25,1.27,mould]]){
+    // On the court return at z=9 the tall wall owns the exposed flank.
+    const back=z===9?0:.21-d/2,face=.21+d/2
+    B(m,0,y,(back+face)/2,w,h,face-back)
+  }
 
   pilasters()
 
@@ -678,8 +685,9 @@ function palace(x,z,w,d,k){
     function frontDormers(){
       // Three hooded lights between the vases; the rear meets the long mansard.
       for(const u of [-4.85,0,4.85])dormer(a,u,L-1.38,h+1.72)
-      for(const [v,b,e,m] of [[.87,1.27,.77,mould],[1.45,.18,1.04,granite],[1.57,.1,1.15,mould]])
-        box(m,x,h+v,z+.26,15.95,b,e)
+      // Stack the parapet and coping between the original bed and urns.
+      for(const [lo,hi,e,m] of [[.235,1.36,.77,mould],[1.36,1.52,1.04,granite],[1.52,1.62,1.15,mould]])
+        box(m,x,h+(lo+hi)/2,z+.26,15.95,hi-lo,e)
       for(const u of [-7.275,-2.425,2.425,7.275]){
         box(granite,x+u,h+.9,z+.52,1.31,1.35,.49)
         urn(x+u,h+1.62,z+.26)
@@ -776,7 +784,7 @@ function eastBay(x,z,w,t){
   // Plinth, dentilled belt and eaves.
   for(const [y,h,d,m] of [[.28,.56,.63,mould],[.61,.12,.74,granite],[2.39,.18,.67,mould],[2.51,.072,.77,grey],
    [7.89,.082,.657,mould],[8.1,.18,.81,ash],[8.22,.08,.91,mould],[8.31,.12,1.14,ash],[8.41,.09,1.27,grey],
-   [24.4,.32,.82,mould],[24.8,.33,1.03,granite],[24.955,.09,1.22,dark]])B(m,0,y,.21,w,h,d)
+   [24.4,.32,.82,mould],[24.7725,.275,1.03,granite],[24.955,.09,1.22,dark]])B(m,0,y,.21,w,h,d)
   const teeth=Math.round(w/.364)
   for(let j=0;j<teeth;j++)B(ash,((j+.5)/teeth-.5)*w,7.989,.504,.193,.162,.204)
 

@@ -169,7 +169,8 @@ function westFanlight({obj,iron},{panes,granite,mould,archRing},B,stone){
 }
 
 function westTablet(geometry,B,stone,{granite,mould}){
-  B(stone[1],0,8.99,.827,4.9,1.62,1.01)
+  // Bed the tablet on the same .4 m backing face as the fanlight.
+  B(stone[1],0,8.99,.866,4.9,1.62,.932)
   B(stone[1],0,9.9,1.1,4.9,.2,.464)
   B(stone[2],0,9.09,1.337,3.92,1.82,.031)
   B(stone[2],0,8.16,1.351,4.17,.085,.224)
@@ -301,11 +302,12 @@ function buildChapelLink(geometry,facades,block,render){
   }
 
   function masonry(B,s,side){
-    const mid=s*(r+span/2)
+    // On the street side the courses die against the dressed jamb.
+    const run=side<0?span-.44:span
     for(let j=0;j<5;j++)for(let k=0;k<11;k++)
       B(stones[8+(j+k)%4],s*(r+(k+.5)*span/11),.28+j*.56,.024,span/11-.012,.551,.066)
     for(const [y,h,d] of [[.22,.44,.17],[2.84,.12,.19],[2.97,.14,.28]])
-      B(sandstone,mid,y,.084,span,h,d)
+      B(sandstone,s*(19-run/2),y,.084,run,h,d)
     // The Slotspladsen elevation is coursed; the court is smooth render.
     if(side<0){
       for(let i=0;i<14;i++){
@@ -414,15 +416,21 @@ function buildSouthGallery({box,copper},{stones,mould,sandstone,panes,chalk},blo
   box(plaster,-60.25,6.43,30,11.5,12.86,22)
   box(plaster,port,6.7,28.5,15,13.4,25)
   block(-60.25,30,11.5,22.4);block(port,28.5,15,25.4)
-  for(const [x,z,w] of [[-60.25,19,11.5],[port,16,15]]){
-    for(const [y,h,m,d] of courses)box(m,x,y,z,w,h,d)
-    box(soot,x,x===port?13.5:13,(z+41)/2,w,.25,41-z)
+  // Dress only the exposed faces. The front takes both outer corners;
+  // the short return ends at the gallery band in the re-entrant corner.
+  for(const [y,h,m,d] of courses){
+    const p=d/2
+    box(m,port,y,16-p/2,15+2*p,h,p)
+    box(m,-81-p/2,y,28.5,p,h,25)
+    box(m,-66+p/2,y,16+(3-p)/2,p,h,3-p)
+    box(m,-60.25,y,19-p/2,11.5,h,p)
   }
+  box(soot,-60.25,13,30,11.5,.25,22)
+  box(soot,port,13.5,28.5,15,.25,25)
   const windows=[[1.42,1.12,1.86],[6.26,3.68,2.14],[10.44,1.94,1.82]]
   for(const x of [-64,-60.25,-56.5])for(const [y,h,w] of windows)courtWindow(x,y,h,w)
 
   // Continue the gallery around the corner into the lane beside the museum.
-  for(const [y,h,m,d] of courses)box(m,-81,y,28.5,d,h,25)
   for(let i=0;i<6;i++)for(const [y,h] of windows)laneWindow(i,y,h)
 
   function courtWindow(x,y,h,w){

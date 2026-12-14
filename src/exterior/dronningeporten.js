@@ -114,10 +114,11 @@ function arch({obj},{granite,mould,archRing},{B,at,t,top},reed){
     B(mould,s*1.534,2.35,.925,.143,4.7,.154)
     B(granite,s*1.663,2.35,.958,.155,4.7,.162)
     B(granite,s*2.091,2.35,.881,.71,4.7,.106)
-    for(const [u,w,v] of [[2.187,.084,1.028],[2.329,.156,1.003]]){
-      B(mould,s*u,4.025,v,w,6.53,.168)
-      B(mould,s*(u+.77)/2,7.29,v,u-.77+w,.125,.178)
-    }
+    // Both uprights carry one head, from the cartouche to the outer stile.
+    const start=1.515/2,end=2.329+.156/2,soffit=7.29-.125/2
+    for(const [u,w,v] of [[2.187,.084,1.028],[2.329,.156,1.003]])
+      B(mould,s*u,(.76+soffit)/2,v,w,soffit-.76,.168)
+    B(mould,s*(start+end)/2,7.29,1.0155,end-start,.125,.203)
     B(mould,s*2.07,.399,.921,.772,.794,.495)
     B(granite,s*2.07,.824,.959,.811,.101,.509)
     B(mould,s*1.93,6.764,.941,.498,.601,.06)
@@ -170,6 +171,7 @@ function well(B,{granite,mould,stones},s){
     B(0xbabfc0,x,.12,1.339,.02,.018,1.497)
     B(stones[8+i%4],x,.083,2.193,pitch-.006,.166,.183)
   }
-  for(const k of sides)B(granite,u+k*(w/2-.056),.078,1.338,.112,.156,1.524)
+  // End lips sit on the bed (.098) and finish at .156.
+  for(const k of sides)B(granite,u+k*(w/2-.056),.127,1.338,.112,.058,1.524)
   for(const v of [.629,2.054])B(0xbabfc0,u,.124,v,w-.23,.019,.041)
 }
