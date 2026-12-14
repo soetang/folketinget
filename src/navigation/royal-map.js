@@ -59,7 +59,7 @@ const upperLabels=[
 function arrivalDrawing(){
  const columns=[-35,-41,-47].map(z=>
   `<circle cx="-45" cy="${z}" r=".75"/><circle cx="-40" cy="${z}" r=".75"/>`).join('')
- return `<path d="M-54.5 -25.58H-52.1V-27.5H-32.8V-21.5H-52.1V-23.42H-54.5"/>
+ return `<path d="M-54.5 -25.58H-52.1V-27.5H-32.8V-24H-31V-23.68H-32.8V-21.5H-52.1V-23.42H-54.5"/>
   <path fill="#b9ded2" d="M-49.5 -31H-35.5V-55.5H-49.5Z"/>
   <g stroke="none" fill="#518073">${columns}</g>
   <path d="M-35.5 -51.65H-30.8V-51H-18.4V-60.4H-21.52V-54.12H-27.4V-59.9H-30.8V-53.55H-35.5Z"/>
@@ -67,7 +67,7 @@ function arrivalDrawing(){
    M-27.4 -51H-22V-54.12H-27.4Z M-21.52 -54.6H-18.4V-59.08H-21.52Z"/>
   <path stroke="#885925" stroke-width="3.1" stroke-dasharray=".32 .74"
    d="M-42.5 -26.4V-30.3M-27.4 -52.6H-22M-20 -54.6V-59.08"/>
-  <path fill="none" stroke="#006758" stroke-width=".92" d="M-54.5 -24.5H-42.5V-52.6H-20V-60.4"/>
+  <path fill="none" stroke="#006758" stroke-width=".92" d="M-31 -23.84H-33L-35 -24.5H-54.5M-42.5 -24.5V-52.6H-20V-60.4"/>
   <path fill="#006758" stroke="none" d="M-44 -35L-42.5 -38L-41 -35Z M-34 -54.1L-31 -52.6L-34 -51.1Z M-21.5 -58L-20 -61L-18.5 -58Z"/>`
 }
 

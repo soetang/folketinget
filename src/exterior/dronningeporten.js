@@ -5,8 +5,7 @@ const sides=[-1,1],P=Math.PI
 const walnut=0x713b29,edge=0x945640,stain=0x41231d
 const cut=0x81766b,raised=0xb3a99a
 
-// Inner court, P-06/07/08. Positive u runs towards the tower. The
-// photographed wicket stops at a shadowed back in the solid west range.
+// Inner court, P-06/07/08. Positive u runs towards the tower.
 export function innerDronningeporten(geometry,finishes,frame){
   const {obj}=geometry,{at,t}=frame
   const trim=joinery()
@@ -25,7 +24,7 @@ export function innerDronningeporten(geometry,finishes,frame){
 
 function gate({obj,orb,gold,surface},{granite,panes},{B,at,t,top},run,reed){
   const oak=surface('wood_table',1,1,0xc08666)
-  B(stain,0,top/2,.476,2.95,top,.057)
+  wicket(B,oak,granite,top)
   obj(new T.CircleGeometry(1.46,32,0,P),panes[2],...at(0,top,.574),1,1,1,t)
   B(panes[2],0,4.46,.546,2.85,.49,.055)
   for(const s of sides){
@@ -41,14 +40,30 @@ function gate({obj,orb,gold,surface},{granite,panes},{B,at,t,top},run,reed){
   for(const u of [-.076,.076])B(edge,u,1.973,.799,.032,3.87,.043)
   for(const [y,w,h] of [[.157,.205,.314],[.331,.226,.041],[3.795,.222,.08],[3.88,.258,.066]])
     B(edge,0,y,.757,w,h,.179)
-  // Deep jambs and a stone threshold around the inset.
-  B(0x100e0e,-.66,1.32,.511,1.104,2.57,.012)
-  B(stain,-.646,2.596,.654,1.097,.098,.286)
-  B(granite,-.65,.054,.78,1.097,.108,.54)
-  B(walnut,-1.167,1.298,.636,.078,2.596,.243)
-  B(edge,-.157,1.299,.668,.067,2.598,.269)
   rightLeaf(B,oak)
-  orb(gold,...at(-.157,1.38,.834),.045,.055,.05)
+  orb(gold,...at(-.145,1.38,.834),.045,.055,.05,t)
+}
+
+function wicket(B,oak,granite,top){
+  // Solid leaf backs, with recessed oak panels facing the arrival hall.
+  B(stain,0,(top+2.6)/2,.288,2.95,top-2.6,.48)
+  B(stain,-1.3275,1.3,.288,.295,2.6,.48)
+  B(stain,.6675,1.3,.288,1.615,2.6,.48)
+  for(const s of sides){
+    B(walnut,s*1.32,top/2,.038,.27,top,.064)
+    B(oak,s*.657,3.4,.052,.99,1.34,.056)
+    B(walnut,s*.657,2.664,.044,1.08,.104,.064)
+  }
+  B(walnut,0,top/2,.038,.27,top,.064)
+  B(oak,.657,1.36,.052,.99,2.31,.056)
+  for(const y of [.15,.823,2.567])B(walnut,.657,y,.044,1.08,.104,.064)
+
+  // Continuous returns to v=0 (X=-31). Clear u=-1.128..-.1905
+  // (Z=-24.3095..-23.372), Y=.108..2.547, on the u=-.66 wicket.
+  B(stain,-.646,2.596,.3985,1.097,.098,.797)
+  B(granite,-.65,.054,.525,1.097,.108,1.05)
+  B(walnut,-1.167,1.2735,.37875,.078,2.547,.7575)
+  B(edge,-.157,1.2735,.40125,.067,2.547,.8025)
 }
 
 function rightLeaf(B,oak){

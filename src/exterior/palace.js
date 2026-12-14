@@ -1,3 +1,4 @@
+import {westAxis} from '../city/west-approach.js'
 import {innerDronningeporten} from './dronningeporten.js'
 import {folketingDoor} from './transoms.js'
 import * as T from 'three'
@@ -249,6 +250,22 @@ function endRows(grand,low){
   return rows
 }
 
+const axes=(a,b,n)=>Array.from({length:n},(_,i)=>a+(i+.5)*(b-a)/n)
+// The two faces of Dronningeporten line up (ground plan 94618602).
+// The Folketing entrance opposite has its own axis and bay spacing.
+const royalAxes=[...axes(-50,-27,6),westAxis,...axes(-22,9,6)]
+const parliamentAxes=[...axes(-50,-21,6),-18.5,...axes(-16,9,5)]
+const courtAxes=k=>k<0?royalAxes:parliamentAxes
+function courtHoodAt(x,z){
+  if(x===-31)return Math.abs(royalAxes.indexOf(z)-6)<=3
+  return Math.abs(z+18.5)<=15
+}
+function balconyPosts(k){
+  if(k>0)return [-35,-21-2*29/6,-21-29/6,-21.75,-15.25,-11,-6,-1.5]
+  // The middle pair flanks the projecting balcony over the passage.
+  return [-38.5,-34.667,-30.833,westAxis-3.25,westAxis+3.25,-16.833,-11.667,-6.5]
+}
+
 export function buildPalace(geometry,{out}){
 const {batch,rand,cube,sphere,shapes,obj,box,orb,cyl,texturedTriangles,paint,iron,dark,stone}=geometry
 const finishes=facadeFinishes(geometry)
@@ -307,7 +324,17 @@ function bay(x,z,w,t,grand,{door,end,lower}={}){
   function put(g,m,u,y,v,l,h,d,angle=0){obj(g,m,x+u*co+v*si,y,z-u*si+v*co,l,h,d,t,0,angle)}
   function B(m,u,y,v,l,h,d,angle=0){put(cube,m,u,y,v,l,h,d,angle)}
   function bead(m,u,y,v,l,h,d){put(sphere,m,u,y,v,l,h,d)}
-  const course=stoneCourse(put,7.7)
+  // Cut back the bond behind the court gate after drawing each stone,
+  // so the remaining bays keep their seeded joints and colours.
+  function gateStone(g,m,u,y,v,l,h,d){
+    if(x<0&&y-h/2<4.7){
+      const cut=1.45-Math.abs(u)+l/2
+      if(cut>=l)return
+      if(cut>0){l-=cut;u+=Math.sign(u)*cut/2}
+    }
+    put(g,m,u,y,v,l,h,d)
+  }
+  const course=stoneCourse(door?gateStone:put,7.7)
   if(end)return endBay(x,z,w,t,grand,end,B,course)
 
   const courtyard=facesCourt(x,z,t)
@@ -328,7 +355,7 @@ function bay(x,z,w,t,grand,{door,end,lower}={}){
   function windowOpening([lo,hi,b,round]){
     // Seven bays centred on each side entrance; the outer bays and the
     // ranges beside Kongeporten have straight cornices. Keep the stone courses.
-    const principal=courtyard&&lo===9.1,hood=principal&&Math.abs(z+18.5)<=15
+    const principal=courtyard&&lo===9.1,hood=principal&&courtHoodAt(x,z)
     if(hood)hi-=.28
     const h=hi-lo,r=b/2,top=hi-(round?r:0),sy=(top+lo)/2
     B(0x302a27,0,(hi+lo)/2,.019,b+.34,h+.21,.06)
@@ -396,7 +423,7 @@ function bay(x,z,w,t,grand,{door,end,lower}={}){
   }
   function cellarLight(){
     // P-06/08/09: the first bay beside each cheek has a blind head.
-    if(x===-31&&Math.abs(z+18.5)<5.1){
+    if(x===-31&&Math.abs(royalAxes.indexOf(z)-6)===1){
       B(mould,0,1.48,.5,2.1,.29,.21)
       for(let i=-1;i<=1;i++)B(stones[8+i],i*.69,1.48,.602,.682,.28,.053)
       return
@@ -866,8 +893,6 @@ function eastBay(x,z,w,t){
 }
 
 // Locate each dormer on its window axis; reserve the central bays for doors.
-const axes=(a,b,n)=>Array.from({length:n},(_,i)=>a+(i+.5)*(b-a)/n)
-const courtAxes=[...axes(-50,-21,6),-18.5,...axes(-16,9,5)]
 const west=prinsWall(geometry,finishes)
 const westAxes=west.filter(({z})=>z<=9).map(({z})=>z)
 const eastAxes=[...axes(-78.5,-25.5,12),...axes(-25.5,-11.5,3),...axes(-11.5,9,5)]
@@ -887,10 +912,11 @@ function courtBalcony(k){
     B(mould,z,9.43,v,w,.1,.4)
     B(granite,z,9.54,v,w,.12,.54)
   }
-  run(-35.5,-22.25,1.04)
-  run(-22.25,-14.75,1.61)
-  run(-14.75,-1,1.04)
-  const posts=[-35,-21-2*29/6,-21-29/6,-21.75,-15.25,-11,-6,-1.5]
+  const posts=balconyPosts(k)
+  const centre=(posts[3]+posts[4])/2
+  run(posts[0]-.5,centre-3.75,1.04)
+  run(centre-3.75,centre+3.75,1.61)
+  run(centre+3.75,posts.at(-1)+.5,1.04)
   for(const [i,z] of posts.entries()){
     const corner=i===3||i===4
     B(granite,z,8.925,corner?1.325:1.04,1,.91,corner?1.01:.44)
@@ -906,10 +932,14 @@ function courtBalcony(k){
 }
 function courtDoor(k){
   const t=-k*P/2
-  const at=(u,y,v)=>[k*(31-v),y,-18.5+k*u]
+  const at=(u,y,v)=>[k*(31-v),y,(k<0?westAxis:-18.5)+k*u]
   const B=(m,u,y,v,w,h,d)=>box(m,...at(u,y,v),w,h,d,t)
   const top=k>0?6.83:4.7
-  B(stones[9],0,3.83,.21,4.93,7.66,.47)
+  if(k>0)B(stones[9],0,3.83,.21,4.93,7.66,.47)
+  else{
+    B(stones[9],0,(top+7.66)/2,.21,4.93,7.66-top,.47)
+    for(const s of [-1,1])B(stones[9],s*1.9575,top/2,.21,1.015,top,.47)
+  }
   for(const s of [-1,1]){
     B(granite,s*1.72,top/2,.67,.54,top,.7)
     B(mould,s*1.52,top/2,.92,.17,top,.31)
@@ -967,16 +997,25 @@ function courtRange(k){
     box(stone,54,12.5,-37.75,1,25,24.5)
     box(stone,54,12.5,-1.25,1,25,20.5)
   }
-  for(const z of courtAxes)bay(k*31,z,z<-21?29/6:5,-k*P/2,true,{door:z===-18.5})
+  const axis=k<0?westAxis:-18.5
+  for(const z of courtAxes(k)){
+    const width=k<0?royalBayWidth(z):z<-21?29/6:5
+    bay(k*31,z,width,-k*P/2,true,{door:z===axis})
+  }
   courtBalcony(k)
   courtDoor(k)
 }
 
-// Keep the court face closed, but leave the arrival level hollow behind
-// Dronningeporten. Its casing in west-court.js finishes the opening.
+function royalBayWidth(z){
+  if(z===westAxis)return 5
+  return z<westAxis?23/6:31/6
+}
+
+// Leave both lower portals open up to their respective door heads.
 function westRangeBacking(){
   box(stone,-42.75,16.54,-20.5,23.5,16.92,59)
-  box(stone,-31.04,4.04,-20.5,.08,8.08,59)
+  for(const [a,b] of [[-50,westAxis-1.45],[westAxis+1.45,9]])box(stone,-31.04,4.04,(a+b)/2,.08,8.08,b-a)
+  box(stone,-31.04,6.39,westAxis,.08,3.38,2.9)
   for(const z of [-49.96,8.96])box(stone,-42.29,4.04,z,22.42,8.08,.08)
   box(stone,-54,4.04,-38,1,8.08,24)
   box(stone,-54,4.04,-7,1,8.08,32)

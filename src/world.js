@@ -476,7 +476,7 @@ function atFoyerThreshold(x,z){
  return x<=54.5&&x>=53.9&&Math.abs(z+18.5)<1.14
 }
 function royalLanding({x,z}){
- if(x< -54.5){mode='outside';return}
+ if(!upper&&(x< -54.5||x> -31&&z> -28)){mode='outside';return}
  if(Math.abs(x+20)<1.6&&Math.abs(z+60.4)<.69)upper=z<=-60.4
 }
 function moveLayer(p){
@@ -493,7 +493,7 @@ function moveLayer(p){
 }
 
 function enterPalace(x,z){
- if(x>=-54.5&&atRoyalGate(x,z))mode='royal'
+ if(x>=-54.5&&x<=-31&&atRoyalGate(x,z))mode='royal'
  else if(atFoyerThreshold(x,z))mode='inside'
 }
 function leaveFoyer(x,z){

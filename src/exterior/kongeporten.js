@@ -1,4 +1,5 @@
 import {westAxis} from '../city/west-approach.js'
+import {addRoyalSign} from './royal-sign.js'
 import {addLamps} from '../lamp.js'
 import * as T from 'three'
 
@@ -36,6 +37,7 @@ export function buildKongeporten(geometry,facades,{out}){
     block(side*3.12,-78.86,1.32,.72)
   }
   addSentryPosts(geometry,facades,block)
+  addRoyalSign(geometry,block)
   addLamps({T,obj:geometry.obj,block})
   return {obstacles,movingObstacles,block,courtLeaf}
 }
@@ -1040,17 +1042,18 @@ function addSentryPosts({paint,shadow,cyl,box,orb,obj,iron,face,sky},{ashMaps},b
   for(const s of sides){
     sentryBox(s*5.2,-41.26,0)
     lampPost(s*6.65,-36.2)
-    sentryBox(-28.32,-18.5-s*3.93,P/2)
+    sentryBox(-28.32,westAxis-s*3.93,P/2)
     // The pair by the bronzes outside the west range face Prins Jørgens Gård.
     sentryBox(-57.7,westAxis+s*5.85,-P/2)
-    lampPost(-25.18,-18.5-s*5.19)
-    block(-28.88,-18.5-s*2.07,2.25,.95)
+    lampPost(-25.18,westAxis-s*5.19)
+    block(-28.88,westAxis-s*2.07,2.25,.95)
   }
   // F-rig18/24: the same pedestal lamps stand on the bicycle side
   // of the clear walk at the foot of the gallery steps.
   for(const x of [56.1,66.55,75.2,90.65])lampPost(x,33.44)
-  block(-30.45,-18.5,1.13,4.8)
-  block(-30.65,-20.5,.75,59)
+  // The small door occupies just the southern leaf of the court gate.
+  for(const [a,b] of [[-50,westAxis+.19],[westAxis+1.13,9]])
+    block(-30.65,(a+b)/2,.75,b-a)
 
   function sentryBox(x,z,t){
     const dx=Math.sin(t),dz=Math.cos(t)

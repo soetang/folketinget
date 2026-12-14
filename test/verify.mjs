@@ -367,6 +367,14 @@ const royalEntry=[
  [0,-71,'royal',8.43,29]
 ]
 trip('Dronningeporten / across Kongetrappen and Tårngalleriet to Tronsalen',royalEntry)
+trip('Kongeporten / across Indre Slotsgård and through the royal wicket',[
+ [0,-52,'outside'],[0,-23.84,'outside'],[-27,-23.84,'outside'],[-30.5,-23.84,'outside',.108],
+ [-31.6,-23.84,'arrival'],[-36,-24.5,'arrival',.65],[-42.5,-24.5,'arrival',.65],
+ [-42.5,-33,'arrival',2.73,28]
+],()=>{
+ assert(!app.valid(-31.1,-24.5),'walked through central meeting stile')
+ assert(!app.valid(-31.1,-25.16),'walked through closed court leaf')
+})
 test('royal suite / salons, great hall and both library doors',()=>{
   app.visit(29)
   step()

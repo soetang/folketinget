@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {westAxis} from '../city/west-approach.js'
 import {royalRooms,royalDoors,royalFloor,doorAlongZ} from './plan.js'
 import {buildRoyalArrival,arrivalOpen,arrivalHeight} from './arrival.js'
 import {buildRoyalShell} from './shell.js'
@@ -20,7 +21,8 @@ export const royalStops=[
 // Use the same jambs as the shell, including the opening at the top
 // of Kongetrappen. Only a narrow strip at the gate admits outdoor steps.
 export function atRoyalGate(x,z){
- return x>=-54.9&&x<=-54.29&&Math.abs(z+24.5)<1.02
+ if(x>=-54.9&&x<=-54.29)return Math.abs(z-westAxis)<1.02
+ return x>=-31.32&&x<=-30.62&&Math.abs(z-westAxis-.66)<.164
 }
 const passages=royalDoors.map(([x,z,width])=>{
  const vertical=doorAlongZ(x,z)

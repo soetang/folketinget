@@ -40,7 +40,8 @@ export function prinsWall({rand,iron},{ashMaps,granite,mould,sandstone,chalk,bay
       sash(B,4.4,7.37,1.7,6)
       sill(B)
       lintel(B)
-      if(door)cellarDoor(B)
+      if(axis===8)liftDoor(B)
+      else if(door)cellarDoor(B)
       else if(raised)sideDoor(B)
       else grate(B)
     }
@@ -183,6 +184,29 @@ export function prinsWall({rand,iron},{ashMaps,granite,mould,sandstone,chalk,bay
     for(const y of [.76,1.84])B(iron,0,y,.188,1.55,.048,.036)
     B(granite,0,.578,.135,1.74,.079,.26)
     B(sandstone,0,2.048,.115,1.82,.12,.254)
+  }
+
+  // No. 9, one bay left of the Statsministeriet steps. The closed lift
+  // doors have three panels per leaf and paired plates on the middle row.
+  function liftDoor(B){
+    const green=0x19332d
+    B(iron,0,1.17,.041,1.65,2.34,.09)
+    for(const s of [-1,1]){
+      const u=s*.388
+      B(green,u,1.145,.093,.764,2.25,.042)
+      for(const y of [.42,1.11,1.8]){
+        B(iron,u,y,.121,.576,.574,.036)
+        B(green,u,y,.137,.485,.483,.03)
+      }
+      B(0xb49857,u,1.11,.156,.148,.148,.018)
+      B(sandstone,s*.852,1.16,.124,.144,2.32,.224)
+      B(blocks[1],s*.549,2.735,.18+s*.004,1.14,.36,.26,-s*.19)
+      B(granite,s*.563,2.924,.215+s*.004,1.16,.065,.32,-s*.19)
+    }
+    B(mould,0,2.37,.143,1.87,.15,.233)
+    B(sandstone,0,2.563,.205,2.21,.236,.253)
+    B(iron,.13,2.526,.352,.075,.075,.143)
+    B(iron,.13,2.48,.415,.189,.04,.14)
   }
 
   function cellarDoor(B){

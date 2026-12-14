@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {gateQueens,atQueenBase} from './queens.js'
 import {rodBuilder} from '../render/rod.js'
 
 const P=Math.PI,H=P/2,street=.65,hall=2.73,upper=8.43
@@ -9,14 +10,22 @@ const rows=[-35,-41,-47],piers=[-49.8,-45,-40,-35.2],signs=[-1,1]
 // Each flight occupies a disjoint strip, including at the inside of the elbow.
 const paths=[
  [-54.5,-52.1,-25.58,-23.42],[-52.1,-32.8,-27.5,-21.5],
+ [-33.25,-31,-24.004,-23.676],
  [-44.05,-40.95,-30.12,-26],[-43.51,-41.49,-31.1,-30],
  [-49.5,-35.5,-55.5,-31],[-36,-34.4,-53.55,-51.65],
- [-34.6,-31.6,-54.1,-51.1],[-32,-30.7,-53.55,-51.65],
+ [-34.6,-31.6,-53.57,-51.63],[-32,-30.7,-53.55,-51.65],
  [-30.8,-27.35,-59.9,-51],[-27.4,-18.4,-54.12,-51],
  [-21.52,-18.4,-59.85,-52],[-21.52,-18.48,-60.4,-59.7]
 ]
+// Include shoulder clearance around the shop front, cases, sign and desk.
+const fixtures=[
+ [-50,-47.66,-43.34,-30.7],[-50,-47.66,-47.3,-44.66],
+ [-50,-48.89,-45.1,-42.9],[-48,-46.33,-40.46,-35.54],
+ [-45.94,-43.95,-38.86,-37.26],[-44.65,-43.59,-46.64,-45.98],
+ [-41.93,-40.3,-47.77,-46.23],[-36.82,-35.88,-54.98,-53.86]
+]
 function inHall(x,z){
- if(x<-47.75&&z<-36&&z>-43)return false
+ if(fixtures.some(([a,b,c,d])=>x>a&&x<b&&z>c&&z<d))return false
  if(Math.abs(Math.abs(x-door)-2.5)<.97&&rows.some(r=>Math.abs(r-z)<.97))return false
  return true
 }
@@ -27,6 +36,7 @@ function inStair(x,z){
 }
 export function arrivalOpen(x,z){
  if(!paths.some(([a,b,c,d])=>x>=a&&x<=b&&z>=c&&z<=d))return false
+ if(atQueenBase(x,z))return false
  if(z>=-28)return !piers.some(a=>Math.abs(a-x)<.94&&Math.abs(Math.abs(z+24.5)-2.2)<.94)
  return x<-35?inHall(x,z):inStair(x,z)
 }
@@ -34,11 +44,13 @@ function climb(distance,run,count){
  return Math.max(0,Math.min(distance/run,count))
 }
 export function arrivalHeight(x,z){
+ if(z>=-27.5&&x> -34.5)return street-(street-.108)*climb(x+34.5,3.5,1)
  if(x< -31.4)return street+climb(-26.4-z,.3,13)*.16
  if(x<turn)return hall+rise*climb(x-foot,.3,18)
  return z<=-59.08?upper:landing+rise*climb(corner-z,.28,16)
 }
 export function arrivalName(x,z){
+ if(z>=-28)return 'Dronningeporten'
  if(x>=-31.4)return 'Kongetrappen'
  return z<=-30.5?'Drabantsalen':'Dronningeporten'
 }
@@ -138,18 +150,26 @@ function gatePost(g,x,z){
  g.shadow(x,z,2.6,2.6,.662)
 }
 function innerGate(g){
- const x=-32.31
- g.box(shadow,x,2.7,-24.5,.16,4.1,3.25)
+ // The open wicket shares its jambs with the carved outer leaf. The
+ // grey field is the inside of the double door (visitor guide, p. 63).
+ const x=-31
+ block(g,plaster,-31.34,x,-28.1,-25.95,0,7.97)
+ block(g,plaster,-31.34,x,-23.05,-20.9,0,7.97)
+ block(g,plaster,-31.34,x,-25.95,-23.05,4.7,7.97)
+ block(g,putty,-31.07,x,-25.95,-24.3095,0,2.547)
+ block(g,putty,-31.07,x,-23.372,-23.05,0,2.547)
+ block(g,putty,-31.07,x,-25.95,-23.05,2.547,4.7)
  for(const s of signs){
-  const z=-24.5+s*.79
-  g.box(putty,x-.1,2.7,z,.14,4.1,1.54)
-  for(const [y,h] of [[1.24,.72],[2.72,1.75],[4.14,.66]]){
-   frame(g,shadow,x-.18,y,z,1.17,h,.067,.05,H)
-   frame(g,plaster,x-.21,y,z,1.09,h-.08,.055,.04,H)
+  const z=-24.5+s*.72
+  for(const [y,h] of [[3.52,1.52],[4.43,.2]]){
+   frame(g,shadow,x-.09,y,z,1.17,h,.067,.05,H)
+   frame(g,plaster,x-.12,y,z,1.09,h-.08,.055,.04,H)
   }
-  g.box(g.brass,x-.2,1.9,-24.5+s*.17,.08,.42,.12)
-  g.orb(g.brass,x-.29,1.91,-24.5+s*.17,.07,.07,.07)
+  g.box(g.brass,x-.104,1.49,-24.5+s*.13,.08,.42,.1)
+  g.orb(g.brass,x-.18,1.5,-24.5+s*.13,.07,.07,.05)
  }
+ frame(g,shadow,x-.09,1.41,-25.22,1.17,2.12,.067,.05,H)
+ frame(g,plaster,x-.12,1.41,-25.22,1.09,2.04,.055,.04,H)
  g.box(g.grey,x-.065,4.79,-24.5,.45,.2,3.7)
  const fan=new T.CircleGeometry(1.59,32,0,P)
  g.obj(fan,g.glow,x-.05,4.81,-24.5,1,1,1,-H)
@@ -187,20 +207,26 @@ function entryFlight(g){
  pendant(g,door,5.52,-28.6,7.88)
 }
 function passage(g){
- floor(g,g.road,-54.5,-32,-28.1,-20.9,street)
- floor(g,plaster,-54.5,-32,-28.1,-20.9,8.05)
+ floor(g,g.road,-54.5,-34.5,-28.1,-20.9,street)
+ // Grade the last bay to the inner sill. The change in level is fitted
+ // to the two model courtyards, rather than a surveyed gradient.
+ const angle=Math.atan2(.108-street,3.5)
+ g.box(g.road,-32.75+Math.sin(angle)*.065,(street+.108)/2-Math.cos(angle)*.065,
+  -24.5,3.5/Math.cos(angle),.13,7.2,0,0,angle)
+ floor(g,plaster,-54.5,-31,-28.1,-20.9,8.05)
  block(g,plaster,-54.5,-52.25,-28.1,-26,street,7.97)
  block(g,plaster,-54.5,-52.25,-23,-20.9,street,7.97)
  block(g,plaster,-54.5,-52.25,-26,-23,4.8,7.97)
- block(g,plaster,-32.2,-32,-28.1,-20.9,street,7.97)
- block(g,plaster,-52.25,-32,-21.1,-20.9,street,7.97)
- for(const [a,b] of [[-52.25,-44.5],[-40.5,-32]]){
-  block(g,plaster,a,b,-28.1,-27.9,street,7.97)
-  block(g,g.grey,a,b,-27.92,-27.8,street,2.31)
-  g.box(g.grey,(a+b)/2,.674,-26,b-a,.048,.25)
+ block(g,plaster,-52.25,-31.34,-21.1,-20.9,0,7.97)
+ for(const [a,b] of [[-52.25,-44.5],[-40.5,-31.34]]){
+  block(g,plaster,a,b,-28.1,-27.9,0,7.97)
+  block(g,g.grey,a,b,-27.92,-27.8,0,2.31)
+  const end=Math.min(-34.5,b)
+  g.box(g.grey,(a+end)/2,.674,-26,end-a,.048,.25)
  }
- block(g,g.grey,-52.25,-32,-21.2,-21.08,street,2.31)
- g.box(g.grey,-42.25,.674,-23,19.5,.048,.25)
+ block(g,g.grey,-52.25,-31.34,-21.2,-21.08,0,2.31)
+ g.box(g.grey,-43.375,.674,-23,17.75,.048,.25)
+ for(const z of [-26,-23])g.box(g.grey,-32.92,.427,z,3.18,.048,.25,0,0,angle)
  for(const x of piers){
   for(const z of [-26.7,-22.3])gatePost(g,x,z)
   arc(g,plaster,x,6.19,-24.5,2.21,1.56,.27,.66,H)
@@ -210,6 +236,7 @@ function passage(g){
  floor(g,plaster,-44.6,-40.4,-30.5,-28.1,8.05)
  block(g,plaster,-44.5,-40.5,-28.1,-27.9,7.3,7.97)
  arc(g,chalk,door,6.24,-27.97,2,1.25,.24,.35)
+ gateQueens(g)
  innerGate(g)
  entryFlight(g)
 }
@@ -250,6 +277,8 @@ function giant(g,x,z,s){
 function guardBays(g,z){
  for(const s of signs){
   giant(g,door+s*2.5,z,-s)
+  // Small spot heads mounted on the capital, above the shoulders.
+  g.orb(g.glow,door+s*1.88,6.51,z+.47,.067,.058,.068)
   const x=door+s*7.31
   g.box(plaster,x,4.65,z,.39,3.84,.91)
   capital(g,x,6.57,z,.47)
@@ -315,19 +344,148 @@ function portrait(c){
  }
  for(let i=0;i<140;i++)oval(116+24*Math.sin(i),99+16*Math.sin(i*37),1.2,2,i,'#eee0ce92')
 }
-function service(g){
- g.box(0x60534b,-48.95,3.24,-39.5,1.65,1.02,6.05)
- g.box(bronze,-48.95,3.78,-39.5,1.76,.11,6.2)
- for(let i=0;i<5;i++){
-  const z=-37.1-i*1.2
-  g.box(g.day,-48.11,3.29,z,.06,.54,1.13)
-  g.box(putty,-48.06,3.28,z,.18,.036,1.12)
-  for(let k=0;k<6;k++){
-   g.box([gilt,shadow,bronze][k%3],-48.02,3.43,z-.4+k*.157,.12,.23,.12)
-  }
-  g.box(0x393337,-48.68,4.02,z,.08,.36,.54,0,0,.22)
-  g.box(bronze,-48.68,3.91,z,.16,.27,.12)
+const ink=0x343135,red=0x861c25
+// The three fanlights mark the shop, till and cloakroom (visitor guide,
+// Jan 2025, pp. 14–22). Keep the recesses within the modelled hall.
+function shopFront(g){
+ const x=-47.96
+ for(const [a,b] of [[-47,-45.4],[-42.6,-39.4],[-36.6,-34.2],[-31.4,-30.72]]){
+  block(g,plaster,-49.8,x,a,b,hall,8.02)
  }
+ block(g,plaster,-49.8,x,-47,-30.72,5.75,8.02)
+ floor(g,putty,-49.8,x,-47,-30.72,hall+.005)
+ const fan=new T.CircleGeometry(1.38,24,0,P)
+ for(const z of [-32.8,-38,-44]){
+  frame(g,putty,x,4.2,z,2.88,3.06,.12,.19,H)
+  g.obj(fan,ochre,x+.02,5.8,z,1,.67,1,H)
+  for(const r of [.64,1.4])arc(g,putty,x+.062,5.8,z,r,r*.67,.084,.063,H)
+  for(let i=1;i<8;i++){
+   const t=i*P/8
+   g.rod(putty,[x+.07,5.8,z],[x+.07,5.8+.92*Math.sin(t),z+1.37*Math.cos(t)],.024)
+  }
+  for(const s of signs){
+   const edge=z+s*1.35
+   g.box(putty,x-.65,4.23,edge,1.3,3,.08)
+   frame(g,chalk,x-.65,4.45,edge-s*.04,1.08,2.13,.052,.04)
+   for(let j=-2;j<=2;j++)g.box(chalk,x-.65,4.45+j*.36,edge-s*.04,1.08,.04,.05)
+  }
+ }
+ windowBay(g,-49.73,-38)
+}
+function cloakroom(g){
+ g.box(shadow,-49.5,3.81,-44,.53,2.16,2.54)
+ for(let row=0;row<6;row++)for(let col=0;col<6;col++){
+  const y=3.08+row*.31,z=-45.025+col*.41
+  g.box(ink,-49.22,y,z,.06,.293,.39)
+  g.box(putty,-49.18,y+.061,z+.119,.027,.077,.055)
+  g.box(g.brass,-49.17,y-.045,z+.119,.028,.045,.035)
+ }
+ for(const s of signs){
+  const z=-44+s*1.04
+  for(const x of [-48.92,-48.11]){
+   g.box(chalk,x,3.6,z,.047,1.74,.047)
+   g.box(ink,x,2.75,z,.1,.04,.36)
+  }
+  g.box(chalk,-48.515,4.44,z,.87,.084,.065)
+  for(let i=0;i<6;i++){
+   const x=-48.84+i*.13
+   g.rod(g.brass,[x,4.44,z],[x,4.51,z-s*.08],.012)
+  }
+ }
+}
+function showcase(g,x,z,width,r){
+ const piece=(m,u,y,v,w,h,d)=>g.box(m,x+u*Math.cos(r)+v*Math.sin(r),y,
+  z-u*Math.sin(r)+v*Math.cos(r),w,h,d,r)
+ piece(chalk,0,3.29,0,width,.91,.86)
+ piece(bronze,0,3.765,0,width+.02,.04,.87)
+ piece(g.glow,0,3.33,.435,width-.12,.66,.02)
+ piece(chalk,0,3.33,.49,width,.03,.13)
+ const count=Math.floor(width/.26)
+ for(let i=0;i<count;i++){
+  const u=(i-(count-1)/2)*.26
+  for(const j of [0,1]){
+   const y=3.01+j*.34,h=.15+.035*((i+j)%4)
+   piece([red,bronze,gilt,shadow][(i+j)%4],u,y+h/2,.48,.21,h,.069)
+   piece(ochre,u,y+h*.63,.519,.15,.035,.01)
+  }
+ }
+ for(const s of signs)for(const t of signs)g.orb(ink,x+s*(r?.34:width/2-.1),2.79,z+t*(r?width/2-.1:.34),.055,.061,.055)
+ g.shadow(x,z,r?1.52:width+.6,r?width+.6:1.52,hall+.011)
+}
+function ticketDesk(g){
+ showcase(g,-47.18,-38,4.26,H)
+ for(const s of signs){
+  const z=-38+s*1.34
+  g.box(ink,-47.23,3.92,z,.14,.27,.12)
+  g.box(ink,-47.23,4.09,z,.066,.32,.49,0,0,.2)
+  g.box(ink,-46.86,3.831,z,.15,.09,.13)
+  g.box(chalk,-46.92,3.801,z-s*.45,.25,.032,.34)
+  g.box(red,-45.09,hall+.007,z,3.02,.014,1.09)
+ }
+ showcase(g,-44.95,-38,1.36,0)
+ g.box(chalk,-44.95,4.03,-38,.069,.51,.069)
+ for(const y of [3.8,4.26]){
+  g.box(gilt,-44.95,y,-38,.79,.028,.59)
+  for(let i=-2;i<=2;i++)g.box(bronze,-44.95+i*.138,y+.089,-38,.099,.15,.11)
+ }
+ showcase(g,-48.64,-32.8,2.32,H)
+ for(const y of [4,4.48,4.96]){
+  g.box(chalk,-49.54,y,-32.8,.4,.045,2.67)
+  for(let i=-3;i<=3;i++)g.box(i%2?bronze:gilt,-49.5,y+.17,-32.8+i*.34,.2,.29,.26)
+ }
+}
+function plaque(g,x,y,z,w,h,r,text){
+ const map=g.paint(512,160,c=>{
+  c.fillStyle='#353236'
+  c.fillRect(0,0,512,160)
+  c.fillStyle='#fff9ee'
+  c.textAlign='center'
+  c.textBaseline='middle'
+  c.font='bold 82px sans-serif'
+  c.fillText(text,256,84,476)
+ })
+ g.face(new T.MeshStandardMaterial({map}),x,y,z,w,h,r)
+}
+function wayfinding(g){
+ // WC beside the entrance; the cloakroom arrow faces returning visitors.
+ const x=-38.6
+ g.box(putty,x,3.9,-30.77,1.15,2.34,.1)
+ frame(g,shadow,x,3.88,-30.83,1.18,2.39,.06,.045)
+ frame(g,putty,x,3.88,-30.82,1.36,2.51,.12,.14)
+ for(const [y,h] of [[3.26,.69],[4.36,1.19]])frame(g,plaster,x,y,-30.84,.85,h,.046,.048)
+ g.orb(g.brass,x+.45,3.79,-30.9,.05,.074,.05)
+ plaque(g,x,4.36,-30.846,.25,.19,P,'WC')
+ g.box(red,door,hall+.007,-31.44,2.21,.014,1.42)
+ g.cyl(ink,-44.12,2.75,-46.31,.18,.04)
+ g.cyl(ink,-44.12,3.32,-46.31,.018,1.13)
+ g.box(chalk,-44.12,3.95,-46.31,.48,.62,.034)
+ plaque(g,-44.12,3.95,-46.33,.48,.18,P,'Garderobe →')
+}
+function ticketCheck(g){
+ // Draped check-in table at the last giant; shoe covers at the passage.
+ g.cyl(chalk,-41.15,3.29,-47,.48,1.12,.42,24)
+ g.cyl(plaster,-41.15,3.86,-47,.43,.032,.43,24)
+ g.box(ink,-41.15,3.913,-47,.21,.076,.12)
+ g.cyl(chalk,-36.35,2.75,-54.42,.19,.04)
+ g.cyl(chalk,-36.35,3.47,-54.42,.023,1.44)
+ g.box(ink,-36.35,4.22,-54.42,.04,.32,.53)
+ plaque(g,-36.327,4.22,-54.42,.51,.3,H,'EXIT')
+ for(const s of signs){
+  const z=axis+s*1.56
+  for(const x of [-33.78,-33.19,-32.6]){
+   g.box(shadow,x,3.16,z,.51,.86,.46)
+   g.box(putty,x,3.57,z,.54,.11,.5)
+   g.box(ink,x,3.63,z,.47,.02,.43)
+   g.box(0x34659b,x,3.7,z+s*.195,.35,.17,.047)
+  }
+ }
+}
+function service(g){
+ shopFront(g)
+ cloakroom(g)
+ ticketDesk(g)
+ wayfinding(g)
+ ticketCheck(g)
 }
 function gateway(g,x){
  for(const [a,b] of [[-54.6,-53.9],[-51.3,-50.6]])block(g,plaster,x-.12,x+.12,a,b,hall,8)
@@ -350,7 +508,7 @@ function guardRoom(g){
  for(const s of signs)g.box(plaster,-33.16,5.37,axis+s*1.92,3.7,5.28,.16)
  pendant(g,-33.25,5.91,axis,8)
  for(const z of rows)guardBays(g,z)
- for(const z of [-32.9,-44,-50,-53.5])windowBay(g,-49.73,z)
+ for(const z of [-50,-53.5])windowBay(g,-49.73,z)
  for(const z of [-33,-38,-49])windowBay(g,-35.27,z)
  const painting=new T.MeshStandardMaterial({map:g.paint(224,320,portrait)})
  g.face(painting,-35.31,5.08,-44,2.52,3.54,-H)

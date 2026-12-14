@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {westAxis} from '../city/west-approach.js'
 
 const P=Math.PI
 const west=54.5,east=92,north=-67.75,south=40,portal=-18.5,arch=73
@@ -120,12 +121,12 @@ function paveInnerCourt(field,obj,paint){
   return new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.011,roughness:.91})
  }
  const panels=finish('panels'),walk=finish('walk'),axis=finish('axis')
- function strip(m,x0,x1,z0,z1,origin,period){
+ function strip(m,x0,x1,z0,z1,origin,period,start=24){
   const g=new T.PlaneGeometry(x1-x0,z1-z0)
   const {uv,position}=g.attributes
   const x=(x0+x1)/2,z=(z0+z1)/2
   for(let i=0;i<4;i++)uv.setXY(i,(x+position.getX(i)-origin)/period,
-                              (position.getY(i)-z+24)/5)
+                              (position.getY(i)-z+start)/5)
   obj(g,m,x,0,z,1,1,1,0,-P/2)
  }
  strip(axis,-2.6,2.6,-42,25,-2.6,5.2)
@@ -137,11 +138,11 @@ function paveInnerCourt(field,obj,paint){
   run(panels,8,13.2,-50,25,2.6)
   run(panels,13.2,23.8,-50,-1)
   if(side<0){
-   const edge=31-4.05
-   run(walk,23.8,31,-50,-21)
-   run(walk,23.8,edge,-21,-16)
-   run(walk,23.8,31,-16,-1)
-   strip(finish('sill'),-31,-edge,-21,-16,-31,4.05)
+   const edge=31-4.05,start=westAxis-2.5,end=westAxis+2.5
+   run(walk,23.8,31,-50,start)
+   run(walk,23.8,edge,start,end)
+   run(walk,23.8,31,end,-1)
+   strip(finish('sill'),-31,-edge,start,end,-31,4.05,end)
   }else run(walk,23.8,31,-50,-1)
   run(walk,13.2,18,-1,25)
   run(walk,18,31,-1,9,13.2)

@@ -193,18 +193,18 @@ function drawMainFloors(x,z,outside){
  if(showHall)drawLayer(hall,true)
 }
 
-// At Dronningeporten only the street side of the façade is visible.
-// Continue drawing the approach from both sides of the threshold.
+// Both ends of the vaulted passage look outside. The fitted openings
+// in the west range allow a single exterior draw from either threshold.
 function drawRoyal(x,z){
  publicGallery.visible=false
  const upper=walkState.upper
- if(!upper&&z> -33)drawLayer(out,false,westClipAtGate)
- const showSuite=upper||x> -35
+ if(!upper&&z> -33)drawLayer(out,false)
+ const showSuite=upper||x> -35&&z< -48
  if(!upper||z< -55)drawLayer(royal.arrival,!showSuite)
  if(showSuite)drawLayer(royal.suite,true)
 }
 function drawPalace(x,z){
- if(walkState.mode==='outside'&&x<=-54.5&&z<19){
+ if(walkState.mode==='outside'&&seesRoyalPassage(x,z)){
   drawLayer(out,false)
   drawLayer(royal.arrival,true)
   return
@@ -329,4 +329,7 @@ function atEastVestibule(walkState,x,z){
 const courtyardClip=[new T.Plane(new T.Vector3(1,0,0),-54.5)]
 const lowerClip=[new T.Plane(new T.Vector3(0,-1,0),8.4)]
 const westClip=[new T.Plane(new T.Vector3(-1,0,0),44.11)]
-const westClipAtGate=[new T.Plane(new T.Vector3(-1,0,0),-54.5)]
+function seesRoyalPassage(x,z){
+ if(x<=-54.5)return z<19
+ return x>=-31&&x<31&&z>=-50&&z<9
+}

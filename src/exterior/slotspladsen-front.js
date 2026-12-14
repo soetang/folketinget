@@ -566,7 +566,7 @@ export function buildSlotspladsenFront(geometry,facades,{out}){
       for(let i=-10;i<=10;i++)dormer(i*108/21,F+.59,0,i)
       for(const k of [-1,1]){
         for(let i=0;i<5;i++)dormer(k*(towerHalf+(i+.5)*4.7),R-.59,P,i)
-        for(const z of courtAxes)dormer(k*(I+.59),z,k*P/2,Math.round(z))
+        for(const z of courtAxes(k))dormer(k*(I+.59),z,k*P/2,Math.round(z))
       }
       for(const z of westAxes)dormer(-W+.59,z,P/2,Math.round(z))
       for(const z of eastAxes)dormer(W-.59,z,-P/2,Math.round(z))
