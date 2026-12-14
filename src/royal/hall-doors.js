@@ -102,19 +102,28 @@ function leaf(w,m,u,s){
  w.trim(m.gilding,u+s*.102,1.12,.347,.116,.032,.035)
 }
 
+export function closedPair(w,m,u){
+ w.trim(0x736858,u,1.325,.226,1.46,2.62,.012)
+ for(const s of [-1,1]){
+  leaf(w,m,u,s)
+  w.trim(m.marble,u+s*.856,1.32,.219,.268,2.61,.19)
+  w.trim(0xefe5d2,u+s*.768,1.32,.321,.054,2.61,.044)
+ }
+ w.trim(m.marble,u,2.73,.226,2.01,.22,.21)
+ w.trim(0xc9baa4,u,2.81,.32,2.1,.051,.098)
+ w.trim(0xefe5d2,u,2.862,.32,2.15,.053,.138)
+}
+
+// The opposite faces share the same centres. Only the hall has portrait reliefs.
+export function galleryBacks(w,m){
+ for(const u of centres)closedPair(w,m,u)
+}
+
 export function galleryDoors(g,w,m){
  const bust=portrait(g)
  for(const offset of centres){
   const u=-offset
-  w.trim(0x736858,u,1.325,.226,1.46,2.62,.012)
-  for(const s of [-1,1]){
-   leaf(w,m,u,s)
-   w.trim(m.marble,u+s*.856,1.32,.219,.268,2.61,.19)
-   w.trim(0xefe5d2,u+s*.768,1.32,.321,.054,2.61,.044)
-  }
-  w.trim(m.marble,u,2.73,.226,2.01,.22,.21)
-  w.trim(0xc9baa4,u,2.81,.32,2.1,.051,.098)
-  w.trim(0xefe5d2,u,2.862,.32,2.15,.053,.138)
+  closedPair(w,m,u)
   w.trim(m.marble,u,3.54,.21,2.01,1.3,.185)
   bust(-45.4+offset)
  }

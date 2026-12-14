@@ -1,7 +1,7 @@
-import {galleryDoors,hallFields} from './hall-doors.js'
+import {galleryDoors,galleryBacks,closedPair,hallFields} from './hall-doors.js'
 import {oval} from './decoration.js'
 import * as T from 'three'
-import {royalFloor as floor} from './plan.js'
+import {royalFloor as floor,danske,galleryAxis} from './plan.js'
 
 const X=-38.6,Z=-45.4,pi=Math.PI,half=pi/2
 const ivory=0xefe5d2,stone=0xc9baa4,iron=0x322d29,ebony=0x271e1d
@@ -540,32 +540,55 @@ function column(g,m,block,x,z){
  block(x,z,.8,.8)
 }
 
-function danskeGalleri(g,m,timber,block){
- const inside=wall(g,-45.6,Z,-half),outside=wall(g,-53.8,Z,half)
- for(let i=-5;i<=5;i++){
-  const u=i*3.48,portrait=i%2===0
-  const w=portrait?1.77:2.73,h=portrait?2.54:2.94
-  inside.trim(timber,u,2.95,.208,w+.36,h+.38,.165)
-  inside.trim(m.gilding,u,2.95,.291,w+.28,h+.29,.074)
-  inside.trim(ebony,u,2.95,.324,w+.14,h+.14,.061)
-  inside.trim(m.gilding,u,2.95,.35,w+.054,h+.055,.032)
-  inside.panel(m.art[portrait?6+(i+4)/2:(i+5)/2],u,2.95,.372,w,h)
-  inside.trim(stone,u,5.28,.184,w+.36,.08,.096)
+function galleryPicture(w,m,timber,id,u,y,width,height){
+ w.trim(timber,u,y,.208,width+.28,height+.29,.165)
+ w.trim(m.gilding,u,y,.291,width+.21,height+.21,.074)
+ w.trim(ebony,u,y,.324,width+.12,height+.12,.061)
+ w.trim(m.gilding,u,y,.35,width+.054,height+.055,.032)
+ w.panel(m.art[id],u,y,.372,width,height)
+}
+
+// Six allegories in the five fields (two in the broad middle one).
+// The smaller portraits fit the unoccupied window piers and the end door.
+function galleryWalls(g,m,timber){
+ const {inner,outer,windows}=danske
+ const inside=wall(g,inner,Z,-half),outside=wall(g,outer,Z,half)
+ galleryBacks(inside,m)
+ let id=0
+ for(const {offset,width} of hallFields){
+  const count=offset===0?2:1,span=width/count
+  for(let i=0;i<count;i++){
+   const u=offset+(i-(count-1)/2)*span
+   galleryPicture(inside,m,timber,id++,u,2.95,Math.min(span-.49,3.45),2.94)
+  }
  }
- for(let i=-4;i<=4;i++)sash(outside,m,i*3.97,1.17,3.98)
- for(const i of [-3,-1,1,3]){
-  const z=Z+i*4
-  for(const x of [-52.56,-46.84])column(g,m,block,x,z)
-  g.box(ivory,-49.7,floor+6.414,z,7.86,.31,.78)
-  g.box(m.gilding,-49.7,floor+6.24,z,7.78,.048,.44)
+ for(const z of windows)sash(outside,m,Z-z,1.17,3.98,z===windows[0]?1.68:2.15)
+ for(const i of [1,3,4,6]){
+  const z=(windows[i]+windows[i+1])/2
+  galleryPicture(outside,m,timber,id++,Z-z,2.95,1.36,2.02)
+ }
+ const end=wall(g,galleryAxis,Z+20,pi)
+ closedPair(end,m,0)
+ galleryPicture(end,m,timber,id,0,4.39,1.58,2.35)
+}
+
+function danskeGalleri(g,m,timber,block){
+ galleryWalls(g,m,timber)
+ const {outer,inner,windows}=danske
+ const x=galleryAxis,width=inner-outer
+ for(const i of [0,2,5,7]){
+  const z=(windows[i]+windows[i+1])/2
+  for(const px of [outer+.84,inner-.84])column(g,m,block,px,z)
+  g.box(ivory,x,floor+6.414,z,width-.34,.31,.78)
+  g.box(m.gilding,x,floor+6.24,z,width-.42,.048,.44)
  }
  const lamp=new T.MeshStandardMaterial({color:0xffe6c1,emissive:0xffd697,emissiveIntensity:.71})
  for(let i=-2;i<=2;i++){
   const z=Z+i*8
-  g.cyl(iron,-49.7,floor+5.74,z,.024,1.6,.024,6)
-  g.cyl(m.gilding,-49.7,floor+5.03,z,.41,.26,.084,8)
-  g.cyl(lamp,-49.7,floor+4.57,z,.22,.71,.36,8)
-  g.cyl(m.gilding,-49.7,floor+4.1,z,.05,.22,.26,8)
+  g.cyl(iron,x,floor+5.74,z,.024,1.6,.024,6)
+  g.cyl(m.gilding,x,floor+5.03,z,.41,.26,.084,8)
+  g.cyl(lamp,x,floor+4.57,z,.22,.71,.36,8)
+  g.cyl(m.gilding,x,floor+4.1,z,.05,.22,.26,8)
  }
 }
 

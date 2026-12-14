@@ -676,12 +676,25 @@ addEventListener('keydown', e => {
 const landscapes=createLandscapeGallery(walkState,{C,$,paintings,inputBlocked,clearControls,focusView})
 const updateAudio=createAudio(walkState,{C,height})
 
+// Keep some walking speed along a rail when most of the input points into
+// it. Scale only the requested tangent, so a square approach stays still.
+// The extra distance is checked separately and never exceeds one substep.
+function glideAlongSide(p,dx,dz,length){
+ const along=Math.abs(dx)+Math.abs(dz)
+ if(along>=length*.65||along<length*.04)return
+ const gain=Math.min(1.5,length*.65/along-1)
+ const x=p.x+dx*gain,z=p.z+dz*gain
+ if(valid(x,z,p)){p.x=x;p.z=z}
+}
+
 function tryStep(p,dx,dz){
  const x=p.x,z=p.z
  if(dx&&valid(x+dx,z,p))p.x+=dx
  if(dz&&valid(p.x,z+dz,p))p.z+=dz
- const stopped=Math.abs(p.x-x)+Math.abs(p.z-z)<1e-9
- return !stopped||slideAlongEdge(p,dx,dz)
+ const movedX=p.x!==x,movedZ=p.z!==z
+ if(!movedX&&!movedZ)return slideAlongEdge(p,dx,dz)
+ if(movedX!==movedZ)glideAlongSide(p,p.x-x,p.z-z,Math.hypot(dx,dz))
+ return true
 }
 
 // Sample steps at most 3 cm apart. Move along a clear axis or follow the

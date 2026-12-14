@@ -467,7 +467,7 @@ trip('Kongeporten / facing the opposite stairs from the royal side',[
 test('royal suite / salons, great hall and both library doors',()=>{
   app.visit(29)
   step()
-  const route=[[0,-71],[-49.7,-71],[-49.7,-53],[-49.7,-71],[-38.6,-71],[-38.6,-39,30],
+  const route=[[0,-71],[-48.9,-71],[-48.9,-26.3],[-48.9,-71],[-38.6,-71],[-38.6,-39,30],
     [-38.6,-15],[-46.6,-15,32],[-46.6,.4,32],[-38.6,.4],[-38.6,11.65],[-28.95,11.65],[-28.95,22,31],
     [-28.95,32],[-38.6,32],[-49,32],[-38.6,32],[-38.6,11.65],[-38.6,.4],
     [-38.6,-62.9,30],[-20,-62.9]]
@@ -1421,6 +1421,31 @@ for (const [name,dir] of [['north',-1],['south',1]]) {
     to(41,0)
   })
 }
+test('steering into a bridge rail, carriageway wall or stair cheek keeps forward progress',()=>{
+  function along(x,dir){
+    app.face(-dir*(Math.PI/2-.23))
+    const start=state()
+    down('KeyW')
+    try{
+      for(let i=0;i<12;i++){
+        const s=step(50)
+        assert(app.valid(s.x,s.z)&&dir*(s.x-x)<=.0001,'crossed the barrier')
+      }
+    }finally{up('KeyW')}
+    const speed=start.mode==='outside'?5.8:2.95
+    assert(start.z-state().z>speed*.6*.42,'stalled against the barrier')
+  }
+  app.visit(0)
+  app.seed(4.99,214)
+  along(5,1)
+  app.seed(-5.04,-68)
+  along(-5.05,-1)
+  app.visit(10)
+  walk([41,-26.65,'stairs',3.03,10])
+  walk([42.4,-26.65,'stairs',3.03,10],{precise:true})
+  along(42.42,1)
+})
+
 test('glancing contact slides past a Vandrehallen column and allows reversal',()=>{
   app.visit(2)
   // Glance off the rounded clearance of the axial hearth pier.

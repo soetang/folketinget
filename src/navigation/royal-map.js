@@ -1,5 +1,5 @@
 import {arrivalName} from '../royal/arrival.js'
-import {royalDoors,royalRooms,doorAlongZ,bookRooms} from '../royal/plan.js'
+import {royalDoors,royalRooms,doorAlongZ,bookRooms,danske} from '../royal/plan.js'
 
 const destinations={throne:29,hall:30,library:31,table:32}
 
@@ -47,7 +47,7 @@ function upperDrawing(){
 const upperLabels=[
  [25,4.4,'Alexandersalen',28,36,5.6,-45.6,23],
  [55,4.4,'Taffelsalen',20,55,5.6,-53.8,-7],
- [84,4.4,'Danske Galleri',26,84,5.6,-53.8,-45],
+ [84,4.4,'Danske Galleri',26,84,5.6,danske.outer,-45],
  [25,36.6,'Kongens Håndbibliotek',42,35,33.2,bookRooms.court,20.25],
  [67,31.5,'Riddersalen',21,70,27.5,-31.6,-45],
  [65,38.5,'Kongetrappen',25,79,37,-20,-53.4],

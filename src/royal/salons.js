@@ -509,9 +509,11 @@ function corner({a,south,north,west,east,centre,h}){
   east.frame(u,3.53,3.496,4.68)
   east.panel(u,3.561,2.365,3.947,a.pics[s<0?10:9])
   chair(east,u,0x647065,1.805)
-  north.frame(s*2.77,3.53,1.945,4.68)
-  north.face(a.pics[15],s*2.77,3.29,.214,1.406,2.038)
-  chair(north,s*2.77,0x647065)
+  // The gallery entrance leaves a narrower pier next to Fløjlsgemakket.
+  const v=s<0?-3.15:2.77
+  north.frame(v,3.53,s<0?1.26:1.945,4.68)
+  north.face(a.pics[15],v,3.29,.214,s<0?1:1.406,2.038)
+  chair(north,v,0x647065)
  }
  west.frame(-3.87,3.53,2.393,4.68)
  chair(west,-3.87,0x647065)
