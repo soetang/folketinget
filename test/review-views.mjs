@@ -1,5 +1,22 @@
 // [destination index, X, Z, yaw degrees, pitch degrees] at walking eye height.
 export const families={
+  fleet:{
+    estate:[8,82.64,-52.46,-131,-12],
+    wheel:[8,85.1,-52.55,-160,-30],
+    return:[8,84,-44.5,-47,-16],
+    electric:[1,2.4,2.67,-155,-12],
+    fastback:[1,-9.6,-17.9,173,-11],
+    scaled:[6,51.2,-135.3,-44,-18],
+    oblique:[27,-126.5,86.6,42,-14]
+  },
+  people:{
+    pair:[0,-11.3,56.6,2,-12],
+    detail:[0,-10.93,54.86,51,-3],
+    reverse:[0,-11.4,51.58,180,-12],
+    east:[0,12.7,60.9,0,-13],
+    coat:[0,10.64,58.56,-69,-19],
+    footwear:[0,12.51,59.42,2,-45]
+  },
   gallery:{
     street:[0,80.98,43,0,-15],
     sill:[0,80.98,41.95,0,-28],
