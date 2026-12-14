@@ -31,9 +31,10 @@ function questionTable(geometry,timber,hall){
  return table
 }
 
-export function chamberSession(geometry,timber,{hall,daylight,focusView,clearControls}){
+export function chamberSession(geometry,timber,{hall,daylight,focusView,clearControls,startQuestions}){
  const table=questionTable(geometry,timber,hall)
  const speech=createSpeech({focusView,clearControls})
+ const questions={label:'E  ·  Start spørgetime',activate:startQuestions}
  function reset(questions){
   speech.stop()
   if(table.visible!==questions){
@@ -50,6 +51,7 @@ export function chamberSession(geometry,timber,{hall,daylight,focusView,clearCon
   const title=inside&&microphone(x,z)
   if(!title){
    if(speech.active)speech.stop()
+   if(inside&&!table.visible&&Math.abs(x)<1.25&&Math.abs(z)<.95)return questions
    return
   }
   speech.update()

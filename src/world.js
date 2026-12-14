@@ -352,7 +352,7 @@ const actors=populateScenes(geometry,rooms,{out,hall,pmPreview,ground,lifts,visi
 const {walkers}=actors
 const loge=boxSeats({$,look:faceAudience,clearControls,focusView})
 const session=chamberSession(geometry,timber,{
- hall,daylight,focusView,clearControls
+ hall,daylight,focusView,clearControls,startQuestions:()=>chooseStop(5,'spoergetime')
 })
 const royal=createRoyalWing(geometry,timber)
 actors.movingRoots.set(royal.arrival,[])
@@ -638,8 +638,6 @@ function startingPoint(i,setup){
  return stops[i]
 }
 $('boxStart').onclick=()=>chooseStop(25,'kongelogen')
-$('questionTime').onclick=()=>chooseStop(5,'spoergetime')
-$('takeFloor').onclick=()=>chooseStop(5,'talerstolen')
 function visit(i,setup){
  loge.clear()
  session.reset(setup==='spoergetime')

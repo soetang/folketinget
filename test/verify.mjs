@@ -465,7 +465,12 @@ test('Talerstolen / walk up, speak, leave the microphone and descend',()=>{
 })
 
 test('Spørgetime / table, both sides, microphone and restoration of the aisle',()=>{
-  $('questionTime').click()
+  app.follow('#folketingssalen')
+  assert(!step().action)
+  walk([41,-73,'upper',8.43,5],{precise:true})
+  assert.match($('enter').textContent,/Start spørgetime/)
+  assert(app.valid(41,-73),'table appeared before activation')
+  tap('KeyE')
   assert.equal(app.hash(),'#spoergetime')
   at(step(),'upper',8.43,5)
   assert(!app.valid(41,-73),'missing movable table')
@@ -480,6 +485,10 @@ test('Spørgetime / table, both sides, microphone and restoration of the aisle',
   app.follow('#folketingssalen')
   chamber(step())
   assert(app.valid(41,-73),'table still in ordinary chamber')
+  walk([41,-73,'upper',8.43,5],{precise:true})
+  $('enter').click()
+  assert.match(step().action?$('enter').textContent:'',/Hold tale/)
+  assert(!app.valid(41,-73),'touch did not set up the table')
 })
 
 for(const side of [37.6,43.56,44.39]){
