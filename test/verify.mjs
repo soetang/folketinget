@@ -163,7 +163,8 @@ test('default start / chamber button before first frame / late assets', () => {
   chamber(step())
 })
 test('scan stable gate, stair divider and landing across render layers',()=>{
-  const {divider,landing}=survey(app.doors)
+  const {jamb,divider,landing}=survey(app.doors)
+  assert.equal(jamb.length,0,'Plaster overlaps the lower Dronningetrappen jamb')
   assert.equal(divider.length,0,'Stair ends visible on the divider')
   // Only test the exposed cheeks. Joints inside the newel at the head
   // are not evidence of visible flicker.

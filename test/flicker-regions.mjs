@@ -5,6 +5,7 @@ import {scan} from './coplanar.mjs'
 
 const regions={
   stables:[['out'],49,0,129.8,79,6,135.3],
+  jamb:[['arrival'],-41.001,2.8,6.001,-40.999,7.9,6.079],
   divider:[['arrival'],-34.351,5.91,13.36,-34.349,8.27,17],
   landing:[['arrival','suite'],-37.3,8,13.18,-34.2,8.51,18.9]
 }
@@ -12,7 +13,7 @@ const regions={
 export function inspect(doors,name,custom=[]){
   const [names,...bounds]=custom.length?[[name],...custom]:regions[name]??[]
   if(!names||bounds.length!==6||!bounds.every(Number.isFinite)||bounds.slice(0,3).some((v,i)=>v>=bounds[i+3]))
-    throw Error('Expected stables, divider, landing or scene xmin ymin zmin xmax ymax zmax')
+    throw Error('Expected stables, jamb, divider, landing or scene xmin ymin zmin xmax ymax zmax')
   const scenes=names.map(key=>doors[key])
   if(!scenes.every(s=>s?.isScene))throw Error('Expected a scene: '+names)
   const box=new Box3(new Vector3(...bounds),new Vector3(...bounds.slice(3)))

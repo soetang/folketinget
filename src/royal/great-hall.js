@@ -301,13 +301,21 @@ function venetian(g){
  }
  function strip(points,a){
   const n=xyz.length/3
-  for(const [r,h,w,t,gain] of points){
+  for(const [j,[r,h,w,t,gain]] of points.entries()){
    const i=xyz.length/3
+   // Close each flame at a single bright apex.
+   if(w===0){
+    curve(a,r,h,0,t,gain)
+    idx.push(i-3,i-2,i,i-2,i-1,i,i-1,i-3,i)
+    continue
+   }
    // A triangular section catches light from below as well
    // as across the hall, where flat ribbon arms turn edge-on.
-   curve(a,r-w*.48,h,-w,t,gain)
-   curve(a,r-w*.48,h,w,0xfff7df,gain)
-   curve(a,r+w,h,0,0xfffdf3,gain)
+   const [u,v]=points[j-1]??points[j],[x,y]=points[j+1]??points[j]
+   const scale=w/Math.hypot(y-v,x-u),dr=(y-v)*scale,dh=(u-x)*scale
+   curve(a,r-dr*.48,h-dh*.48,-w,t,gain)
+   curve(a,r-dr*.48,h-dh*.48,w,0xe9ddc9,gain)
+   curve(a,r+dr,h+dh,0,0xfffdf3,gain)
    if(i===n)continue
    for(let j=0;j<3;j++){
     const p=i+j,q=i+(j+1)%3
@@ -326,22 +334,46 @@ function venetian(g){
    }
   }
  }
- lathe([[0,3.54,ivory],[.135,3.72,stone],[.047,3.89,0xecc88e],[.34,4.01,stone],
-  [.48,4.24,ivory],[.29,4.32,stone],[.32,4.48,ivory],[.43,4.82,stone],
-  [.45,5.08,0xffebb2],[.21,5.32,stone],[.11,5.56,ivory],[.25,5.67,stone],
-  [.08,5.9,ivory],[.31,6.11,stone],[.14,6.2,0xe8c684],[0,6.38,ivory]],12)
+ const warm=0xd4ad75,clear=0x9e9384
+ lathe([[0,3.54,ivory],[.135,3.72,stone],[.047,3.89,warm],[.26,4.01,stone],
+  [.32,4.12,ivory],[.16,4.22,clear],[.23,4.48,ivory],[.14,4.61,warm],
+  [.27,4.82,stone],[.14,4.92,ivory],[.19,5.08,warm],[.11,5.32,stone],
+  [.075,5.56,ivory],[.14,5.67,stone],[.055,5.78,warm],[.082,5.93,ivory],
+  [.06,6.11,stone],[.18,6.2,warm],[0,6.38,ivory]],9)
+ // Cut the pendants as two triangular pyramids meeting at the girdle.
+ function drop(a,r,top,waist,tip,w){
+  const n=xyz.length/3
+  curve(a,r,top,0,warm)
+  curve(a,r-w*.48,waist,-w,clear)
+  curve(a,r-w*.48,waist,w,ivory)
+  curve(a,r+w,waist,0,0xfffdf3)
+  curve(a,r,tip,0,ivory)
+  for(let j=0;j<3;j++){
+   const p=n+1+j,q=n+1+(j+1)%3
+   idx.push(n,p,q,n+4,q,p)
+  }
+ }
  // Only the candle tips carry high linear colour values. The bowls and
  // pendants retain their shading, all in the same instanced mesh.
  function tier(count,r,y,offset){
   for(let i=0;i<count;i++){
    const a=(i+offset)*2*pi/count
-   const warm=0xd4ad75,clear=0xc4bdac
-   strip([[.15,y-.32,.045,warm],[r*.67,y-.47,.036,clear],[r*.91,y-.35,.033,ivory],
-    [r,y-.1,.029,clear],[r,y,.098,warm],[r,y+.045,.029,ivory],
-    [r,y+.195,.024,0xffdf9a],[r,y+.23,.045,0xfffcee,7],[r,y+.335,.001,0xffffff,7]],a)
-   if(i%2===0)strip([[r*.88,y-.29,.01,warm],[r*.89,y-.46,.013,ivory],
-    [r*.9,y-.54,.056,clear],[r*.9,y-.62,.001,ivory]],a)
+   strip([[.12,y-.29,.031,warm],[r*.48,y-.24,.024,clear],
+    [r*.66,y-.37,.026,ivory],[r*.84,y-.42,.026,stone],
+    [r*.98,y-.32,.024,ivory],
+    [r,y-.087,.024,clear],[r,y,.098,warm],[r,y+.045,.023,ivory],
+    [r,y+.195,.019,0xffdf9a],[r,y+.23,.045,0xfffcee,7],[r,y+.335,0,0xffffff,7]],a)
+   if(i%2===0)drop(a,r*.84,y-.42,y-.555,y-.64,.051)
   }
+ }
+ // The small glass crown ends below the chain, above the topmost lights.
+ for(let i=0;i<8;i++){
+  const a=i*pi/4
+  strip([[.05,5.81,.023,warm],[.18,5.87,.031,ivory],[.264,6,.035,clear],
+   [.241,6.087,.031,ivory],[.153,6.105,.031,stone],[.13,6.035,.023,clear],
+   [.172,6.002,.02,ivory]],a)
+  strip([[.104,3.73,.021,warm],[.28,3.79,.035,clear],[.41,3.93,.032,ivory],
+   [.408,4.03,.024,stone],[.354,4.076,.022,ivory],[.29,4.05,.026,clear]],a)
  }
  tier(24,1.005,4.44,0)
  tier(18,.72,4.81,.5)
@@ -367,51 +399,136 @@ function venetian(g){
  }
 }
 
-function rosette(g,x,z){
- for(let j=0;j<12;j++){
-  const a=j*pi/6
-  g.box(ivory,x+.55*Math.sin(a),floor+9.832,z+.55*Math.cos(a),.13,.14,.53,a,.19)
-  g.box(stone,x+.428*Math.sin(a),floor+9.793,z+.428*Math.cos(a),.083,.165,.18,a,.26)
+// Fold the plaster across a raised centre vein. All the leaves, stems and
+// profile bands of a casting share a single opaque vertex-colour batch.
+function stucco(g){
+ const xyz=[],uv=[],rgb=[],idx=[],tone=new T.Color()
+ function vertex(x,h,z,t){
+  xyz.push(x,h,z)
+  uv.push(0,0)
+  tone.setHex(t)
+  rgb.push(tone.r,tone.g,tone.b)
  }
- g.cyl(ivory,x,floor+9.865,z,.39,.2,.77,12)
- g.cyl(stone,x,floor+9.764,z,.17,.056,.39,12)
- g.cyl(ivory,x,floor+9.711,z,.076,.087,.19,12)
+ function join(i,n){
+  idx.push(i-n,i-n+1,i,i,i-n+1,i+1)
+ }
+ function sprig(points,h,depth){
+  for(const [j,[x,z,w]] of points.entries()){
+   const [u,v]=points[j-1]??points[j],[a,b]=points[j+1]??points[j]
+   const k=w/Math.hypot(a-u,b-v),dx=(b-v)*k,dz=(u-a)*k
+   const i=xyz.length/3
+   vertex(x-dx,h,z-dz,0xb6a48e)
+   vertex(x,h-depth,z,0xfffcf2)
+   vertex(x+dx,h,z+dz,0xe3d6c1)
+   if(j){join(i,3);join(i+1,3)}
+  }
+ }
+ function mould(path,profile,x0=0,z0=0){
+  for(const [j,[sx,sz,h,t]] of profile.entries()){
+   const start=xyz.length/3
+   for(const [x,z] of path)vertex(x0+x*sx,h,z0+z*sz,t)
+   if(j)for(let i=0;i<path.length-1;i++)join(start+i,path.length)
+  }
+ }
+ return {sprig,mould,finish:()=>g.texturedTriangles(xyz,uv,idx,rgb)}
 }
 
-// Curving white stucco in the spandrels between the painted fields
-// and the side roses. Turn the same casting around all four corners.
-function cornerSpray(){
- const points=[[0,0],[.58,.04],[.92,.17],[.97,.41],[.75,.48],
-  [.68,.32],[.79,.25],[.92,.39],[.84,.69],[.45,.84],[.27,.71],
-  [.31,.57],[.45,.61],[.39,.71]]
- const curve=new T.CatmullRomCurve3(points.map(([x,z])=>new T.Vector3(x,0,z)))
- return new T.TubeGeometry(curve,48,.048,6)
+// From the end of the long axis to the waist. Mirror the same contour
+// for the painting and the beads so the cropped corners have no seams.
+function cartouche(g,centre){
+ const quadrant=centre?
+  [[0,4.215],[1.16,4.215],[1.28,3.98],[1.48,3.83],[1.79,3.76],[1.79,2.4],
+   [2.105,1.98],[2.326,1.45],[2.45,.82],[2.49,0]]:
+  [[0,4.215],[1.48,4.215],[1.56,4.04],[1.83,3.8],[2.2,3.65],[2.49,3.61],[2.49,0]]
+ const path=[]
+ for(const [s,k] of [[1,1],[1,-1],[-1,-1],[-1,1]]){
+  const arc=s===k?quadrant:quadrant.slice().reverse()
+  for(const [x,z] of arc.slice(0,-1))path.push([s*x,k*z])
+ }
+ const xyz=[0,0,0],uv=[.5,.5],idx=[]
+ for(const [j,[x,z]] of path.entries()){
+  xyz.push(x,0,z)
+  uv.push(.5+x/4.98,.5+z/8.43)
+  idx.push(0,(j+1)%path.length+1,j+1)
+ }
+ const frame=stucco(g)
+ const profile=[[0,9.912,0xbc8945],[.045,9.828,0xf2cc80],[.075,9.867,stone],
+  [.14,9.8,ivory],[.19,9.84,0xa59683],[.24,9.75,stone],[.335,9.67,0xfffaf0],
+  [.41,9.72,ivory],[.46,9.82,0xaf9e88],[.55,9.775,ivory],[.63,9.99,stone]]
+ frame.mould([...path,path[0]],profile.map(([d,h,t])=>[1+d/2.49,1+d*(4.86/4.215-1)/.63,h,t]))
+ return {art:g.texturedTriangles(xyz,uv,idx),rim:frame.finish()}
+}
+
+function rose(c,x,z,r,h){
+ const path=[]
+ for(let j=0;j<=12;j++){
+  const a=j*pi/6
+  path.push([Math.sin(a),Math.cos(a)])
+ }
+ // A stepped boss inside twelve overlapping acanthus leaves.
+ for(let j=0;j<12;j++){
+  const a=j*pi/6
+  const leaf=[[.16,0,.03],[.42,.09,.135],[.71,.13,.115],[1,.04,.008]]
+  c.sprig(leaf.map(([d,b,w])=>[x+r*(d*Math.sin(a)+b*Math.cos(a)),
+   z+r*(d*Math.cos(a)-b*Math.sin(a)),r*w]),h,.12)
+ }
+ c.mould(path,[[r*.49,r*.49,h+.06,stone],[r*.37,r*.37,h-.138,ivory],
+  [r*.27,r*.27,h-.104,stone],[.001,.001,h-.116,ivory]],x,z)
+ for(let j=0;j<6;j++){
+  const a=j*pi/3
+  c.sprig([[x,z,.014],[x+r*.17*Math.sin(a),z+r*.17*Math.cos(a),r*.09],
+   [x+r*.35*Math.sin(a),z+r*.35*Math.cos(a),.009]],h-.115,.065)
+ }
+}
+
+function bayFoliage(g){
+ const c=stucco(g)
+ for(const s of [-1,1]){
+  rose(c,s*3.67,0,.65,9.925)
+  for(const k of [-1,1]){
+   rose(c,s*4.32,k*3.4,.82,9.948)
+   function stem(points){
+    c.sprig(points.map(([x,z,w])=>[x*s,z*k,w]),9.997,.103)
+   }
+   stem([[3.85,.31,.05],[4.14,.86,.077],[4.23,1.52,.07],[4.08,1.95,.062],
+    [3.77,2.07,.062],[3.53,1.86,.057],[3.58,1.58,.052],[3.76,1.56,.017]])
+   stem([[4.19,1.34,.04],[4.62,1.73,.125],[4.92,1.68,.012]])
+   stem([[4.16,1.17,.03],[4.48,1.24,.118],[4.82,1.09,.009]])
+   stem([[4.16,1.79,.04],[4.42,2.16,.128],[4.36,2.69,.019]])
+   stem([[4.05,3.7,.06],[3.88,4.22,.08],[3.52,4.58,.079],[3.15,4.72,.066],
+    [2.74,4.68,.073],[2.61,4.46,.065],[2.76,4.3,.048],[2.92,4.41,.016]])
+   stem([[3.46,4.56,.05],[3.72,4.85,.144],[4.18,4.98,.009]])
+   stem([[3.85,4.15,.036],[4.29,4.45,.135],[4.85,4.36,.008]])
+   stem([[3.62,4.4,.026],[3.45,3.97,.16],[3.5,3.62,.009]])
+   stem([[4.71,3.66,.042],[5.06,3.22,.077],[5.11,2.68,.06],
+    [4.93,2.44,.05],[4.75,2.5,.03],[4.81,2.64,.01]])
+  }
+ }
+ return c.finish()
+}
+
+function crossField(g){
+ const c=stucco(g)
+ rose(c,0,0,.77,9.608)
+ for(const s of [-1,1])for(const k of [-1,1]){
+  const branch=points=>c.sprig(points.map(([x,z,w])=>[s*x,k*z,w]),9.65,.069)
+  branch([[3.46,.01,.04],[3.95,.25,.058],[4.4,.32,.053],[4.89,.16,.012]])
+  branch([[3.97,.23,.012],[4.26,.105,.094],[4.6,.062,.007]])
+  branch([[3.51,.05,.024],[3.67,.265,.112],[3.94,.39,.009]])
+ }
+ return c.finish()
 }
 
 function plafond(g,m){
- const chandelier=venetian(g),spray=cornerSpray()
+ const chandelier=venetian(g),ends=cartouche(g,false),centre=cartouche(g,true)
+ const plaster=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.88})
+ const foliage=bayFoliage(g),cross=crossField(g)
  for(let i=-1;i<=1;i++){
-  const z=Z+i*12.32
-  for(const s of [-1,1]){
-   chandelier(X+s*3.67,z)
-   // Step down around the painting, leaving its face recessed above the beads.
-   for(const [inset,w,h,t] of [[.055,.11,.19,ivory],[.15,.08,.24,stone],
-    [.275,.17,.32,ivory],[.42,.12,.25,stone],[.54,.12,.18,ivory]]){
-    g.box(t,X+s*(2.52+inset),floor+9.99-h/2,z,w,h,8.52+2*inset+w)
-    g.box(t,X,floor+9.99-h/2,z+s*(4.26+inset),5.04+2*inset-w,h,w)
-   }
-   for(const k of [-1,1]){
-    rosette(g,X+s*4.32,z+3.4*k)
-    const angle=Math.atan2(s,k)-half/2
-    g.obj(spray,ivory,X+s*3.13,floor+9.96,z+k*4.25,1,1,1,angle)
-   }
-  }
-  for(const s of [-1,1]){
-   g.box(m.gilding,X+2.505*s,floor+9.871,z,.045,.086,8.56)
-   g.box(m.gilding,X,floor+9.87,z+4.238*s,4.99,.084,.046)
-  }
-  g.box(stone,X,floor+9.96,z,5.1,.07,8.58)
-  g.face(m.art[i*2+2],X,floor+9.912,z,4.98,8.43,0,half)
+  const z=Z+i*12.32,{art,rim}=i===0?centre:ends
+  for(const s of [-1,1])chandelier(X+s*3.67,z)
+  g.obj(rim,plaster,X,floor,z,1,1,1)
+  g.obj(foliage,plaster,X,floor,z,1,1,1)
+  g.obj(art,m.art[i*2+2],X,floor+9.912,z,1,1,1)
  }
  for(const s of [-1,1]){
   g.box(ivory,X+s*5.61,floor+9.818,Z,.24,.24,38)
@@ -421,6 +538,7 @@ function plafond(g,m){
    g.box(stone,X+s*3.46,floor+9.738,z,3.64,.06,1.12)
    g.box(ivory,X+s*3.46,floor+9.691,z,3.52,.066,1)
   }
+  g.obj(cross,plaster,X,floor,Z+s*6.16,1,1,1)
   g.cyl(ivory,X,floor+9.837,Z+s*6.16,.85,.23,1.16,16)
   g.cyl(stone,X,floor+9.68,Z+s*6.16,.44,.12,.79,16)
  }

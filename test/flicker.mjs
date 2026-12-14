@@ -1,4 +1,4 @@
-// node test/flicker.mjs stables | node test/flicker.mjs out xmin ymin zmin xmax ymax zmax
+// node test/flicker.mjs stables | jamb | node test/flicker.mjs out xmin ymin zmin xmax ymax zmax
 // Keep the host's build fingerprint off the JSON stream.
 const log=console.log
 console.log=console.error

@@ -158,7 +158,9 @@ function supports(g){
 function stairFoot(g,pendant){
  flags(g,-44.5,-37.25,6,8.82,3.21)
  block(g,plaster,-37.25,-31.63,6.12,6.3,2.7,8.02)
- block(g,plaster,-41,-37.25,6,6.3,2.7,8.02)
+ // Butt the short return against the back of the 280 mm gate jamb.
+ block(g,plaster,-41,-37.25,6.08,6.3,2.7,8.02)
+ block(g,plaster,-40.5,-37.25,6,6.08,2.7,8.02)
  block(g,plaster,-44.5,-34.35,8.82,8.99,2.7,8.02)
  block(g,plaster,-44.5,-31.77,6,8.82,8.02,8.2)
  block(g,plaster,-31.77,-31.62,6.3,18.88,3.1,8.24)
