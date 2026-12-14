@@ -10,13 +10,20 @@ const half=2.2,cut=1.1,back=-53,axis=32,front=-45.93
 // opposite cabinet in the glass. All panes share a single transparent batch.
 function lining(c){
  const g=c.createLinearGradient(0,0,0,512)
- for(const [t,col] of [[0,'#49452f'],[.22,'#94885b'],[.63,'#cab989'],[1,'#e0c88f']])
+ for(const [t,col] of [[0,'#413e32'],[.22,'#716b50'],[.63,'#948d70'],[1,'#b1a582']])
   g.addColorStop(t,col)
  c.fillStyle=g
  c.fillRect(0,0,256,512)
+ for(const y of [62,166,272,365]){
+  const pool=c.createRadialGradient(128,y,8,128,y,93)
+  pool.addColorStop(0,'#fff6ca80')
+  pool.addColorStop(1,'#fff6ca00')
+  c.fillStyle=pool
+  c.fillRect(0,y-93,256,186)
+ }
  for(const x of [0,256]){
   const spill=c.createRadialGradient(x,270,0,x,270,130)
-  spill.addColorStop(0,'#fff6bb76')
+  spill.addColorStop(0,'#fff6bb40')
   spill.addColorStop(1,'#fff2bb00')
   c.fillStyle=spill
   c.fillRect(0,0,256,512)
@@ -113,6 +120,7 @@ function tureen(f,x,y,r){
  for(const s of sides){
   f.object(f.handle,leaf,x+s*r*.98,y+r*.61,-.3,r*.26,r*.17,r*.21)
   f.oval(0x637448,x+s*r*.23,y+r*.48,-.3+r*.703,r*.145,r*.054,.012)
+  f.oval(leaf,x+s*r*.33,y+r*.946,-.3+r*.664,.025,.014,.026)
  }
  f.oval(0xb1564b,x,y+r*.54,-.3+r*.769,.021,.022,.012)
 }
@@ -131,12 +139,12 @@ function centre(f){
   plate(f,s*.348,2.875,.342,.342,(s+1)/2)
   plate(f,s*.613,2.419,.406,.473,(1-s)/2)
   plate(f,s*.326,1.93,.446,.434,(s+1)/2)
-  tureen(f,s*.601,1.37,.19)
+  tureen(f,s*.601,1.37,.222)
   tea(f,s*.56,1.103)
   f.object(f.tray,f.glaze,s*.48,.86,-.25,.285,.23,.162)
  }
- tureen(f,0,1.37,.162)
- tureen(f,0,1.103,.14)
+ tureen(f,0,1.37,.203)
+ tureen(f,0,1.103,.172)
 }
 
 function service(f,w,style){
@@ -149,7 +157,7 @@ function service(f,w,style){
  }
  for(const s of sides){
   const u=s*w*.2
-  if(pair)tureen(f,u,1.37,s<0?.153:.185)
+  if(pair)tureen(f,u,1.37,s<0?.181:.207)
   else tea(f,u,1.37)
   tea(f,u,1.103)
   f.object(f.tray,f.glaze,u,.86,-.27,.181,.18,.181)

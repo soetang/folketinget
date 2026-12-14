@@ -1,3 +1,4 @@
+import {folketingZ,landstingZ} from '../vandrehallen/landing-plan.js'
 import {stairBlocksLobby} from './box-route.js'
 import {apronToe,stairRun} from './elevation.js'
 import {tingStairOpen} from '../exterior/ting-stair.js'
@@ -201,12 +202,12 @@ export function walkableAreas({
  // First floor: Vandrehallen connects the two chambers through their foyers.
  function upperValid(x,z){
   const d=Math.abs(x-41)
+  // The round base straddles the change to the chamber landing.
+  if(Math.hypot(z-folketingZ,d)<.92)return false
   if(z< -52.27)return chamberEnd(x,z,d)
   if(x>44.59&&officeOpen(z+18.5,x-41))return true
   if(z>23.25&&x>33.5)return landstingOpen(d,z)
   if(z>13.37)return portraitWalk(x,z)
-  // Beyond the hall wall, the room has its own returns and furniture.
-  if(x>47.43&&Math.abs(z+18.5)<7)return conversationOpen(z+18.5,41-x)
   return vandrehallenOpen(x,z,d)
  }
  // The reading wing bypasses the chamber threshold along its west wall.
@@ -295,7 +296,7 @@ export function walkableAreas({
  // Body clearances in world metres. The near respond belongs to a
  // solid return; the two clear passages flank the central square post.
  function portraitWalk(x,z){
-  if((x-41)**2+(z-15.5)**2<.92**2)return false
+  if((x-41)**2+(z-landstingZ)**2<.92**2)return false
   if(x<44.48)return portraitLanding(x,z)
   if(x<46.12)return Math.abs(Math.abs(z-19.9)-1.9)<.99
   return x<52.57&&z>16.53&&z<22.87
@@ -307,12 +308,12 @@ export function walkableAreas({
   return d<6.94&&z<39.30&&(d<1.62||d>6.27||z<26.26||z>38.03)
  }
  function upperLandingBlocked(d,z){
-  // Upper landing only. Neither the ground passage nor the stair is blocked.
-  if(Math.hypot(z+45,d)<.81)return true
   if(z>7.12&&d>6.03)return true
   return d>6.43
  }
  function vandrehallenOpen(x,z,d){
+  // Beyond the hall wall, the room has its own returns and furniture.
+  if(x>47.43&&Math.abs(z+18.5)<7)return conversationOpen(z+18.5,41-x)
   if(upperLandingBlocked(d,z)||hallFurniture(x,z))return false
   // The low end of each well has a cross-guard; enter only from its high end.
   const a=Math.abs(z+18.5),run=a-8.5

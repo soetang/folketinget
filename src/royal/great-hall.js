@@ -127,6 +127,23 @@ function windowView(c){
  }
 }
 
+// Paired patterned curtains within the lower court wells (Binu 11).
+function curtains(c){
+ for(const s of [-1,1]){
+  c.save()
+  c.translate(128,0);c.scale(s,1)
+  c.beginPath()
+  c.moveTo(9,0);c.lineTo(128,0);c.lineTo(128,256);c.lineTo(108,256)
+  c.quadraticCurveTo(45,150,9,0);c.clip()
+  for(let i=0;i<16;i++){
+   c.fillStyle=['#382128','#56322b','#734734','#4b2824'][i%4]
+   c.fillRect(i*8,0,8,256)
+   for(let j=0;j<20;j++)oval(c,'#b48655',i*8+4,j*13+i%2*6,1.8,2.4,.46)
+  }
+  c.restore()
+ }
+}
+
 function finishes(g){
  const glass=pattern(g,256,windowView)
  glass.emissiveMap=glass.map
@@ -136,7 +153,7 @@ function finishes(g){
  const ochre=marble.clone()
  ochre.color.setRGB(1.85,1.02,.29)
  return {
-  marble,ochre,glass,art:paintings(g),
+  marble,ochre,glass,art:paintings(g),curtains:pattern(g,256,curtains,1,1,true),
   gilding:new T.MeshStandardMaterial({color:0xe1b76c,metalness:.28,roughness:.36}),
   grille:pattern(g,128,lattice,4,5),
   casting:pattern(g,256,balusters,3,1,true)
@@ -212,7 +229,12 @@ function shellFan(g,m,z,s){
 function courtPiers(g,m,block){
  const court=wall(g,-31.6,Z,-half)
  upperReturn(court,m)
- for(let k=-2;k<=4;k++)sash(court,m,k*4.18,1.12,3.03)
+ for(let k=-2;k<=4;k++){
+  const u=k*4.18
+  sash(court,m,u,1.12,3.03)
+  court.panel(m.curtains,u,2.635,.426,2.4,3.05)
+  for(const s of [-1,1])court.trim(m.ochre,u+s*1.275,2.64,.716,.164,3.1,.98)
+ }
  for(let k=-4;k<=4;k++){
   const u=(k+.5)*4.18,z=Z+u
   court.trim(m.ochre,u,2.68,.61,1.47,3.39,1.12)
@@ -343,9 +365,11 @@ function plafond(g,m){
   const z=Z+i*12.32
   for(const s of [-1,1]){
    chandelier(X+s*3.67,z)
-   for(const [w,h,t] of [[.13,.14,stone],[.29,.17,ivory],[.48,.08,ivory]]){
-    g.box(t,X+s*(2.54+w),floor+9.91,z,w,h,9.34)
-    g.box(t,X,floor+9.91,z+s*(4.27+w),5.72,h,w)
+   // Step down around the painting, leaving its face recessed above the beads.
+   for(const [inset,w,h,t] of [[.055,.11,.19,ivory],[.15,.08,.24,stone],
+    [.275,.17,.32,ivory],[.42,.12,.25,stone],[.54,.12,.18,ivory]]){
+    g.box(t,X+s*(2.52+inset),floor+9.99-h/2,z,w,h,8.52+2*inset+w)
+    g.box(t,X,floor+9.99-h/2,z+s*(4.26+inset),5.04+2*inset-w,h,w)
    }
    for(const k of [-1,1])rosette(g,X+s*4.32,z+3.4*k)
   }
@@ -488,9 +512,13 @@ function standard(c,k){
  }
  oval(c,'#d8ae68',96,83,56,46)
  oval(c,base,96,83,52,43)
- c.fillStyle='#f9ddad'
- c.fillRect(86,42,14,81)
- c.fillRect(46,68,99,9)
+ // A contrasting lozenge with a dark perimeter, rather than a flag.
+ c.save()
+ c.translate(96,83);c.scale(1.23,.84);c.rotate(pi/4)
+ c.fillStyle='#2e2131';c.fillRect(-32,-32,64,64)
+ c.fillStyle=['#caa047','#92404e','#292439','#ac5e40'][k-11]
+ c.fillRect(-29,-29,58,58)
+ c.restore()
  for(let i=-2;i<=2;i++){
   oval(c,'#e7b65a',96+i*15,23+i*i,7,9)
   oval(c,base,96+i*15,21+i*i,4,6)

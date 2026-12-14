@@ -113,12 +113,13 @@ function plateRim(c){
 function botanical(c,petal){
  plateRim(c)
  if(petal==='#565498'){
-  line(c,'#62702b',3,111,203,136,135,138,55)
+  line(c,'#425025',5,111,203,136,135,138,55)
   for(let i=0;i<8;i++){
    const x=136-Math.max(0,i-4)*5,y=68+i*16
    for(const s of sides){
     oval(c,x+s*14,y-6,13+i*1.6,5,i<3?petal:'#728040',s*.58)
     oval(c,x+s*14,y-7,10+i,2,i<3?'#aea2be':'#b1ac68',s*.58)
+    line(c,'#44412e',1.8,x,y-13,x+s*29,y+2)
    }
   }
   return
@@ -128,6 +129,7 @@ function botanical(c,petal){
  for(const [x,y,a] of [[106,148,.7],[157,141,-.8],[140,171,-.6],[138,95,-1],[83,104,.2]]){
   oval(c,x,y,29,9,'#516936',a)
   oval(c,x,y-3,27,6,'#9b9f4b',a)
+  line(c,'#30401d',2,x-25*Math.cos(a),y-25*Math.sin(a),x+25*Math.cos(a),y+25*Math.sin(a))
  }
  for(const [x,y] of [[84,74],[165,72],[123,113]]){
   for(let j=0;j<7;j++){
@@ -268,7 +270,7 @@ function sheetMaterials(g){
   tex.offset.set(i%4/4+.002,1-(Math.floor(i/4)+h)/4+.002)
   const m=new T.MeshStandardMaterial({map:tex,alphaTest:.42,side:T.DoubleSide,roughness:.65})
   if(i===6||i===7){
-   m.emissive.setHex(0x887452)
+   m.emissive.setHex(0x685a48)
    m.emissiveMap=tex
   }
   cells[i]=m
@@ -360,16 +362,20 @@ function seat(f,u,color,w=.59,back=true){
  solid(u,.675,w,.66)
 }
 
-function chandelier(ctx,x,z,h,scale){
+function chandelier(ctx,x,z,h,scale,passage=false){
  const f=frame(ctx,x,z),y=h-1.68*scale
  f.column(bronze,0,h-.87*scale,0,.026,1.74*scale)
  for(const [dy,r,n] of [[.58,.29,8],[0,.54,12],[-.44,.37,8]]){
   const rad=r*scale,t=y+dy*scale
   f.column(gilt,0,t,0,rad,.07,rad*.97)
-  f.column(ctx.glow,0,t-.13*scale,0,rad*.67,.23*scale,rad*.93)
+  if(!passage)f.column(ctx.glow,0,t-.13*scale,0,rad*.67,.23*scale,rad*.93)
   for(let j=0;j<n;j++){
    const a=2*pi*j/n,u=rad*Math.cos(a),d=rad*Math.sin(a)
-   f.box(pearl,u,t-.15*scale,d,.045,.29*scale,.045,.06)
+   if(passage){
+    f.oval(gilt,u,t-.05,d,.027,.059,.027)
+    f.oval(pearl,u,t-.158,d,.021,.074,.021)
+    f.oval(ctx.glow,u,t-.239,d,.033,.046,.033)
+   }else f.box(pearl,u,t-.15*scale,d,.045,.29*scale,.045,.06)
    f.box(ctx.glow,u,t+.102*scale,d,.056,.18*scale,.056)
   }
  }
@@ -416,6 +422,25 @@ function pilaster(f,x){
  }
 }
 
+// The passage cases end below the ceiling, with projecting gilded
+// brackets above each stile rather than the library's gallery columns.
+function caseCrown(f,u,w,n){
+ f.box(bronze,u,3.319,.68,w+.132,.034,.084)
+ f.box(gilt,u,3.453,.704,w+.14,.042,.054)
+ for(let j=0;j<=n;j++){
+  const x=u-w/2+j*w/n
+  f.box(ivory,x,2.24,.606,.112,1.98,.056)
+  f.box(gilt,x,2.23,.638,.022,1.94,.014)
+  for(const y of [2.905,2.762,1.00]){
+   for(const s of sides)f.box(gilt,x+s*.034,y,.673,.044,.116,.036,-s*.54)
+   f.oval(bronze,x,y-.078,.668,.026,.049,.026)
+  }
+  f.box(gilt,x,3.185,.635,.145,.082,.153)
+  f.oval(bronze,x,3.088,.65,.06,.073,.064)
+  for(const s of sides)f.oval(gilt,x+s*.036,3.027,.69,.023,.102,.027)
+ }
+}
+
 function bookRun(f,u,w,n,gallery){
  const {box,face,art,solid}=f
  solid(u,.38,w+.12,gallery?.76:.6)
@@ -426,6 +451,7 @@ function bookRun(f,u,w,n,gallery){
  box(ivory,u,3.29,.37,w+.12,.12,.5)
  box(ivory,u,3.4,.418,w+.14,.16,.596)
  if(gallery)box(gilt,u,5.04,.37,w+.12,.09,.5)
+ else caseCrown(f,u,w,n)
  for(let j=0;j<n;j++){
   const x=u-w/2+(j+.5)*w/n
   border(f,x,.51,.641,w/n-.16,.72,bronze,.019)
@@ -565,7 +591,7 @@ function anteroom(ctx){
  windowBay(outer,12.45,1.63,3.43,peacock)
  cases(outer,start+.465,11.49,2,false)
  cases(outer,13.41,partition-.465,2,false)
- for(const x of [-28.2,-22.25])chandelier(ctx,x,12.35,5.6,.66)
+ for(const x of [-28.2,-22.25])chandelier(ctx,x,12.35,5.6,.8,true)
 }
 
 function candelabra(f,u){
@@ -819,6 +845,9 @@ function flora(ctx){
    leaf.face(ctx.art(3),u,y,.065,.925,h)
    border(leaf,u,y,.076,.951,h,ivory,.034)
    border(leaf,u,y,.083,.997,h+.046,gilt,.021)
+   border(leaf,u,y,.073,.832,h-.112,gilt,.013)
+   for(const a of sides)for(const b of sides)
+    leaf.box(gilt,u+a*.376,y+b*(h/2-.102),.08,.055,.055,.018,pi/4)
   }
   leaf.box(bronze,s*1.239,1.024,.071,.053,.23,.041)
   leaf.oval(gilt,s*1.239,1.024,.111,.047,.05,.058)

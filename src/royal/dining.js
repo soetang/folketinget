@@ -272,6 +272,10 @@ function carvedBack(w,u,d){
   w.box(w.wood,u+s*.085,.814,d-.19,.041,.272,.052,s*.34)
   w.box(w.wood,u+s*.058,.74,d-.19,.041,.26,.061+s*.006,-s*.34)
  }
+ for(const s of sides){
+  w.box(w.wood,u+s*.181,.946,d-.19,.06,.154,.073,-s*.34)
+  w.box(w.wood,u+s*.089,1.027,d-.19,.205,.048,.077,-s*.32)
+ }
  w.box(w.wood,u,.92,d-.19,.164,.149,.072)
  w.image(9,u,.918,d-.149,.153,.133)
 }
@@ -413,11 +417,20 @@ function diningEnd(w){
  casework(w,-49.15,2.01,1.11,w.wood,14)
  for(const s of sides)candelabrum(w,-49.15+s*.77,1.15,.52)
 }
+function relief(w,u,y,width,height){
+ w.frame(8,u,y,width,height,chalk)
+ for(const s of sides){
+  w.box(0xc9baa4,u+s*(width/2-.056),y,.206,.067,height,.063)
+  w.box(chalk,u+s*(width/2-.108),y,.229,.043,height,.082)
+  w.box(chalk,u,y+s*(height/2-.08),.227,width-.26,.091,.072)
+ }
+}
+
 function diningWalls(k){
  const windows=wall(k,-53.8,half),inside=wall(k,-44.5,-half)
  darkPanels(windows,-20.08,4.28)
  for(let j=0;j<6;j++)bay(windows,-17.9+j*4,claret)
- for(let j=0;j<5;j++)windows.frame(8,-15.9+j*4,3.6,.97,4.54,chalk)
+ for(let j=0;j<5;j++)relief(windows,-15.9+j*4,3.6,.97,4.54)
  for(const [a,b] of [[-20.08,-16.47],[-13.53,-1.07],[1.87,4.28]])darkPanels(inside,a,b)
  for(const u of [-15,.4]){
   inside.frame(8,u,4.99,2.87,1.75,chalk)
@@ -428,8 +441,8 @@ function diningWalls(k){
   inside.frame(2,u,3.54,2.44,4.19,chalk)
   for(const s of sides)inside.frame(8,u+s*1.52,3.53,.39,4.54,chalk)
  }
- inside.frame(8,-7.3,3.58,3.19,4.54,chalk)
- inside.frame(8,3,3.58,1.63,4.54,chalk)
+ relief(inside,-7.3,3.58,3.19,4.54)
+ relief(inside,3,3.58,1.63,4.54)
  casework(inside,-7.3,3.06,1.11,inside.wood,14)
  casework(windows,-7.9,2.43,.83,windows.wood,14)
  diningEnd(wall(k,-20.4,0));diningEnd(wall(k,4.6,pi))
@@ -518,7 +531,8 @@ function abildgaard(k){
 // Faceted drops around graduated brass hoops: long fringe over the table,
 // a compact inverted basket in the clock room, open branches in the green room.
 function pendant(k,x,z,r,type){
- const {g,drop,glass,glow}=k,y=floor+3.89
+ const {g}=k,y=floor+3.89
+ const glass=type===1?k.crystal:k.glass
  const ring=(m,level,a,h,b=a)=>g.cyl(m,x,y+level,z,r*a,h,r*b,24)
  ring(chalk,2.638,1.21,.074,1.27)
  ring(gilt,2.59,.66,.033)
@@ -529,11 +543,20 @@ function pendant(k,x,z,r,type){
  ring(gilt,1.758,.35,.066)
  ring(gilt,1.065,.169,.05)
  ring(glass,.505,.28,.988,.099)
- ring(gilt,.014,type===0?.54:.91,.096)
+ if(type===1){
+  for(const [level,radius] of [[.014,.91],[-.31,.61],[-.54,.35]]){
+   const size=r*radius
+   g.obj(k.fillet,gilt,x,y+level,z,size,size,size,0,half)
+  }
+ }else ring(gilt,.014,type===0?.54:.91,.096)
  ring(glass,-.206,.33,.36,type===2?.88:.51)
  ring(gilt,-.398,.322,.036)
  ring(glass,-.476,.127,.135,.29)
  if(type===0)g.obj(k.fillet,gilt,x,y+.04,z,r*.876,r*.876,r*.876,0,half)
+ fringe(k,x,y,z,r,glass,type===1)
+}
+
+function fringe({g,drop,glow},x,y,z,r,glass,banquetLight){
  const count=Math.ceil(r*16)
  for(let i=0;i<count;i++){
   const a=i*2*pi/count,s=Math.sin(a),c=Math.cos(a)
@@ -544,11 +567,12 @@ function pendant(k,x,z,r,type){
   g.obj(drop,glow,dx,y+.515,dz,.059,.093,.059,a)
   for(const offset of [0,.25,.5,.75]){
    const b=a+offset*2*pi/count
-   const h=type===1?.32:.163
+   const h=banquetLight?.203+.06*Math.sin(b*count):.163
    g.obj(drop,glass,x+Math.sin(b)*r*.876,y-h+.027,z+Math.cos(b)*r*.876,.058,h,.058,b)
   }
+  if(banquetLight)g.obj(drop,glass,x+s*r*.61,y-.492,z+c*r*.61,.049,.204,.049,a)
   g.box(glass,x+s*r*.243,y+.546,z+c*r*.243,.036,1.08,.04,a,-.26*r)
-  g.obj(drop,glass,x+s*r*.348,y-.35,z+c*r*.348,.078,.256,.078,a)
+  g.obj(drop,glass,x+s*r*.348,y-(banquetLight?.708:.35),z+c*r*.348,.078,.256,.078,a)
  }
 }
 
@@ -558,6 +582,10 @@ export function buildRoyalDining(geometry,timber,block){
   glass:new T.MeshStandardMaterial({color:0xfff8ea,emissive:0x9b8661,metalness:.27,roughness:.2,flatShading:true}),
   glow:timber.glow,wood:timber.panelFinish(0x692f1c,.43),polish:timber.panelFinish(0x99512e,.22)
  }
+ k.crystal=k.glass.clone()
+ k.crystal.transparent=true
+ k.crystal.opacity=.66
+ k.crystal.depthWrite=false
  swedish(k)
  green(k)
  diningWalls(k)

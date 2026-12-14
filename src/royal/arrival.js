@@ -154,8 +154,17 @@ function gatePost(g,x,z){
  }
  g.cyl(m,x,4.14,z,.51,3.54,.46)
  for(const y of [2.41,2.51,5.78])g.cyl(m,x,y,z,.56,.095,.56)
+ for(const [y,b] of [[1.168,1.14],[2.124,1.15],[2.247,1.235]])g.box(m,x,y,z,b,.042,b)
+ g.cyl(m,x,2.59,z,.55,.09,.506)
+ g.cyl(m,x,5.705,z,.46,.082,.54)
  capital(g,x,6.08,z,1.01)
  g.shadow(x,z,1.4,1.4,street+kerb+.006)
+ // Carved leaf fans below the square abacus (visitor guide, p.12).
+ for(let i=0;i<8;i++){
+  const a=i*P/4
+  for(const s of signs)g.obj(g.oval,chalk,x+.5*Math.sin(a),5.98,z+.5*Math.cos(a),
+   .087,.206,.078,a,.34,s*.42)
+ }
 }
 function innerGate(g){
  // The open wicket shares its jambs with the carved outer leaf. The
@@ -183,15 +192,32 @@ function innerGate(g){
  const fan=new T.CircleGeometry(1.59,32,0,P)
  g.obj(fan,g.glow,wall-.05,4.81,-24.5,1,1,1,-H)
  arc(g,g.grey,wall-.12,4.81,-24.5,1.64,1.64,.18,.25,H)
- for(let i=0;i<7;i++){
-  const t=(i+.5)*P/7
-  const v=(a,r)=>[wall-.16,4.81+r*Math.sin(a),-24.5+r*Math.cos(a)]
-  g.rod(bronze,v(t,0),v(t,1.58),.025)
-  for(const s of signs)for(let k=0;k<11;k++){
-   const coil=j=>v(t+s*(.105+.094*Math.cos(j*.61)),1.18+.28*Math.sin(j*.61))
-   g.rod(bronze,coil(k),coil(k+1),.023)
+ fanScrolls(g,wall-.16)
+}
+
+// The inner fan has a bowed lower edge and mirrored scrolls, not the
+// radial bars of the shop fanlights. Work in the plane of the head.
+function fanScrolls(g,x){
+ for(const s of signs){
+  const at=(u,v)=>[x,4.81+v,-24.5+s*u]
+  for(let i=0;i<12;i++){
+   const bow=j=>at(j*.13,.09+.23*Math.cos(j*P/24)**4)
+   g.rod(g.grey,bow(i),bow(i+1),.086)
   }
+  for(const [u,v,r,phase,dir] of [[.454,.724,.405,0,1],[.366,1.218,.277,P,-1],
+   [1.035,.467,.326,P,1],[1.028,.938,.203,0,-1],[1.394,.257,.122,P,1]]){
+   const coil=j=>{
+    const a=phase+dir*j*.36,b=r*(1-j/26)
+    return at(u+b*Math.cos(a),v+b*Math.sin(a))
+   }
+   for(let j=0;j<21;j++)g.rod(bronze,coil(j),coil(j+1),.037)
+   g.orb(bronze,...coil(21),.056,.059,.059)
+  }
+  g.rod(bronze,at(.085,.35),at(.085,1.53),.046)
+  g.rod(bronze,at(.071,.929),at(1.09,.874),.044)
+  g.rod(bronze,at(.81,.184),at(.834,1.34),.043)
  }
+ g.box(g.grey,x,5.079,-24.5,.234,.29,.32)
 }
 function entryFlight(g){
  for(let i=0;i<13;i++){
@@ -245,6 +271,10 @@ function passage(g){
   arc(g,plaster,x,6.19,-24.5,2.21,1.56,.27,.66,H)
   arc(g,chalk,x,6.19,-24.5,2.1,1.44,.095,.74,H)
  }
+ for(let i=1;i<piers.length;i++){
+  const r=(piers[i]-piers[i-1])/2
+  for(const z of [-26.7,-22.3])arc(g,chalk,piers[i]-r,6.19,z,r,1.43,.17,.52)
+ }
  for(const s of signs)g.box(plaster,door+s*2.08,4.31,-29.1,.2,7.32,2.4)
  floor(g,plaster,-44.6,-40.4,-30.5,-28.1,8.05)
  block(g,plaster,-44.5,-40.5,-28.1,-27.9,7.3,7.97)
@@ -286,6 +316,11 @@ function giant(g,x,z,s){
   oval(.69,5.79+.02*Math.abs(i),.059*i,.067,.115,.056)
  }
  capital(g,x,6.57,z,1.05)
+ for(const k of signs){
+  const front=z+k*.49
+  g.orb(chalk,x,6.93,front,.139,.148,.063)
+  for(const u of signs)g.obj(g.oval,plaster,x+u*.155,6.9,front,.072,.149,.061,0,0,-u*.79)
+ }
 }
 function guardBays(g,z){
  for(const s of signs){
@@ -312,13 +347,37 @@ function windowBay(g,x,z){
  g.box(chalk,x,3.4,z,.37,.09,2.63)
  arc(g,plaster,x,6.4,z,1.25,.44,.17,.24,H)
 }
+// Fixed, subdued impression of the opposite portal and vaults in the
+// arched glass. Keep the end wall solid; this is not another passage.
+function mirrorView(c){
+ c.beginPath()
+ c.ellipse(128,67,128,67,0,P,2*P)
+ c.lineTo(256,384);c.lineTo(0,384);c.closePath();c.clip()
+ const haze=c.createLinearGradient(0,0,0,384)
+ haze.addColorStop(0,'#918f7d');haze.addColorStop(.6,'#cec8b6');haze.addColorStop(1,'#898578')
+ c.fillStyle=haze
+ c.fillRect(0,0,256,384)
+ for(const r of [125,97,76,59]){
+  const y=276-r*1.52
+  c.beginPath()
+  c.moveTo(128-r,313+r*.4)
+  c.ellipse(128,y,r,r*.54,0,P,2*P)
+  c.lineTo(128+r,313+r*.4)
+  c.strokeStyle='#7d796c66';c.lineWidth=6;c.stroke()
+  c.strokeStyle='#f8efd933';c.lineWidth=3;c.stroke()
+ }
+ c.fillStyle='#777566'
+ c.fillRect(88,217,80,113)
+ c.fillStyle='#aca996'
+ c.fillRect(96,226,64,101)
+ c.fillStyle='#e3dfc5'
+ c.fillRect(124,239,8,16)
+}
+
 function mirror(g){
  const x=door
- g.box(0x909893,x,4.74,-61.76,3.1,3.58,.08)
- for(let j=0;j<4;j++){
-  const w=2.84-j*.6
-  frame(g,0xb7b5a8,x,4.76,-61.7+j*.005,w,w*.93,.085,.01)
- }
+ const glass=new T.MeshStandardMaterial({map:g.paint(256,384,mirrorView),alphaTest:.5,roughness:.27})
+ g.face(glass,x,5.08,-61.7,3.1,4.32)
  for(const s of signs){
   g.box(g.grey,x+s*1.63,4.74,-61.65,.24,3.8,.29)
   g.box(g.brass,x+s*1.48,4.74,-61.6,.045,3.8,.16)
@@ -530,6 +589,31 @@ function gateway(g,x){
  g.box(putty,x,6.63,axis,.51,.16,3.42)
  for(const s of signs)g.box(bronze,x,4.46,axis+s*1.26,.36,3.46,.08)
 }
+// Intersect the two barrel profiles over each pair of giant supports.
+// The four patches meet along the diagonals; normals split at the groins.
+function guardVaults(g){
+ const xyz=[],index=[]
+ for(let side=0;side<4;side++){
+  const a=side*H,c=Math.cos(a),s=Math.sin(a)
+  for(let i=0;i<=12;i++){
+   const t=i*P/24,r=Math.sin(t),y=1.27*Math.cos(t)
+   const k=xyz.length/3
+   if(i===0){
+    xyz.push(0,y,0)
+    continue
+   }
+   for(const u of signs)xyz.push(r*(c-u*s),y,r*(s+u*c))
+   index.push(i===1?k-1:k-2,k,k+1)
+   if(i>1)index.push(k-2,k+1,k-1)
+  }
+ }
+ const shell=g.texturedTriangles(xyz,null,index)
+ for(const z of rows.slice(1)){
+  g.obj(shell,chalk,door,6.7,z+3,2.5,1,3)
+  for(const s of signs)g.obj(shell,chalk,door+s*4.85,6.7,z+3,2.35,1,3)
+ }
+}
+
 function guardRoom(g){
  checks(g,-50,-35,-62,-30.6)
  floor(g,chalk,-50,-35,-62,-30.5,8.14)
@@ -544,6 +628,7 @@ function guardRoom(g){
  for(const s of signs)g.box(plaster,-33.16,5.37,axis+s*1.92,3.7,5.28,.16)
  pendant(g,-33.25,5.91,axis,8)
  for(const z of rows)guardBays(g,z)
+ guardVaults(g)
  for(const z of [-50,-54.4,-58.6])windowBay(g,-49.73,z)
  for(const z of [-33,-38,-49,-54])windowBay(g,-35.27,z)
  const painting=new T.MeshStandardMaterial({map:g.paint(224,320,portrait)})
@@ -843,8 +928,12 @@ export function buildRoyalArrival(geometry,timber){
   grey:geometry.surface('marble_01',1,1,0xc0afa0),
   lime:geometry.surface('marble_01',1,1,0xe3d5c1),
   road:geometry.surface('cobblestone_floor_01',8,3,0x938883)}
- passage(g)
- guardRoom(g)
+ // The shared marble map is ochre. Cool its tint only in the gate and hall.
+ const grey=geometry.surface('marble_01',1,1,0xa5bedf)
+ const lime=geometry.surface('marble_01',1,1,0xe3f6ff)
+ lime.emissive.setHex(0x484850)
+ passage({...g,grey,marble:lime})
+ guardRoom({...g,grey,lime})
  stairWell(g)
  stair(g)
  vase(g)

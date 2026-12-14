@@ -1,4 +1,5 @@
 import {boxPlan,boxMap} from '../chamber/box-seats.js'
+import {folketingZ,landstingZ} from '../vandrehallen/landing-plan.js'
 import {stairFlights} from './elevation.js'
 import {royalPlans,royalMap} from './royal-map.js'
 import {westAxis} from '../city/west-approach.js'
@@ -248,10 +249,10 @@ function parliamentaryMap(layer,projection){
      <path fill="#62676b" stroke="none" d="M38.38 22.96A2.663 2.663 0 0 0 37.22 21.49L36.97 21.91A2.173 2.173 0 0 1 37.91 23.11Z"/>
      <path d="M39.39 23.78L39.2 22.71M42.61 23.78L42.8 22.71" stroke="#885925" stroke-width=".16"/>
      <path d="M44.87 19.47h.86v.86h-.86Z" fill="#70655a"/>
-     <circle cx="41" cy="15.5" r=".48" fill="#70655a"/>
+     <circle cx="41" cy="${landstingZ}" r=".48" fill="#70655a"/>
      <path d="M45.87 -57.33h.86v.86h-.86Z" fill="#70655a"/>
      <path fill="#92623e" d="M35.6 -58.6Q37.6 -58.6 37.6 -60.8H35.6Z M44.1 -60.8H46V-59.8H44.1Z"/>
-     <circle cx="41" cy="-45" r=".48" fill="#70655a"/>
+     <circle cx="41" cy="${folketingZ}" r=".48" fill="#70655a"/>
      ${officeMap()}${lift}${stairs}`
     labels=[[25,13,'Landstingets Læsesal · mødelokale',47,20.5,19.75],
             [66,13,'Læseværelserne',30,13,-65.5,'82.5 11.6'],

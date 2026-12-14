@@ -430,7 +430,7 @@ function dynasty(b){
 }
 
 function border(b,index){
- const {rect,thread,oval,shape,pick}=b
+ const {rect,thread,oval,pick}=b
  const ground=[wine,blue,umber,ink][index%4]
  rect(brass,-46,-42,512,384)
  rect(gold,-38,-34,496,368)
@@ -439,16 +439,27 @@ function border(b,index){
   const x=10.5+21*i
   for(const y of [-16,316]){
    rect(pick(coats),x-10,y-13,20,26)
+   for(const s of [-1,1]){
+    thread(flax,1,x+s*9,y-12,x+s*6,y-9,x+s*9,y-5)
+    oval(gold,x+s*8,y+10,1.6,2)
+   }
    oval(ink,x,y,10,13)
    head(b,x,y,.54,(i+index)%3?1:-1,y<0&&i%3===0)
    thread(gold,1,x-10,y-14,x-10,y+14)
   }
  }
+ sideBands(b)
+ thread(gold,2,-1,-1,421,-1,421,301,-1,301,-1,-1)
+}
+
+function sideBands({shape,thread,oval,pick}){
  for(const x of [-18,438]){
   for(let j=0;j<12;j++){
    const y=12+j*25
    shape(j%2?jade:wine,x-14,y,x,y-16,x+14,y,x,y+16)
    thread(gold,1,x-11,y-1,x,y+13,x+11,y-1)
+   thread(flax,1,x-11,y,x,y-13,x+11,y)
+   for(const s of [-1,1])oval(gold,x+s*11,y-10,2,2)
    oval(pick([orange,rose,sky,gold]),x,y,7,9)
    thread(flax,1,x-6,y,x+6,y,x,y-6,x,y+6)
    oval(ink,x,y,2)
@@ -460,7 +471,6 @@ function border(b,index){
    thread(gold,3,x,y-8,x,y+11)
   }
  }
- thread(gold,2,-1,-1,421,-1,421,301,-1,301,-1,-1)
 }
 
 const coast=[jade,sky,blue,ink],land=[violet,moss,brass,wine]

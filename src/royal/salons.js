@@ -562,6 +562,7 @@ function velvet({a,south,north,west,east,x,h}){
  }
 }
 function corner({a,south,north,west,east,centre,h}){
+ const upholstery=0x8c3941
  bay(south,0,0x686044)
  bay(west,4.338,0x686044)
  west.panel(0,3.527,3.892,4.689,a.pics[4])
@@ -571,15 +572,15 @@ function corner({a,south,north,west,east,centre,h}){
   const u=s>0?3.46:-4.09
   east.frame(u,3.53,3.496,4.68)
   east.panel(u,3.561,2.365,3.947,a.pics[s<0?10:9])
-  chair(east,u,0x647065,1.805)
+  chair(east,u,upholstery,1.805)
   // The gallery entrance leaves a narrower pier next to Fløjlsgemakket.
   const v=s<0?-3.15:2.77
   north.frame(v,3.53,s<0?1.26:1.945,4.68)
   north.face(a.pics[15],v,3.29,.214,s<0?1:1.406,2.038)
-  chair(north,v,0x647065)
+  chair(north,v,upholstery)
  }
  west.frame(-3.87,3.53,2.393,4.68)
- chair(west,-3.87,0x647065)
+ chair(west,-3.87,upholstery)
  pendant(centre,0,0,h,.868)
 }
 function velvetFrieze(g,west,east,north,south){

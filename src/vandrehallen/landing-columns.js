@@ -1,3 +1,4 @@
+import {folketingPier,landstingPier} from './landing-plan.js'
 import * as T from 'three'
 import {sculpture} from '../render/sculpture.js'
 
@@ -21,7 +22,7 @@ export function buildLandingColumns({obj,cyl,paint,shadow},shaft){
   drum.map.anisotropy=8
   drum.onBeforeCompile=stone.onBeforeCompile=shaft.onBeforeCompile
 
-  for(const x of [-26.5,34]){
+  for(const x of [folketingPier,landstingPier]){
     obj(landingStone(x<0),stone,x,0,0,1,1,1)
     cyl(drum,x,2.775,0,.371,2.04,.349,32,x*.43)
     shadow(x,0,1.67,1.67,.052)

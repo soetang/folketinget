@@ -1,3 +1,4 @@
+import {folketingPier,landstingPier} from './landing-plan.js'
 import * as T from 'three'
 import {buildReadingCase,readingBay} from './reading.js'
 import {buildConversationRoom} from './conversation-room.js'
@@ -197,8 +198,8 @@ function layMosaicBands({obj,face},mosaic,revealFront){
   }
   const toes=revealFront-.11
   run(-8.086,32.2,-5.28)
-  run(-25.875,-8.086,-4.02)
-  run(-25.875,-8.451,toes)
+  run(-26.975,-8.086,-4.02)
+  run(-26.975,-8.451,toes)
   run(-8.279,8.279,5.28)
   run(8.451,23.994,toes)
   run(24.166,32.2,5.28)
@@ -208,16 +209,16 @@ function layMosaicBands({obj,face},mosaic,revealFront){
   turn(24.08,toes-.086,5.366)
   for(const side of [-1,1]){
     // Follow the stepped wall returns up to the two landing borders.
-    run(-34.3,-26.975,side*5.28)
-    turn(-27.05,side*5.194,side<0?-4.095:toes+.075,.15)
+    run(folketingPier+.625,-27.125,side*5.28)
+    turn(-27.05,side*5.366,side<0?-3.934:toes-.086,.15)
     const end=side<0?-3.795:3.97
     turn(32.125,side*5.194,end+side*.075,.15)
     run(32.05,33.375,end,.15)
   }
   // The portrait arm starts at 38.4 - 1.9 - 1.56, v=-4.3+.505.
   run(34.625,34.94,-3.795,.15)
-  landingBorder(face,run,turn,-26.5,-4.02,toes)
-  landingBorder(face,run,turn,34,-3.795,3.97)
+  landingBorder(face,run,turn,folketingPier,-5.28,5.28)
+  landingBorder(face,run,turn,landstingPier,-3.795,3.97)
   stairApron(strip,turn,-1,-3.934,toes-.086)
   stairApron(strip,turn,1,-5.194,toes-.086)
   finishIndexedGeometry(strips,points,faces,{uv})
@@ -553,16 +554,17 @@ function buildColonnade(geometry,timber,{guardPier,hearthPier},{vault,halfVault}
     // the transverse floor band, separate from the far guard support.
     buildLandingColumns(geometry,shaft)
     for(const a of [-1,1]){
-      const reach=a<0?4.21:6.86
-      obj(head(reach/2-.31,1.64,.31,.62,2),bayPlaster,-26.81,4.73,a*reach/2,1,1,1,P/2)
+      // Both wall faces are beyond the narrower office return here.
+      const reach=6.86
+      obj(head(reach/2-.31,1.64,.31,.62,2),bayPlaster,folketingPier-.31,4.73,a*reach/2,1,1,1,P/2)
       for(const [h,w,d,y,m] of [[.08,.82,.39,4.38,fillet],[.24,.88,.47,4.54,ashlar],[.11,1,.62,4.71,carved]])
-        box(m,-26.5,y,a*(reach-.12),w,h,d)
+        box(m,folketingPier,y,a*(reach-.12),w,h,d)
     }
   }
 
   function buildWallCorbels(){
-    for(const x of imposts.slice(1,-1))wallCorbel(x,-1)
-    wallCorbel(26.5,1)
+    for(const x of imposts.slice(0,-1))wallCorbel(x,-1)
+    for(const x of [-26.5,26.5])wallCorbel(x,1)
   }
 
   function wallCorbel(x,a){

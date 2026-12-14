@@ -85,7 +85,7 @@ function queen(g,m,x,z,r,turn,left,right,i){
 function ironwork(){
  const s=sculpture((rgb,n,j,t)=>rgb.push(t,t,t))
  for(const a of sides){
-  for(const [x,y,r,d] of [[.62,.35,.3,1],[.255,.48,.155,1],[.275,.152,.128,-1]]){
+  for(const [x,y,r,d] of [[.62,.35,.3,1],[.255,.48,.155,1],[.275,.152,.128,-1],[.782,.544,.092,-1],[.764,.121,.088,1]]){
    const path=[]
    for(let j=0;j<=25;j++){
     const t=j/25,u=d*(pi*.5+t*2.72*pi),b=r*(1-.89*t)

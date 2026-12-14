@@ -105,7 +105,7 @@ function portrait({rect,oval,line},n){
 }
 
 function silk({rect,oval},red){
- const ground=red?'#470719':'#ecd6ab', rim=red?'#892637':'#b99b63'
+ const ground=red?'#470719':'#ecd6ab', rim=red?'#892637':'#cfb88c'
  rect(ground,0,0,256,256)
  for(let x=0;x<=256;x+=64){
   for(let y=x%128;y<=256;y+=128){
@@ -143,6 +143,20 @@ function crest({rect,oval,line}){
  line('#9a6429',8,93,60,106,88,150,88,163,60,138,76,128,49,116,76,93,60)
 }
 
+// The ceiling view shows a dark painted roundel and a radiating gilt rim.
+// Suggest the light and shadow of the painting without assigning a subject.
+function roundel({oval}){
+ for(let j=0;j<36;j++){
+  const t=j*pi/18
+  oval('#ba9148',128+107*Math.sin(t),128+107*Math.cos(t),j%2?4:7,j%2?9:16,-t)
+ }
+ for(const [r,m] of [[100,'#816037'],[97,'#edcc86'],[92,'#a4793c'],[87,'#465060']])
+  oval(m,128,128,r,r)
+ for(const [x,y,w,h,m] of [[123,100,67,31,'#758698'],[101,112,42,18,'#abb0a4'],
+  [146,158,51,28,'#3f3732'],[91,152,25,32,'#67594b'],[130,138,33,12,'#977655']])
+  oval(m,x,y,w,h,-.38)
+}
+
 function tile(c,r,n){
  const b=brush(c)
  if(n<6)ballad(b,r,n)
@@ -150,9 +164,8 @@ function tile(c,r,n){
  else if(n<12)silk(b,n===11)
  else if(n===12)marble(b,r)
  else if(n===13)crest(b)
- else if(n===14){
-  b.rect('#ad2921',0,0,256,256);b.rect('#ede6ce',0,108,256,40);b.rect('#ede6ce',90,0,32,256)
- }else{
+ else if(n===14)roundel(b)
+ else{
   b.rect('#ccae70',0,0,256,256)
   for(let i=0;i<16;i++)b.oval('#745139',128+64*Math.cos(i*pi/8),128+64*Math.sin(i*pi/8),18,54,i*pi/8+pi/2)
   b.oval('#ecd3a2',128,128,35,35)
@@ -231,7 +244,13 @@ function torch(p){
  for(let i=0;i<8;i++){
   const x=.35*Math.sin(i*pi/4),z=.52+.35*Math.cos(i*pi/4)
   gem(gold,x,3.21,z,.045,.16,.045,-x)
-  light(p,x,3.41,z)
+  const rise=i%2?.13:0
+  gem(leaf,x,3.42+rise/2,z,.028,.14+rise/2,.028)
+  light(p,x,3.54+rise,z)
+  if(i%2===0){
+   gem(brass,x*.68,3.5,.52+(z-.52)*.68,.03,.18,.03)
+   light(p,x*.68,3.67,.52+(z-.52)*.68)
+  }
  }
 }
 
@@ -315,6 +334,7 @@ function throneEnd(p){
   const z=.966+.81*Math.cos(i*.45)
   gem(gold,i*.532,5.23,z,.266,.31,.095)
   gem(leaf,i*.532,5.19,z+.047,.202,.216,.065)
+  for(let j=-2;j<=2;j++)gem(gold,i*.532+j*.077,4.948+j*j*.018,z+.05,.031,.072,.038)
   gem(brass,i*.532,5.79,z-.049,.102,.2,.08)
   gem(leaf,i*.532,5.86,z+.001,.067,.111,.056)
  }
@@ -362,12 +382,24 @@ function ovalTrim(p,type,low){
  box(stone,0,7.4,.046,w+.08,.45,.115)
  box(ivory,0,8.19,.06,w+.115,1.05,.16)
  for(const y of [7.23,7.61,8.66,8.81])box(gold,0,y,.121,w+.18,.075,.19)
+ for(const [y,h,d,m] of [[7.695,.088,.235,ivory],[8.52,.092,.203,leaf],[8.746,.11,.286,ivory]]){
+  box(m,0,y,d/2,w+.19,h,d)
+ }
  for(let i=0;i<4;i++)p.art(15,w*((i+.5)/4-.5),8.16,.145,w/4,.46)
  bayContents(p,type)
 }
 function bayContents(p,type){
  const {box}=p
- if(type==='window')casement(p,5.67)
+ if(type==='window'){
+  casement(p,5.67)
+  // Splayed stone cheeks inside each chord of the oval.
+  for(const s of sides){
+   p.g.box(ivory,...p.at(1.09*s,2.83,.347),.096,5.66,.47,p.a+s*.46)
+   box(gold,s*1.215,2.83,.558,.045,5.66,.068)
+  }
+  box(ivory,0,5.71,.364,2.51,.116,.462)
+  for(let j=-3;j<=3;j++)p.gem(ivory,j*.271,5.58,.301,.157,.194,.055)
+ }
  if(type==='pier'){
   box(gold,0,4.14,.067,.16,6.1,.084)
   torch(p)
@@ -393,14 +425,14 @@ function oval(ctx){
  }
  ovalBay({...station(ctx,0,-77.36),w:3.32},'window')
  ovalBay({...station(ctx,0,-65.72,pi),w:3.68},'door')
- const {box,panel}=station(ctx,0,-71.55)
+ const {panel}=station(ctx,0,-71.55)
  for(let i=0;i<48;i++){
   const a=i*pi/24
   const p=station(ctx,6.4*Math.cos(a),-71.55+4.96*Math.sin(a),Math.atan2(-4.96*Math.cos(a),-6.4*Math.sin(a)))
   p.box(gold,0,8.815,0,.83,.09,.115)
  }
- box(ivory,0,8.85,0,5,.075,3.32)
- panel(14,[[-2.4,floor+8.8,-73.1],[2.4,floor+8.8,-73.1],[2.4,floor+8.8,-70],[-2.4,floor+8.8,-70]])
+ const y=floor+8.8
+ panel(14,[[-2.4,y,-73.95],[2.4,y,-73.95],[2.4,y,-69.15],[-2.4,y,-69.15]])
 }
 
 function chandelier(ctx,x,z,h,y,r,n){

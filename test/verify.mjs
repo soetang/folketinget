@@ -838,13 +838,14 @@ trip('Forhallen / open pair and crossing behind both niches', [...entrance,
   assert(!app.valid(45.22,-17.54),'walked through a door pull')
 })
 for(const side of [-1,1])trip('north stairs / lobby / chamber '+side, [...foyer,...north,
-  [41+side*1.12,-43,'upper',8.43],[41+side*1.12,-47,'upper',8.43],[41,-49,'upper',8.43,2],
-  [41,-52.2,'upper',8.43,2],[41,-53.2,'upper',8.43,'lobby'],
+  [41,-45,'upper',8.43,2],[41+side*1.12,-49,'upper',8.43,2],
+  [41+side*1.12,-52.2,'upper',8.43,2],[41+side*1.12,-53.2,'upper',8.43,'lobby'],
   [41,-54,'upper',8.43,'lobby'],[41,-63,'upper',8.43,5],[41,-73,'upper',8.43,5]])
 test('Vandrehallen / north landing pier and gallery equipment',()=>{
   app.visit(3)
   at(step(),'upper',8.43,3)
-  assert(!app.valid(41,-45),'walked through landing pier')
+  assert(app.valid(41,-45),'old landing pier still blocks approach')
+  for(const z of [-51.6,-52.2,-52.8])assert(!app.valid(41,z),'walked through landing pier')
   for(const side of [-1,1]){
     assert(app.valid(41+side*3,-49),'old lobby restriction in the last hall bay')
     assert(app.valid(41+side*3,-52),'old transverse wall still blocks the landing')

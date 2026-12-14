@@ -17,7 +17,7 @@ export const royalRooms=[
  ['peace','Fredensborgsalen',-26.7,-18.8,-77.7,-65.4,6.6,0xc6beb0],
  ['frederik','Frederik 6.s Gemak',-31.6,-26.7,-77.7,-65.4,6.6,0xe1d6c6],
  ['velvet','Fløjlsgemakket',-45.6,-31.6,-77.7,-65.4,7.2,0xe3d5bf],
- ['corner','Hjørnegemakket',-53.8,-45.6,-77.7,-65.4,6.6,0xb3a384],
+ ['corner','Hjørnegemakket',-53.8,-45.6,-77.7,-65.4,6.6,0x848577],
  ['towerGallery','Tårngalleriet',-14,8,-65.4,-60.4,6.6,0xb6b295],
  ['tower','Tårnsalen',-6,6,-60.4,-49.4,7.6,0x777971],
  ['return','Galleriet ved Kongetrappen',-31.6,-14,-65.4,-60.4,6.6,0xe0d5c1],
