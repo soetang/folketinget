@@ -3,6 +3,7 @@
 // node test/hotspots.mjs --browser kongeporten
 // Replay a saved routes[i].path as JSON [stop,[x,z],...] instead of the name.
 import assert from 'node:assert/strict'
+import {approach,explore} from './hotspot-sweep.mjs'
 import {matrix} from './hotspot-matrix.mjs'
 import {readFileSync} from 'node:fs'
 
@@ -79,8 +80,7 @@ function travel({app,frame},points,rows){
 }
 
 function replay(probe,[stop,...points]){
-  probe.app.visit(stop)
-  const initial=probe.frame(16),rows=[]
+  const initial=approach(probe,stop,travel),rows=[]
   travel(probe,[...points,...points.slice(0,-1).reverse(),[initial.x,initial.z]],rows)
   return rows
 }
@@ -119,6 +119,14 @@ globalThis.profileWalk=monitor({R,C,visit,valid,layers,mode:()=>mode,
   }
 }
 
+// --explore starts.json [seed] [count]: each entry is {name,stop,via,xyz}.
+// Walk via [[x,z],...] to the requested eye position before sampling a
+// new round trip. Save routes[i].path for CPU or --browser replay.
+function fromStarts([file,seed=850,count]){
+  const starts=JSON.parse(readFileSync(file,'utf8'))
+  return explore(counter(),travel,replay,Number(seed),starts,Number(count??starts.length))
+}
+
 async function run([name='kongeporten',...files]){
   if(name==='--traces')return files.map(f=>JSON.parse(readFileSync(f,'utf8')))
   if(name==='--browser')return hardware(route(files[0]||'kongeporten'))
@@ -126,6 +134,7 @@ async function run([name='kongeporten',...files]){
   console.log=console.error
   ;({boot}=await import('./host.mjs'))
   console.log=log
+  if(name==='--explore')return fromStarts(files)
   if(name==='--sweep'){
     const {sweep}=await import('./hotspot-sweep.mjs')
     return sweep(counter(),travel,replay,Number(files[0]??750),Number(files[1]??1))

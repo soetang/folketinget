@@ -26,11 +26,9 @@ export function monitor({R,C,visit,advance,face,valid,layers,mode}){
     if(!valid(x,z))throw Error(`Invalid walk at ${x},${z}`)
     return {x,y,z,yaw:C.rotation.y,valid:true,mode:mode(),wait:start-before,cpu,draws,...counts}
   }
-  return async ([stop,...points])=>{
-    visit(stop)
-    const p=C.position,home=[p.x,p.z],rows=[]
-    await frame(16)
-    for(const [x,z] of [...points,...points.slice(0,-1).reverse(),home]){
+  async function walk(points,rows){
+    const p=C.position
+    for(const [x,z] of points){
       face(Math.atan2(p.x-x,p.z-z))
       globalThis.dispatchEvent(new globalThis.KeyboardEvent('keydown',{code:'KeyW',key:'w'}))
       for(let i=0;Math.hypot(p.x-x,p.z-z)>=.05;i++){
@@ -39,6 +37,18 @@ export function monitor({R,C,visit,advance,face,valid,layers,mode}){
       }
       globalThis.dispatchEvent(new globalThis.KeyboardEvent('keyup',{code:'KeyW',key:'w'}))
     }
+  }
+  return async ([start,...points])=>{
+    const anchored=!Number.isInteger(start)
+    visit(anchored?start.stop:start)
+    await frame(16)
+    if(anchored)await walk(start.via,[])
+    const p=C.position,home=[p.x,p.z],rows=[]
+    if(anchored){
+      const [x,y,z]=start.xyz
+      if(Math.hypot(p.x-x,p.z-z)>=.05||Math.abs(p.y-y)>=.2)throw Error('Missed starting point')
+    }
+    await walk([...points,...points.slice(0,-1).reverse(),home],rows)
     const ext=gl.getExtension('WEBGL_debug_renderer_info')
     if(gl.isContextLost()||gl.getError())throw Error('WebGL walk failed')
     return {renderer:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'unknown',rows}

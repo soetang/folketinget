@@ -44,9 +44,8 @@ function choose(app,rng,seen){
 }
 
 function plan(probe,stop,rng,covered,travel,legs){
-  const {app,frame}=probe
-  app.visit(stop)
-  const home=frame(16),seen=new Set(covered),points=[],rows=[]
+  const {app}=probe
+  const home=approach(probe,stop,travel),seen=new Set(covered),points=[],rows=[]
   for(let i=0;i<legs;i++){
     const target=choose(app,rng,seen)
     if(!target)break
@@ -95,4 +94,39 @@ export function sweep(probe,travel,replay,seed,rounds){
     }
   }
   return {seed,rounds,stops:probe.app.stops.length,uniqueCells:covered.size,routes}
+}
+
+export function approach(probe,start,travel){
+  const {app,frame}=probe
+  if(Number.isInteger(start)){
+    app.visit(start)
+    return frame(16)
+  }
+  app.visit(start.stop)
+  frame(16)
+  travel(probe,start.via,[])
+  const home=app.state()
+  const [x,y,z]=start.xyz
+  assert(Math.hypot(home.x-x,home.z-z)<.05&&Math.abs(home.y-y)<.2,'Wrong starting point or level')
+  return home
+}
+
+export function explore(probe,travel,replay,seed,starts,limit){
+  assert(Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff)
+  assert(Number.isInteger(limit)&&limit>0)
+  const rng=random(seed),covered=new Set(),routes=[],rejected=[],accepted=new Set()
+  for(const {name,stop,via,xyz,inside} of starts){
+    const key=xyz.map(Math.floor).join('/')
+    if(accepted.has(key))continue
+    const result=walkStop(probe,{stop,via,xyz},rng,covered,travel,replay)
+    if(result.uncovered){
+      rejected.push({name,xyz,failures:result.failures})
+      continue
+    }
+    accepted.add(key)
+    routes.push({name,stop,inside,xyz,...result})
+    console.error(routes.length,name,xyz,result.samples,result.added)
+    if(routes.length===limit)break
+  }
+  return {seed,requested:limit,uniqueCells:covered.size,routes,rejected}
 }
