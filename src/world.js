@@ -509,7 +509,8 @@ const stops=[
 ['Logens foyer',41,-38.5,0,-.11],['Statsministerportrætter',...pmStop],
 ['Samtaleværelset',49.65,-14.55,-.48,.06],
 ['Læseværelserne',23.75,-67,.36,.04],
-['Landstingets Læsesal',30,19.75,P/2,.035,'1926, skitse']]
+['Landstingets Læsesal',30,19.75,P/2,.035,'1926, skitse'],
+['Prins Jørgens Gård',-77.65,-24.5,-P/2,.169]]
 // Links describe the last chosen starting point, not every step.
 const stopIds=stops.map(([name])=>name.toLowerCase().replaceAll('æ','ae').replaceAll('ø','oe').replaceAll('å','aa').replaceAll(' ','-'))
 const stopAliases={partigangen:'den-roede-gang',laesesalen:'laesepulten'}

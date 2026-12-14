@@ -56,7 +56,7 @@ function sideCourt(x,z){
  if(x>=92&&x<=106)return 'Rigsarkivet'
  if(Math.abs(x-54.5)<1&&Math.abs(z+18.5)<1.6)return 9
  if(x>=54.5)return 8
- if(x<=-54.5)return 'Prins Jørgens Gård'
+ if(x<=-54.5)return 27
 }
 function centralGrounds(x,z){
  if(z<=25)return z< -42?16:1

@@ -329,7 +329,7 @@ test('destination links and fallback',()=>{
 })
 test('all map buttons / selected stop / plan / dispatch / prompts', () => {
   const levels = {
-    outside:[0,1,6,7,8,16,17,18,19], ground:[9,10,12,13], red:[15],
+    outside:[0,1,6,7,8,16,17,18,19,27], ground:[9,10,12,13], red:[15],
     upper:[2,3,4,5,11,14,23,24,25,26], gallery:[20,22], lower:[21],
   }
   assert.equal($('destinations').children.length,app.stops.length)

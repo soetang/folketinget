@@ -210,7 +210,7 @@ export async function walk(context, origin, suite, directory, run) {
     assert(stopped.gl.calls > released.gl.calls, 'Rendering stalled')
     assert.equal(stopped.position, released.position, 'Still moving after release')
     await map(true)
-    assert((await $('#destinations button').count()) >= 27, 'Missing map destinations')
+    assert((await $('#destinations button').count()) >= 28, 'Missing map destinations')
     if (mobile) assert(await $('#destinations button').evaluateAll(buttons => buttons.every(button =>
       button.offsetWidth >= 44 && button.offsetHeight >= 44 &&
       button.scrollWidth <= button.clientWidth && button.scrollHeight <= button.clientHeight
