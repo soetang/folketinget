@@ -1,7 +1,7 @@
 import {clipped,cullRoom,revealForBake} from '../visibility.js'
 import {contactLighting} from '../lighting.js'
 import * as T from 'three'
-import {redX,redInnerZ,redFloor,redDoorZ} from '../navigation/red-route.js'
+import {createOpenings} from './openings.js'
 
 const P=Math.PI
 
@@ -117,17 +117,7 @@ const maskBatches=out.children.filter(o=>o.material===maskStone).map(mesh=>{
  return {mesh,full,far}
 })
 installExteriorCulling(out,sun)
-// The two spaces keep their own lighting and share the depth buffer.
-// Include the full thickness of the reveal, even while crossing it.
-const redDoor=new T.Box3(
- new T.Vector3(redX-1,redFloor,redDoorZ-.15),
- new T.Vector3(redX+1,redFloor+2.85,redInnerZ+.01)
-)
-function seesRedDoor(){
- C.updateMatrixWorld()
- actorMatrix.multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse)
- return actorView.setFromProjectionMatrix(actorMatrix).intersectsBox(redDoor)
-}
+const {seesRedDoor,seesEastRooms}=createOpenings(C)
 function drawStairAndCorridor(showHall){
  const showRed=walkState.visitorLayer!=='gallery'&&seesRedDoor()
  drawLayer(visitor,!showHall&&!showRed)
@@ -213,7 +203,7 @@ function drawPalace(x,z){
  }
  const outside=walkState.mode==='outside'
  if(outside){
-  const exteriorOnly=x<=53.8||Math.abs(z+18.5)>=24
+  const exteriorOnly=!seesEastRooms(x,z,atEastVestibule(walkState,x,z))
   drawLayer(out,exteriorOnly)
   if(exteriorOnly)return
  }

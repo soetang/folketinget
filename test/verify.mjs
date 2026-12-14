@@ -190,6 +190,29 @@ test('walking keeps the lens fixed across Ridebanen and the portrait chamber doo
     assert.equal(camera.fov,68)
   } finally { app.resize(1200,800) }
 })
+test('Rigsdagsgården / pass the bicycles, then look back through the east entrance',()=>{
+  try {
+    app.resize(1652,948)
+    app.seed(58.6,15.1)
+    app.face(-.576,-.16)
+    down('KeyW')
+    for(let i=0;i<80;i++){
+      const s=step(60)
+      assert(s.outside&&!s.ground&&!s.visitor&&!s.interior,'loaded rooms behind the camera')
+    }
+    assert(state().z< -7,'did not pass the entrance trigger')
+    up('KeyW')
+    for(const [w,h] of [[1652,948],[390,844],[844,390]]){
+      app.resize(w,h)
+      app.seed(68,-18.5)
+      app.face(Math.PI/2,.13)
+      const s=step()
+      assert(s.ground&&s.visitor&&s.interior,'missing rooms through the open entrance')
+      app.face(-Math.PI/2,0)
+      assert(!step().ground,'kept drawing a doorway behind the camera')
+    }
+  } finally { up('KeyW'); app.resize(1200,800) }
+})
 test('chamber spawn faces the aisle / key and touch pad',()=>{
   for (const touch of [false,true]) {
     $('inside').click()
