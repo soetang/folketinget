@@ -1,5 +1,24 @@
 // [destination index, X, Z, yaw degrees, pitch degrees] at walking eye height.
 export const families={
+  'royal-banner':{
+    ascent:[28,-29.4,-52.7,-59,16],
+    close:[28,-24,-53.74,0,20],
+    crossing:[28,-24,-51.55,0,3],
+    return:[28,-20,-53.2,55,-11],
+    edge:[28,-20.4,-56.7,101,-22],
+    reverse:[29,-24,-61.1,180,-23],
+    gallery:[29,-27.5,-62.9,-153,-18]
+  },
+  'stable-gate':{
+    approach:[0,57,132.54,-90,0],
+    cross:[34,71.95,132.54,-90,5],
+    near:[34,76.8,132.54,-90,1],
+    left:[34,77.3,131.44,-140,0],
+    right:[34,77.3,133.64,-40,0],
+    top:[34,76,132.54,-90,39],
+    reverse:[34,76.8,132.54,90,-5],
+    outer:[34,75,132.54,90,12]
+  },
   'court-edges':{
     archive:[0,90,-51,-126,-26],
     sill:[0,90,-41,-14,-9],

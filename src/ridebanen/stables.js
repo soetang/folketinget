@@ -20,7 +20,31 @@ function panelDoor({box},x,z,side){
   }
 }
 
-function oppositeGate({box,obj,cyl}){
+// The 6 mm joints are less than a pixel wide from the entrance.
+// Filter them with the paint while keeping the leaf and rails in relief.
+function gateLeaves({box,paint,face}){
+  const map=paint(512,32,c=>{
+    c.fillStyle='#979994'
+    c.fillRect(0,0,512,32)
+    for(let i=0;i<10;i++){
+      const x=i*51.2
+      c.fillStyle='#555750'
+      c.fillRect(x,0,1.84,32)
+      c.fillStyle='#b2b4ac'
+      c.fillRect(x+1.84,0,1,32)
+    }
+  })
+  const boards=new T.MeshStandardMaterial({map,roughness:.79})
+  for(const k of [-1,1]){
+    const z=gate+k*.835
+    box(frame,78.423,1.86,z,.069,3.31,1.664)
+    face(boards,78.3825,1.86,z,1.664,3.31,-Math.PI/2)
+  }
+}
+
+function oppositeGate(g){
+  const {box,obj,cyl}=g
+  gateLeaves(g)
   const half=new T.CircleGeometry(1,32,0,Math.PI)
   obj(half,new T.MeshBasicMaterial({color:0xd9d8c8}),78.46,3.54,gate,1.7,1.57,1,-Math.PI/2)
   for(let i=1;i<12;i++){
@@ -29,7 +53,6 @@ function oppositeGate({box,obj,cyl}){
   }
   box(iron,78.51,1.86,gate,.12,3.36,3.44)
   for(const k of [-1,1]){
-    for(let i=0;i<10;i++)box(frame,78.42,1.86,gate+k*(i+.5)*.167,.075,3.31,.161)
     for(const h of [.3,1.06,3.41])box(frame,78.34,h,gate+k*.84,.092,.13,1.65)
     const z=gate+k*2
     box(iron,78.11,.57,z,.69,.78,.69)
