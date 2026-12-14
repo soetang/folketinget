@@ -1,3 +1,4 @@
+import {polished} from './floor-finishes.js'
 import {galleryDoors,galleryBacks,closedPair,hallFields} from './hall-doors.js'
 import {oval} from './decoration.js'
 import * as T from 'three'
@@ -26,36 +27,54 @@ function pattern(g,size,draw,n=1,m=1,cut=false){
  return new T.MeshStandardMaterial({map,alphaTest:cut ? .45 : 0,side:cut?T.DoubleSide:T.FrontSide})
 }
 
-// One repeat is a square of concentric courses. The small inverted checks
-// at their intersections keep the joints aligned across the whole room.
+// Guide p.39: six-stone and four-stone fields alternate. The single
+// pale courses separating them cross at one inverted check.
+function darkStone(i,j){
+ const x=Math.min(i,11-i),y=Math.min(j,11-j)
+ if(x===3||y===3)return x===y
+ if(x===2||x===4||y===2||y===4)return true
+ return x===0&&y===0
+}
+
+// Each sawn slab takes its own cut of the shared marble. A few have
+// stronger calcite threads which end at the grout rather than repeating
+// as one continuous vein over the whole floor.
+function slab(c,marble,i,j){
+ const id=i+12*j,dark=darkStone(i,j)
+ c.save()
+ c.translate(48*i+24,48*j+24)
+ c.rotate((id*7+j)%4*half)
+ c.fillStyle=dark?'#433932':'#cbbfac'
+ c.fillRect(-24,-24,48,48)
+ c.globalAlpha=.22
+ c.drawImage(marble,id*113%232,id*67%232,152,152,-24,-24,48,48)
+ c.globalAlpha=1
+ if(id%5<2){
+  c.strokeStyle=dark?'#eddfc56b':'#685f5359'
+  c.lineWidth=.72
+  c.beginPath()
+  c.moveTo(-24,15*Math.sin(id))
+  for(let k=1;k<=16;k++){
+   const y=15*Math.sin(id+k*.083)+2*Math.cos(id*3+k*.86)+1.4*Math.sin(k*id)
+   c.lineTo(k*3-24,y)
+  }
+  c.stroke()
+ }
+ c.strokeStyle=dark?'#dfd0bd70':'#53463780'
+ c.strokeRect(-23.6,-23.6,47.2,47.2)
+ c.restore()
+}
+
 function pavement(g){
  const marble=g.tex('bridge_marble').image
- const tile=pattern(g,512,c=>{
-  c.fillStyle='#655f58'
-  c.fillRect(0,0,512,512)
-  const d=512/12
-  for(let i=0;i<12;i++)for(let j=0;j<12;j++){
-   const x=Math.min(i,11-i),y=Math.min(j,11-j)
-   const dark=x+y===0||Math.min(x,y)%2===1
-   c.fillStyle=dark?'#3a3434':'#e2dacb'
-   c.fillRect(i*d+.42,j*d+.42,d-.84,d-.84)
-  }
-  c.globalCompositeOperation='overlay'
-  c.globalAlpha=.72
-  c.drawImage(marble,0,0,512,512)
- },4,12)
- // Keep the dark courses visible through the reflected window light.
- tile.roughness=.49
- g.face(tile,X,8.44,Z,14,40,0,-half)
- const bounce=g.paint(128,128,c=>{
-  const light=c.createRadialGradient(64,64,0,64,64,64)
-  light.addColorStop(0,'#fff5db52')
-  light.addColorStop(1,'#fffae700')
-  c.fillStyle=light
-  c.fillRect(0,0,128,128)
- })
- const glow=new T.MeshBasicMaterial({map:bounce,transparent:true,depthWrite:false})
- for(let i=-2;i<=4;i++)g.face(glow,-35,8.449,Z+i*4.18,7.2,2.1,0,-half)
+ const tile=pattern(g,576,c=>{
+  for(let i=0;i<12;i++)for(let j=0;j<12;j++)slab(c,marble,i,j)
+ },4,40/3.5)
+ tile.map.offset.y=6-20/3.5
+ tile.roughness=.53
+ tile.polygonOffset=true
+ tile.polygonOffsetUnits=-2
+ g.face(polished(tile,'hall',.019,.31),X,floor+.01,Z,14,40,0,-half)
 }
 
 function lattice(c){

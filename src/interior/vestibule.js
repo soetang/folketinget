@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {tintedSurface} from '../render/mesh-surface.js'
+import {sculpture} from '../render/sculpture.js'
+import {likeness} from '../vandrehallen/portrait-model.js'
 
 const P=Math.PI,axis=-18.5,spring=2.45
 const sides=[-1,1],bays=[-22.8,axis,-14.2]
@@ -167,48 +168,104 @@ function niche(g,{cream,white},a){
  sitter(g,z,a)
 }
 
-// Small stone studies of the seated silhouettes in plate 1. The left
-// leans over its lap; the other sits upright with an open folio.
-function sitter({box,orb,obj},z,a){
- const marble=0xe0d6c6,fold=0xb9ab97
- const left=a>0
- const x=left?44.955:44.842
- const head=z-a*(left?.121:.029)
- box(fold,44.699,1.832,z,.576,.731,.762)
+// Plate 1: the inclined reader has one high knee and crossed hems;
+// the upright figure has a long beard, spread knees and a wider folio.
+// Local centimetres on the existing cap. The front faces world +X.
+function sitter({box,obj},z,a){
+ const leaning=a>0
+ box(0xb9ab97,44.699,1.832,z,.576,.731,.762)
  box(stone,44.459,2.19,z,.117,.764,.784)
  for(const b of sides){
   box(stone,44.937,1.849,z+b*.352,.103,.785,.089)
   box(stone,44.735,2.226,z+b*.352,.524,.071,.11)
-  orb(marble,45.332,1.512,z+b*.151,.175,.064,.091)
  }
- drapery(obj,marble,x,z)
- orb(marble,x,2.697,head,.134,.172,.127,0,0,left?-.43:-.19)
- orb(fold,x-.045,2.773,head,.135,.123,.14)
- orb(marble,x+.127,2.68,head,.031,.04,.027)
- for(const b of sides){
-  orb(marble,x-.011,2.362,z+b*.309,.126,.254,.112,0,-b*.16,.28)
-  orb(marble,x+.17,2.236,z+b*.231,.227,.081,.099,-b*.42,0,.11)
-  orb(marble,x+.327,2.244,z+b*.157,.087,.058,.069)
-  if(!left)box(stone,45.133,2.236,z+b*.128,.23,.041,.262,-b*.21,0,.18)
+ const s=sculpture((rgb,n,i,t)=>{
+  const k=t*(.72+.22*n.getY(i)+.08*n.getZ(i)-.065*n.getX(i))
+  rgb.push(k,k*.94,k*.85)
+ })
+ robes(s,leaning)
+ sleeves(s,leaning)
+ sitterHead(s,leaning)
+ obj(s.cast(),new T.MeshStandardMaterial({vertexColors:true,roughness:.65}),
+  44.82,1.461,z,.01,.01,.01,P/2)
+}
+
+function sitterHead(s,leaning){
+ const x=leaning?-9:1,y=leaning?110:113,front=leaning?18:5
+ likeness(s,{x,y,z:front,pitch:leaning?.46:.26,tilt:leaning?.21:-.06,
+  yaw:leaning?-.16:.18,hair:'plain',aged:true,scale:1.04})
+ if(!leaning)for(let i=-3;i<=3;i++){
+  const u=i*2
+  s.roll([[u,120,14-i*i*.21,.48],[u,113,16.3-i*i*.22,1.56],
+   [u*.86,108,16,1.56],[u*.52,101+Math.abs(i),14,.41]],.89,6)
  }
 }
 
-function drapery(obj,marble,x,z){
- // Pleats travel over the knees and narrow at the waist.
- const rings=[[1.535,45.119,.235,.358],[1.68,45.128,.221,.329],
-  [1.961,45.074,.304,.372],[2.075,45.016,.366,.36],[2.16,44.921,.346,.317],
-  [2.208,44.791,.225,.261],[2.496,x-.089,.224,.351],[2.58,x-.083,.171,.236],
-  [2.636,x-.057,.126,.118]]
- const points=[],indices=[]
- for(const [y,c,depth,width] of rings){
-  const start=points.length/3
-  for(let i=0;i<48;i++){
-   const t=i*P/24,f=1+.069*Math.sin(10*t+y*4)+.04*Math.cos(6*t+y)
-   points.push(c+depth*f*Math.cos(t),y,z+width*f*Math.sin(t))
-   const j=start+i,k=start+(i+1)%48
-   if(start)indices.push(j-48,j,k,k,k-48,j-48)
+// Side-to-side pleats fan out from the lap and collect behind the shoe.
+function robes(s,leaning){
+ const high=leaning?9:0
+ const rows=[[6,28,21,30],[10,29,22,29],[25,26,23,25],[44,30,29,15],
+  [58,31,34,11],[65,29,35,10],[70,26,31,7],[76,23,23,1],
+  [84,24,21,-1],[96,29,20,0],[103,26,17,1],[108,15,13,2],[119,8,9,3]]
+ s.sheet(rows.length,44,(i,j)=>{
+  const [y,w,d,z]=rows[j],t=i*P/22,u=Math.sin(t),v=Math.cos(t)
+  const lap=Math.exp(-(((y-64)/12)**2)),bend=leaning?Math.max(0,(y-70)/49):0
+  const ridge=Math.cos(11*t+y*.066+.74*u)+.37*Math.cos(17*t-y*.09)
+  const knee=Math.exp(-(((Math.abs(u)-.56)/.27)**2))
+  const pleat=ridge*(y<76?2.16:1.17)
+  return [u*(w+pleat*.43)-bend*8,y+lap*(knee*3-high*u),
+   z+bend*bend*14+(d+pleat+lap*(9*knee-4))*v,.94+.104*ridge]
+ },true)
+ for(const a of sides){
+  const u=leaning?a*11-6:a*18
+  s.form([[0,u,48,8,14],[2,u,48,8.5,15],[5,u,46,8.4,15],
+   [8,u,39,7,10],[16,u,34,6,6]],14,.94)
+  for(let i=0;i<3;i++){
+   const h=i*5
+   s.roll([[a*25,58+h-high*a,21,.41],[a*20,53+h-high*a,35,3.2,6],
+    [a*10,44+h,41,3,5],[a*4,32+h,45,1.78],[a*2,22+h,40,.4]],.91)
   }
+  s.roll([[a*9,106,4,1],[a*16,103,12,3.8,5],[a*12,98,18,3.67,5],
+   [a*2,92,20,2.8,4],[0,91,18,.91]],1.07,9)
  }
- const robe=tintedSurface(points,null,indices)
- obj(robe,marble,0,0,0,1,1,1)
+ if(leaning)s.roll([[27,64,23,.81],[23,53,35,5,9],[12,37,43,6,9],
+  [-3,21,47,6,8],[-15,10,50,4],[-20,6,44,.7]],1.07,10)
+}
+
+function sleeves(s,leaning){
+ for(const a of sides){
+  if(!leaning&&a<0){
+   // Plate left armrest: the loose sleeve falls outside the knee.
+   s.roll([[-13,101,0,3],[-24,96,3,10],[-30,88,7,10],
+    [-34,83,13,9],[-35,81,20,7],[-34,76,23,4]],1,12)
+   for(let j=0;j<3;j++)s.roll([[-39,88-j*2,9+j*3,1],
+    [-42,83-j,12+j*3,2],[-39,77,15+j*3,2],[-32,76,16+j*3,.5]],.91)
+   s.roll([[-34,79,22,3],[-34,74,25,4],[-33,71,26,3]],1.04)
+   for(let i=0;i<4;i++)s.roll([[-36+i*1.6,73,27,.87],
+    [-36+i*1.6,70,28,.98],[-35+i*1.6,67,27,.52]],.96,5)
+  }else handOnBook(s,a,leaning)
+  const y=leaning?79:71
+  s.sheet(5,9,(i,j)=>{
+   const u=a>0?i/8:1-i/8,v=j/4
+   return [a*23*u,y+5*u+6*v-2*Math.sin(P*u),43-18*v,j===0?.81:1.1]
+  })
+  s.roll([[0,y,43,1],[a*11,y+.53,43,1],[a*23,y+5,43,.9]],.78)
+ }
+}
+
+function handOnBook(s,a,leaning){
+  const h=leaning?8:0
+  s.roll([[a*10,99,5,6],[a*21,96,7,12],[a*27,89,8,12],
+   [a*30,78,14,9],[a*27,77+h*.4,23,8],[a*21,79+h*.6,31,6.1],
+   [a*15,79+h,34,4]],1,12)
+  for(let j=0;j<3;j++){
+   const x=a*(28-j*2.7),y=81+h*.4
+   s.roll([[x-a*4,y+2,24+j*2,.78],[x+a*5,y+1,23+j*2,2.04],
+    [x+a*2,y-7,23+j*2,2.44],[x-a*5,y-9,24+j*2,.61]],.93)
+  }
+  s.roll([[a*19,79+h,32,3.1],[a*14,79+h,35,4.52],[a*10,78+h,38,3.4]],1.03)
+  for(let i=0;i<4;i++){
+   const x=a*(9+1.6*i)
+   s.roll([[x,79+h,37,.58],[x-a,77+h,40,.93],[x-a*2,75+h,40,.51]],.96,5)
+  }
 }

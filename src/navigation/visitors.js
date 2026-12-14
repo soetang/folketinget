@@ -1,39 +1,33 @@
 import {galleryPlaces,occupied} from '../chamber/gallery-seats.js'
 import {MathUtils} from 'three'
-import {redX,redDoorZ,redFloor,redInnerZ} from './red-route.js'
-
-// Logetrappen doubles back above the lower flight. The layer distinguishes
-// those overlapping paths until the walker crosses a landing.
-function onTurn(x,z){
- return z< -41.46&&z> -42.77&&x>44.77&&x<48.68
-}
-
-function lowerFlight(x,z){
- if(z> -29.52)return Math.abs(x-48)<.93&&z< -25.05
- return onTurn(x,z)||(Math.abs(x-48)<.68&&z> -42.77)
-}
-
-function returnFlight(x,z){
- // Continue the flight's clear lane through the open reveal.
- if(onTurn(x,z))return true
- if(Math.abs(x-redX)<.68&&z> -42.77&&z<redInnerZ)return true
- return topLanding(x,z)
-}
-
-function topLanding(x,z){
- return (z> -29.52&&z< -26.55&&x>44.77&&x<51.77)||
-  (inPassage(x)&&z> -30.4&&z< -29)
-}
+import {redDoorX,redFloor,redSill} from './red-route.js'
+import {flights,onFlight,flightHeight,turn} from './visitor-stair.js'
 
 function inPassage(x){
  return Math.abs(x-51)<.77
 }
 
+function inGate(x,z){
+ return Math.abs(x-48)<.93&&z> -26.8&&z< -25.05
+}
+
+function crossDeck(x,z){
+ return x>45.65&&x<51.77&&z> -31.05&&z< -30.24
+}
+
+function topLanding(x,z){
+ if(redSill(x,z))return true
+ if(z> -31.05&&z< -29.32&&x>45.65&&x<46.66)return true
+ if(crossDeck(x,z))return true
+ return inPassage(x)&&z> -31.45&&z< -30.24
+}
+
 export function visitorValid(layer,x,z){
- if(layer==='lower')return lowerFlight(x,z)
- if(layer==='return')return returnFlight(x,z)
- if(layer==='link')return inPassage(x)&&z<=-29.5&&z>=-37.3
- return galleryApproach(x,z)
+ if(layer==='gallery')return galleryApproach(x,z)
+ if(layer==='link')return inPassage(x)&&z< -30.8&&z>=-37.3
+ if(layer==='lower'&&inGate(x,z))return true
+ if(layer==='return'&&topLanding(x,z))return true
+ return onFlight(layer,x,z)
 }
 
 function galleryApproach(x,z){
@@ -66,32 +60,26 @@ function bankOpen(u,v){
  }
  return true
 }
-function fromReturn(x,z){
- if(z< -41.46&&x>=46.725)return 'lower'
- if(inPassage(x)&&z< -30)return 'link'
- if(z>=redDoorZ)return 'red'
- return 'return'
-}
 
-function fromLower(x,z){
- if(z> -25.4)return 'inside'
- if(z< -41.46&&x<46.725)return 'return'
- return 'lower'
+function linkExit(z){
+ if(z>=-31.15)return 'return'
+ return z< -36.95?'gallery':'link'
 }
 
 export function visitorDestination(layer,{x,z}){
- if(layer==='lower')return fromLower(x,z)
- if(layer==='return')return fromReturn(x,z)
- if(layer==='link'){
-  if(z>=-30)return 'return'
-  if(z< -36.95)return 'gallery'
- }else if(z>=-36.95)return 'link'
- return layer
+ if(layer==='gallery')return z>=-36.95?'link':layer
+ if(layer==='link')return linkExit(z)
+ if(layer==='lower'&&z> -25.4)return 'inside'
+ if(layer==='return'){
+  if(x<redDoorX)return 'red'
+  if(z< -31.15)return 'link'
+ }
+ return turn(layer,x,z)
 }
 
 export function visitorFloor(layer,p){
- if(layer==='lower')return 2.43+MathUtils.clamp((-p.z-30)*6/11,0,6)
- if(layer==='return')return p.x>50?redFloor:8.43+MathUtils.clamp((p.z+41)*7.1/11,0,7.1)
+ if(layer==='return'&&p.z< -29.8)return redFloor
+ if(flights[layer])return flightHeight(flights[layer],p.x)
  if(layer==='link')return redFloor+MathUtils.clamp((-p.z-31.5)*.34,0,.68)
  const v=p.z+73,u=Math.abs(p.x-41)
  if(v>=14.5)return 16.21

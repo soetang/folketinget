@@ -35,26 +35,51 @@ function runner(){
  return g
 }
 
-function diningChair(){
+// The leather wraps under the rim; the top sinks slightly towards the
+// middle. Use a single indexed shell, including the welt at the seam.
+function leather(){
+ const rings=[[.96,.435],[1,.441],[1,.447],[.992,.449],[1,.451],[.965,.461],[.79,.468],[.36,.463]]
+ const g=new T.CylinderGeometry(1,1,1,16,rings.length-1)
+ const p=g.attributes.position
+ const corner=t=>Math.sign(t)*Math.pow(Math.abs(t),.32)
+ for(let i=0;i<p.count;i++){
+  const [r,h]=rings[Math.round((p.getY(i)+.5)*(rings.length-1))]
+  const x=p.getX(i),z=p.getZ(i)
+  p.setXYZ(i,.201*r*corner(x),h,.205*r*corner(z))
+ }
+ g.computeVertexNormals()
+ return tinted(g,0x332c31,0,0,-.009)
+}
+
+// Slats bow away from the sitter and dip at the spine. The two long
+// arrises catch light above the dark gaps, even at dining-room distance.
+function slat(j){
+ const h=j?.031:.065,y=j?.545+j*.037:.514
+ const g=new T.BoxGeometry(.404,h,.014,4)
+ const p=g.attributes.position
+ for(let i=0;i<p.count;i++){
+  const u=p.getX(i)/.202,bow=1-u*u
+  p.setZ(i,p.getZ(i)+.186+.15*(y+p.getY(i)-.52)+.045*bow)
+  p.setY(i,p.getY(i)-.012*bow)
+ }
+ g.computeVertexNormals()
+ tinted(g,j%2?0xc5793d:0xbe7035,0,y,0)
+ const rgb=g.attributes.color
+ for(let i=0;i<p.count;i++){
+  const gain=(p.getY(i)>y-.012?1.15:.72)*(1-.18*(p.getX(i)/.202)**4)
+  rgb.setXYZ(i,rgb.getX(i)*gain,rgb.getY(i)*gain,rgb.getZ(i)*gain)
+ }
+ return g
+}
+
+export function diningChair(){
  const parts=[],strip=runner()
  for(const s of sides)parts.push(tinted(strip.clone(),0xb96c35,s*.214,0,0))
  parts.push(tinted(new T.BoxGeometry(.414,.027,.419),0xad5a27,0,.421,-.009))
- parts.push(tinted(new T.BoxGeometry(.404,.031,.41),0x302a2b,0,.45,-.009))
- // A broad bottom rail and eight bowed slats with real gaps.
- for(let j=0;j<=8;j++){
-  const h=j ? .031 : .065,y=j ? .545+j*.037 : .514
-  const g=new T.BoxGeometry(.404,h,.014,4)
-  const p=g.attributes.position
-  for(let i=0;i<p.count;i++){
-   const u=p.getX(i)/.202
-   p.setZ(i,p.getZ(i)+.186+.15*(y+p.getY(i)-.52)+.045*(1-u*u))
-  }
-  g.computeVertexNormals()
-  parts.push(tinted(g,j%2?0xc5793d:0xbe7035,0,y,0))
- }
+ parts.push(leather())
+ for(let j=0;j<=8;j++)parts.push(slat(j))
  return mergeGeometries(parts)
 }
-
 function condiments(){
  const parts=[tinted(new T.BoxGeometry(.176,.009,.106),0xfff9eb,0,.0045,0)]
  for(const s of sides){

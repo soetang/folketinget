@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {onVisitorStep} from './navigation/visitor-stair.js'
 import {officePlace} from './vandrehallen/office-plan.js'
 import {onApproach,stairFlights,stairRun} from './navigation/elevation.js'
 import {redX,redZ,inGroupRoom} from './navigation/red-route.js'
@@ -44,7 +45,7 @@ function mainCarpet(upper,x,z) {
 function visitorSteps(layer, x, z) {
   if (layer==='link') return z< -31.5 && z> -33.5
   if (layer==='gallery') return z< -58.5
-  return !!layer && x<50 && z< -30 && z> -41
+  return onVisitorStep(layer,x,z)
 }
 
 function royalCarpet(upper,x,z) {

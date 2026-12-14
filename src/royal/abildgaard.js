@@ -1,3 +1,4 @@
+import {polished} from './floor-finishes.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -18,29 +19,30 @@ function scrolls(){
  return mergeGeometries(pieces)
 }
 
-// Binu 7–8: light, mid-tone and dark lozenges meet in threes.
-// The shell supplies continuous floor UVs, including the door reveals.
+// Visitor guide p.46 and Binu 7–8: small squared inlay along the
+// door axis, herringbone to either side. Use the shell's world UVs.
 export function abildgaardFloor(g){
+ const boards=g.tex('herringbone_parquetdiff').image
  const wood=g.tex('wood_tablediff').image
- const map=g.paint(512,576,c=>{
-  c.fillStyle='#56301f';c.fillRect(0,0,512,576)
-  const axes=[[64,32],[-64,32],[0,-64]]
-  const glaze=['#f6c58780','#a4663740','#391b1160']
-  for(let j=0;j<=6;j++)for(let i=0;i<=4;i++){
-   for(let k=0;k<3;k++){
-    const [a,b]=axes[k],[d,e]=axes[(k+1)%3]
-    c.save()
-    c.transform(a,b,d,e,128*i+64*(j%2),96*j)
-    c.drawImage(wood,(67*(i%4)+39*(j%6)+71*k)%240,0,144,384,0,0,1,1)
-    c.fillStyle=glaze[k];c.fillRect(0,0,1,1)
-    c.strokeStyle='#43231380';c.lineWidth=.014;c.strokeRect(0,0,1,1)
-    c.restore()
-   }
+ const map=g.paint(832,1024,c=>{
+  // 64 pixels/m; the field spans 13 x 16 m including the reveals.
+  for(let j=0;j<7;j++)for(let i=0;i<6;i++)c.drawImage(boards,160*i,160*j,160,160)
+  c.fillStyle='#88593344';c.fillRect(0,0,832,1024)
+  const axis=(-38.6+44.5)*64
+  c.translate(axis,0)
+  c.fillStyle='#64432d';c.fillRect(-52,0,104,1024)
+  for(let j=0;j<64;j++)for(let i=0;i<6;i++){
+   const k=i+6*j,x=i*16-48
+   c.drawImage(wood,k*131%300,k*97%300,80,80,x,16*j,16,16)
+   c.fillStyle=(i+j)%2?'#ddac765e':'#c998652f'
+   c.fillRect(x,16*j,16,16)
   }
  })
- map.wrapS=map.wrapT=T.RepeatWrapping
+ map.repeat.set(2.5/13,2.5/16)
+ map.offset.set(44.5/13,1-8.4/16)
  map.anisotropy=8
- return new T.MeshStandardMaterial({map,roughness:.36})
+ const inlay=new T.MeshStandardMaterial({map,roughness:.58})
+ return polished(inlay,'salon',.044,.24)
 }
 
 function lattice(g){

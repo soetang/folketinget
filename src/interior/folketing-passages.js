@@ -28,24 +28,6 @@ export function northPassages(g,timber,wood,wash,Z){
  box(0x413b32,44.588,2.338,-27.232,.605,.045,.346)
  box(0xd9d3be,44.792,2.255,-27.399,.121,.189,.054)
  for(let row=0;row<4;row++)box(iron,44.792,2.238+row*.023,-27.428,.067,.012,.008)
- // Both closed returns back the existing lower Fællessal lobby.
- for(const [a,b] of [[36.26,38.99],[43.01,44.935]]){
-  const x=(a+b)/2
-  box(quarter,x,2.04,-40.853,b-a,1.62,.096)
-  // N0/N1: recessed fields under a stepped cap. Keep the existing
-  // closed returns, with all beads behind the plinth face.
-  const count=Math.round((b-a)/.68),pitch=(b-a)/count
-  for(let i=0;i<count;i++){
-   const u=a+(i+.5)*pitch
-   for(const sign of [-1,1]){
-    box(honey,u+sign*(pitch/2-.078),2.08,-40.798,.027,1.292,.028)
-    box(honey,u,2.08+sign*.66,-40.798,pitch-.129,.028,.028)
-   }
-  }
-  box(oak,x,2.785,-40.838,b-a,.052,.126)
-  box(honey,x,2.877,-40.838,b-a,.091,.143)
-  box(oak,x,1.317,-40.818,b-a,.175,.184)
- }
  // The lamps stand on the broad fields, not against the opening's
  // marble responds. The first fitting is a full bay beyond the pier.
  for(const s of [3.5,7,10.5])lamp(44.894,Z(s),-1)

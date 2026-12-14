@@ -4,6 +4,7 @@ import {landingHalf} from '../interior/chamber-threshold.js'
 // Register the end bay to the existing chamber sill. The extra length
 // between it and the fixed stair stays on the open side of the door.
 import * as T from 'three'
+import {likeness} from './portrait-model.js'
 import {sculpture} from '../render/sculpture.js'
 import {buildLandingArches,buildPairedWindows} from './cross-arm.js'
 import {buildFolketingReadingRoom,clockAxis} from './folketing-reading-room.js'
@@ -126,19 +127,11 @@ function thresholdBust({box,cyl,obj,surface,shadow},{white}){
   // Centimetres above the turned foot. No sitter attribution.
   s.form([[-1,0,0,6,6],[1,0,1,9,9],[3,0,2,12,11],[11,0,0,21,12],
     [13,0,0,20,11],[18,0,-1,10,9],[21,0,-1,7,7],[32,0,-1,6,6]],22)
-  s.form([[21,0,8,1,1],[22,0,7,4,4],[25,0,4,7,7],[28,0,1,8,10],
-    [31,0,0,8.5,10],[33,0,0,8.5,9.5],[35,0,0,8.7,10.5],[39,0,-1,8.6,10.7],
-    [43,0,-1,7,8],[45,0,-1,4,5],[46,0,-1,.1,.1]],24)
-  s.roll([[0,35,10,.72],[0,30,12,1.46],[0,29,10,1.14]])
-  s.roll([[-3,26,10,.25],[0,26,11,.6],[3,26,10,.25]],.79)
+  likeness(s,{y:21,scale:.96,yaw:.13,hair:'plain'})
   for(const a of [-1,1]){
-    s.roll([[a,34,10,.5],[a*4,35,9,1],[a*7,34,6,.45]])
-    s.roll([[a,32,9,.35],[a*4,32,8.5,.58],[a*6,32,6,.25]],.55)
-    s.roll([[a*8,33,0,.7],[a*8,31,0,1.5],[a*8,28,1,.65]])
     s.roll([[a*9,19,-2,1.2],[a*12,15,7,1.8],[a*4,4,12,.45]],.88)
+    s.roll([[a*7,20,1,.65],[a*8,17,6,1.13],[a,9,11,.39]],1.06)
   }
-  for(let i=-3;i<=3;i++)s.roll([[i*2,39,9-i*i*.4,1],[i*2.2,45-i*i*.55,3,2.2],
-    [i*2.3,44-i*i*.58,-6,2.3],[i*2.16,37,-10+i*i*.42,2],[i*2,28,-8+i*i*.35,1]],.92)
   obj(s.cast(),new T.MeshStandardMaterial({vertexColors:true}),u,1.6,v,.01,.01,.01,P/2)
 }
 

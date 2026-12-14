@@ -124,7 +124,9 @@ const maskBatches=out.children.filter(o=>o.material===maskStone).map(mesh=>{
 installExteriorCulling(out,sun)
 const {seesRedDoor,eastRooms}=createOpenings(C)
 function drawStairAndCorridor(showHall){
- const showRed=walkState.visitorLayer!=='gallery'&&seesRedDoor()
+ // Looking back from the four gallery steps clears the bridge rail.
+ const layer=walkState.visitorLayer
+ const showRed=(layer==='return'||layer==='link')&&seesRedDoor()
  drawLayer(visitor,!showHall&&!showRed)
  if(showRed)drawLayer(redHall,!showHall)
 }
@@ -224,10 +226,12 @@ function drawPalace(x,z){
  if(view!=='trim')drawLayer(interior,true)
 }
 
-function drawVisitorRoute(z){
- const showHall=walkState.visitorLayer==='gallery'||walkState.visitorLayer==='link'||walkState.visitorLayer==='return'&&z> -31
- if(walkState.visitorLayer==='lower'&&z> -29)drawLayer(out,false,courtyardClip)
- if(walkState.visitorLayer==='lower'||walkState.visitorLayer==='return')drawLayer(ground,false)
+function drawVisitorRoute(){
+ const layer=walkState.visitorLayer
+ const showHall=layer==='gallery'||layer==='link'||layer==='return'
+ // Only the entry flight and first turn can look back into the vestibule.
+ if(layer==='lower')drawLayer(out,false,courtyardClip)
+ if(layer==='lower'||layer==='middle')drawLayer(ground,false)
  drawStairAndCorridor(showHall)
  if(showHall)drawLayer(hall,true)
 }
@@ -273,7 +277,7 @@ function render(p){
  const chamber=atChamber(walkState,x,z)
  publicGallery.visible=!!walkState.visitorLayer||chamber
  if(chamber&&facesChamberInterior(z))return drawLayer(hall,true)
- if(walkState.visitorLayer)return drawVisitorRoute(z)
+ if(walkState.visitorLayer)return drawVisitorRoute()
  drawPalace(x,z)
 }
 return {contactPass,render,prepareNearby:approachRooms(walkState,{ground,visitor,interior,hall,royal,redHall})}

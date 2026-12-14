@@ -46,7 +46,7 @@ function limestone(paint,shaft){
     for(let j=0,i=0;j<h;j++){
       const v=1-j/h,y=v*20
       const ledge=Math.min(...[12.25,18.27,19.42].map(b=>y<b?b-y:20))
-      const shade=shaft?30*Math.exp((v-1)*22)+15*Math.exp(-v*18)
+      const shade=shaft?54*Math.exp((v-1)*13)+21*Math.exp(-v*18)
         :25*Math.exp(-ledge*4)+35*Math.exp(-y*.99)
       for(let k=0;k<w;k++,i++){
         const n=field[i],stain=Math.max(0,-n-.23)
@@ -201,7 +201,7 @@ function buildElevations(geometry,facades,block){
       B(cut,u,2.105,.22,1.72,.1,.47)
     }
     obj(new T.ExtrudeGeometry(panel,{depth:.33,bevelEnabled:false,curveSegments:12}),
-      0xada699,x,0,z,1,1,1,t)
+      0x8c867d,x,0,z,1,1,1,t)
     for(let j=1;j<26;j++){
       const y=.69+j*.424
       const gap=y<2.13||y>=5.644?0:Math.sqrt(.774**2-Math.max(0,y-4.87)**2)
@@ -310,8 +310,8 @@ function buildIonicColumns({paint,box,obj,cyl,orb,shadow},{chalk}){
     box(cut,x,.875,z,1.936,.182,1.936)
     obj(foot,cut,x,0,z,1,1,1)
     cyl(shaft,x,6.05,z,.753,9.24,.64,40,u*1.7)
-    obj(neck,chalk,x,0,z,1,1,1)
-    box(cut,x,11.243,z,1.66,.25,1.537)
+    obj(neck,0xb7ac9a,x,0,z,1,1,1)
+    box(0xa09788,x,11.243,z,1.66,.25,1.537)
     for(const k of [-1,1]){
       obj(roll,cut,x+k*.769,11.19,z,1,1,1,0,P/2)
       for(const side of [-1,1]){
@@ -331,7 +331,7 @@ function buildEntablature({box},{chalk}){
   box(joint,X,11.843,-79.416,15.54,.25,1.863)
   for(let i=-3;i<=3;i++){
     box(cut,X+i*2,11.716,-79.416,1.916,.115,1.34)
-    box(0xcac3b6,X+i*2,11.647,-79.416,1.688,.053,1.107)
+    box(0x9d9587,X+i*2,11.647,-79.416,1.688,.053,1.107)
   }
   for(let i=-4;i<4;i++)box(cut,X+2*i+1,11.66,-79.416,.143,.211,1.863)
   box(cut,X,11.815,-81.306,15.6,.25,2.095)
@@ -349,11 +349,11 @@ function buildEntablature({box},{chalk}){
 function buildPediment({obj,box},{chalk}){
   const ped=new T.Shape()
   ped.moveTo(-8.24,0);ped.lineTo(8.24,0);ped.lineTo(0,2.72);ped.closePath()
-  obj(new T.ExtrudeGeometry(ped,{depth:4.54,bevelEnabled:false}),0xcac3b6,X,13.18,-82.975,1,1,1)
+  obj(new T.ExtrudeGeometry(ped,{depth:4.54,bevelEnabled:false}),0xb6aea1,X,13.18,-82.975,1,1,1)
   box(joint,X,13.247,-83.069,16.04,.065,.222)
   for(const k of [-1,1]){
     const tilt=-k*.319
-    box(joint,X+k*4.12,14.379,-83.01,8.35,.105,.161,0,0,tilt)
+    box(0x736b60,X+k*4.12,14.365,-83.01,8.35,.137,.161,0,0,tilt)
     for(let j=1;j<=20;j++)box(cut,X+k*.382*j,15.623-.126*j,-83.123,.192,.157,.334,0,0,tilt)
     box(chalk,X+k*4.12,14.55,-83.181,8.94,.26,.68,0,0,tilt)
     box(lead,X+k*4.12,14.75,-80.98,8.98,.14,5.54,0,0,tilt)

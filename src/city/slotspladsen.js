@@ -1,3 +1,4 @@
+import {buildMuseumSquare} from './museum-square.js'
 import {reflectedGlass} from './skyline.js'
 import {buildHolmensKirke} from './holmens-kirke.js'
 import {carBuilder} from '../exterior/parking.js'
@@ -507,7 +508,7 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
     const island=[[-74,-135.84],[-93,-120],[-106,-107],[-117,-100],[-124,-98],[-133,-97],[-174,-97]]
     const turn=[[-174,-87],[-136,-87],[-133,-85],[-131,-81],[-131,-39],[-139,-16],[-139,55]]
     const bank=[[-96,-135.84],[-100,-121],[-111,-110],[-122,-105],[-134,-103],[-151,-103],[-151,-135.84]]
-    const flank=[[-142,55],[-142,-16],[-134,-39],[-134,-81],[-151,-81],[-151,55]]
+    const flank=[[-142,55],[-142,-16],[-134,-39],[-134,-81],[-151,-81],[-151,-16],[-165,35],[-165,55]]
     const reverse=path=>path.slice().reverse()
     function shape(path){
       return new T.Shape(path.map(([x,z])=>new T.Vector2(x,-z)))
@@ -520,9 +521,10 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
     lay(surface('cobblestone_floor_01',1/3.5,1/3.5,0xc3c6cf),[
       [[-94,-78.5],...chapelKerb.slice(3),[-129,55],[-129,-16],[-121,-39],[-121,-78.5]],
       [...island,[-174,-135.84],...reverse(bank)],
-      [...turn,...flank,[-155,55],[-155,-78.5],[-174,-78.5]]
+      [...turn,...flank,[-174,55],[-155,-16],[-155,-78.5],[-174,-78.5]]
     ])
-    lay(water,[bank,flank],-1.42)
+    lay(water,[bank],-1.42)
+    lay(water,[flank],-1.9)
     lay(slate,[[[-48,-136],...chapelKerb,...reverse(turn),...reverse(island),[-74,-136]]],.014)
     // Mitre the kerbs and coping stones at the same vertices as the paving.
     function strip(path,r){
@@ -542,12 +544,12 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
       obj(g,m,0,bottom,0,1,1,1,0,-P/2)
     }
     course([[[-48,-136],...chapelKerb],[[-74,-136],...island],turn],.16,-.02,.105,0xb6aea1)
-    course([bank,flank],.26,-1.47,.16,ash)
+    course([bank,flank],.26,-1.96,.16,ash)
     course([bank,flank],.31,.155,.255,0xaaa49a)
     // Close the returns at the distant decks and the ends of the road.
     box(slate,-174.04,-.013,-92,.08,.054,10)
-    box(slate,-135,-.013,55.04,8,.054,.08)
-    course([[[-96,-135.73],[-151,-135.73]],[[-142,54.89],[-151,54.89]]],.11,-1.48,.018,ash)
+    course([[[-96,-135.73],[-151,-135.73]]],.11,-1.48,.018,ash)
+    buildMuseumSquare(geometry,{lay,course,water,quayLamp,block,lime})
     for(const path of [bank,flank])buildBankRail(path)
     markCrossings()
     lightBridge()
@@ -905,6 +907,12 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
     // A shorter return before the cross street. Leave the long view
     // down the road to the more distant, paler ranks in R-plazac.
     street(133,-120,-P/2,4,[13.7,16.9,15.2,17.4])
+    // Nybrogade runs obliquely opposite the museum; leave the mapped
+    // opening at Magstræde and frame Stormgade rather than blocking its axis.
+    street(-164,121,P/2+.24,7,[17,16,19,15,18,17,14])
+    street(-143,217,P/2+.24,5,[16,18,17,15,19])
+    street(-115,294,P/2,4,[15,17,16,17])
+    street(-89,258,-P/2,4,[15,17,16,17])
     quay.finish()
 
     function street(x,z,r,n,heights){

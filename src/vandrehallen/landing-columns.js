@@ -148,6 +148,10 @@ function foot(s,folketing){
     swag(s,folketing)
     for(const side of [-1,1]){
       curl(s,side,.269,1.399,.43,folketing?.094:.101)
+      // The Folketing foot sweeps into broad leaves; the opposite
+      // block has slender drooping fruit stems in the same recess.
+      if(folketing)footLeaf(s,side)
+      else pendant(s,side)
       for(const x of [.046,.137]){
         const z=Math.sqrt(.404**2-x*x)
         s.form([[1.346,side*x,z,.03,.021],[1.379,side*x,z,.047,.034],
@@ -187,6 +191,25 @@ function cornerFoot(s,folketing){
   }
   if(!folketing)s.roll([[0,1.244,.552,.01],[0,1.295,.613,.036],
     [0,1.373,.607,.043],[0,1.461,.558,.029]],1.07)
+}
+
+function footLeaf(s,a){
+  for(const x of [.056,.141,.217]){
+    const h=1.204+x*.35
+    s.roll([[a*(x-.033),h-.022,.389,.006],[a*x,h,.425,.023,.037],
+      [a*(x+.021),h+.043,.412,.035,.041],[a*(x+.048),h+.086,.365,.013]],.92,7)
+    s.roll([[a*x,h,.454,.004],[a*(x+.013),h+.022,.459,.007],
+      [a*(x+.04),h+.056,.421,.003]],1.17,5)
+  }
+}
+
+function pendant(s,a){
+  s.roll([[a*.245,1.386,.436,.009],[a*.229,1.295,.402,.018],
+    [a*.176,1.25,.408,.013],[a*.095,1.229,.412,.008]],.76)
+  for(let i=0;i<5;i++){
+    const x=.061+.037*i
+    berry(s,a*x,1.191+.068*(i/4)**2,.437-.05*i/4,.021)
+  }
 }
 
 function berry(s,x,y,z,r){
@@ -244,6 +267,11 @@ function lowerLeaf(s,folketing){
   leaf(s,[[3.857,.374,.076,.008,.74],[3.914,.397,.098,.019],
     [4.004,.429,.113,.034],[4.022,.457,.109,.032,1.12],
     [3.992,.47,.087,.026],[3.965,.389,.048,.009,.61]],folds)
+  if(!folketing){
+    // The lower Landsting course has three slim lobes with split tips.
+    for(const a of [-1,1])s.roll([[a*.024,3.877,.38,.004],[a*.036,3.951,.425,.009],
+      [a*.066,3.982,.449,.013],[a*.073,3.947,.434,.006]],.94,5)
+  }
   if(folketing)s.roll([[.104,3.892,.382,.004],[.116,3.976,.426,.012],
     [.118,4.028,.435,.017],[.11,4.054,.41,.009]],1.07,5)
 }
@@ -277,6 +305,17 @@ function cartouche(s,i){
     return [.232*r*Math.cos(a)*(1+.12*v),4.282+.206*v*r,z,t]
   },true)
   bud(s,4.443,.507,.091)
+  // Scalloped chasing inside the projecting lip. The two visible
+  // cartouches differ; avoid lettering or an inferred coat of arms.
+  for(const side of [-1,1]){
+    const cord=[]
+    for(let j=0;j<=12;j++){
+      const a=j*P/12
+      cord.push([side*.144*Math.sin(a),4.278-.133*Math.cos(a),
+        .535+.004*Math.cos(j*P),j===0?.004:.008])
+    }
+    s.roll(cord,.96,5)
+  }
   for(const a of [-1,0,1]){
     const x=a*.055,spread=i%2?.02:.097
     s.roll([[0,4.159,.523,.007],[x,4.222,.538,.016],

@@ -1,5 +1,5 @@
 import {onSpeakerRoute} from '../chamber/session.js'
-import {halfFlight,wingFront,nosings} from './assembly.js'
+import {halfFlight,wingFront,nosings,entryEdges} from './assembly.js'
 
 // The room builders supply the actual seat and window positions. Test in
 // each room's own coordinates so both ends of a row have the same clearance.
@@ -91,17 +91,23 @@ const windowBenches=[-6,0,6,29.5]
 function assemblyFurniture(x,z){
   const u=x-41,v=z+69,a=Math.abs(u),b=Math.abs(v)
   if(assemblyPerimeter(u,v,a))return true
-  return assemblyBanks(a,b)||assemblyPlinth(a,b)||atAssemblyStage(-u,b)
+  return assemblyBanks(a,v)||assemblyPlinth(a,b)||atAssemblyStage(-u,b)
 }
 
-// Allow 23 cm beyond the new sill as well as the side stair nosings.
+// The high entrance apron ends in a panelled barrier except for the
+// three stair lanes. Allow room to cross in front of the bottom posts.
 function assemblyPerimeter(u,v,a){
-  if(u< -10.25||u>10.35||v< -6.86||v>7.23&&a>1.07)return true
-  return v>6.32&&Math.abs(a-4.615)<1.36
+  if(u< -10.25||u>10.35||v< -6.86)return true
+  if(v<entryEdges.at(-1)+69-.46)return false
+  if(a>=2.24)return true
+  // Cross behind the rail heads before the inner glazed leaves.
+  if(v>7.08)return v>7.26&&a>.8
+  return Math.abs(a-.87)<.31
 }
 
-function assemblyBanks(a,b){
-  return a>.67&&a<6.39&&b>.63&&b<5.86
+function assemblyBanks(a,v){
+  if(a<=.67||a>=6.39)return false
+  return v>.63&&v<4.08||v< -.63&&v> -5.86
 }
 
 function assemblyPlinth(a,b){

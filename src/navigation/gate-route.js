@@ -11,8 +11,8 @@ export function gateOpen(x,z){
  return x>=16.81&&z<=-59&&z>=-63.6
 }
 
-// Five 160 mm drops, easing eye travel across the nosings.
+// Three fitted rises from the documented gate landing towards the bank.
 export function gateHeight(x,z){
- if(x>17.42)return 2.43
- return 3.23-.8*Math.min(1,Math.max(0,(-z-60.6)/1.6))
+ if(x>17.42)return 3.63
+ return 3.23+.4*Math.min(1,Math.max(0,(-z-60.6)/.96))
 }

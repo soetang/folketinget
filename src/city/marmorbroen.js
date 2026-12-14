@@ -156,8 +156,8 @@ export function buildMarmorbroen(geometry,facades,{C,out,block}){
       #include <colorspace_fragment>
     }`
     })
-    const canal=new T.Mesh(new T.PlaneGeometry(360,26),water)
-    canal.rotation.x=-P/2;canal.position.set(0,-1.9,211)
+    const canal=new T.Mesh(new T.PlaneGeometry(292,26),water)
+    canal.rotation.x=-P/2;canal.position.set(34,-1.9,211)
     canal.onBeforeRender=()=>{water.uniforms.time.value=performance.now()*.001}
     batch.scene.add(canal)
   }
@@ -177,10 +177,10 @@ export function buildMarmorbroen(geometry,facades,{C,out,block}){
 
   function buildBank(s,quay){
     const z=211+s*13
-    box(quay,0,-1.22,z+s*.24,360,2.4,.48)
-    box(0x48433a,0,-1.82,z,360,.45,.12)
-    box(trim,0,-.12,z+s*.17,360,.23,.55)
-    for(let i=-43;i<=43;i++){
+    box(quay,34,-1.22,z+s*.24,292,2.4,.48)
+    box(0x48433a,34,-1.82,z,292,.45,.12)
+    box(trim,34,-.12,z+s*.17,292,.23,.55)
+    for(let i=-22;i<=43;i++){
       const x=i*4
       if(Math.abs(x)<16)continue
       if(s===1 && x>=-80 && x<80)continue
@@ -871,14 +871,22 @@ export function buildMarmorbroen(geometry,facades,{C,out,block}){
     house(33,238,18,14.4,walls[2],6)
     house(52.5,238,21,15.2,walls[3],7)
     house(71.5,238,17,13.7,walls[4],6)
+    // The west bridge continues directly into Stormgade.
+    const saved=state
+    house(-84.5,238,9,15,walls[4],3)
+    state=saved
     for(const s of [-1,1]){
       let edge=90
       for(let i=0;edge<163;i++){
         const n=5+Math.floor(random()*3),w=n*3
-        house(s*(edge+w/2),238,w,12+random()*5,walls[(i+2)%7],n)
+        const h=12+random()*5
+        // Keep the remaining east lots on their original roof seed.
+        if(s<0&&edge<131)random()
+        else house(s*(edge+w/2),238,w,h,walls[(i+2)%7],n)
         edge+=w
       }
-      // Stormbroen and Prinsens Bro in the distance
+      if(s<0)continue
+      // Prinsens Bro in the distance
       box(trim,s*108,-.45,211,14,.91,26)
       for(const a of [-1,1]){
         box(iron,s*108+a*7,.86,211,.13,.16,26)
@@ -951,7 +959,7 @@ function buildOuterCity(paint,out){
   }
 
   function buildSkirt(){
-    // Existing paving runs from -298 to +359, with a 360 m wide canal
+    // Existing paving runs from -298 to +359, with a canal
     // recessed between z=198 and 224. Butt the skirt up to those exact edges.
     const paving=0x908478,road=0x696566,water=0x658383,bank=0x625e58
     flat(-1500,1500,-1500,-298,paving)
@@ -961,6 +969,13 @@ function buildOuterCity(paint,out){
       const strip=(a,b,z0,z1,m,y)=>flat(s<0?-b:a,s<0?-a:b,z0,z1,m,y)
       strip(175,1500,-298,-167.5,paving)
       strip(175,1500,224,359,paving)
+      if(s<0){
+        // The near bank now turns inside x=-175. Retire the duplicate
+        // western water strip and transverse deck behind Nybrogade.
+        strip(175,1500,-167.5,224,paving)
+        strip(175,outer+9,-148,-136,road,.07)
+        continue
+      }
       strip(outer,1500,-167.5,224,paving)
       strip(175,inner,-152.5,198,paving)
       strip(175,inner,-167.5,-152.5,water)
@@ -1172,7 +1187,7 @@ function railCourses(length,blocks,curved=false,terminal=false){
   const foot=[[0,-.185,.49],[.39,-.185,.54],[.39,-.062,.61],[.435,-.055,.81],
     [.435,.07,.69],[.422,.085,.99],[.27,.085,.83],[.27,.203,.84],
     [.264,.217,1.06],[.228,.234,.74],[.225,.266,.91],[.211,.29,1.08],[0,.295,.67]]
-  const cap=[[0,.955,.29],[.19,.955,.45],[.195,.964,.73],[.195,.993,.65],
+  const cap=[[0,.955,.18],[.19,.955,.29],[.195,.964,.56],[.195,.993,.48],
     [.184,1.002,.33],[.187,1.022,.24],[.222,1.035,.36],[.246,1.059,.44],
     [.255,1.091,.52],[.252,1.121,.58],[.239,1.151,.66],[.211,1.17,.72],[0,1.18,.75]]
   for(const profile of [foot,cap])for(const side of [-1,1])sweep(profile,side)
@@ -1188,10 +1203,12 @@ function railCourses(length,blocks,curved=false,terminal=false){
       for(const f of cuts){
         if(i&&f===0)continue
         const x=start+step*f
+        // Uneven darkening at the bedding joints below the coping.
+        const wear=.94+.06*Math.sin(13*i+side*2)-.16*Math.exp(-Math.min(f,1-f)*32)
         let v=0
         const row=profile.map(([w,y,k],j)=>{
           if(j)v+=Math.hypot(w-profile[j-1][0],y-profile[j-1][1])
-          return point(x,y,side*w,x*.86,side*(v-width)*.86,k*((f===0||f===1)?.49:1))
+          return point(x,y,side*w,x*.86,side*(v-width)*.86,k*wear*((f===0||f===1)?.49:1))
         })
         if(last)strip(last,row,side>0)
         last=row

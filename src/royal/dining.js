@@ -1,3 +1,4 @@
+import {squareParquet,polished} from './floor-finishes.js'
 import {archedSurrounds} from './abildgaard.js'
 import {oval} from './decoration.js'
 import {buildAlexanderTrim} from './alexander.js'
@@ -479,13 +480,15 @@ function diningWalls(k){
 function banquet(k){
  const {g,block,wood,polish}=k,x=-49.15,z=-7.9
  const y=floor
+ // Finish to the centre of each threshold, beneath the existing shadows.
+ g.face(squareParquet(g,9.3,25),x,y+.01,z,9.3,25,0,-half)
  g.shadow(x,z,6.45,25,y+.026)
  block(x,z,3.61,19.36)
  g.box(wood,x,y+.698,z,2.47,.138,17.92)
  for(let j=0;j<24;j++)g.box(polish,x,y+.785,z+(j-11.5)*.75,2.64,.077,.748)
  for(const s of sides){
   g.box(wood,x+s*1.29,y+.742,z,.085,.076,18.05)
-  g.box(polish,x+s*.86,y+.197,z,.086,.085,17.8)
+  g.box(wood,x+s*.86,y+.197,z,.086,.085,17.8)
   const long=wall(k,x+s*2.08,-s*half),end=wall(k,z+s*9.76,(1+s)*half)
   for(let j=0;j<24;j++)seat(long,z+(j-11.5)*.74,wood,0x793624,.56,true)
   for(const u of [-.54,.54])seat(end,x+u,wood,0x793624,.55,true)
@@ -620,7 +623,7 @@ export function buildRoyalDining(geometry,timber,block){
  const k={
   g:geometry,block,art:studies(geometry),drop:new T.OctahedronGeometry(1),fillet:new T.TorusGeometry(1,.018,4,32),
   glass:new T.MeshStandardMaterial({color:0xfff8ea,emissive:0x9b8661,metalness:.27,roughness:.2,flatShading:true}),
-  glow:timber.glow,wood:timber.panelFinish(0x692f1c,.43),polish:timber.panelFinish(0x99512e,.22)
+  glow:timber.glow,wood:timber.panelFinish(0x692f1c,.43),polish:polished(timber.panelFinish(0x794329,.43),'dining',.013,.42)
  }
  k.crystal=k.glass.clone()
  k.crystal.transparent=true

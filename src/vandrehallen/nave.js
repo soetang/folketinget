@@ -1,3 +1,4 @@
+import {bronzeStudy,likeness} from './portrait-model.js'
 import {folketingPier,landstingPier} from './landing-plan.js'
 import {chamberHalf,chamberHead,landingHalf,landingHead,tabletY,tabletWidth} from '../interior/chamber-threshold.js'
 import * as T from 'three'
@@ -866,7 +867,7 @@ function clockWindows(face,paint,course,stone){
   }
 }
 
-function buildChimneyMonuments({paint,face,box,orb},stone,bronze){
+function buildChimneyMonuments({paint,face,box,obj},stone,bronze){
   // Scrolled plaster cartouches. Indicate the rows of incised lettering
   // as strokes: the inscriptions are not legible in the wide view.
   const tablet=new T.MeshStandardMaterial({alphaTest:.5,map:paint(384,384,c=>{
@@ -897,28 +898,28 @@ function buildChimneyMonuments({paint,face,box,orb},stone,bronze){
     for(const [y,h,w,m] of [[.03,.177,.54,stone],[.207,.045,.505,ashlar],
       [.252,1.139,.457,stone],[1.391,.044,.48,stone],[1.435,.064,.311,bronze]])
       box(m,x,y+h/2,z,w,h,w)
-    // Dark portrait silhouettes turned slightly into the bay. One
-    // broader, one with the high swept hair and a closer collar.
-    const turn=-a*.37
-    function model(u,y,v,w,h,d,pitch=0,roll=0){
-      orb(bronze,x+Math.cos(turn)*u+Math.sin(turn)*v,y,z+Math.cos(turn)*v-Math.sin(turn)*u,
-        w,h,d,turn,pitch,roll)
-    }
-    model(0,1.558,0,.153,.102,.105)
-    model(0,1.599,-.01,a<0?.247:.221,.097,.129,0,.034*a)
-    model(0,1.677,-.007,.102,.146,.094,-.17)
-    model(0,1.819,.018,.114,.152,.118,.074)
-    model(0,1.755,.075,.08,.083,.073)
-    model(0,1.821,.137,.025,.048,.033,-.31)
-    model(0,1.895,-.012,.12,.099,.125,-.19)
-    for(const b of [-1,1]){
-      model(.111*b,1.815,.013,.024,.044,.031)
-      model(.048*b,1.859,.121,.046,.014,.017,0,.12*b)
-      model(.074*b,1.632,.099,.031,.088,.022,0,-.63*b)
-    }
-    if(a>0)model(0,1.955,.038,.113,.055,.084,.2,-.18)
-    else model(0,1.723,.112,.084,.062,.047,.16)
+    const cast=chimneyPortrait(a)
+    const patina=new T.MeshStandardMaterial({vertexColors:true,metalness:.49,roughness:.4})
+    obj(cast,patina,x,1.499,z,.01,.01,.01,-a*.37)
   }
+}
+
+// Front hearth view: the left portrait has a high, tapering breast;
+// the right terminates almost at the collar. Both are dark castings.
+function chimneyPortrait(a){
+  const s=bronzeStudy()
+  if(a<0){
+    s.form([[0,0,0,14,10],[3,0,0,15,11],[11,0,-1,21,12],[14,0,-1,23,12],
+      [17,0,-1,14,11],[20,0,-1,10,9],[30,0,-1,9,9]],22)
+    for(const k of [-1,1])s.roll([[k*8,21,1,.38],[k*10,16,8,1.48],
+      [k*4,10,11,1.09],[0,4,10,.39]],.86)
+  }else{
+    s.form([[0,0,0,13,10],[4,0,0,13,11],[9,0,-1,17,12],[14,0,-1,12,10],
+      [18,0,-1,10,9],[27,0,-1,9,9]],20)
+  }
+  likeness(s,{y:a<0?17:11,z:1,scale:a<0?1.28:1.42,pitch:a<0?-.12:.12,
+    width:a<0?.95:1.03,hair:'fringe',aged:true})
+  return s.cast()
 }
 
 // Rigets midte: four separate chairs on a graphic wool rug. The end

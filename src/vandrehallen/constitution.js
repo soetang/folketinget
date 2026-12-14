@@ -315,11 +315,18 @@ function buildPedestal(X,Z,{shadow,box,square,marble,blackMarble}){
 
 // Centimetres above the cap. Build one indexed casting per portrait.
 function castPortrait(X,Z,elder,{obj,orb,parts,cast}){
-const pos=[],colors=[],indices=[],bronze=0x926744,wear=0xb28658,deep=0x4c4031,hair=0x655039
+const pos=[],colors=[],indices=[],bronze=0x775338,wear=0xa7784b,deep=0x40352c,hair=0x58432f
+const oxide=new T.Color(0x44685c),toneColor=new T.Color()
 function vertex(x,y,z,tone){
  let n=Math.sin(13*x+7*y+19*z),patch=Math.sin(x*.71+y*.42)*Math.cos(z*.8-y*.59)
- let c=new T.Color(tone).lerp(new T.Color(0x44796c),Math.max(0,patch-.42)*.63).multiplyScalar(.96+.075*n+.045*patch)
- pos.push(x,y,z);colors.push(c.r,c.g,c.b)
+ // Cold, irregular pooling low on the coat. Leave the polished face
+ // and the raised edges warmer than the recessed seams.
+ const amount=Math.max(0,patch-.26)*(y<49?.65:.29)
+ const c=toneColor.setHex(tone).lerp(oxide,amount).multiplyScalar(.96+.054*n+.046*patch)
+ // Return the projecting coat to the .61 m collision envelope minus
+ // the walker radius. Retain the full neck and facial proportions.
+ const shoulder=Math.max(0,Math.abs(x)-27)
+ pos.push(x-Math.sign(x)*shoulder*.31,y,z);colors.push(c.r,c.g,c.b)
 }
 function stitch(start,n,rows){
  for(let j=1;j<rows;j++)for(let i=0;i<n;i++){

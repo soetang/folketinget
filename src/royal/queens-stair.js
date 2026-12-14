@@ -25,6 +25,8 @@ function landingFloor({box,block}){
  carpet(inside,-31.9,foot,18.7)
  const x=(edge+inside)/2,z=(foot+18.7)/2
  const width=inside-edge,length=18.7-foot
+ // Seat the two projecting corners at the foot without decking the well.
+ for(const u of [edge+.1,inside-.1])box(stone,u,-.14,foot+.1,.2,.28,.2)
  box(umber,x,-3.15,z,width,.3,length)
  box(velvet,x,-3,z,1.44,.02,length)
  for(const s of sides){

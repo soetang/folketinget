@@ -9,7 +9,7 @@ export function buildLandingRelief({obj,paint,shadow},timber){
   ground(s,[[2,-74,74],[3,-75,75],[21,-75,75],[22,-74,74],
     [120,-74,74],[125,-74,74],[126,-73,73]],23)
   ground(s,[[125,-72,72],[153,-72,72],[170,-65,73],[212,-51,53],
-    [259,-32,37],[292,-20,23],[303,0,20],[319,4,17]],13)
+    [259,-32,37],[292,-20,23],[303,0,20],[319,4,17]],15.6)
   planting(s)
   kneeling(s)
   sapling(s)
@@ -22,7 +22,9 @@ export function buildLandingRelief({obj,paint,shadow},timber){
   map.anisotropy=4
   const glaze=new T.MeshStandardMaterial({vertexColors:true,map,roughness:.31,
     bumpMap:map,bumpScale:.0018})
-  obj(clay,glaze,-34.44,0,-8.8,.01,.01,.01,-Math.PI/2)
+  // Retain the wall registration and full elevation; the moulded front
+  // stops short of the walk limit at z=-53.41 by just over 24 cm.
+  obj(clay,glaze,-34.44,0,-8.8,.01,.01,.00735,-Math.PI/2)
   shadow(-34.63,-8.8,.73,2.1,.033)
 }
 
@@ -86,9 +88,10 @@ function ground(s,rows,depth){
 // Broad folded planes between narrower rolled edges. Rows ascend from
 // hem to shoulder; a moving crest keeps the folds following the pose.
 function mantle(s,rows,tone=1){
-  s.sheet(rows.length,15,(i,j)=>{
-    const [y,x,w,z,phase]=rows[j],t=i/7-1
-    const fold=Math.cos(12*t+phase),round=1-t*t
+  s.sheet(rows.length,23,(i,j)=>{
+    const [y,x,w,z,phase]=rows[j],t=i/11-1
+    const valley=Math.cos(12*t+phase)
+    const fold=valley-.23*Math.cos(24*t+phase*2),round=1-t*t
     return [x+t*w,y,4+round*(z-4+2.3*fold),tone*(.52+.48*round+.21*fold)]
   })
 }
@@ -101,6 +104,12 @@ function head(s,x,y,z,turn,tilt,size=1){
     s.form([[-14,0,-4,4,4],[-11,0,1,4,6],[-8,0,1,6,6.8],[-3,0,0,8,7.7],
       [1,0,0,8.5,7.3],[4,0,0,8.6,8.1],[9,0,-1,7.6,7],[12,0,-2,3,4],
       [12.4,0,-2,.2,.3]],14,1.14)
+    // Carry the cheek planes down into the jaw. Keep the brow and
+    // eye cuts broad enough to catch the reflected window light.
+    for(const a of [-1,1]){
+      s.roll([[a*6,.3,4,.27],[a*5.25,-2,6.1,1.43],[a*3.2,-6,6,.41]],1.07,6)
+      s.roll([[a*1.1,.38,6.73,.14],[a*3.2,1.12,7.23,.42],[a*6,.57,5,.11]],1.15,6)
+    }
     s.roll([[0,4,7,1],[0,1,7.6,1.15],[0,-3,9,1.8],[0,-4,7,1]],1.24)
     s.roll([[-3,-6,6,.45],[-.4,-5.7,7.9,.8],[2.8,-6,6.1,.4]],1.05)
     for(const a of [-1,1]){
@@ -119,7 +128,8 @@ function head(s,x,y,z,turn,tilt,size=1){
 
 function hand(s,x,y,z,a){
   s.roll([[x-4*a,y+5,z-3,2],[x,y+1,z,4,2.7],[x+a,y-2,z,3.5,2]],1.1)
-  for(let i=-1;i<=1;i++)s.roll([[x+2*i,y,z,1.2],[x+2*i+a,y-4,z+.9,1.14],
+  s.roll([[x-2*a,y+2,z,1.1],[x-4*a,y,z+1,1.32],[x-5*a,y-2,z,.49]],1.09,6)
+  for(const i of [-1.5,-.5,.5,1.5])s.roll([[x+1.79*i,y,z,1],[x+1.8*i+a,y-4,z+.9,.96],
     [x+i*1.6+3*a,y-6+i*i,z-.5,.56]],1.18,5)
 }
 
@@ -152,7 +162,10 @@ function planting(s){
   }
   hand(s,11,229,25,1)
   hand(s,21,231,23,-1)
-  head(s,9,304,16,.7,-.32,1.06)
+  // Bent forward over the crown of the tree, eyes turned down.
+  s.roll([[-26,257,17,.47],[-23,243,24,2.4],[-14,230,25,2.1],[-3,223,21,.55]],1.05)
+  s.roll([[-21,223,22,.58],[-7,222,25,2.36],[1,227,19,1]],.77)
+  head(s,9,304,16,.83,-.47,1.06)
 }
 
 function kneeling(s){

@@ -1,3 +1,4 @@
+import {towerCarvings} from './state-relief.js'
 import {oval as ellipse,line as stroke,wallFrame} from './decoration.js'
 import * as T from 'three'
 import {royalFloor as floor} from './plan.js'
@@ -393,7 +394,7 @@ function ovalTrim(p,type,low){
  for(const [y,h,d,m] of [[7.695,.088,.235,ivory],[8.52,.092,.203,leaf],[8.746,.11,.286,ivory]]){
   box(m,0,y,d/2,w+.19,h,d)
  }
- for(let i=0;i<4;i++)p.art(15,w*((i+.5)/4-.5),8.16,.145,w/4,.46)
+ p.carvings.procession(p)
  bayContents(p,type)
 }
 function bayContents(p,type){
@@ -616,13 +617,11 @@ function parquet(ctx){
 }
 
 function effigy(p){
- const {box,gem,block}=p
+ const {box,block}=p
  box(0x736855,0,1.93,.155,1.32,3.8,.064)
  frame(p,ivory,0,1.93,.19,1.41,3.86,.084)
  box(ivory,0,.512,.44,.827,1.024,.561)
- gem(ivory,0,1.7,.45,.315,.817,.22)
- gem(ivory,0,2.597,.45,.174,.214,.166,-.21)
- for(const s of sides)gem(ivory,.285*s,2.019,.48,.091,.389,.121,.247*s)
+ p.carvings.effigy(p)
  block(0,.44,.828,.601)
 }
 
@@ -646,12 +645,7 @@ function landingBust(p){
  box(0xcbbca6,0,.643,.61,.444,1.286,.444)
  for(const y of [.072,1.26])box(ivory,0,y,.61,.594,.144,.594)
  box(gold,0,.169,.61,.492,.043,.492)
- g.orb(ivory,...at(0,1.51,.61),.38,.227,.195)
- gem(ivory,0,1.725,.61,.116,.176,.105)
- g.orb(ivory,...at(0,1.923,.628),.143,.196,.146)
- g.orb(0xdacdb8,...at(0,1.992,.584),.153,.14,.149)
- gem(ivory,-.023,1.914,.767,.029,.045,.047)
- for(const s of sides)gem(0xe4d6be,.127*s,1.57,.77,.053,.172,.028,-s*.74)
+ p.carvings.landing(p)
  g.shadow(-20,-64.79,1.38,1.25,floor+.015)
 }
 
@@ -729,7 +723,7 @@ function gallery(ctx){
 
 export function buildStateRooms(geometry,timber,block){
  const atlas=studies(geometry)
- const ctx={g:geometry,timber:timber.oak,block,panel:atlas.panel,bead:new T.SphereGeometry(1,6,4),
+ const ctx={g:geometry,carvings:towerCarvings(),timber:timber.oak,block,panel:atlas.panel,bead:new T.SphereGeometry(1,6,4),
   glow:new T.MeshStandardMaterial({emissive:0xffe6bc,emissiveIntensity:2}),
   glass:new T.MeshStandardMaterial({color:0xbfcfdb,emissive:0xbecedd,emissiveIntensity:.75})}
  oval({...ctx,arm:torchArm()})

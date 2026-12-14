@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {halfFlight,nosings,riser,stageRise,wingFront} from '../navigation/assembly.js'
+import {entryEdges,halfFlight,nosings,riser,seatingFloor,stageRise,wingFront} from '../navigation/assembly.js'
 import {wallCourses} from './wainscot.js'
 
 const P=Math.PI
@@ -11,8 +11,14 @@ export function buildAssembly(geometry,timber,{windowFloor,wellPlaster,windowRet
  // nine ceiling fields and three splayed lights opposite the central door.
  // Fit to the existing game footprint, not surveyed coordinates.
  const assembly=new T.Group()
- assembly.position.set(41,0,-69)
- ground.add(assembly);batch.scene=assembly
+ assembly.position.set(41,seatingFloor-2.43,-69)
+ ground.add(assembly)
+ // Keep the ceiling below the chamber slab; shorten only the architectural
+ // shell, about the parquet plane. Both flights and the seats stay full size.
+ const envelope=new T.Group()
+ envelope.scale.y=(5.84-assembly.position.y-.03)/(5.84-.03)
+ envelope.position.y=.03*(1-envelope.scale.y)
+ assembly.add(envelope);batch.scene=envelope
  // Cool reflected light on white stucco and silk; confined to this room.
  const white=new T.MeshStandardMaterial({color:0xfff9f1,emissive:0x9ca7b7})
  const cream=new T.MeshStandardMaterial({color:0xf2eee8,emissive:0x7f899a})
@@ -24,12 +30,14 @@ export function buildAssembly(geometry,timber,{windowFloor,wellPlaster,windowRet
  const finishes={brass,white,cream,gilt,honey,shadeOak,sawn,pearl,raisedOak}
  shell(geometry,finishes,windowFloor)
  walls(geometry,finishes,wellPlaster,windowReturn)
- sideDoors(geometry,finishes)
  ceiling(geometry,finishes)
  pendants(geometry,finishes)
  endWalls(geometry,finishes)
- stage(geometry,finishes)
  colonnades(geometry,sawn)
+ flush();batch.scene=assembly
+ sideDoors(geometry,finishes)
+ entranceGallery(geometry,finishes)
+ stage(geometry,finishes)
  // The seat helper faces local +Z; audience faces world -X.
  flush()
  const rows=new T.Group()
@@ -49,7 +57,7 @@ function shell({obj,surface,box},{cream,sawn,shadeOak,honey},windowFloor){
  const boards=windowFloor(new T.PlaneGeometry(22,16,64,40),lights,glassZ,1.36,6.6,(x,z,d,pool)=>{
   const a=Math.abs(x),b=Math.abs(z),smooth=T.MathUtils.smoothstep
   const banks=smooth(a,.56,1.32)*(1-smooth(a,5.74,6.53))*
-   smooth(b,.46,1.11)*(1-smooth(b,5.28,5.97))
+   smooth(b,.46,1.11)*(1-smooth(b,z>0?3.48:5.28,z>0?4.17:5.97))
   const base=(.42+.22*Math.min(1,(11-a)*.6,(8-z)*.5))*(1-.38*banks)
   const sheen=pool*(1-.84*banks)*smooth(d,.8,2.35)
   return [base+.86*sheen,base+1.27*sheen,base+2.15*sheen]
@@ -116,8 +124,7 @@ function walls({paint,box,obj,face},{white,cream,sawn,honey,shadeOak,raisedOak},
   bay(a*7.23,7.77,P,2.78)
   box(cream,a*1.54,2.58,7.79,.22,5.14,.18)
  }
- // Align the centre light with the entrance. Parquet and the passage
- // meet flush here, across from the stepped window recesses.
+ // Align the centre light with the doors across the lowered parquet.
  // Lowered shades glow at the centre, with a folded edge and a dim head.
  const linen=new T.MeshBasicMaterial({color:new T.Color().setScalar(1.85),map:paint(256,256,c=>{
   const g=c.createLinearGradient(0,0,0,256)
@@ -156,35 +163,69 @@ function walls({paint,box,obj,face},{white,cream,sawn,honey,shadeOak,raisedOak},
  }
 }
 
-function sideDoors({obj,box,iron},{cream,shadeOak,sawn,honey,gilt,brass}){
+function sideDoors({obj,box},{cream,shadeOak,sawn,honey,gilt,brass}){
+ // Both closed pairs now open onto the raised apron.
  // Double oak leaves with two crossed ogees in each upper light.
  const curve=new T.TubeGeometry(new T.CatmullRomCurve3([
   [-.33,-.36,0],[-.256,-.11,0],[.195,.132,0],[.33,.36,0]
  ].map(v=>new T.Vector3(...v))),16,.019,6,false)
  for(const a of [-1,1]){
   const x=a*4.615
-  box(cream,x,2.945,7.85,2.45,5.79,.134)
-  box(shadeOak,x,1.96,7.76,2.45,3.12,.117)
+  box(cream,x,2.79,7.85,2.45,5.50,.134)
+  box(shadeOak,x,2.48,7.76,2.45,3.12,.117)
   for(const b of [-1,1]){
    const u=x+b*.536
-   box(sawn,u,1.96,7.657,1.04,3.04,.127)
-   box(shadeOak,u,.996,7.58,.804,.84,.048)
-   box(honey,u,.996,7.552,.742,.778,.024)
-   box(sawn,u,.996,7.534,.682,.711,.024)
-   box(0x302b27,u,2.401,7.57,.745,1.62,.04)
-   for(const y of [2.023,2.779])for(const rot of [0,P])obj(curve,gilt,u,y,7.532,1,1,1,rot)
-   box(brass,x+b*.112,1.54,7.49,.045,.255,.081)
-   box(sawn,x+b*1.152,1.948,7.582,.146,3.19,.235)
-   const v=x+b*1.033
-   for(const j of [0,1,2])box(iron,v,.53+j*.14,6.661+j*.315,.041,.991+j*.123,.041)
-   box(brass,v,1.255,6.976,.057,.063,.91,0,-.585)
-   box(brass,v,1.511,7.435,.057,.063,.262)
+   box(sawn,u,2.48,7.657,1.04,3.04,.127)
+   box(shadeOak,u,1.516,7.58,.804,.84,.048)
+   box(honey,u,1.516,7.552,.742,.778,.024)
+   box(sawn,u,1.516,7.534,.682,.711,.024)
+   box(0x302b27,u,2.921,7.57,.745,1.62,.04)
+   for(const y of [2.543,3.299])for(const rot of [0,P])obj(curve,gilt,u,y,7.532,1,1,1,rot)
+   box(brass,x+b*.112,2.06,7.49,.045,.255,.081)
+   box(sawn,x+b*1.152,2.468,7.582,.146,3.19,.235)
   }
-  box(sawn,x,3.568,7.595,2.475,.141,.196)
-  for(let j=0;j<3;j++){
-   const d=1.16-j*.29
-   box(sawn,x,.097+j*.141,7.768-d/2,2.2,.144,d)
-   box(honey,x,.163+j*.141,7.768-d,2.23,.037,.063)
+  box(sawn,x,4.088,7.595,2.475,.141,.196)
+ }
+}
+
+// Six separate nosings visible from the seats. World Z becomes local
+// +Z towards the doors. The middle strip has metal treads between rails.
+function entranceGallery({box,cyl,iron},{sawn,honey,shadeOak,brass}){
+ const top=.03+entryEdges.length*riser,lip=entryEdges[0]+69
+ const metal=0x5c6065
+ box(sawn,0,top-.45,(lip+8)/2,12.9,.9,8-lip)
+ for(let j=0;j<entryEdges.length;j++){
+  const front=entryEdges[j]+69,y=top-j*riser
+  if(j){
+   box(shadeOak,0,(y-.016)/2,front+.15,5.4,y-.076,.3)
+   box(sawn,0,y-.023,front+.15,5.4,.046,.3)
+  }
+  box(honey,0,y-.019,front+.018,5.4,.038,.036)
+  box(metal,0,y-.074,front+.002,1.72,.148,.006)
+  const depth=j ? .3 : .08
+  box(iron,0,y,front+depth/2,1.72,.006,depth)
+  for(const d of [.018,.037])box(brass,0,y+.004,front+d,1.68,.003,.006)
+ }
+ for(const a of [-1,1]){
+  // Return the panelled front into the descending oak cheeks.
+  box(sawn,a*4.575,.54,lip-.035,3.75,1.02,.08)
+  box(honey,a*4.575,1.046,lip-.037,3.78,.061,.14)
+  for(let i=0;i<4;i++){
+   const x=a*(3.18+i*.93)
+   box(shadeOak,x,.562,lip-.083,.836,.713,.026)
+   box(honey,x,.562,lip-.104,.798,.676,.025)
+   box(sawn,x,.562,lip-.119,.746,.624,.018)
+  }
+  box(sawn,a*2.78,.576,5.9,.16,1.092,1.51)
+  box(honey,a*2.78,1.144,5.9,.21,.062,1.55)
+  box(0x22483c,a*2.56,1.332,7.06,.107,.804,.68)
+  for(const x of [.87,2.69]){
+   for(const z of [5.06,5.9,6.74]){
+    const h=.925+(z-5.06)/2
+    cyl(iron,a*x,h/2+.03,z,.023,h)
+    cyl(brass,a*x,h-.018,z,.038,.075)
+   }
+   box(brass,a*x,1.388,5.9,.052,.054,Math.hypot(1.82,.91),0,-Math.atan(.5))
   }
  }
 }
@@ -755,8 +796,8 @@ function seating({paint,surface,obj,face,box,shadow,cyl,orb,iron,sky},{shadeOak,
  }
  function audience(){
   for(const s of [-1,1]){
-   // Four loose banks (R-common2), split at the doorway for passage.
-   for(const half of [-1,1])for(let row=0;row<6;row++)for(let j=0;j<8;j++)
+   // Cut back the two entrance banks for the foot of the stairs.
+   for(const half of [-1,1])for(let row=0;row<6;row++)for(let j=0;j<(s>0?5:8);j++)
     seat(s*(1.145+j*.6),half*(1.2+row*.93),-1)
   }
  }

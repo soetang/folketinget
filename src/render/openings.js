@@ -1,11 +1,11 @@
 import * as T from 'three'
-import {redX,redInnerZ,redFloor,redDoorZ} from '../navigation/red-route.js'
+import {redDoorX,redInnerX,redFloor,redDoorZ} from '../navigation/red-route.js'
 
 // The two spaces keep their own lighting and share the depth buffer.
 // Include the full thickness of the reveal, even while crossing it.
 const redDoor=new T.Box3(
- new T.Vector3(redX-1,redFloor,redDoorZ-.15),
- new T.Vector3(redX+1,redFloor+2.85,redInnerZ+.01)
+ new T.Vector3(redInnerX-.01,redFloor,redDoorZ-1),
+ new T.Vector3(redDoorX+.15,redFloor+2.85,redDoorZ+1)
 )
 // Rigsdagsgården: the first indoor draw links dozens of new programs.
 // Keep the full face of the entrance bay in the test, not just the door:

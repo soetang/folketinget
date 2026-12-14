@@ -1,5 +1,5 @@
 import {gateOpen,gateSill} from './navigation/gate-route.js'
-import {lobbyEntry,lobbyStairOpen,lobbyExit,lobbyStairHeight} from './navigation/lobby-route.js'
+import {lowerSill,upperSill,lobbyEntry,lobbyStairOpen,lobbyExit,lobbyStairHeight} from './navigation/lobby-route.js'
 import {boxSeats} from './chamber/box-seats.js'
 import {boxFloor,boxOpen,entry as atBoxStair,leavingStair} from './navigation/box-route.js'
 import {chamberSession,speakerRise} from './chamber/session.js'
@@ -66,7 +66,7 @@ import {buildGalleryStair} from './interior/gallery-stair.js'
 import {buildRedHall} from './interior/red-hall.js'
 import {populateScenes} from './actors/people.js'
 import {createWalkMap} from './navigation/map.js'
-import {redX,redZ,redYaw,redFloor,redDoorZ} from './navigation/red-route.js'
+import {redX,redZ,redYaw,redFloor,redDoorX,redValid} from './navigation/red-route.js'
 import {createLayerRenderer} from './render/layers.js'
 import {createAudio} from './audio.js'
 
@@ -271,7 +271,7 @@ function offerLift(p,dx,dz){
  const distance=bank.out(p.x-bank.x,p.z-bank.z)
  const side=bank.side(p.x-bank.x,p.z-bank.z)
  if(!atLift(distance,side))return ''
- const {u,dir,cars}=bank.lanes[upper?1:0],level=upper?6:0
+ const {u,dir,cars}=bank.lanes[upper?1:0],level=upper?upperSill:lowerSill
  actionHandler=()=>{
   // Allow enough time to walk sideways to the selected cabin.
   const lateral=Math.abs(side-u)
@@ -292,7 +292,7 @@ function boardWhenReady(p,dt){
  const next=T.MathUtils.damp(u,waiting.u,5,dt)
  const x=bank.worldX(next,v),z=bank.worldZ(next,v)
  if(insideValid(x,z)){p.x=x;p.z=z}
- const diff=((upper?6:0)-waiting.height)*waiting.dir
+ const diff=((upper?upperSill:lowerSill)-waiting.height)*waiting.dir
  if(diff>=.45||diff<=-.1)return
  // A held stick can still back out until the car arrives.
  clearControls()
@@ -307,7 +307,7 @@ function boardWhenReady(p,dt){
 function rideLift(p){
  const elapsed=tm-rideTime
  const board=T.MathUtils.smoothstep(elapsed,0,.91)
- const target=riding.dir===1?6:0
+ const target=riding.dir===1?upperSill:lowerSill
  const remaining=(target-riding.height)*riding.dir
  const leave=T.MathUtils.smoothstep(.86-remaining,0,.86)
  const lerp=T.MathUtils.lerp
@@ -319,13 +319,13 @@ function rideLift(p){
  const v=lerp(lerp(entryV,-.92,board),1.56,leave)
  p.x=bank.worldX(u,v)
  p.z=bank.worldZ(u,v)
- rideHeight=lerp(lerp(6-target,riding.height,board),target,leave)
+ rideHeight=lerp(lerp(upper?upperSill:lowerSill,riding.height,board),target,leave)
  if(elapsed<2.1){
   const turn=T.MathUtils.smoothstep(elapsed,.42,2.1)
   yaw=entryYaw+T.MathUtils.euclideanModulo(bank.yaw+P-entryYaw+P,2*P)*turn-P*turn
  }
  if(remaining>0)return riding.dir>0?'På vej op · 1. sal':'På vej ned · Stuen'
- upper=target>0
+ upper=target===upperSill
  riding=null
  clearControls()
  return ''
@@ -427,22 +427,6 @@ function seatControl(p){
  }
  return label
 }
-// The legal strips overlap across the sill: a step can cross from either
-// side without changing the walker position, heading or held controls.
-function redValid(worldX,worldZ){
- const x=redX-worldX,z=redZ-worldZ
- if(z>=35.6)return Math.abs(x)<.68&&worldZ> -26.55
- if(x<1.46)return x> -1.46&&z>4.4
- const gap=Math.abs(z-19)
- if(x<=3.02&&gap<.74)return true
- return groupRoomClear(x,gap)
-}
-// Keep a shoulder clear of the open leaves and conference chairs.
-function groupRoomClear(x,gap){
- if(x<2.84||x>10.12||gap>5.64)return false
- if(x<=3.02&&gap<2.29)return false
- return x<3.85||x>9.11||gap>4.23
-}
 function valid(x,z,from){
  if(mode==='lobby')return lobbyStairOpen(x,z)
  if(mode==='box')return !loge.seated&&(boxOpen(x,z)||leavingStair(x,z))
@@ -534,7 +518,7 @@ function moveLayer(p){
  if(stairTransition(p))return
  if(mode==='royal')return royalLanding(p)
  if(mode==='red'){
-  if(p.z<redDoorZ){mode='visitor';visitorLayer='return'}
+  if(p.x>redDoorX){mode='visitor';visitorLayer='return'}
   return
  }
  if(visitorLayer){updateVisitorRoute(p);return}
@@ -592,10 +576,10 @@ const stops=[
 ['Rigsdagsgården',80,-18.5,P/2,.154],['Forhallen',51,-18.5,P/2,.025],
 ['Hovedtrappen',41,-21.45,0,.16],['Landstingssalen',41,25.5,P,-.016],
 ['Fællessalen',41,-62.23,0,.11],['Paternoster',20.1,-63.87,P,.025],
-['Grundloven',lawCase.x-1.28,lawCase.z+.10,-P/2,-.595],['Den Røde Gang',redX,redZ-32,redYaw,.041],
+['Grundloven',lawCase.x-1.28,lawCase.z+.10,-P/2,-.595],['Den Røde Gang',redX,redZ-29.5,redYaw,.041],
 ['Kongeporten',0,-52,0,.18],['Rytterstatuen',-7,55,-2.279,.37],
 ['Rideskolen',0,104,-.54,-.055],['Gårdporten',73,-66,0,.09],
-['Tilhørerlogen',41.52,-62.59,.012,-.29],['Trappe til tilhørerpladserne',48,-27,0,.17],
+['Tilhørerlogen',41.52,-62.59,.012,-.29],['Trappe til tilhørerpladserne',48,-26.765,-P/2,.17],
 ['Logens foyer',41,-38.5,0,-.11],['Statsministerportrætter',...pmStop],
 ['Samtaleværelset',49.65,-14.55,-.48,.06],
 ['Læseværelserne',23.75,-67,.36,.04],

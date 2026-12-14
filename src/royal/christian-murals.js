@@ -12,8 +12,12 @@ function mount(c,figure,x,y,scale,coat){
  }
  line(c,mane,8,-35,-56,-46,-46,-52,-20)
  oval(c,coat,-4,-48,42,19)
- oval(c,coat,31,-65,13,31,.45)
+ oval(c,coat,31,-65,16,34,.45)
+ oval(c,'#58423566',21,-49,11,16,.22)
+ oval(c,'#fff2c430',30,-64,6,26,.42)
  oval(c,coat,50,-82,9,20,-.73)
+ oval(c,'#3b2924',61,-70,2.2,1.6)
+ line(c,'#e2c29c',1.7,41,-96,51,-88,63,-74)
  line(c,mane,4,18,-65,31,-91,43,-99,44,-105)
  line(c,'#c7ab86',1,36,-91,49,-96,63,-74)
  oval(c,'#f6d69d',48,-90,1.3,1.3)
@@ -27,6 +31,16 @@ function mount(c,figure,x,y,scale,coat){
  line(c,'#e3bf81',1,-8,-64,3,-53,0,-34)
  line(c,mane,1.5,8,-78,37,-72,59,-77)
  c.restore()
+}
+
+// The light horse crosses in front of the massed crowd. Shape its neck,
+// folded foreleg and cheek in reflected light from the foreground.
+export function mountedCrossing(c,figure){
+ const coat=c.createLinearGradient(0,-88,0,-28)
+ coat.addColorStop(0,'#f9ead0')
+ coat.addColorStop(.56,'#ddc7a6')
+ coat.addColorStop(1,'#816c5a')
+ mount(c,figure,109,232,1.28,coat)
 }
 
 export function procession(c,rand,figure){

@@ -1,3 +1,4 @@
+import {onMuseumSquare} from '../city/museum-square.js'
 import {stairPassageOpen,folketingPassageOpen} from './stair-passages.js'
 import {cafeOpen} from './snap-cafe.js'
 import {greenOpen} from '../interior/snap-green.js'
@@ -58,7 +59,7 @@ export function walkableAreas({
   return x>90&&x<=91.34&&between(z,-65.15,38.4)
  }
  function beyondGrounds(x,z){
-  if(onToejhusgade(x,z))return false
+  if(onToejhusgade(x,z)||onMuseumSquare(x,z))return false
   const u=Math.abs(x)
   // Marble Bridge: quarter-circle parapets at (±7.74,200/222).
   // Centreline radius 2, plus half the widest course and walker clearance.
@@ -149,13 +150,11 @@ export function walkableAreas({
  function mainFoyer(x,z){
   const d=Math.abs(x-41)
   if(gateSill(x,z)||atLiftLobby(x,z))return true
-  if(z< -61.6)return !assemblyFurniture(x,z)
-  if(z< -60.4)return d<1.07
-  if(Math.abs(z+52.25)<.65)return d<.61
-  // The paired piers reach past the vaulted bay into the turn.
-  if(insideBox(d,z,1.5,-45,.69,.69))return false
-  if(z< -44.45)return d<3.41
-  if(z< -41.55)return between(x,31.57,44.41)
+  if(z< -61.71)return !assemblyFurniture(x,z)
+  if(z< -59.63)return d<.8
+  if(z< -53.06)return coatLobby(x,z,d)
+  if(z< -45)return wardrobeOpen(z,d)
+  if(z< -41)return northReturn(x,z,d)
   return approachOpen(x,z,d)
  }
  // Alongside the foyer, not through the raised end of Fællessalen.
@@ -163,11 +162,12 @@ export function walkableAreas({
   if(gateOpen(x,z))return true
   if(between(x,18.23,25.34)&&z> -64.84)return z< -61.55||besideLift(x,z)
   if(between(x,25.2,28.9)&&Math.abs(z+63.1)<.51)return true
-  if(between(x,28,37.72)&&Math.abs(z+56.75)<.51)return true
+  if(between(x,28,37.92)&&Math.abs(z+56.75)<.51)return true
   return stairReturn(x,z)
  }
  function stairReturn(x,z){
-  if(!between(x,26.78,29.2)||!between(z,-64.9,-55.95))return false
+  if(!between(x,27.15,29.12)||!between(z,-64.8,-56.14))return false
+  if(x<27.44&&Math.abs(z+60.01)<.57)return false
   return Math.abs(z+61)>.75||Math.abs(x-28.5)<.5
  }
  function approachOpen(x,z,d){
@@ -176,7 +176,7 @@ export function walkableAreas({
   return foyerOpen(x,z,d)
  }
  function assemblyPassageOpen(x,z){
-  // The panelled return ends at the first arcade pier.
+  if(z< -40.43)return false
   if(z< -30.9)return between(x,31.65,34.04)
   return between(x,31.57,z< -26.6?35.75:37.7)
  }
@@ -364,4 +364,19 @@ function snapOpen(x,z){
 }
 function entryLane(x){
  return Math.abs(x-41)<1.33||x>37.04&&x<38.4||x>43.4&&x<43.61
+}
+
+function wardrobeOpen(z,d){
+ return d<3.12&&(z> -51.48||d>.86)
+}
+function coatLobby(x,z,d){
+ if(d>=3.28)return false
+ if(z< -57.95&&x<39.41)return false // curved counter
+ return true
+}
+function northReturn(x,z,d){
+ // The visitor stair turns back against the east arm; keep inside its cheek.
+ if(x<36.92||x>(z< -43.86?44.28:43.78))return false
+ if(z> -41.57)return x<38.4||x>43.35
+ return z> -44.41||d<3.12
 }

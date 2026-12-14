@@ -298,12 +298,13 @@ function stairFlight({box,cyl},{white,walnut,brass},oak,s){
   const slope=Math.atan(rise/.25)*s
   for(const a of [-1,1]){
     const rail=v+a*.642,h=3.425-s*rise*7
+    const arm=a===s?.136:.11 // outer plaster is set back from the spine
     box(walnut,-39.875,h,rail,Math.hypot(3.25,13*rise),.072,.075,0,0,slope)
     box(white,-39.875,h-.85,v+a*.71,Math.hypot(3.25,13*rise),.27,.065,0,0,slope)
     for(let i=0;i<=12;i+=3){
       const u=-41.375+i*.25,y=h+s*(i-6)*rise
       cyl(brass,u,y-.094,rail,.017,.155)
-      box(brass,u,y-.16,rail+a*.052,.035,.035,.11)
+      box(brass,u,y-.16,rail+a*arm/2,.035,.035,arm)
     }
   }
 }

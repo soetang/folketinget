@@ -27,7 +27,7 @@ function observeGL() {
   const vandrehallen = [41,8.4,-18.5,0,-1]
   const rooms = {
     '#landstingssalen':[41,8.4,35,1,0],
-    '#den-roede-gang':[45.45,0,10.62,-1,0],
+    '#den-roede-gang':[42.58,0,4,-1,0],
     '#logens-foyer':[41,8.4,-55,1,0],
     '#statsministerportraetter':vandrehallen,
     '#laesepulten':vandrehallen,

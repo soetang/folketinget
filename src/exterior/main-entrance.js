@@ -584,7 +584,10 @@ export function buildMainEntrance(geometry,facades,{out,block}){
         for(let v of [2,3.37,4.76,6.33]){
           const y=2.4-incline*(v-2)
           column(iron,s*2.88,y+.453,v,.025,.906)
-          column(iron,s*2.88,y+.126,v,.057,.086,.038)
+          // The grip follows the incline; each shoe beds on a level tread.
+          const bed=2.4-.15*Math.floor((v-2)/run)-.006
+          const cap=y+.169
+          column(iron,s*2.88,(bed+cap)/2,v,.057,cap-bed,.038)
         }
         obj(handrail,iron,54.5,0,-18.5-s*2.88,1,1,1)
       }

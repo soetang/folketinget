@@ -41,8 +41,8 @@ function stairFinishes(paint){
   }
  })
  stoneMap.wrapS=stoneMap.wrapT=T.RepeatWrapping;stoneMap.anisotropy=8
- const graphite=new T.MeshStandardMaterial({map:stoneMap,vertexColors:true,roughness:.43})
- const border=new T.MeshStandardMaterial({map:stoneMap,color:0xd9d8d1,roughness:.49})
+ const graphite=new T.MeshStandardMaterial({map:stoneMap,vertexColors:true,roughness:.56})
+ const border=new T.MeshStandardMaterial({map:stoneMap,color:0xd9d8d1,roughness:.55})
  const strip=new T.MeshStandardMaterial({color:0xc2b69a,roughness:.38,metalness:.18})
  // The face of each board runs with the member; small medullary rays cross it.
  const grain=paint(512,256,c=>{
@@ -64,7 +64,7 @@ function stairFinishes(paint){
  const quarter=honey.clone()
  quarter.map=grain.clone();quarter.map.rotation=P/2
  quarter.color.setHex(0x935e38)
- const oak=honey.clone();oak.vertexColors=true
+ const oak=honey.clone();oak.vertexColors=true;oak.roughness=.43
  return {graphite,border,strip,honey,quarter,oak}
 }
 const shadowLine=0x492c1b,bead=0xa77851
@@ -143,7 +143,7 @@ function rail(x,y,z,X,Y,Z,closed=false){
   [-.095,.18,.35],[-.113,.193,1.04],[-.113,.216,1.18],[-.096,.227,.79],[-.096,.242,1.14]])
  sweep([[-.079,.858,.43],[-.079,.881,.69],[-.092,.894,1.19],[-.092,.918,1.08],
   [-.082,.93,.53],[-.082,.944,.39],[-.105,.959,.93],[-.115,.99,1.1],
-  [-.115,1.032,1.21],[-.106,1.055,1.3],[-.079,1.073,1.26]])
+  [-.115,1.032,1.21],[-.106,1.055,1.32],[-.079,1.073,1.39],[-.022,1.078,1.36]])
  const n=Math.round((run-.32)/.186),spacing=(run-.32)/n
  // R-landing1 and the side views: a short solid cheek at the foot,
  // then a framed oak field separating the two groups of turned spindles.
@@ -528,10 +528,10 @@ function course(s,top,depth,step){
   }
  }
  const edge=halfSpan(s)
- band([[-edge,.29],[-1.69,.34],[-1.46,.43],[-1.28,.54]])
- band([[-1.28,.91],[-1.18,1],[-.494,1],[-.49,.57],[-.486,.98],
-  [.486,.98],[.49,.57],[.494,1],[1.18,1],[1.28,.91]])
- band([[1.28,.54],[1.46,.43],[1.69,.34],[edge,.29]])
+ // One gradient across the worn middle and the darker side margins.
+ band([[-edge,.48],[-1.69,.56],[-1.46,.67],[-1.28,.84],[-1.18,1],[-.494,1],[-.49,.57],[-.486,.98],
+  [.486,.98],[.49,.57],[.494,1],[1.18,1],[1.28,.84],
+  [1.46,.67],[1.69,.56],[edge,.48]])
 }
 for(const {start,base,count,going} of mainRuns)
  for(let i=0;i<count;i++)course(start+i*going,level(base+i+1),going,true)

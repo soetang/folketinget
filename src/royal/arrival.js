@@ -1,4 +1,7 @@
 import * as T from 'three'
+import {guardCarvings} from './guard-carving.js'
+import {guardCeiling} from './guard-vaults.js'
+import {gradedFloor,aisleLight,passageStone} from './guard-floors.js'
 import {gateQueens,atQueenBase} from './queens.js'
 import {buildVestibule,vestibuleOpen,vestibuleHeight} from './vestibule.js'
 import {rodBuilder} from '../render/rod.js'
@@ -80,7 +83,11 @@ function repeated(map,x,y){
 }
 function checks(g,a,b,c,d){
  floor(g,putty,a,b,c,d,hall-.008)
- g.face(repeated(g.checks,(b-a)/3.2,(d-c)/3.2),(a+b)/2,hall,(c+d)/2,b-a,d-c,0,-H)
+ // Align the tile at the transverse stair threshold on both floor pieces.
+ const m=repeated(g.checks,(b-a)/2.88,(d-c)/2.88)
+ m.map.offset.set((a+50)/2.88,(-30.6-d)/2.88)
+ const grid=(lo,hi)=>Array.from({length:Math.ceil(hi-lo)+1},(_,i)=>Math.min(lo+i,hi))
+ gradedFloor(g,m,grid(a,b),grid(c,d),()=>hall,aisleLight)
 }
 function checker(c){
  c.fillStyle='#726c61'
@@ -150,11 +157,11 @@ function gatePost(g,x,z){
  const m=g.grey
  g.box(m,x,1.46,z,1.07,1.62,1.07)
  for(const [y,b,h] of [[.85,1.29,.4],[1.09,1.18,.12],[2.22,1.19,.14],[2.32,1.28,.08]]){
-  g.box(m,x,y,z,b,h,b)
+  g.box(x< -49?m:g.baseStone,x,y,z,b,h,b)
  }
  g.cyl(m,x,4.14,z,.51,3.54,.46)
  for(const y of [2.41,2.51,5.78])g.cyl(m,x,y,z,.56,.095,.56)
- for(const [y,b] of [[1.168,1.14],[2.124,1.15],[2.247,1.235]])g.box(m,x,y,z,b,.042,b)
+ for(const [y,b] of [[1.168,1.14],[2.124,1.15],[2.247,1.235]])g.box(g.joint,x,y,z,b,.042,b)
  g.cyl(m,x,2.59,z,.55,.09,.506)
  g.cyl(m,x,5.705,z,.46,.082,.54)
  capital(g,x,6.08,z,1.01)
@@ -242,15 +249,7 @@ function entryFlight(g){
  pendant(g,door,5.52,-28.6,7.88)
 }
 function passage(g){
- const setts=length=>g.surface('cobblestone_floor_01',length/2.5,3,0xa7b8d0)
- floor(g,setts(20),-54.5,-34.5,-28.1,-20.9,street)
- // Grade the last bay to the inner sill. The change in level is fitted
- // to the two model courtyards, rather than a surveyed gradient.
- const angle=Math.atan2(.108-street,3.5)
- // Keep the setts the same length across the short sloping return.
- const ramp=setts(3.5/Math.cos(angle))
- g.box(ramp,-32.75+Math.sin(angle)*.065,(street+.108)/2-Math.cos(angle)*.065,
-  -24.5,3.5/Math.cos(angle),.13,7.2,0,0,angle)
+ passageStone(g,street,kerb)
  floor(g,plaster,-54.5,-31,-28.1,-20.9,8.05)
  block(g,plaster,-54.5,-52.25,-28.1,-26,street,7.97)
  block(g,plaster,-54.5,-52.25,-23,-20.9,street,7.97)
@@ -259,16 +258,8 @@ function passage(g){
  for(const [a,b] of [[-52.25,-44.5],[-40.5,-31.34]]){
   block(g,plaster,a,b,-28.1,-27.9,0,7.97)
   block(g,g.grey,a,b,-27.92,-27.8,0,2.31)
-  const end=Math.min(-34.5,b)
-  block(g,g.grey,a,end,-27.9,-26,street,street+kerb)
  }
  block(g,g.grey,-52.25,-31.34,-21.2,-21.08,0,2.31)
- // V12: continuous raised margins follow the grade, clear of the stair mouth.
- block(g,g.grey,-52.25,-34.5,-23,-21.1,street,street+kerb)
- const run=3.16,mid=-34.5+run/2
- for(const z of [-26.95,-22.05]){
-  g.box(g.grey,mid,street+run/2*Math.tan(angle)+kerb/2,z,run/Math.cos(angle),kerb*Math.cos(angle),1.9,0,0,angle)
- }
  for(const x of piers){
   for(const z of [-26.7,-22.3])gatePost(g,x,z)
   arc(g,plaster,x,6.19,-24.5,2.21,1.56,.27,.66,H)
@@ -286,68 +277,31 @@ function passage(g){
  innerGate(g)
  entryFlight(g)
 }
-function gatheredCloth(oval){
- // The gathered skirt falls in unequal folds, with a knee exposed
- // on the other side. Carry the cloth around the back of the support.
- for(let i=0;i<6;i++){
-  const h=.68+.086*Math.cos(i*.91)
-  oval(-.26+i*.104,5.25+.04*i-h,-.37,.081,h,.127,-.23+i*.092)
+function giant(g,x,z,side,i){
+ g.shadow(x,z,2.54,2.54,hall+.012)
+ for(const [y,b,h,m] of [[2.83,1.3,.2,g.baseStone],[3.32,1.12,.8,g.grey],[3.79,1.22,.16,g.grey]]){
+  g.box(m,x,y,z,b,h,b)
  }
- for(let i=0;i<4;i++)oval(-.31+i*.113,4.76+.088*i,.34,.085,.59-.07*i,.123,.36)
- for(let i=0;i<3;i++)oval(.29,5.17+i*.074,.04,.13,.087,.45,-.18)
-}
-
-// The support is carved as one leaning mass, with compressed shoulders,
-// crossed forearms, a projecting knee and the cloth gathered to one hip.
-function giant(g,x,z,s){
- const stone=g.lime
- const oval=(u,y,v,w,h,d,r=0)=>g.obj(g.oval,stone,x+s*u,y,z+v,w,h,d,0,0,r*s)
- g.shadow(x,z,2.42,2.42,hall+.012)
- for(const [y,b,h] of [[2.83,1.3,.2],[3.32,1.12,.8],[3.79,1.22,.16]]){
-  g.box(g.grey,x,y,z,b,h,b)
- }
- oval(-.08,4.76,0,.37,1.03,.44)
- oval(.01,5.62,0,.36,.53,.42)
- oval(.08,5.99,0,.39,.39,.6)
- for(const k of signs){
-  const shift=k===1?.26:0
-  oval(.15+shift,3.94,.27*k,.29,.12,.145)
-  oval(.05+shift,4.37,.27*k,.17,.48,.16,-.15)
-  oval(.12+shift,4.94,.25*k,.22,.53,.23,.33)
-  oval(.33,5.95,.21*k,.14,.21,.23)
-  oval(.04,6.03,.53*k,.21,.26,.18)
-  oval(.26,5.84,.6*k,.16,.37,.15,.68)
-  oval(.46,5.83,.48*k,.13,.31,.14,-.38)
-  oval(.5,6.07,.35*k,.11,.17,.13)
- }
- gatheredCloth(oval)
- oval(.45,6.07,0,.26,.29,.244,.44)
- oval(.63,5.98,0,.132,.2,.17)
- oval(.757,5.96,0,.06,.085,.044)
- for(let i=-2;i<=2;i++){
-  oval(.66,6.14,.074*i,.088,.117,.075)
-  oval(.69,5.79+.02*Math.abs(i),.059*i,.067,.115,.056)
- }
+ g.box(g.joint,x,2.94,z,1.155,.034,1.155)
+ g.figure(x,z,side,i)
  capital(g,x,6.57,z,1.05)
+ // A solid springer ties the carved leaf to the two crossing ribs.
+ g.box(plaster,x,6.902,z,.81,.294,.922)
  for(const k of signs){
   const front=z+k*.49
-  g.orb(chalk,x,6.93,front,.139,.148,.063)
+  g.obj(g.oval,chalk,x,6.93,front,.139,.148,.063)
   for(const u of signs)g.obj(g.oval,plaster,x+u*.155,6.9,front,.072,.149,.061,0,0,-u*.79)
  }
 }
-function guardBays(g,z){
+function guardBays(g,z,i){
  for(const s of signs){
-  giant(g,door+s*2.5,z,-s)
+  giant(g,door+s*2.5,z,-s,i)
   // Small spot heads mounted on the capital, above the shoulders.
   g.orb(g.glow,door+s*1.88,6.51,z+.47,.067,.058,.068)
   const x=door+s*7.31
   g.box(plaster,x,4.65,z,.39,3.84,.91)
   capital(g,x,6.57,z,.47)
-  arc(g,plaster,door+s*4.85,6.7,z,2.36,1.26,.19,.56)
-  arc(g,chalk,door+s*2.5,6.7,z-3,3,1.26,.21,.47,H)
  }
- arc(g,plaster,door,6.7,z,2.5,1.27,.23,.61)
- arc(g,chalk,door,6.7,z,2.48,1.18,.08,.68)
  pendant(g,door,5.97,z-2.95,7.99)
 }
 function windowBay(g,x,z){
@@ -389,7 +343,7 @@ function mirrorView(c){
 
 function mirror(g){
  const x=door
- const glass=new T.MeshStandardMaterial({map:g.paint(256,384,mirrorView),alphaTest:.5,roughness:.27})
+ const glass=new T.MeshStandardMaterial({map:g.paint(256,384,mirrorView),color:0xb4aea6,alphaTest:.5,roughness:.27})
  g.face(glass,x,5.08,-61.7,3.1,4.32)
  for(const s of signs){
   g.box(g.grey,x+s*1.63,4.74,-61.65,.24,3.8,.29)
@@ -602,36 +556,11 @@ function gateway(g,x){
  g.box(putty,x,6.63,axis,.51,.16,3.42)
  for(const s of signs)g.box(bronze,x,4.46,axis+s*1.26,.36,3.46,.08)
 }
-// Intersect the two barrel profiles over each pair of giant supports.
-// The four patches meet along the diagonals; normals split at the groins.
-function guardVaults(g){
- const xyz=[],index=[]
- for(let side=0;side<4;side++){
-  const a=side*H,c=Math.cos(a),s=Math.sin(a)
-  for(let i=0;i<=12;i++){
-   const t=i*P/24,r=Math.sin(t),y=1.27*Math.cos(t)
-   const k=xyz.length/3
-   if(i===0){
-    xyz.push(0,y,0)
-    continue
-   }
-   for(const u of signs)xyz.push(r*(c-u*s),y,r*(s+u*c))
-   index.push(i===1?k-1:k-2,k,k+1)
-   if(i>1)index.push(k-2,k+1,k-1)
-  }
- }
- const shell=g.texturedTriangles(xyz,null,index)
- for(const z of rows.slice(1)){
-  g.obj(shell,chalk,door,6.7,z+3,2.5,1,3)
-  for(const s of signs)g.obj(shell,chalk,door+s*4.85,6.7,z+3,2.35,1,3)
- }
-}
-
 function guardRoom(g){
  checks(g,-50,-35,-62,-30.6)
  floor(g,chalk,-50,-35,-62,-30.5,8.14)
  block(g,plaster,-50,-49.8,-62,-39.4,hall,8.03)
- block(g,plaster,-50,-35,-62,-61.8,hall,8.03)
+ block(g,0xb7aa98,-50,-35,-62,-61.8,hall,8.03)
  for(const [a,b] of [[-50,-43.8],[-41.2,-35]])block(g,plaster,a,b,-30.72,-30.5,hall,8.03)
  block(g,plaster,-43.8,-41.2,-30.72,-30.5,6,8.03)
  for(const [a,b] of [[-62,-60.6],[-56.6,-30.5]])block(g,plaster,-35.2,-35,a,b,hall,8.03)
@@ -640,8 +569,8 @@ function guardRoom(g){
  floor(g,plaster,-35,-31.32,-60.6,-56.6,8.14)
  for(const s of signs)g.box(plaster,-33.16,5.37,axis+s*1.92,3.7,5.28,.16)
  pendant(g,-33.25,5.91,axis,8)
- for(const z of rows)guardBays(g,z)
- guardVaults(g)
+ for(const [i,z] of rows.entries())guardBays(g,z,i)
+ guardCeiling(g,door,rows)
  for(const z of [-50,-54.4,-58.6])windowBay(g,-49.73,z)
  for(const z of [-33,-38,-49,-54])windowBay(g,-35.27,z)
  const painting=new T.MeshStandardMaterial({map:g.paint(224,320,portrait)})
@@ -686,6 +615,9 @@ function stair(g){
  block(g,plaster,right,-18,-60.4,-58.26,hall,upper)
  // Newels tie the inside rails together at the two level turns.
  for(const [x,y] of [[left,first],[right,second]]){
+  // Return the landing into the open quadrant below the round foot.
+  const side=x===left?1:-1
+  g.box(g.marble,x+side*.12,y-.14,corner-.12,.24,.28,.24)
   g.cyl(chalk,x,y+.52,corner,.234,1.04)
   g.cyl(g.brass,x,y+1.064,corner,.246,.076)
  }
@@ -944,8 +876,11 @@ export function buildRoyalArrival(geometry,timber){
  const grey=geometry.surface('marble_01',1,1,0xa5bedf)
  const lime=geometry.surface('marble_01',1,1,0xe3f6ff)
  lime.emissive.setHex(0x484850)
- passage({...g,grey,marble:lime})
- guardRoom({...g,grey,lime})
+ const baseStone=grey.clone(),joint=grey.clone()
+ baseStone.color.multiplyScalar(.58)
+ joint.color.multiplyScalar(.34)
+ passage({...g,grey,marble:lime,baseStone,joint})
+ guardRoom({...g,grey,baseStone,joint,figure:guardCarvings({...g,lime})})
  stairWell(g)
  stair(g)
  vase(g)

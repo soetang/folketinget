@@ -40,11 +40,19 @@ export function stairPassages(g,timber,folds){
 // The barrel over each door intersects the one running lengthwise.
 // Use the foyer webs so the vault is open on both axes at every spring.
 function passageVaults({obj,tintedVaultGeometry}){
- const bay=vaultGeometry(tintedVaultGeometry)
+ const bay=vaultGeometry(tintedVaultGeometry,.31)
  const lime=new T.MeshStandardMaterial({color:0xf9f6f1,roughness:.88,vertexColors:true})
  const sy=1.36/1.01,base=deck+3.04-4.54*sy
  for(const z of [-6.25,-2.75,.75,4.25])obj(bay,lime,37.7,base,z,1.3,sy,1.75)
  for(const z of [-5.2,-2,1.2,4.4])obj(bay,lime,44.3,base,z,1.3,sy,1.6)
+ // At the end of the return the two aisles widen into the crossing.
+ // Centre the last webs on the glazed arches, with a short transverse
+ // bay between them. The 4.40 m crowns fit below the 4.42 m backing.
+ for(const side of [-1,1]){
+  obj(bay,lime,41+side*3.4,base,7.2,1.2,sy,1.2)
+  obj(bay,lime,41+side*2.7,base,10.2,1.9,sy,1.8)
+ }
+ obj(bay,lime,41,base,10.2,.8,sy,1.8)
 }
 
 function paving({box,face,paint}){
@@ -65,7 +73,7 @@ function paving({box,face,paint}){
  function strip(a,b,c,d,w){
   const tile=map.clone()
   tile.repeat.y=(d-c)/w
-  const m=new T.MeshStandardMaterial({map:tile,roughness:.29})
+  const m=new T.MeshStandardMaterial({map:tile,roughness:.44})
   const x=(a+b)/2,z=(c+d)/2
   box(red,x,deck-.078,z,b-a,.15,d-c)
   face(m,x,deck,z,w,d-c,0,-P/2)
@@ -232,6 +240,7 @@ function scrollLamp({box,obj,orb,cyl},glow,paint){
    wash.addColorStop(0,'#ffecb7e6');wash.addColorStop(.42,'#ffb95342');wash.addColorStop(1,'#ffac4900')
    c.fillStyle=wash;c.fillRect(0,0,64,64)
   })})
+ const reflection=halo.clone();reflection.opacity=.17
  const pool=new T.PlaneGeometry(1.13,1.31)
  const iron=0x29251f
  const shade=new T.LatheGeometry([
@@ -246,6 +255,7 @@ function scrollLamp({box,obj,orb,cyl},glow,paint){
  return (x,z,yaw)=>{
   const sign=Math.cos(yaw),tip=x+sign*.49
   obj(pool,halo,x+sign*.006,2.24,z,1,1,1,P/2-yaw)
+  obj(pool,reflection,tip+sign*.25,.008,z,1,1.53,1,0,-P/2)
   box(iron,x+sign*.016,2.268,z,.035,1.046,.044)
   for(const y of [1.804,2.728])orb(iron,x+sign*.027,y,z,.043,.071,.052)
   for(const part of [arm,brace,curl])obj(part,iron,x,0,z,1,1,1,yaw)

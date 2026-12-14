@@ -98,27 +98,35 @@ for (const x of [54.6, 55.36]) {
 }
 console.log(`East foyer: ${views} rays, ${blocked} blocked or missing`)
 assert.equal(views, 12)
-// Through the physical opening, see the far fanlight and, in reverse,
-// the landing and stair. The actual frame must submit both sets of solids.
+// Walk out through the new side return, then look back through it. The
+// gallery stem is reached by turning north, not through this opening.
 app.visit(15)
 const {redHall}=app.doors
-for(const z of [-21.38,-28,-30.5]){
-  camera.position.set(45.45,17.2,z)
-  app.face(z < -26 ? Math.PI : 0)
+function advance(yaw,frames){
+  app.face(yaw)
+  app.key('keydown','KeyW')
+  for(let i=0;i<frames;i++)app.step(25)
+  app.key('keyup','KeyW')
+}
+advance(0,34)
+for(const station of ['passage','reveal','landing']){
+  if(station==='reveal')advance(-Math.PI/2,31)
+  if(station==='landing')advance(-Math.PI/2,17)
+  const east=station!=='landing'
+  app.face(east?-Math.PI/2:Math.PI/2)
   const frame=app.step()
-  assert(frame.red && frame.visitor && app.valid(45.45,z))
-  const meshes=solids(visitor,redHall,...(frame.ground?[ground]:[]),...(frame.hall?[hall]:[]))
-  for(const x of [45,45.45,45.9]){
-    const target=new T.Vector3(x,camera.position.y,-26)
-    const [hit]=cast(target.sub(camera.position),meshes,60)
-    assert(hit,`open sky through sill at ${x}, ${z}`)
-    if(z===-21.38)assert(hit.point.z < -29,'missing reverse view down the stair')
-    else if(x===45.45)assert(hit.point.z>6,'obstructed corridor axis')
-    else assert(hit.point.z> -23,'obstructed doorway')
+  const {x,z}=camera.position
+  assert(frame.red && frame.visitor && app.valid(x,z),station)
+  assert.equal(frame.mode,east?'red':'visitor')
+  const meshes=solids(visitor,redHall,...(frame.hall?[hall]:[]))
+  for(const slope of [-.22,0,.22]){
+    const [hit]=cast(new T.Vector3(east?1:-1,0,slope),meshes,15)
+    assert(hit && (east?hit.point.x>46.8:hit.point.x<41),
+      `obstructed or missing side return at ${station}: ${hit?.point.toArray()}`)
   }
 }
 const threshold=solids(visitor,redHall)
-for(const x of [44.8,45.45,46.1])for(const z of [-26.35,-26.02,-25.99,-25.7,-25.39,-25.36,-25.1]){
+for(const z of [-28.65,-28,-27.35])for(const x of [44.36,44.57,44.59,44.9,45.19,45.21,45.55]){
   camera.position.set(x,17.2,z)
   const [floor]=cast(new T.Vector3(0,-1,0),threshold,2)
   const [ceiling]=cast(new T.Vector3(0,1,0),threshold,5)

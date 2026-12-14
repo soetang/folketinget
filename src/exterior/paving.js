@@ -174,7 +174,14 @@ function paveInnerCourt(field,obj,paint){
 function cobblestoneField(obj,paint,surface){
  const field=new T.Shape()
  field.moveTo(-175,-60);field.lineTo(-175,200)
- field.lineTo(175,200);field.lineTo(175,-60);field.closePath()
+ field.lineTo(175,200);field.lineTo(175,-60)
+ // One continuous cut from the southern canal up Vindebrogade and
+ // around the chapel. No underlying field across either reach of water.
+ for(const [x,z] of [[-75,60],[-75,55],[-129,55],[-129,-16],[-121,-39],[-121,-78.5],
+                     [94,-78.5],[94,-135.84],[-48,-135.84],[-48,-136],[-74,-136],[-74,-135.84],
+                     [-174,-135.84],[-174,-78.5],[-155,-78.5],[-155,-16],[-174,55],[-174,60]])
+  field.lineTo(x,-z)
+ field.closePath()
  const court=new T.Path()
  court.moveTo(west,-south);court.lineTo(east,-south)
  court.lineTo(east,-north);court.lineTo(west,-north);court.closePath()
@@ -184,14 +191,6 @@ function cobblestoneField(obj,paint,surface){
  flags.lineTo(-54.5,61);flags.lineTo(-92.5,61);flags.closePath()
  field.holes.push(flags)
  paveInnerCourt(field,obj,paint)
- const square=new T.Path()
- // Include the bend past Slotskirken, its bridge and the Vindebrogade quay.
- square.moveTo(-94,78.5)
- for(const [x,z] of [[94,-78.5],[94,-135.84],[-48,-135.84],[-48,-136],[-74,-136],[-74,-135.84],[-174,-135.84],[-174,-78.5],
-                     [-155,-78.5],[-155,55],[-129,55],[-129,-16],[-121,-39],[-121,-78.5]])
-  square.lineTo(x,-z)
- square.closePath()
- field.holes.push(square)
  // ShapeGeometry uses metre UVs. Both the diffuse and normal maps repeat every 4.5 m.
  obj(new T.ShapeGeometry(field),surface('cobblestone_floor_01',1/4.5,1/4.5,0xe9e5e2),0,0,0,1,1,1,0,-P/2)
 }
@@ -339,8 +338,10 @@ export function buildPaving(geometry,{out}){
  function paving(x,z,w,d){
   face(surface('cobblestone_floor_01',w/4.5,d/4.5,0xe9e5e2),x,0,z,w,d,0,-P/2)
  }
- paving(0,181.5,350,33)
- for(let sign of [-1,1])paving(106.5*sign,112.5,137,105)
+ paving(50,181.5,250,33)
+ paving(106.5,112.5,137,105)
+ paving(-56.5,112.5,37,105)
+ paving(-174.5,129,1,138)
 
  // Rigsdagsgården. Replace the two cobble rectangles from Slotspladsen to the
  // riding ground with one continuous field, leaving the court flush at y=0.

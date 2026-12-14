@@ -426,7 +426,7 @@ export function buildPavilions(geometry,facades,{block,turnX,turnZ}){
         B(chalk,u,4.01,v+f*.54,1.51,5.93,.105)
         B(ash,u,4.01,v+f*.6,1.34,5.74,.06)
         for(let [y,b,h,l] of [[.62,2.14,1.24,.71],[1.32,2.22,.16,.78],[7.54,2.13,.37,.75],[7.93,2.36,.41,.83],[8.29,2.49,.22,.93],[8.95,2.17,1.11,.61],[9.56,2.38,.13,.81]])
-          B(y<1?joint:ash,u,y,v+f*l/2,b,h,l)
+          B(y<1||y===7.54?joint:ash,u,y,v+f*l/2,b,h,l)
         B(buff,u,8.96,v+f*.63,1.65,.73,.11)
         B(ash,u,8.96,v+f*.7,1.49,.59,.08)
         for(let k=0;k<4;k++)O(chalk,5+q*(.28+.28*k),6.95-.079*k,v+f*.31,.148,.34,.19,-q*(.32+k*.26))
@@ -439,7 +439,10 @@ export function buildPavilions(geometry,facades,{block,turnX,turnZ}){
       const tunnel=new T.MeshStandardMaterial({map:ashMaps[3],vertexColors:true,roughness:.96,side:T.DoubleSide})
       function shadePassage(g){
         finishSurface(g,(x,y,z,n,uv,i)=>{
-          const v=7+(g===lining?-x:z),a=.4*passageLight(v,14,radius)
+          const v=7+(g===lining?-x:z)
+          const sky=passageLight(v,14,radius)
+          const crown=g===lining?0:Math.max(0,y/radius)
+          const a=sky*(.29+.48*sky)*(1-.34*crown)
           // Five repeats along the semicircle meet the same bed on both walls.
           const course=g===lining?y/1.2:2.18/1.2+5*uv.getX(i)
           uv.setXY(i,v/2,course)

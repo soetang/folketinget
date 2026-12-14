@@ -564,7 +564,7 @@ test('all map buttons / selected stop / plan / dispatch / prompts', () => {
     $('destinations').children[id].click()
     const s = step()
     assert($('atlas').hidden, 'map stayed open')
-    at(s,level,({royal:8.43,arrival:2.73,outside:0,ground:id===33?3.63:2.43,red:15.53,upper:8.43,lower:2.43,gallery:id===20?15.5:16.21})[level],id)
+    at(s,level,({royal:8.43,arrival:2.73,outside:0,ground:[12,13,33].includes(id)?3.63:2.43,red:15.53,upper:8.43,lower:2.43,gallery:id===20?15.5:16.21})[level],id)
     selection(id)
     assert.equal(s.law,id===14)
     assert.equal(s.art,id===3)
@@ -622,9 +622,9 @@ test('Kongeporten / through the lower lobby and both staircases to Kongelogen an
   at(step(),'outside',0,16)
   const route=[
     [0,-59,'outside',0],[10.7,-59,'outside',1.26],[15.1,-59,'outside',3.23],
-    [17.01,-59,'ground',3.23],[17.01,-61.4,'ground',2.83],[17.01,-63.1,'ground',2.43],
-    [20.1,-63.1,'ground',2.43,13],[23.28,-63.1,'ground',2.43],
-    [23.28,-59,'lobby',2.43],[23.28,-54,'lobby',5.43],[24.82,-54,'lobby',5.43],
+    [17.01,-59,'ground',3.23],[17.01,-61.4,'ground',3.56],[17.01,-63.1,'ground',3.63],
+    [20.1,-63.1,'ground',3.63,13],[23.28,-63.1,'ground',3.63],
+    [23.28,-59,'lobby',3.63],[23.28,-54,'lobby',6.03],[24.82,-54,'lobby',6.03],
     [24.82,-59,'lobby',8.43],[24.82,-60.45,'upper',8.43],[23.28,-60.45,'upper',8.43],
     [23.28,-56.2,'box',10.925],[24.82,-56.2,'box',10.925],[24.8,-70,'box',13.42],
     [26.19,-70,'box',13.27],[26.19,-68.13,'box',13.27],[27.05,-68.13,'box',13.12]
@@ -986,11 +986,31 @@ trip('south stairs / portraits / Landstingssalen', [...foyer,...south,
   [41,13,'upper',8.43,2],[42.5,13,'upper',8.43,2],[42.5,17.9,'upper',8.43,23],
   [48,17.9,'upper',8.43,23],[50.25,19.9,'upper',8.43,23],[48,21.9,'upper',8.43,23],
   [41,21.9,'upper',8.43,23],[41,23,'upper',8.43,23],[41,28,'upper',8.43,11]])
-trip('ground corridor / Fællessalen', [...foyer,
-  [36,-20.9,'ground',2.43],[36,-23.5,'ground',2.43],[32.2,-23.5,'ground',2.43],[32.2,-43,'ground',2.43],
-  [41,-43,'ground',2.43],[41,-61,'ground',2.43],[41,-69,'ground',2.43,12],
-  [33,-69,'ground',2.88],[31,-69,'ground',3.33,12],
-  [31,-65,'ground',3.33]])
+trip('west window aisle / enclosed end', [...foyer,
+  [36,-20.9,'ground',2.43],[36,-23.5,'ground',2.43],[32.2,-23.5,'ground',2.43],[32.2,-40.2,'ground',2.43]],()=>{
+  assert(!app.valid(32.2,-41),'low aisle crossed into the wardrobe')
+})
+
+function cloakroom(side){
+  const lane=side<41?39:43
+  return [...foyer,[41,-28.15,'ground',3.63],[side,-28.15,'ground',3.63],
+    [side,-43,'ground',3.63],[lane,-43,'ground',3.63],[lane,-52.25,'ground',3.63],
+    [lane,-56.75,'ground',3.63],[41,-56.75,'ground',3.63]]
+}
+for(const side of [37.66,43.56]){
+  trip(`Fællessalen / arch via ${side}, six steps and stage`, [...cloakroom(side),
+    [41,-61,'ground',3.63],[41,-62.12,'ground',3.63,12],
+    ...Array.from({length:6},(_,i)=>[41,-62.5-i*.3,'ground',3.48-i*.15,12]),
+    [41,-69,'ground',2.73,12],[33,-69,'ground',3.18],[31,-69,'ground',3.63,12],
+    [31,-65,'ground',3.63]],()=>{
+    assert(!app.valid(41,-52.25),'walked through the pier')
+    assert(!app.valid(27.29,-60),'walked into the bronze plinth')
+    assert(!app.valid(41.87,-63),'walked across the rail')
+    assert(!app.valid(43.99,-42),'entered visitor stair')
+  })
+  trip(`Portrait passage / via ${side} to bank threshold`, [...cloakroom(side),
+    [28.5,-56.75,'ground',3.63],[28.5,-63.1,'ground',3.63],[26.05,-63.1,'ground',3.63]])
+}
 trip('ground side landing / private doors / partition', [...entrance,[48,-18.5,'ground',2.43],
   [48,-9.25,'ground',2.43,'Sidegang']],()=>{
   walk([45.7,-9.25,'ground',2.43,'Sidegang'])
@@ -1150,7 +1170,7 @@ function ride(ascending) {
   }
   target = ascending ? 'lift up' : 'lift down'
   const s = followCabin(ascending)
-  at(s,ascending?'upper':'ground',ascending?8.43:2.43,13)
+  at(s,ascending?'upper':'ground',ascending?8.43:3.63,13)
   assert(Math.abs(s.x-20.1)<1 && s.z< -61.59 && s.z> -64,'wrong lift exit')
   step()
 }
@@ -1171,17 +1191,15 @@ function followCabin(ascending) {
   assert(midTrip && !s.waiting && !s.riding,'incomplete lift trip')
   return s
 }
-trip('paternoster / via Fællessalen to the clock passage and back', [...foyer,
-  [36,-20.9,'ground',2.43],[36,-23.5,'ground',2.43],[32.2,-23.5,'ground',2.43],[32.2,-43,'ground',2.43],
-  [41,-43,'ground',2.43],[41,-56.75,'ground',2.43],[28.5,-56.75,'ground',2.43],
-  [28.5,-63.1,'ground',2.43],[20.1,-63.1,'ground',2.43,13]],()=>{
+trip('paternoster / via Fællessalen to the clock passage and back', [...cloakroom(37.66),
+  [28.5,-56.75,'ground',3.63],[28.5,-63.1,'ground',3.63],[20.1,-63.1,'ground',3.63,13]],()=>{
   for(const x of [26.05,37])assert(!app.valid(x,-59.65),'walked through the return stair')
   ride(true)
   const hall=[[20.1,-62.56],[24.82,-62.56],[24.82,-59.65],[29,-59.65],[29,-57.1],[41,-57.1]]
   for(const [x,z] of hall.slice(1))walk([x,z,'upper',8.43])
   for(const [x,z] of hall.slice(0,-1).reverse())walk([x,z,'upper',8.43])
   ride(false)
-  walk([20.1,-63.1,'ground',2.43,13])
+  walk([20.1,-63.1,'ground',3.63,13])
 })
 test('map jump cancels lift and clears pending interaction',()=>{
   app.visit(13); step(); tap('KeyE')
@@ -1215,9 +1233,13 @@ function sit(row,side) {
   at(aisle,'gallery',15.5+.34*row,20)
   assert(aisle.row==null && Math.abs(aisle.x-41)<.61,'did not stand in open aisle')
 }
-const galleryFoyer = [...entrance,[48,-18.5,'ground',2.43],[48,-28,'lower',2.43,21],
-  [48,-42,'lower',8.43],[45.45,-42,'return',8.43],[45.45,-28,'return',15.53],
-  [51,-28,'return',15.53],[51,-35,'link',16.21],[51,-38.5,'gallery',16.21,22],[41,-38.5,'gallery',16.21,22]]
+const visitorStair = [...entrance,[48,-18.5,'ground',2.43],[48,-26.765,'lower',2.43,21],
+  [53.55,-26.765,'lower',4.68],[53.55,-28.935,'middle',4.68],
+  [46.1,-28.935,'middle',8.43],[46.1,-26.765,'high',8.43],
+  [53.55,-26.765,'high',11.98],[53.55,-28.935,'return',11.98],
+  [46.1,-28.935,'return',15.53],[46.1,-28,'return',15.53]]
+const galleryFoyer = [...visitorStair.slice(0,-1),[46.1,-30.65,'return',15.53],
+  [51,-30.65,'return',15.53],[51,-35,'link',16.21],[51,-38.5,'gallery',16.21,22],[41,-38.5,'gallery',16.21,22]]
 test('red corridor / canonical and legacy links / second-floor plan',()=>{
   for(const hash of ['#partigangen','#den-roede-gang']){
     app.follow(hash)
@@ -1240,49 +1262,50 @@ test('red corridor / canonical and legacy links / second-floor plan',()=>{
 
 function checkDoorStep(direction) {
   const prev=state(),s=step()
-  near(s.z-prev.z,direction*2.95*.025,1e-8,'threshold travel')
-  near(s.x,prev.x,1e-8,'threshold alignment')
+  near(prev.x-s.x,direction*2.95*.025,1e-8,'threshold travel')
+  near(s.z,prev.z,1e-8,'threshold alignment')
   near(s.y,17.2,.019,'flat sill')
   const view=app.doors.camera.rotation
-  assert.equal(view.y,Math.PI)
+  assert.equal(view.y,Math.PI/2)
   assert.equal(view.x,.12)
   assert(!s.action && app.valid(s.x,s.z))
   return s
 }
 
-trip('public stairs / open door / meeting room circuit / return',galleryFoyer.slice(0,-4),()=>{
+trip('public stairs / open door / meeting room circuit / return',visitorStair,()=>{
   assert(!state().action)
   tap('KeyM')
   assert.match($('chart').querySelector('svg').innerHTML,/Den Røde Gang/)
   tap('Escape')
-  // Straight ahead from the flight. Keep a single held key through the
+  // Face west across the landing. Keep a single held key through the
   // reveal; even a small snap, turn, or input reset would change this trace.
-  app.face(Math.PI,.12)
+  app.face(Math.PI/2,.12)
   down('KeyW')
-  for(let i=0;i<80;i++){
+  for(let i=0;i<48;i++){
     if(i===27)tap('KeyE')
-    assert(checkDoorStep(1).red)
+    const s=checkDoorStep(1)
+    if(s.x>43)assert(s.red)
   }
   up('KeyW')
   at(state(),'red',15.53,15)
-  walk([45.45,5.62,'red',15.53,15],{sprint:true})
-  push(Math.PI,'z',6.22)
-  walk([45.45,-5.38,'red'])
-  push(Math.PI/2,'x',43.99)
-  walk([45.45,-8.38,'red'])
-  const room=walk([42.05,-8.38,'red',15.53,'Gruppeværelse'])
+  walk([42.58,-1,'red',15.53,15],{sprint:true})
+  push(Math.PI,'z',-.4)
+  walk([42.58,-12,'red'])
+  push(Math.PI/2,'x',41.12)
+  walk([42.58,-15,'red'])
+  const room=walk([39.18,-15,'red',15.53,'Gruppeværelse'])
   assert(!room.action)
-  push(Math.PI/2,'x',41.6)
-  for(const [x,z] of [[42.05,-3.38],[35.85,-3.38],[35.85,-13.38],[42.05,-13.38],[42.05,-8.38],[45.45,-8.38]])
+  push(Math.PI/2,'x',38.73)
+  for(const [x,z] of [[39.18,-10],[32.98,-10],[32.98,-20],[39.18,-20],[39.18,-15],[42.58,-15]])
     walk([x,z,'red',15.53])
-  walk([45.45,-24.38,'red',15.53,15])
+  walk([42.58,-28,'red',15.53,15])
   // Back through the door with one held thumb gesture, keeping the view fixed.
   const stick=$('stick')
   stick.getBoundingClientRect=()=>({left:0,top:0,width:140,height:140})
   stick.setPointerCapture=()=>{}
-  app.face(Math.PI,.12)
+  app.face(Math.PI/2,.12)
   stick.onpointerdown({button:0,pointerType:'touch',pointerId:1,clientX:70,clientY:130})
-  for(let i=0;i<49;i++)checkDoorStep(-1)
+  for(let i=0;i<48;i++)checkDoorStep(-1)
   stick.onpointerup({pointerId:1})
   at(step(),'return',15.53,21)
 })
@@ -1290,8 +1313,8 @@ trip('public stairs / open door / meeting room circuit / return',galleryFoyer.sl
 test('upper door / solid jambs / lower gate stays separate',()=>{
   app.visit(15)
   const s=step()
-  assert.equal(s.x,45.45)
-  near(s.z,-21.38,1e-8,'red stop')
+  near(s.x,42.58,1e-8,'red axis')
+  near(s.z,-25.5,1e-8,'red stop')
   assert.equal(app.doors.camera.rotation.y,Math.PI)
   tap('KeyM')
   near(parseFloat($('dot').style.rotate),Math.PI/2,1e-8,'red plan heading')
@@ -1300,24 +1323,26 @@ test('upper door / solid jambs / lower gate stays separate',()=>{
   step()
   near(parseFloat($('dot').style.rotate),-Math.PI/2,1e-8,'reverse plan heading')
   tap('Escape')
-  for(const x of [44.4,46.5]){
-    walk([x,-24.5,'red'])
-    push(0,'z',-24.98)
-    walk([45.45,-24.5,'red'])
+  for(const z of [-29.05,-26.95]){
+    walk([42.58,z,'red'])
+    push(-Math.PI/2,'x',44.04)
+    walk([42.58,z,'red'])
   }
-  for(const x of [44.8,46.1]){
-    walk([x,-24.5,'red'])
-    walk([x,-28,'return',15.53,21],{sprint:true})
-    walk([x,-24.5,'red'],{sprint:true})
+  for(const z of [-28.65,-27.35]){
+    walk([42.58,z,'red'],{precise:true})
+    walk([46.1,z,'return',15.53,21],{sprint:true})
+    walk([42.58,z,'red'],{sprint:true})
   }
-  walk([45.45,-24.5,'red'])
-  walk([45.45,-28,'return',15.53,21],{sprint:true})
+  walk([42.58,-28,'red'])
+  walk([46.1,-28,'return',15.53,21],{sprint:true})
   assert(!app.valid(48,-26),'passed through upper wall at lower gate')
-  walk([51,-28,'return',15.53])
+  walk([46.1,-30.65,'return',15.53])
+  walk([51,-30.65,'return',15.53])
   walk([51,-35,'link',16.21])
-  walk([51,-28,'return',15.53])
-  walk([45.45,-28,'return',15.53])
-  walk([45.45,-22,'red',15.53,15],{sprint:true})
+  walk([51,-30.65,'return',15.53])
+  walk([46.1,-30.65,'return',15.53])
+  walk([46.1,-28,'return',15.53])
+  walk([42.58,-28,'red',15.53,15],{sprint:true})
 })
 for (const [row,z] of [-62.58,-60.73,-59.48].entries()) {
   trip(`visitor switchback / gallery / row ${row+1}`, [...galleryFoyer,[41,z,'gallery',15.5+row*.34,20]],
@@ -1347,17 +1372,23 @@ for (const side of [-1,1]) for (let row=0;row<3;row++) {
     assert(!to(state().x,-38.5,'gallery').action,'stale seat prompt')
     to(51+side*1.08,-38.5,'gallery')
     push(Math.PI,'z',-37.39)
-    const b=51+side*.74, c=45.45+side*.65, d=48+side*.65
+    const b=51+side*.74, east=53.55+side*.24, west=46.1+side*.32
+    const north=-28.935+side*.4,south=-26.765+side*.4
     to(b,state().z,'gallery')
-    to(b,row ? -29.46 : -26.6,'return',true)
-    if (!row) push(Math.PI,'z',-26.55)
-    to(c,state().z,'return')
-    to(c,-40.8,'return',true)
-    push(-Math.PI/2,'x',46.13)
-    to(state().x,row ? -41.51 : -42.72,'return')
-    if (!row) push(0,'z',-42.77)
-    to(d,state().z,'lower')
-    const s = to(d,-25.25,'ground',true)
+    to(b,-30.65,'return',true)
+    push(Math.PI,'z',-30.24)
+    to(west,state().z,'return')
+    to(west,north,'return')
+    to(east,north,'return',true)
+    if(!row)push(-Math.PI/2,'x',53.85)
+    to(east,south,'high')
+    to(west,south,'high',true)
+    if(!row)push(Math.PI/2,'x',45.65)
+    to(west,north,'middle')
+    to(east,north,'middle',true)
+    to(east,south,'lower')
+    to(48+side*.65,south,'lower',true)
+    const s = to(48+side*.65,-25.25,'ground',true)
     near(s.y,4.1,.021,'lower exit')
   })
 }
@@ -1480,6 +1511,19 @@ trip('Thorvaldsens Museum / court steps, bollard gap and west arcade', [
   near(post?.[2],20.83,.08,'step return masks the second bollard')
   assert.equal(app.linkHit([-88.4,1.67,17],[0,0,1],28),undefined,'blocked museum lane')
 })
+trip('Museum lane / square, Stormbroen and Stormgade landing', [
+  [-88.31,39.5],[-88.31,55,'Bertel Thorvaldsens Plads'],
+  [-87.4,85,'Bertel Thorvaldsens Plads'],[-110,85],[-110,141],
+  [-101,161],[-101,193,'Vindebrogade'],[-101,211,'Stormbroen'],[-101,233,'Stormgade'],
+].map(outside),()=>{
+  for(const [x,z] of [[-94,118],[-110,51],[-112,211],[-91,211],[-102,236]])
+    assert(!app.valid(x,z),'crossed basin, steps, parapet or outer boundary')
+  for(const [x,z] of [[-150,61],[-142,100],[-124,159],[-120,198]]){
+    assert(!app.valid(x,z),'walked onto the canal')
+    near(app.linkHit([x,1.67,z],[0,-1,0],5)?.[1],-1.9,.02,'paving across canal')
+  }
+  assert(!app.linkHit([-102,1.67,205],[0,0,1],90),'closed Stormgade sightline')
+})
 trip('Slotspladsen / chapel approach and return',
   [[0,-94],[-15,-92],[-72,-92],[-76.22,-102.66],[-89,-102.66]].map(outside))
 test('chapel quay / crossing, rail and public walking boundary',()=>{
@@ -1512,7 +1556,7 @@ trip('Tøjhusgade / beyond the archive and back through the stepped wicket',
    [87.4,44,'Tøjhusgade'],[87.4,78,'Tøjhusgade'],
    [87.4,109,'Tøjhusgade'],[80.98,109,'Tøjhusgade'],
    [80.98,44,'Tøjhusgade'],[80.98,39,null,.81],[80.98,36,8]].map(outside),()=>{
-    for(const x of [79.46,92,-87.4])assert(!app.valid(x,85),'street wall or mirrored street')
+    for(const x of [79.46,92])assert(!app.valid(x,85),'walked through street wall')
     assert(app.valid(87.4,112),'short of the crossing')
     assert(!app.valid(87.4,112.1),'past the pedestrian route')
     for(const x of [84.46,86.02,88.18,89.7])assert(!app.valid(x,46.6),'walked through bollard')

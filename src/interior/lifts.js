@@ -1,3 +1,4 @@
+import {lowerSill,upperSill} from '../navigation/lobby-route.js'
 import * as T from 'three'
 
 const P=Math.PI
@@ -187,7 +188,7 @@ export function buildLifts(geometry,timber,rooms,{ground,x,z,yaw=0}){
   }
 
   function landingHardware(){
-    for(let level of [0,6]){
+    for(let level of [lowerSill,upperSill]){
       for(let a of [-1,1])fittings((g,m,u,...args)=>obj(g,m,.925*a+u,...args),.72,level+1.12,-.092)
       controls(obj,level+1.172,0,1)
     }
@@ -246,7 +247,7 @@ export function buildLifts(geometry,timber,rooms,{ground,x,z,yaw=0}){
     // Close the pit under the first threshold and the joint at the upper sill.
     // The rear and sides of the iron shaft already descend to y=-3.5.
     box(iron,0,-3.49,-.95,4,.12,1.9)
-    box(iron,0,-1.75,-.07,4,3.5,.14)
+    box(iron,0,(lowerSill-3.5)/2,-.07,4,3.5+lowerSill,.14)
     box(iron,0,5.94,-.07,4,.16,.14)
 
     box(iron,0,6,-1.83,4,19,.14)
@@ -278,7 +279,7 @@ export function buildLifts(geometry,timber,rooms,{ground,x,z,yaw=0}){
         }
       }
     })})
-    for(const a of [-1,1])face(lining,.925*a,4.4,-.176,1.44,2.96,P)
+    for(const a of [-1,1])face(lining,.925*a,4.4+lowerSill/2,-.176,1.44,2.96-lowerSill,P)
     // Dark landing mat with a fine transverse joint at each threshold.
     const matting=new T.MeshStandardMaterial({roughness:.91,map:paint(1024,256,c=>{
       const g=c.createLinearGradient(0,0,0,256)
@@ -296,7 +297,7 @@ export function buildLifts(geometry,timber,rooms,{ground,x,z,yaw=0}){
     // Q-pict-paternoster / F-press1: vermilion field, stepped ivory returns,
     // and two flush opal drums. Keep the rear edge clear of the moving nose.
     const vermilion=0xb34b34,drum=new T.CylinderGeometry(1,1,1,36)
-    for(const level of [0,6]){
+    for(const level of [lowerSill,upperSill]){
       for(const a of [-1,1]){
         box(white,1.91*a,level+1.46,-.32,.53,2.92,.64)
         box(cream,1.748*a,level+1.46,.018,.2,2.92,.036)
@@ -312,8 +313,9 @@ export function buildLifts(geometry,timber,rooms,{ground,x,z,yaw=0}){
       }
       box(white,0,level+1.46,-.087,.41,2.92,.174)
       box(iron,0,level+1.46,-.835,.38,2.92,1.32)
-      box(white,0,level+4.4,-.087,4.32,2.96,.174)
-      box(vermilion,0,level+4.44,.024,4.32,2.88,.048)
+      const cut=level===lowerSill?lowerSill:0
+      box(white,0,level+4.4-cut/2,-.087,4.32,2.96-cut,.174)
+      box(vermilion,0,level+4.44-cut/2,.024,4.32,2.88-cut,.048)
       box(cream,0,level+2.957,.105,4.32,.074,.21)
       box(white,0,level+2.997,.111,4.32,.012,.222)
       box(darkOak,0,level+.015,.24,3.68,.041,.816)
@@ -325,8 +327,8 @@ export function buildLifts(geometry,timber,rooms,{ground,x,z,yaw=0}){
   }
 
   function landingLights(){
-    const gl=new T.PointLight(0xffedc4,5,4);gl.position.set(...point(0,2.97,.76));ground.add(gl)
-    const gl2=gl.clone();gl2.position.y+=6;ground.add(gl2)
+    const gl=new T.PointLight(0xffedc4,5,4);gl.position.set(...point(0,lowerSill+2.97,.76));ground.add(gl)
+    const gl2=gl.clone();gl2.position.y+=upperSill-lowerSill;ground.add(gl2)
   }
 
   landingHardware()

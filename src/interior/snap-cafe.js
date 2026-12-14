@@ -129,10 +129,13 @@ function crossing(g,m){
   box(0x813e26,x-a*.21,.003,9.1,.42,.006,6.2)
   box(ink,x-a*.434,.003,9.1,.022,.006,6.2)
   panelledEnd(g,x,a)
-  for(const z of [6.8,9.5,11.67]){
-   box(stone,x-a*.073,3.47,z,.146,.204,.48)
-   box(stone,x-a*.09,3.59,z,.18,.047,.55)
+  // Return the impost band around the piers under the last groins.
+  for(const z of [6,8.4,11.91]){
+   box(stone,x-a*.073,2.98,z,.146,.204,.48)
+   box(stone,x-a*.09,3.1,z,.18,.047,.55)
   }
+  box(stone,inner+a*.028,2.98,8.37,.31,.204,.32)
+  box(stone,inner+a*.028,3.1,8.37,.35,.047,.36)
   box(glow,x-a*.02,3.42,10.6,.048,.67,1.32)
   for(const v of [-.68,0,.68])box(stone,x-a*.078,3.42,10.6+v,.13,.74,.075)
   for(const y of [3.04,3.8])box(stone,x-a*.088,y,10.6,.18,.077,1.52)
@@ -168,7 +171,10 @@ function arch(radius,rise,h){
 }
 
 function screens(g){
- const {box,cast,slab}=g
+ const {box,cast,slab,glass}=g
+ // Dark reflective glazing only on the two open outer screens.
+ const screen=glass.clone()
+ screen.color.setHex(0x80939e);screen.opacity=.24;screen.roughness=.22
  for(const [a,b] of [[35.5,36.6],[40,42],[45.4,46.5]]){
   slab(ivory,a,b,12,12.2)
   slab(plum,a,b,12.2,12.32)
@@ -183,19 +189,20 @@ function screens(g){
   bead.absellipse(0,0,1.65,1.54,0,P,false)
   bead.closePath()
   cast(bead,ink,x,2.56,12.08,.087)
-  glazedDoor(g,x)
+  glazedDoor(g,x,screen)
  }
  box(ivory,41,2.84,12.37,.42,.59,.1)
  g.face(snapClock(g.paint),41,2.84,12.424,.412,.55)
  box(0x138a6d,41,2.32,12.37,.25,.23,.11)
 }
 
-function glazedDoor({box,cast,glass,label,cyl,brass},x){
+function glazedDoor({box,cast,label,cyl,brass},x,glass){
  const pane=new T.Shape()
  pane.moveTo(-1.65,0);pane.absellipse(0,0,1.65,1.54,P,0,true)
  pane.lineTo(1.65,-.31);pane.lineTo(-1.65,-.31);pane.closePath()
  cast(pane,glass,x,2.56,12.111,.012)
  box(ink,x,2.25,12.12,3.4,.066,.079)
+ box(steel,x,.004,12.12,2.02,.008,.17)
  label('SNAPSTINGET',x,2.61,12.065,1.65,.246,P)
  for(const a of sides){
   box(ink,x+a*1.674,1.28,12.12,.052,2.56,.082)
@@ -213,7 +220,11 @@ function glazedDoor({box,cast,glass,label,cyl,brass},x){
 }
 
 function cafeShell({box,cyl,orb,slab,span,parquet,glow}){
- span(parquet,35.5,46.5,12.2,22)
+ // The plum café itself is the intermediate room seen past the glass.
+ // Keep the full 9.8 m block-floor field and the offset inner portal.
+ const shaded=parquet.clone()
+ shaded.color.setHex(0xc0b7b4)
+ span(shaded,35.5,46.5,12.2,22)
  slab(plum,46.5,46.65,12.2,22)
  slab(plum,35.35,35.5,12.2,17.4)
  slab(plum,35.35,35.5,20,22)

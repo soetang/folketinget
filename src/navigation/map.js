@@ -1,3 +1,4 @@
+import {onMuseumSquare} from '../city/museum-square.js'
 import {boxPlan,boxMap} from '../chamber/box-seats.js'
 import {folketingZ,landstingZ} from '../vandrehallen/landing-plan.js'
 import {approaches,stairFlights,stairRun,wideSteps} from './elevation.js'
@@ -7,7 +8,7 @@ import {outsideMap} from '../map.js'
 import {onToejhusgade} from '../exterior/toejhusgade.js'
 import {byLawCase,lawCase} from '../vandrehallen/constitution.js'
 import {officeMap,officePlace} from '../vandrehallen/office-plan.js'
-import {halfFlight,nosings,wingFront} from './assembly.js'
+import {halfFlight,nosings,wingFront,entryEdges} from './assembly.js'
 import {redX,redZ,redYaw,inGroupRoom} from './red-route.js'
 
 export function createWalkMap(rooms,walkState,{$,windowPlaces,revealFront}){
@@ -58,6 +59,13 @@ function walkLayer(){
  return walkState.upper?'upper':'ground'
 }
 function groundsPlace(x,z){
+ if(!onMuseumSquare(x,z))return palacePlace(x,z)
+ if(z>=224)return 'Stormgade'
+ if(z>=198)return 'Stormbroen'
+ if(x< -130+.25*(z-55))return 'Vindebrogade'
+ return 'Bertel Thorvaldsens Plads'
+}
+function palacePlace(x,z){
  if(z>195)return 7
  if(Math.abs(Math.abs(x)-73)<6&&Math.abs(z+72.5)<7)return 19
  if(Math.abs(x+106)<=13.5&&Math.abs(z+48.5)<=32)return 'Christiansborg Slotskirke'
@@ -96,14 +104,14 @@ function atStairLanding(x,z){
 // West of Fællessalen the passage bends around the side stair.
 function inLiftPassage(x,z){
  if(x<26.05||x>=37)return false
- if(x<27.35)return z>=-64.25&&z<=-61.95
- return z>=(x<=29.65?-64.25:-57.9)&&z<=-55.6
+ if(x<27.15)return z>=-64.25&&z<=-61.95
+ return z>=(x<=29.65?-64.9:-57.9)&&z<=-55.6
 }
 function assemblyEnd(x,z){
  if(x>=17.65&&x<26.05&&z>=-65.5&&z<=-58.5)return 'Forrummet ved paternosteren'
- if(inLiftPassage(x,z))return 'Gangen til paternosteren'
+ if(inLiftPassage(x,z))return 'Portrætgangen til paternosteren'
  if(z< -61)return 12
- return 'Foyeren ved Fællessalen'
+ return z< -52.25?'Foyeren ved Fællessalen':'Garderoben ved Folketingstrappen'
 }
 function groundRoom(x,z){
  if(z>=-41&&z< -27&&x>36.16)return 'Gangen ved Folketingstrappen'
@@ -119,7 +127,7 @@ function foyerPlace(x,z){
  if(z>=-9.48)return lowerLanding(x,z)
  if(walkState.mode==='lobby')return 'Trappen ved paternosteren'
  if(x<17.7)return 'Kongeporten · historisk forbindelse'
- if(z< -52.25)return assemblyEnd(x,z)
+ if(z< -41)return assemblyEnd(x,z)
  if(x>44&&z> -11.5)return 'Sidegang'
  if(Math.abs(x-48)<1.5&&z< -23.5)return 21
  return 9
@@ -203,25 +211,26 @@ function parliamentaryMap(layer,projection){
     </g>`).join('')}
    </g>`
    const sideStair=`<path d="M22.51 -58.5V-53.31H25.59V-58.5Z" fill="#f3cf86" stroke="#885925"/>
-     <path d="M24.05 -58.5V-54.58" stroke="#885925" stroke-width="3" stroke-dasharray=".22 .6"/>
+     <path d="M24.05 -58.5V-55.51" stroke="#885925" stroke-width="3" stroke-dasharray=".22 .6"/>
      <path d="M${layer==='ground'?23.28:24.82} -59.5V-58.5" stroke="#fffdf7" stroke-width="1"/>`
    const lift=`<path d="M17.94 -61H22.26V-59.1H17.94Z" fill="#84482f" stroke="#643a2b"/>`
    if(visitor){
-    // Draw the return landing over the first flight and the foyer over
-    // both flights: the crossings belong to different levels.
+    // Two pairs of flights share this footprint. The upper branch
+    // turns west into the red corridor or crosses north to the gallery.
     drawing=`
-     <path fill="#f3cf86" d="M47 -25.4V-41H46.45V-29.5H44.45V-43H49V-25.4Z"/>
-     <path fill="none" stroke="#966528" stroke-width="4.3" stroke-dasharray=".29 1" d="M46.72 -41V-30"/>
-     <path fill="none" stroke="#006758" stroke-width=".92" d="M48 -25.5V-42H45.45V-29.5"/>
-     <path fill="#fffdf7" d="M44.45 -29.5V-26.3H52V-37H50V-29.5Z"/>
-     <path fill="none" stroke="#006758" stroke-width=".92" d="M45.45 -30V-28H51V-38"/>
+     <path fill="#f3cf86" d="M45.2 -25.9H54.3V-29.8H45.2Z"/>
+     <path stroke="#966528" stroke-width="3.9" stroke-dasharray=".1 .35" d="M47.08 -27.85H52.83"/>
+     <path stroke="#885925" stroke-width=".44" d="M47.08 -27.85H52.83"/>
+     <path fill="none" stroke="#006758" stroke-width=".58" d="M48 -25.5V-26.765H53.55V-28.935H46.1V-26.765H48"/>
+     <path fill="#fffdf7" d="M45.2 -29.8V-31.5H49.82V-37H52.18V-29.8Z"/>
+     <path fill="none" stroke="#006758" stroke-width=".76" d="M46.1 -28V-30.65H51V-38"/>
      <path d="M29 -63H53V-58.5H42.4V-40.3H53V-36.8H29V-40.3H39.6V-58.5H29Z" fill="#fffdf7"/>
      <path d="M29.3 -40H39.6V-37.1H29.3Z M42.4 -40H52.7V-37.1H42.4Z" fill="#efdcc2" stroke="none"/>
      <path d="M30.8 -62H40M42 -62H51.2M30.8 -60.75H40M42 -60.75H51.2M30.8 -59.5H40M42 -59.5H51.2" stroke="#417165" stroke-width=".8"/>
-     <path stroke="#006758" stroke-width=".65" stroke-dasharray=".65 .7" d="M48 -26.3V-29.5M48 -36.8V-40.3M45.45 -36.8V-40.3"/>
+     <path fill="none" stroke="#006758" stroke-width=".65" stroke-dasharray=".65 .7" d="M46.1 -29V-30.65H51"/>
      <path fill="none" stroke="#006758" stroke-width=".92" d="M51 -36.5V-38.5H41V-61.98"/>
      <path fill="#006758" stroke="none" d="M39.4 -50L41 -53L42.6 -50Z M49.5 -32L51 -35L52.5 -32Z"/>
-     <path stroke="#863143" stroke-width="1.6" d="M${redX} -28V-23"/>
+     <path fill="none" stroke="#863143" stroke-width="1.6" d="M46.1 -28H${redX}V-23"/>
      <circle cx="48" cy="-25.5" r="1.25" fill="#006758" stroke="white"/>`
     labels=[[87,11,'Tilhørerlogen',27,53,-60.8],[22,36,'Logens foyer',26,29,-38.5],
             [86,43,'Trappe til logen',25,52,-31],[29,51,'Den Røde Gang',30,redX,-23],[86,51,'Forhallen',19,48,-25.5]]
@@ -232,9 +241,9 @@ function parliamentaryMap(layer,projection){
      <path d="M2.48 13H10.48V25H2.48Z" fill="#d1e6dd"/>
      <path d="M2 19H2.48" stroke="#fffdf7" stroke-width="2.1" stroke-linecap="square"/>
      <rect x="4.08" y="15" width="4.8" height="8" rx=".7" fill="#518073" stroke="none"/>
-     <path d="M-1 36V40H1V36" fill="#f3cf86"/>
-     <path d="M0 36V39M-.55 38.45L0 39L.55 38.45" stroke="#863143" stroke-width=".4" fill="none"/>`
-    labels=[[19,33,'Til trappen',29,1,39],[89,33,'Den Røde Gang',30,2,9],
+     <path d="M-2 31H-5V33H-2" fill="#f3cf86"/>
+     <path d="M-2 32H-4.7M-4.15 31.45L-4.7 32L-4.15 32.55" stroke="#863143" stroke-width=".4" fill="none"/>`
+    labels=[[19,33,'Til trappen',29,-4.7,32],[89,33,'Den Røde Gang',30,2,9],
             [56.4,51,'Gruppeværelse',29,10.48,19]]
    }else if(layer==='upper'){
     // Both doors beside the hearth, the straight clock passage and the
@@ -292,8 +301,8 @@ function parliamentaryMap(layer,projection){
      <path fill="#efdcc2" d="M36.16 -27V-41H44.95V-27Z"/>\n     <path d="M39 -8V4H43V-8"/>
      <path fill="#d1e6dd" d="M32.4 23.3H47V38.7H32.4Z"/>
      <path fill="#efdcc2" d="M37.2 28.5H42.1V33.9H37.2Z"/>
-     <path d="M34 -11.5V-22H31V-45H45V-41H34.6V-31.5H36.16V-27H43V-25.5H54.5V-11.5Z"/>
-     <path fill="#efdcc2" d="M37 -45H45V-61H37Z M44.7 -11.5H53.3V-7H44.7Z"/>
+     <path d="M34 -11.5V-22H31V-41H34.6V-31.5H36.16V-27H43V-25.5H54.5V-11.5Z"/>
+     <path fill="#efdcc2" d="M36.16 -41V-45H37V-61H45V-43.6H44.05V-41Z M44.7 -11.5H53.3V-7H44.7Z"/>
      <path fill="#efdcc2" d="M17.65 -58.5V-65.5H26.05V-64.25H29.65V-57.9H37V-55.6H27.35V-61.95H26.05V-58.5Z"/>
      <path d="M16.18 -59H17V-63.1H18.5" fill="none" stroke="#885925" stroke-width="1.85"/>
      <path d="M16.18 -59H17V-63.1H18.5" fill="none" stroke="#f3cf86" stroke-width="1.16"/>
@@ -305,11 +314,13 @@ function parliamentaryMap(layer,projection){
        <path fill="#f3cf86" d="M${nosings[0]} -${halfFlight}H${nosings.at(-1)}V${halfFlight}H${nosings[0]}Z"/>
        <path stroke-width=".15" d="${nosings.map(edge=>'M'+edge+' -'+halfFlight+'V'+halfFlight).join(' ')}"/>
      </g>
-     <path d="M37 -52.25H40.1M41.9 -52.25H45"/>
-     <path stroke="#fffdf7" stroke-width=".95" d="M39.6 -61H42.4M39.6 -45H42.4M47 -11.5H49M54.5 -20V-17"/>
-     <path stroke="#518073" stroke-width="4.8" stroke-dasharray=".75 .6" d="M37.5 -74.5V-69.7M44.5 -74.5V-69.7M37.5 -68.3V-63.5M44.5 -68.3V-63.5"/>
-     <path d="M46.8 -25.5V-43H49.2V-25.5" stroke="#885925" fill="#f3cf86"/>
-     <path d="M48 -41V-30" stroke="#885925" stroke-width="2.3" stroke-dasharray=".35 1.05"/>
+     <path fill="#885925" d="M40.5 -52.75h1v1h-1Z"/>
+     <path fill="#efdcc2" d="M34.55 -61H47.45V-62.35H34.55Z"/>
+     <path stroke-width=".15" d="${entryEdges.map(edge=>'M38.3 '+edge+'h5.4').join(' ')}"/>
+     <path stroke="#fffdf7" stroke-width=".95" d="M39.6 -61H42.4M36.8 -41H38.8M43.1 -41H44M47 -11.5H49M54.5 -20V-17"/>
+     <path stroke="#518073" stroke-width="4.8" stroke-dasharray=".75 .6" d="M37.5 -74.5V-69.7M44.5 -74.5V-69.7M37.5 -68.3V-65M44.5 -68.3V-65"/>
+     <path d="M46.8 -25.5V-25.9H45.2V-29.8H54.3V-25.9H49.2V-25.5" stroke="#885925" fill="#f3cf86"/>
+     <path d="M47.08 -27.85H52.83" stroke="#885925" stroke-width="3.9" stroke-dasharray=".12 .38"/>
      <path d="M39 -11.5V-10H43V-11.5" fill="#fffdf7"/>
      ${lift}${sideStair}${stairs}
      <path d="M47 -25.5H49" stroke="#fffdf7" stroke-width=".95"/>
@@ -318,7 +329,7 @@ function parliamentaryMap(layer,projection){
             [70,6,'Paternoster',21.5,20.1,-60.05],[95.5,6,'Fællessalen',22,30,-69],
             [12,14,'Restaurant',18,24,18.7],
             [20,48.5,'Sidegang (skitse)',32,53.3,-9.25],[47,48.5,'Indgang',15.6,54.5,-18.5],
-            [69,48.5,'Trappe til logen',24,49.2,-37],[89,48.5,'Foyer',11,45,-56]]
+            [69,48.5,'Trappe til logen',24,54.3,-27.85],[89,48.5,'Foyer',11,45,-56]]
    }
 
    // Reserve fixed widths for long Danish names, including on fallback

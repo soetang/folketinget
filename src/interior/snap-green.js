@@ -1,3 +1,5 @@
+import {diningChair} from './snap-furniture.js'
+import {parquetMap} from './parquet.js'
 import * as T from 'three'
 import {snapClock} from './snap-clock.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -20,7 +22,7 @@ export function greenOpen(x,z){
 
 // A repeat is one slatted chair and its place setting. Local +Z points out.
 function setting(){
- const pieces=[]
+ const pieces=[diningChair().translate(0,0,.612)]
  function part(g,tone,x,y,z){
   const c=new T.Color(tone),n=g.attributes.position.count
   const rgb=new T.BufferAttribute(new Float32Array(n*3),3)
@@ -28,23 +30,13 @@ function setting(){
   g.setAttribute('color',rgb)
   pieces.push(g.translate(x,y,z))
  }
- const oak=0xb6602e,ivory=0xfff9eb
- for(const s of sides){
-  part(new T.BoxGeometry(.032,.025,.444),oak,s*.208,.013,.61)
-  part(new T.BoxGeometry(.032,.435,.027),oak,s*.208,.23,.402)
-  part(new T.BoxGeometry(.032,.84,.026).rotateX(.045),oak,s*.208,.43,.815)
-  part(new T.BoxGeometry(.012,.009,.194),0xb9b8af,s*.142,.754,.267)
- }
- part(new T.BoxGeometry(.414,.052,.428),0x382625,0,.435,.612)
- for(let i=0;i<9;i++){
-  const g=new T.BoxGeometry(.4,.033,.016,4),p=g.attributes.position
-  for(let j=0;j<p.count;j++)p.setZ(j,p.getZ(j)+.036*(1-(p.getX(j)/.2)**2))
-  g.computeVertexNormals()
-  part(g,0xca7438,0,.496+i*.041,.815+i*.002)
- }
- part(new T.CylinderGeometry(.104,.076,.015,16),ivory,0,.757,.266)
+ const ivory=0xfff9eb
+ for(const s of sides)part(new T.BoxGeometry(.012,.009,.194),0xb9b8af,s*.142,.754,.267)
+ // A raised lip, shallow well and a narrow foot under the porcelain.
+ const rim=[[0,.751],[.068,.751],[.079,.754],[.104,.767],[.102,.77],[.074,.758],[0,.758]]
+ part(new T.LatheGeometry(rim.map(([r,y])=>new T.Vector2(r,y)),16),ivory,0,0,.266)
  part(new T.CylinderGeometry(.019,.019,.202,7).rotateX(P/2),ivory,.192,.768,.255)
- part(new T.CylinderGeometry(.033,.027,.095,8),0xb9ced1,-.114,.798,.088)
+ part(new T.CylinderGeometry(.033,.027,.095,10,1,true),0xb9ced1,-.114,.798,.088)
  return mergeGeometries(pieces)
 }
 
@@ -134,8 +126,9 @@ function walls({box},timber){
   let edge=-length/2
   for(const [u,w,head] of openings){
    field(edge,u-w/2)
-   run(green,u,(head+5.65)/2,w,5.65-head,.12)
-   doors(run,u,w,head,timber)
+   const cap=head||4.98
+   run(green,u,(cap+5.65)/2,w,5.65-cap,.12)
+   if(head>0)doors(run,u,w,head,timber)
    edge=u+w/2
   }
   field(edge,length/2)
@@ -144,25 +137,47 @@ function walls({box},timber){
   run(cream,0,5.625,length,.05,.43)
  }
  wall(31,18.55,-P/2,9.1,[[.15,2.2,4.12]])
- wall(18.7,18.55,P/2,9.1,[])
+ wall(18.7,18.55,P/2,9.1,[[2.61,2.3,0]])
  wall(24.85,14,0,12.3,[[4.47,1.42,3.96]])
- wall(24.85,23.1,P,12.3,[[-4.47,1.42,3.96]])
+ wall(24.85,23.1,P,12.3,[[-4.47,1.42,3.96],[4.21,2.3,0]])
 }
 
-function windows({box},{white,cream}){
- const sky=new T.MeshBasicMaterial({color:0xc9dcec})
+function courtyard(c){
+ const sky=c.createLinearGradient(0,0,0,384)
+ for(const [t,col] of [[0,'#a8c1de'],[.36,'#e1ebff'],[.37,'#a9b5c2'],[.95,'#d7d2ca'],[1,'#b3b0aa']])sky.addColorStop(t,col)
+ c.fillStyle=sky;c.fillRect(0,0,256,384)
+ for(const y of [146,223,295]){
+  c.fillStyle='#8494a2';c.fillRect(0,y-6,256,4)
+  for(let x=-10;x<256;x+=55){
+   c.fillStyle='#e6e3dd';c.fillRect(x-2,y+5,31,53)
+   c.fillStyle='#798a9f';c.fillRect(x,y+7,27,48)
+   c.fillStyle='#e7e7e6';c.fillRect(x+12,y+7,2,48)
+   for(let j=1;j<5;j++)c.fillRect(x,y+7+j*10,27,1)
+  }
+ }
+ const mist=c.createLinearGradient(0,0,256,0)
+ for(const [t,col] of [[0,'#f8f6f1dc'],[.16,'#d1e6fa69'],[.75,'#eef6ff35'],[1,'#fff8e4de']])mist.addColorStop(t,col)
+ c.fillStyle=mist;c.fillRect(0,0,256,384)
+}
+
+function windows({box,paint,face},{white,cream,glow}){
+ const glass=new T.MeshBasicMaterial({map:paint(256,384,courtyard),color:new T.Color(1.22,1.4,1.58)})
  function bay(x,z,a){
   const bar=wallBox(box,x,z,a)
-  bar(sky,0,3.56,1.68,2.69,.26,.018)
+  // Recess the sashes so their stiles move against the opposite court.
+  face(glass,x-1.08*Math.sin(a),3.535,z-1.08*Math.cos(a),2.3,2.84,a)
   for(const s of sides){
-   bar(cream,s*.952,3.56,.224,2.92,.54,.32)
-   bar(white,s*.828,3.56,.067,2.72,.386,.117)
-   bar(white,s*.413,3.56,.025,2.69,.316,.031)
+   bar(cream,s*1.117,3.535,.066,2.87,-1,1.24)
+   bar(white,s*1.023,3.535,.124,2.82,-1.34,.14)
+   for(let j=0;j<4;j++)bar(cream,s*(.875+j*.033),3.535,.034,2.82,-1.145,.048+(j%2)*.07)
+   bar(white,s*.321,3.535,.056,2.82,-1.34,.084)
   }
-  bar(white,0,3.56,.076,2.69,.36,.062)
-  for(let i=-3;i<=3;i++)bar(white,0,3.56+i*.444,1.68,i===1?.069:.032,.324,.042)
-  bar(white,0,2.208,2.18,.075,.58,.41)
-  bar(cream,0,4.97,2.13,.14,.54,.32)
+  for(const u of [-.642,0,.642])bar(white,u,3.535,.024,2.82,-1.39,.033)
+  for(let i=1;i<7;i++)bar(white,0,2.125+i*.403,2.06,i===5?.077:.028,-1.33,.034)
+  bar(white,0,2.107,2.3,.072,-.94,1.33)
+  bar(cream,0,1.65,2.3,.84,.12,.16)
+  bar(glow,0,2.043,2.3,.044,.21,.03)
+  bar(cream,0,4.981,2.3,.072,-.94,1.18)
  }
  bay(18.7,15.94,P/2)
  bay(20.64,23.1,P)
@@ -224,9 +239,8 @@ function chandeliers({obj,box,cyl,orb},{brass,glow}){
 }
 
 export function buildGreenRoom(geometry,timber){
- const {face,surface,box}=geometry
- const boards=surface('herringbone_parquet',4.2,3.1,0xecc39b)
- boards.roughness=.5
+ const {face,box}=geometry
+ const boards=new T.MeshStandardMaterial({map:parquetMap(geometry,12.3,9.1),roughness:.36})
  face(boards,24.85,floor,18.55,12.3,9.1,0,-P/2)
  box(timber.white,24.85,5.695,18.55,12.3,.09,9.1)
  walls(geometry,timber)

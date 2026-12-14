@@ -1,4 +1,7 @@
-import {procession as mountedProcession,reception} from './christian-murals.js'
+import {salonCarvings} from './state-relief.js'
+import {salonSeats} from './salon-seats.js'
+import {paintGuest} from './paint-guest.js'
+import {mountedCrossing,procession as mountedProcession,reception} from './christian-murals.js'
 import {oval,line} from './decoration.js'
 import * as T from 'three'
 import {royalFloor as F,royalRooms} from './plan.js'
@@ -15,25 +18,7 @@ function scene(c,rand){
  const coat=['#282832','#97372c','#bd9968','#363942','#29313c','#442b2b']
  function figure(x,y,h,i,gown=false){
   c.save();c.translate(x,y);c.scale(h/100,h/100)
-  const silk=coat[i%coat.length],light='#ffdea6'
-  oval(c,'#190e1177',5,0,26,4)
-  for(const s of signs){
-   line(c,'#242028',7,3*s,-46,6*s,-4,9*s,0)
-   oval(c,silk,9*s,-65,5,17,s*.23)
-  }
-  if(gown){
-   oval(c,silk,3,-23,23,25,-.2)
-   for(let j=0;j<12;j++)line(c,'#ffecb82c',rand()*3,rand()*12-6,-47,rand()*44-20,-4)
-  }
-  oval(c,silk,0,-62,12,24)
-  line(c,'#c8af79',2,-9,-79,9,-53)
-  oval(c,'#eadac0',0,-81,7,3)
-  oval(c,'#372421',0,-92,8,10)
-  oval(c,'#bd855e',1,-90,6,8)
-  oval(c,light,-1,-91,3,6)
-  line(c,'#693c31',1,-4,-92,2,-92)
-  oval(c,'#a46b51',-8,-51,3,4)
-  oval(c,light,4,-72,2,2)
+  paintGuest(c,coat[i%coat.length],i,gown,rand)
   c.restore()
  }
  function guest(x,y,h,i,gown=false){
@@ -79,15 +64,7 @@ function scene(c,rand){
    line(c,'#b53823',16,167+i*32,38,194+i*32,45)
    line(c,'#efdeb2',2,167+i*32,38,194+i*32,45)
   }
-  const grey='#cfb797'
-  for(const s of signs){
-   line(c,grey,8,101+s*28,165,102+s*39,196,92+s*45,233)
-   line(c,'#a99376',7,107+s*19,170,114+s*23,200,119+s*22,228)
-  }
-  oval(c,grey,109,156,56,24);oval(c,grey,154,133,19,37,.62)
-  oval(c,grey,179,122,11,25,-.71)
-  line(c,'#40352d',3,113,113,179,136,188,128)
-  figure(110,157,107,3)
+  mountedCrossing(c,figure)
  }
  function steps(){
   wash(c,'#ad9879','#eed5a9','#64594c')
@@ -299,24 +276,9 @@ function arch(w,u,y,rx,ry,m){
   w.box(m,u+rx*Math.cos(t),y+ry*Math.sin(t),.414,Math.hypot(dx,dy)*.204,.16,.29,-Math.atan2(dy,dx))
  }
 }
-function chair(w,u,fabric,width=.66,wood=w.gold){
- const {box,solid,gold}=w
- solid(u,.62,width,.72)
- box(wood,u,.412,.62,width,.09,.63)
- box(fabric,u,.505,.62,width-.03,.12,.6)
- box(fabric,u,.839,.333,width-.09,.52,.089)
- for(const s of signs){
-  const v=u+s*(width/2-.046)
-  for(const d of [.36,.86]){
-   box(wood,v,.215,d,.045,.42,.045,s*.067)
-   box(gold,v,.354,d,.063,.05,.063)
-  }
-  box(wood,v,.816,.321,.046,.638,.09)
-  box(wood,v,.716,.602,.055,.05,.56)
-  box(wood,v,.62,.855,.043,.19,.043)
- }
- box(wood,u,1.127,.329,width,.048,.095)
- box(gold,u,1.15,.329,.097,.097,.08,P/4)
+function chair(w,u,style,width=.66){
+ w.solid(u,.62,width,.72)
+ w.seats(w.shape,u,style,width)
 }
 function consoleTable(w,u,width,wood=w.gold){
  const {box,solid,gold}=w
@@ -346,16 +308,12 @@ function vase(w,u){
  for(const s of signs)w.box(w.gold,u+s*.158,1.48,.55,.027,.206,.04,s*.24)
 }
 function marbleBust(w,u){
- const {box,shape,solid,ball}=w
+ const {box,shape,solid,carvings}=w
  solid(u,.535,.59,.56)
  box(bronze,u,.056,.535,.492,.11,.472)
  box(ivory,u,.67,.535,.323,1.12,.323)
  for(const y of [.143,1.27])box(ivory,u,y,.535,.431,.091,.431)
- shape(ball,ivory,u,1.53,.535,.312,.227,.162)
- shape(ball,ivory,u,1.745,.535,.102,.164,.1)
- shape(ball,ivory,u,1.925,.54,.138,.18,.136)
- shape(ball,0xd5c8b3,u,1.992,.513,.146,.131,.142)
- box(ivory,u,1.912,.674,.036,.069,.049)
+ shape(u<0?carvings.right:carvings.left,carvings.marble,u,1.315,.535,1,1,1)
 }
 function crown(w,u,y,d,r,n){
  const {box,shape,glow,gem,gold}=w
@@ -399,28 +357,14 @@ function stool(w,u){
  w.box(oxblood,u,.466,.537,.62,.102,.463)
 }
 
-// The shell's casing ends at 3.84 m. A recessed tympanum carries the
-// paired sprays, ribbon tails and crowned oval above that course.
+// The carved returns sit above the shell's 3.84 m casing.
 function overdoor(w){
- const {box,shape,ball,gold}=w
- box(0xb9a68c,0,4.03,.185,2.88,.37,.11)
- for(const y of [3.89,4.22])box(ivory,0,y,.27,3.04,.086,.26)
- for(let i=-6;i<=6;i++)box(0xe4d4bb,i*.21,4.07,.26,.115,.115,.053,P/4)
- shape(ball,0xa18e76,0,4.27,.152,1.42,.84,.105)
- arch(w,0,4.26,1.45,.88,ivory)
- for(const s of signs){
-  box(ivory,s*.416,4.53,.39,.61,.104,.11,-s*.44)
-  for(let i=0;i<6;i++){
-   const x=.38+i*.155,y=4.8-.011*i*i
-   box(0xe1cfb1,s*x,y,.34,.31,.095,.15,-s*i*.13)
-   shape(ball,ivory,s*x,y-.104,.386,.088,.145,.075)
-  }
-  for(let i=0;i<4;i++)shape(ball,ivory,s*(.092+i*.072),5.22-i*.031,.37,.071,.156,.085)
- }
- shape(ball,ivory,0,4.86,.431,.334,.424,.165)
- shape(ball,0xb7a088,0,4.86,.536,.256,.344,.094)
- shape(ball,ivory,0,4.86,.59,.19,.272,.072)
- shape(ball,gold,0,5.407,.37,.054,.072,.054)
+ const {box,shape,carvings}=w
+ box(0xa7947f,0,4.03,.185,2.88,.37,.11)
+ for(const y of [3.89,4.22])box(0xcab9a3,0,y,.27,3.04,.086,.26)
+ for(let i=-13;i<=13;i++)box(0xdacbb7,i*.106,4.139,.264,.063,.078,.073)
+ box(0xa99781,0,4.978,.156,2.964,1.44,.144)
+ shape(carvings.pediment,carvings.stone,0,0,0,1,1,1)
 }
 
 function crystalDrops(w,u,d,h,r){
@@ -464,11 +408,11 @@ function christian({a,south,north,west,east,centre,x,h}){
   west.panel(u,3.51,w,4.63,pics[mural])
   consoleTable(west,u,1.88)
   for(const k of signs){
-   chair(west,u+k*1.387,navy)
+   chair(west,u+k*1.387,'blue')
    candles(west,u+k*.69)
   }
   east.panel(-u,3.51,w,4.63,pics[tapestry])
-  chair(east,-u,navy,1.61)
+  chair(east,-u,'blue',1.61)
   marbleBust(east,-u-1.238)
   south.frame(s*1.8,3.51,1.1,4.63)
   south.face(pics[15],s*1.8,3.53,.205,1.04,1.76)
@@ -476,7 +420,7 @@ function christian({a,south,north,west,east,centre,x,h}){
   north.frame(s*3.93,3.51,1.69,4.63)
   north.face(pics[15],s*3.93,3.53,.205,1.32,1.94)
   marbleBust(north,s*3.93)
-  chair(north,s*1.465,navy)
+  chair(north,s*1.465,'blue')
   for(const d of [-3.04,3.04]){
    pendant(centre,s*3.27,d,h,.565)
    crystalDrops(centre,s*3.27,d,h,.565)
@@ -503,12 +447,12 @@ function fredensborg({a,south,north,west,east,centre,x,h}){
   side.panel(3.43*s,3.55,1.994,3.63,pics[s<0?9:10])
   side.frame(-4*s,3.53,4.57,4.68)
   side.face(pics[15],-4*s,3.48,.21,1.67,2.51)
-  chair(side,-4*s,0xb0a897,1.85,ivory)
-  for(const k of signs)chair(side,3.43*s+1.366*k,0xb0a897,.61,ivory)
+  chair(side,-4*s,'pearl',1.85)
+  for(const k of signs)chair(side,3.43*s+1.366*k,'pearl',.61)
  }
  consoleTable(west,-3.43,1.8)
  for(const u of [-4,-2.86])candles(west,u)
- chair(east,3.43,0xb0a897,1.95,ivory)
+ chair(east,3.43,'pearl',1.95)
  pendant(centre,0,.13,h,1.052)
  for(let i=-2;i<=2;i++)g.face(0x51301d,x+i*1.445,F+.013,-71.55,.116,11.86,0,-P/2)
  for(let i=-4;i<=4;i++)g.face(0x51301d,x,F+.014,-71.55+i*1.41,7.48,.116,0,-P/2)
@@ -522,7 +466,7 @@ function frederik({a,west,east,south,north,centre,h}){
    const u=s*t*(t<0?4:3.45)
    side.frame(u,3.51,t<0?4.62:3.57,4.68)
    side.panel(u,3.66,3.13,2.586,a.pics[(s<0?5:7)+(t>0?1:0)])
-   chair(side,u,0xbb965d,1.68,wood)
+   chair(side,u,'amber',1.68)
   }
  }
  north.frame(0,3.51,3.98,4.66)
@@ -576,7 +520,6 @@ function velvet({a,south,north,west,east,x,h}){
  }
 }
 function corner({a,south,north,west,east,centre,h}){
- const upholstery=0x8c3941
  bay(south,0,0x686044)
  bay(west,4.338,0x686044)
  west.panel(0,3.527,3.892,4.689,a.pics[4])
@@ -586,15 +529,15 @@ function corner({a,south,north,west,east,centre,h}){
   const u=s>0?3.46:-4.09
   east.frame(u,3.53,3.496,4.68)
   east.panel(u,3.561,2.365,3.947,a.pics[s<0?10:9])
-  chair(east,u,upholstery,1.805)
+  chair(east,u,'claret',1.805)
   // The gallery entrance leaves a narrower pier next to Fløjlsgemakket.
   const v=s<0?-3.15:2.77
   north.frame(v,3.53,s<0?1.26:1.945,4.68)
   north.face(a.pics[15],v,3.29,.214,s<0?1:1.406,2.038)
-  chair(north,v,upholstery)
+  chair(north,v,'claret')
  }
  west.frame(-3.87,3.53,2.393,4.68)
- chair(west,-3.87,upholstery)
+ chair(west,-3.87,'claret')
  pendant(centre,0,0,h,.868)
 }
 function velvetFrieze(g,west,east,north,south){
@@ -640,7 +583,7 @@ function materials(g,timber,block){
  })})
  const urn=lathe([[.13,0],[.13,.052],[.051,.105],[.183,.28],[.174,.36],[.081,.47],[.13,.59],[0,.59]])
  const bowl=lathe([[0,0],[.17,0],[.38,.312],[.93,.783],[1,1],[0,1]])
- return {g,timber,block,pics:pictures(g),swag:textile(g,gatheredSilk,1,1),gold,halo,urn,bowl,
+ return {g,timber,block,seats:salonSeats(),carvings:salonCarvings(),pics:pictures(g),swag:textile(g,gatheredSilk,1,1),gold,halo,urn,bowl,
   band:new T.CylinderGeometry(1,1,1,12),gem:new T.OctahedronGeometry(1),
   glow:new T.MeshBasicMaterial({color:0xfff3cf,toneMapped:false}),ball:new T.SphereGeometry(1,9,6)}
 }

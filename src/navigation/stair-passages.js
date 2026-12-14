@@ -10,7 +10,8 @@ export function stairPassageOpen(x,z){
 // The western passage is raised above the separate window aisle.
 // Leave a continuous lane between the flared tread and the visitor stair.
 export function folketingPassageOpen(x,z){
- if(z< -40.35||z> -27)return false
+ if(z< -41||z> -27)return false
+ if(z< -40.69&&x>43.78)return false
  if(z> -27.9)return Math.abs(x-41)<1.42
  if(z>=-28.55)return x>37.1&&x<44.5
  return besideFlight(x,z)

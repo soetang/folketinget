@@ -1,3 +1,5 @@
+import {likeness} from './portrait-model.js'
+import {sculpture as stoneStudy} from '../render/sculpture.js'
 import {tintedSurface} from '../render/mesh-surface.js'
 import {readingBay} from './reading.js'
 import {officeWings} from './office-plan.js'
@@ -57,50 +59,29 @@ function archLining(){
   return tintedSurface(points,colors,faces)
 }
 
-// Small anonymous stone study. Shape the brow, sockets, nose and beard
-// in the head profile rather than repeating the detailed bronze casting.
-function stoneBust(){
-  const points=[],colors=[],faces=[]
-  // Centimetres above the cap: height, half width, front and back.
-  function loft(n,rows,detail){
-    let previous
-    for(const [y,w,front,back] of rows){
-      const start=points.length/3
-      for(let j=0;j<n;j++){
-        const a=2*Math.PI*j/n,x=Math.sin(a)*w,v=Math.cos(a)
-        const offset=detail(Math.abs(x),y)*Math.max(0,v)
-        points.push(x,y,(front+back+(front-back)*v)/2+offset)
-        // Shade the turned foot, under the chin and across the far cheek.
-        const neck=y>=31&&y<41&&w>=10
-        const k=(neck?.56:y<10?.63:.79)+.14*Math.sin(a)+Math.min(0,offset)*.16
-        colors.push(k,k,k)
-        if(previous!==undefined){
-          const next=(j+1)%n
-          faces.push(previous+j,previous+next,start+j,start+j,previous+next,start+next)
-        }
-      }
-      previous=start
-    }
-  }
-  loft(16,[[0,18,14,-14],[4,18,14,-14],[5,15,12,-12],[9,15,12,-12],
-    [11,23,15,-14],[20,31,16,-14],[24,30,16,-14],[31,15,12,-12],
-    [35,10,9,-10],[49,8,7,-9]],(x,y)=>y>10?-2*Math.exp(-((x-y*.38)**2)/5):0)
-  loft(28,[[33,0,14,14],[36,5,16,6],[41,8,16,-3],[45,10,15,-9],
-    [48,10,14,-11],[51,11,14,-12],[52,11,13,-12],[53,11,13,-12],
-    [56,11,13,-13],[57,11,13,-13],[59,11,13,-13],[63,11,12,-12],
-    [67,9,10,-10],[70,6,6,-6],[71,0,0,0]],(x,y)=>{
-    const bump=(u,v,w,h)=>Math.exp(-(((x-u)/w)**2+((y-v)/h)**2))
-    return 5*bump(0,53,2,2.7)+1.4*bump(4,59,5,1.6)-1.9*bump(4,56.5,2.6,1.6)
-      +1.4*bump(7,53,3,2)-bump(0,48,4,1)
+// Pale stone in the two blind bays. Keep their short bases, model
+// the sloping cut back to the shoulder and turn the heads separately.
+function stoneBust(turn){
+  const s=stoneStudy((rgb,n,i,t)=>{
+    const k=t*(.77+.19*n.getY(i)+.08*n.getZ(i))
+    rgb.push(k,k,k)
   })
-  return tintedSurface(points,colors,faces)
+  s.form([[0,0,0,18,14],[4,0,0,18,14],[5,0,0,15,12],[9,0,0,15,12],
+    [11,0,0,23,15],[20,0,0,30,15],[24,0,0,29,15],[31,0,0,15,12],
+    [35,0,0,10,9],[48,0,0,8,8]],24)
+  for(const a of [-1,1]){
+    s.roll([[a*8,34,-1,.51],[a*13,31,6,2.3],[a*12,25,12,1.9],[a*3,13,14,.62]],.94)
+    s.roll([[a*13,32,1,.38],[a*21,26,8,1.97],[a*16,22,12,1.64],[a*6,14,14,.45]],.83)
+  }
+  likeness(s,{y:38,z:1,scale:1.24,yaw:turn*.48,hair:turn<0?'plain':'fringe',aged:turn>0})
+  return s.cast()
 }
 
 export function buildGalleryWall(geometry,timber,rooms,{panelOak,niche,fan,relief,windowLight}){
   const {box,face,obj,orb,shadow}=geometry
   const {cream,white,edge,walnut,oak,brass}=timber
   const {wall,marble}=rooms
-  const lining=archLining(),portrait=stoneBust()
+  const lining=archLining()
   const plaster=new T.MeshStandardMaterial({color:cream,vertexColors:true})
 
   function pier(start,end,v){
@@ -172,7 +153,7 @@ export function buildGalleryWall(geometry,timber,rooms,{panelOak,niche,fan,relie
     for(const [y,h,w] of [[.098,.136,.55],[.193,.054,.494],[.756,1.072,.449],[1.325,.066,.493]])
       box(marble,u,y,v,w,h,w)
     shadow(u,v,.48,.41,1.359)
-    obj(portrait,plaster,u,1.358,v,.01,.01,.01,turn)
+    obj(stoneBust(turn),plaster,u,1.358,v,.01,.01,.01,turn)
   }
 
   function aisle({start,end,v,bays},blind,{doors:open}){

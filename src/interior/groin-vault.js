@@ -1,6 +1,6 @@
 const P=Math.PI
 
-export function vaultGeometry(tintedVaultGeometry){
+export function vaultGeometry(tintedVaultGeometry,recess=0){
 const positions=[],normals=[],colors=[],indices=[]
 // Each web spans from its diagonal seams to an arched opening.
 // Rotate the web in plan before stretching the unit bay to its actual span.
@@ -9,7 +9,8 @@ function vertex(u,v,fascia,x,h,j){
  positions.push(u*x-v*z,fascia&&j?5.725:4.54+1.01*h,v*x+u*z)
  if(fascia)normals.push(-v,0,u)
  else normals.push(-u*x,-h/1.01,-v*x)
- const light=fascia?.93:.74+.26*h
+ // Side galleries receive less bounce at the spring and in the groins.
+ const light=fascia?.93:(.74+.26*h)*(1-recess*(1-.65*h+(j?0:.24)))
  colors.push(light,light,light)
 }
 for(const [u,v] of [[1,0],[0,1],[-1,0],[0,-1]])web(u,v)
