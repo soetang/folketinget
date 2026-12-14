@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {officePlace} from './vandrehallen/office-plan.js'
+import {stairFlights,stairRun} from './navigation/elevation.js'
 import {redX,redZ,inGroupRoom} from './navigation/red-route.js'
 
 function redCarpet(x,z){
@@ -8,6 +10,7 @@ function redCarpet(x,z){
 function upperCarpet(x,z) {
   if (z< -62 && x>=26.05) return true // chamber, east of the reading rooms
   if (x>=48.25 && Math.abs(z+18.5)<6.6) return true // Samtaleværelset
+  if (officePlace(z+18.5,x-41)) return true
   return onReadingRug(z+18.5,41-x)
 }
 
@@ -263,8 +266,8 @@ export function createAudio(walkState,{C,height}){
   function onSteps(x, z, outside) {
     if (outside) return x>56.5 && x<63.5 && height(C.position)>0
     if (walkState.stair) {
-      const run = Math.abs(z+18.5)-8.5
-      return run<3 || run>5
+      const run = stairRun(z)
+      return stairFlights.some(({start,going,count})=>run>=start && run<start+going*count)
     }
     return visitorSteps(walkState.visitorLayer, x, z)
   }

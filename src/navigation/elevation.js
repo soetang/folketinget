@@ -4,9 +4,22 @@ import {MathUtils} from 'three'
 
 // Both flights of Hovedtrappen rise away from the same crossing.
 export const stairRun=z=>Math.abs(z+18.5)-8.5
+// Run zero is the arch under the cross-guard. The broad four-step
+// approach is outside the well. Fit two equal rests between fixed lips;
+// the photographs establish the breaks, not a surveyed step count.
+export const apronToe=-1.8, stairRise=.15
+export const stairFlights=[
+ {start:apronToe,going:.28,count:4,base:0},
+ {start:0,going:.32,count:12,base:4},
+ {start:5.08,going:.32,count:12,base:16},
+ {start:10.16,going:.32,count:12,base:28}
+]
 export function stairHeight(z){
  const run=stairRun(z)
- return 2.43+.5*(MathUtils.clamp(run,0,3)+MathUtils.clamp(run-5,0,9))
+ let rises=0
+ for(const {start,going,count} of stairFlights)
+  rises+=MathUtils.clamp((run-start)/going,0,count)
+ return 2.43+stairRise*rises
 }
 
 // Raised pedestrian flags on Marmorbroen follow the curved returns.

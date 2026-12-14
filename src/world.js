@@ -1,6 +1,6 @@
 import {castingFinishes} from './render/bronze.js'
 import {groundFloor} from './navigation/assembly.js'
-import {stairRun,stairHeight,outdoorHeight} from './navigation/elevation.js'
+import {apronToe,stairRun,stairHeight,outdoorHeight} from './navigation/elevation.js'
 import {roomClearances} from './navigation/furniture.js'
 import {visitorValid,visitorDestination,visitorFloor} from './navigation/visitors.js'
 import {walkableAreas} from './navigation/walkable.js'
@@ -482,8 +482,13 @@ function leaveFoyer(x,z){
 function updateGrandStair(x,z){
  const run=stairRun(z)
  if(stair){
-  if(run<=0||run>=14){upper=run>=14;stair=false}
- }else if(Math.abs(x-41)<1.42&&run>0&&run<14)stair=true
+  if(run<=apronToe||run>=14){upper=run>=14;stair=false}
+  return
+ }
+ // The upper crossing spans the lower apron. Enter from that floor
+ // only through the open head, never through the cross-guard.
+ const entry=upper?13.9:apronToe
+ if(Math.abs(x-41)<1.42&&run>entry&&run<14)stair=true
 }
 
 function height(p){

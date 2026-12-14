@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {vestibuleScreen} from './vestibule.js'
 import {wallCourses} from './wainscot.js'
 
 const P=Math.PI
@@ -11,7 +12,7 @@ function crossingLight(x,z){
  const offset=Math.abs(z+18.5)
  const depth=44.65-x
  const span=1.1+.11*depth
- const openings=bell(offset/span)+.62*bell((offset-4.3)/span)
+ const openings=bell(offset/span)+.12*bell((offset-4.3)/span)
  const sky=Math.exp(-depth/3.6)*openings
  const shade=1-.14*bell((8.5-offset)/1.32)
  const fill=shade*(.48+.14*bell((x-41)/3.2))
@@ -101,7 +102,7 @@ return ground
 }
 
 export function buildFoyer(geometry,timber,rooms){
-const {batch,surface,obj,box,orb,face,cyl,tintedVaultGeometry,paint,shadow}=geometry
+const {batch,surface,obj,box,orb,face,cyl,tintedVaultGeometry,paint}=geometry
 const {glow,walnut,cream,white,brass,panelFinish}=timber
 const {marble}=rooms
 
@@ -129,7 +130,7 @@ pendants()
 return ground
 
 function paving(){
-// Fine mosaic in the outer vestibule, up to the three stone sills.
+// Fine mosaic in the outer vestibule, up to the sill and the two niche floors.
 const stoneFloor=(()=>{
  let state=704
  const noise=()=>((state=state*16807%2147483647)/2147483647)
@@ -327,15 +328,20 @@ const courses=[
 for(const side of [-1,1])stairOpening(side)
 function stairOpening(a){
  const z=-18.5+8.5*a
- // Returns are outside the 4m stair aperture; the open west cheek on
- // the north flight gives the lift its full landing.
- if(a>0)west(38.72,-11.5,-10)
- east(43.28,a<0?-27:-11.5,a<0?-25.5:-10)
- for(const x of [38.72,43.28])respond(x,a)
+ // The wider outer frame catches the stepped apron; the inner
+ // keyed arch stays directly under the original cross-guard.
+ if(a>0)west(38.26,-11.5,-10)
+ east(43.74,a<0?-27:-11.5,a<0?-25.5:-10)
+ for(const side of [-1,1]){
+  const x=41+side*2.74
+  respond(x,a)
+  box(cream,41+side*2.51,2.93,z-a*.14,.38,5.8,.33)
+ }
  finishArch(z-a*.13,a)
+ cofferedReturn(z,a)
 }
 function respond(x,a){
-  const z0=a<0&&x<41?-27:-18.5+7*a
+  const z0=-18.5+7*a
   box(stave,x,1.03,z0,.54,2.02,.37)
   for(let [y,w,h,m] of [[.17,.58,.28,walnut],[1.88,.56,.11,umber],[1.99,.62,.129,field],[2.09,.55,.073,bevel]])
    box(m,x,y,z0,w,h,w*.79)
@@ -353,11 +359,40 @@ function finishArch(axis,a){
   for(const y of [1.86,springLine-.09])box(voussoir,x+side*.025,y,axis,.40,.207,.57)
   box(voussoir,x+side*.03,.19,axis,.41,.35,.55)
  }
- // Taller key on the stair face; the direction tablet sits on the reverse.
+ // Taller key on the stair face.
  box(keyStone,41,5.076,axis+a*.24,.51,.28,.16)
  box(keyStone,41,5.313,axis+a*.221,.423,.203,.13)
  box(white,41,5.632,axis+a*.21,4.57,.196,.24)
- tablet('↑   VANDREHALLEN   ·   1. SAL',41,5.212,axis-a*.239,3.62,a<0?0:P)
+}
+// 1926, plate 2: five recessed fields across,
+// a dark bed moulding and a continuous band just above the key.
+function cofferedReturn(z,a){
+ const Z=t=>z-a*t
+ const shade=0x695a49,soffit=0xcabda6
+ // Close the end of the crossing vault and carry its fascia over
+ // the responds. The direction sign faces the crossing on this beam.
+ box(cream,41.685,5.747,Z(1.25),5.93,.18,2.5)
+ box(cream,41.685,5.35,Z(2.42),5.93,.99,.16)
+ tablet('↑   VANDREHALLEN   ·   1. SAL',41,5.192,Z(2.51),3.62,a<0?0:P)
+ box(cream,44.035,5.25,Z(1.17),1.23,.906,2.34)
+ for(const [y,h,w,m] of [[4.89,.072,.16,limestone],[4.975,.1,.23,shade],
+   [5.058,.066,.32,soffit],[5.117,.052,.39,limestone],[5.166,.046,.33,shade]]){
+  for(const side of [-1,1]){
+   box(m,41+side*(2.62-w/2),y,Z(1.23),w,h,2.22)
+   box(m,41,y,Z(1.23+side*(1.11-w/2)),5.24-2*w,h,w)
+  }
+ }
+ for(let i=-2;i<=2;i++)for(const t of [.79,1.67]){
+  const x=41+i*.9
+  box(shade,x,5.525,Z(t),.89,.29,.87)
+  box(soffit,x,5.39,Z(t),.497,.073,.497)
+  for(const k of [-1,1]){
+   box(soffit,x+k*.381,5.296,Z(t),.138,.216,.88)
+   box(soffit,x,5.296,Z(t+k*.376),.624,.216,.128)
+   box(limestone,x+k*.309,5.263,Z(t),.043,.044,.618)
+   box(limestone,x,5.263,Z(t+k*.309),.575,.044,.043)
+  }
+ }
 }
 }
 
@@ -371,10 +406,10 @@ function vault(a,b,c,d){
  obj(bay,plaster,x,0,z,(b-a)/2,1,(d-c)/2)
  box(cream,x,5.776,z,b-a,.138,d-c)
 }
-// 94618610: two substantial piers and two wall responds, three passages
-// on 4.3 m centres. The two sides of the arcade meet separate vaults.
-for(const [a,b] of [[34,38.72],[38.72,44.65],[44.65,50],[50,54.5]])vault(a,b,-25.5,-11.5)
-arcade()
+// The inner crossing and vestibule meet at the recessed screen.
+for(const [a,b] of [[34,38.72],[44.65,50],[50,54.5]])vault(a,b,-25.5,-11.5)
+vault(38.72,44.65,-24.5,-12.5)
+vestibuleScreen(geometry,timber,field)
 function capitals(){
 for(const z of [-25.5,-11.5])for(const x of [34,38.72,44.65,50,54.5]){
  for(const [y,b,h] of [[4.18,.59,.082],[4.325,.67,.212],[4.466,.83,.089],[4.556,.97,.094]])
@@ -384,9 +419,7 @@ for(const z of [-25.5,-11.5])for(const x of [34,38.72,44.65,50,54.5]){
 capitals()
 vault(31,34,-25.5,-21.5)
 vault(31,33.35,-29.47,-25.5)
-vault(33.35,39,-29.47,-25.5)
-vault(39,43.28,-27,-25.5)
-vault(38.72,43.28,-11.5,-10)
+vault(33.35,38.72,-29.47,-25.5)
 vault(31,33.35,-31.5,-29.47)
 // Carry the existing passage rhythm around the court-side stair returns.
 // North: stop the first bay at the rear of the lift (z=-31.5).
@@ -404,47 +437,6 @@ box(marble,32.8,.007,-.75,3.6,.046,9.5)
 edging(31.53,-.75,.107,9.47)
 for(const [a,b] of [[31,34.6],[34.6,39.5],[39.5,42.5],[42.5,45]])vault(a,b,-45,-41)
 assemblyLobby(vault)
-}
-
-function arcade(){
- const x=44.65,spring=3.22,r=1.61
- const edgingStone=surface('marble_01',.52,1.2,0xdfd5c2)
- for(const offset of [-6.45,-2.15,2.15,6.45]){
-  const z=-18.5+offset
-  shadow(x,z,3.8,2.55,.041)
-  box(cream,x,spring/2,z,1.57,spring,1.08)
-  // Wainscot returns around the plinth. Recessed fields on each face.
-  box(umber,x,.774,z,1.614,1.496,1.125)
-  for(const a of [-1,1]){
-   for(const [m,p,inset] of [[field,.812,.04],[umber,.826,.178],[bevel,.84,.231],[stave,.85,.285]]){
-    box(m,x+a*p,.777,z,.019,1.24-inset,1.115-inset)
-    box(m,x,.777,z+a*(p-.245),1.6-inset,1.24-inset,.019)
-   }
-  }
-  for(const [y,h,extra,m] of [[.147,.224,.16,walnut],[.279,.044,.123,bevel],[1.365,.04,.143,umber],
-      [1.435,.105,.17,field],[1.513,.051,.23,bevel],[1.572,.065,.14,edgingStone],
-      [2.927,.072,.097,limestone],[3.055,.186,.139,edgingStone],[3.173,.05,.215,limestone],
-      [3.225,.057,.27,edgingStone]])
-   box(m,x,y,z,1.57+extra,h,1.08+(Math.abs(offset)>6?Math.min(extra,.22):extra))
- }
- // A continuous curved intrados instead of a ring of intersecting blocks.
- const arch=new T.Shape()
- arch.moveTo(-7,0)
- for(const u of [-4.3,0,4.3]){
-  arch.lineTo(u-r,0)
-  arch.absellipse(u,0,r,1.54,P,0,true)
- }
- arch.lineTo(7,0);arch.lineTo(7,2.48);arch.lineTo(-7,2.48);arch.closePath()
- const web=new T.ExtrudeGeometry(arch,{depth:1.57,bevelEnabled:false,curveSegments:26})
- const trim=new T.Shape()
- trim.absellipse(0,0,r+.01,1.55,0,P,false)
- trim.absellipse(0,0,r+.098,1.638,P,0,true)
- trim.closePath()
- const rim=new T.ExtrudeGeometry(trim,{depth:.044,bevelEnabled:false,curveSegments:26})
- obj(web,cream,x-.785,spring,-18.5,1,1,1,P/2)
- for(const z of [-22.8,-18.5,-14.2]){
-  for(const a of [-1,1])obj(rim,0xe5d6be,x+a*.8-.022,spring,z,1,1,1,P/2)
- }
 }
 
 // 94618610, rounded end: the last groin vault opens through a narrow

@@ -1,14 +1,17 @@
 import {tintedSurface} from '../render/mesh-surface.js'
 import {readingBay} from './reading.js'
+import {officeWings} from './office-plan.js'
+import {buildOffices} from './offices.js'
 import * as T from 'three'
 
-// From the chamber toward the hearth: door, bust, door, bust. The spacing
-// is a fit between the existing returns (F-vand, Q-pict-stair-oblique).
-const chamber={start:-26.5,end:-8,v:-4.2,bays:[-24,-19.2,-14.4,-9.6]}
+// Five reveals between the chamber landing and the return beside the
+// glass case. The paired pale studies occupy the second and fourth bays.
+const [folketingSide,landstingSide]=officeWings
+const chamber={start:-26.5,end:-8.2,v:-folketingSide.front,bays:[folketingSide.doors[0],-20.8,folketingSide.doors[1],-13.4,-9.7]}
 
-// 1926 first-floor plan, registered to the bronze and the stair run.
-// The last door is on the long wall before the transverse portrait bay.
-const landsting={start:8.2,end:32.5,v:-5.7,bays:[9.6,13.55,readingBay,21.5,29.5]}
+// Keep the newspaper on its existing axis. The outer door belongs one
+// pitch beyond its neighbour, leaving the long panel by the portrait arm.
+const landsting={start:8.2,end:32.5,v:-landstingSide.front,bays:[9.6,landstingSide.doors[0],readingBay,...landstingSide.doors.slice(1)]}
 
 // Carry the scroll around each corner and into each reveal. Restart
 // only on the far jamb; never bridge the open mouth of a bay.
@@ -91,11 +94,11 @@ function stoneBust(){
   return tintedSurface(points,colors,faces)
 }
 
-export function buildGalleryWall(geometry,timber,rooms,{panelOak,niche,fan,relief}){
+export function buildGalleryWall(geometry,timber,rooms,{panelOak,niche,fan,relief,windowLight}){
   const {box,face,obj,orb,shadow}=geometry
   const {cream,white,edge,walnut,oak,brass}=timber
   const {wall,marble}=rooms
-  const lining=archLining()
+  const lining=archLining(),portrait=stoneBust()
   const plaster=new T.MeshStandardMaterial({color:cream,vertexColors:true})
 
   function pier(start,end,v){
@@ -115,10 +118,11 @@ export function buildGalleryWall(geometry,timber,rooms,{panelOak,niche,fan,relie
     }
   }
 
-  function reveal(x,v){
+  function reveal(x,v,open){
     obj(niche,cream,x,2.7,v-.64,1,1,3)
     obj(lining,plaster,x,0,v,1,1,1)
-    box(cream,x,2.04,v-.78,2.48,4.08,.28)
+    if(open)box(cream,x,3.39,v-.78,2.48,1.38,.28)
+    else box(cream,x,2.04,v-.78,2.48,4.08,.28)
     obj(fan,relief,x,2.7,v-.623,1.02,1.01,1)
     for(const s of [-1,1]){
       box(cream,x+s*1.13,1.35,v-.325,.22,2.7,.63)
@@ -137,7 +141,7 @@ export function buildGalleryWall(geometry,timber,rooms,{panelOak,niche,fan,relie
   }
 
   function doors(x,v){
-    // Closed oak leaves. The same collision line crosses every opening.
+    // Closed oak leaves in front of the two historic stair enclosures.
     box(walnut,x,1.354,v-.575,2.04,2.692,.139)
     box(edge,x,2.631,v-.478,1.946,.135,.122)
     box(oak,x,2.54,v-.487,1.84,.056,.103)
@@ -157,14 +161,14 @@ export function buildGalleryWall(geometry,timber,rooms,{panelOak,niche,fan,relie
     shadow(x,v-.177,2.41,.63,.042)
   }
 
-  function sculpture(u){
-    const v=-4.394
-    for(const [y,h,w] of [[.098,.136,.55],[.193,.054,.494],[.839,1.238,.449],[1.491,.066,.493]])
+  function sculpture(u,turn){
+    const v=chamber.v-.16
+    for(const [y,h,w] of [[.098,.136,.55],[.193,.054,.494],[.756,1.072,.449],[1.325,.066,.493]])
       box(marble,u,y,v,w,h,w)
-    obj(stoneBust(),plaster,u,1.524,v,.01,.01,.01,-.14)
+    obj(portrait,plaster,u,1.358,v,.01,.01,.01,turn)
   }
 
-  function aisle({start,end,v,bays},blind){
+  function aisle({start,end,v,bays},blind,{doors:open}){
     const mid=(start+end)/2,w=end-start
     box(cream,mid,5.365,v-.15,w,2.57,.28)
     for(const y of [6.32,6.5])box(white,mid,y,v-.15,w,.135,.5)
@@ -172,9 +176,9 @@ export function buildGalleryWall(geometry,timber,rooms,{panelOak,niche,fan,relie
     for(const x of bays){
       field(edgeStart,x-1.02,v)
       pier(left,x-1.24,v)
-      reveal(x,v)
+      reveal(x,v,open.includes(x))
       if(blind.includes(x))recess(x,v)
-      else doors(x,v)
+      else if(!open.includes(x))doors(x,v)
       edgeStart=x+1.02
       left=x+1.24
     }
@@ -182,17 +186,19 @@ export function buildGalleryWall(geometry,timber,rooms,{panelOak,niche,fan,relie
     pier(left,end,v)
   }
 
-  for(const u of [-26.37,-8.13]){
+  for(const u of [-26.37,chamber.end-.14]){
     wall(u,-5.61,2.78,6.65,true)
     box(oak,u,.93,-4.35,.52,1.82,.52)
   }
-  aisle(chamber,[-19.2,-9.6])
-  sculpture(chamber.bays[1])
+  const [,first,,second]=chamber.bays
+  aisle(chamber,[first,second],folketingSide)
+  sculpture(first,-.14)
+  sculpture(second,.18)
 
-  // Close the step back to the calendar. The bronze and reading
-  // cabinet sit in the blind bays; no opening connects to a new route.
+  // The return keeps the calendar clear of the innermost door.
   box(cream,8.34,3.325,-6.42,.26,6.65,1.18)
   box(panelOak,8.21,.917,-6.28,.14,1.774,1.18)
   for(const y of [.14,1.75])box(edge,8.18,y,-6.28,.15,.13,1.22)
-  aisle(landsting,[9.6,readingBay])
+  aisle(landsting,[readingBay],landstingSide)
+  buildOffices(geometry,timber,rooms,windowLight)
 }

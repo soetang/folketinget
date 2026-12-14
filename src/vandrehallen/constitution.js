@@ -3,6 +3,11 @@ import * as T from 'three'
 
 const P=Math.PI
 
+// Stand the two bronze portraits on the hearth side of the returns,
+// clear of the last doors and just ahead of the glass case and calendar.
+// Hall-local centres, also used to pad the .72 m square plinths.
+export const galleryBronzes=[[-7.69,-4.56],[7.69,-5.74]]
+
 // World metres. The long edge runs along Z, beside the Folketing-side
 // doorway. Keep the whole caption on the slate, with 41 mm to its edge.
 export const lawCase={x:46.55,z:-24.95,width:2.54,depth:1.10}
@@ -20,10 +25,9 @@ const {panelFinish}=timber
 const {marble,blackMarble}=rooms
 
 const parts={},cast=new T.MeshStandardMaterial({vertexColors:true,metalness:.43,roughness:.48})
-for(const X of [-9.6,9.6]){
- const Z=X<0?-4.15:-5.72,elder=X<0
+for(const [X,Z] of galleryBronzes){
  buildPedestal(X,Z,{shadow,box,square,marble,blackMarble})
- castPortrait(X,Z,elder,{obj,orb,parts,cast})
+ castPortrait(X,Z,X<0,{obj,orb,parts,cast})
 }
 
 // Grundloven: open at §§ 23–39, as in the photograph of the full case.

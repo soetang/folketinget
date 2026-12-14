@@ -1,7 +1,6 @@
 import {plasterCast} from './plaster.js'
 import {buildSoffit,pendantX,pendantZ} from './ceiling.js'
 import * as T from 'three'
-import {royalLining} from './royal-box.js'
 
 const P=Math.PI
 
@@ -76,12 +75,8 @@ function carpetFloor({paint,rand,face}){
 function wallLining(box,chamberFinish,side){
  const a=side*P/2,w=side%2?16:26,d=side%2?13:8
  function panel(m,u,y,v,l,h,b){
-  if(side===1)return royalLining(box,m,u,y,v,l,h,b)
-  if(side===3&&v>=0){
-   if(y<4.2)return
-   // The old four-metre posts continue up behind the balustrade.
-   if(y===4.55){y=5.095;h=1.91}
-  }
+  // Both side galleries provide their own stepped lining up to the cornice.
+  if(side%2&&y<11.98)return
   // The front joinery follows the three actual sash openings below.
   if(side===0&&y<=6.18)return
   if(side===2)return rearPanel()
@@ -124,7 +119,8 @@ function wallBay(panel,chamberFinish,side,j,x){
   panel(chamberFinish.oak,x,y,.1,1.68,2.31,.1)
  }
  panel(chamberFinish.edge,x-.97,3,.1,.125,6,.2)
- if(side%2===0){
+ // Front stiles belong to the three sash axes, not the two-metre grid.
+ if(side===2){
  panel(chamberFinish.white,x-.91,9.4,.05,.22,6.4,.18)
  for(let y of [6.38,12.36])panel(chamberFinish.cream,x-.91,y,.18,.43,.33,.23)
  }
@@ -284,6 +280,7 @@ function chamberWindows({paint,sky,obj,box,orb,face,cyl},chamberFinish){
     vec3 col=mix(court,daylight,smoothstep(10.,15.,hit.y));
     // Recess shadow at the curved soffit and the putty edges of each light.
     float radius=length(vec2(local.x,max(0.,local.y)));
+    if(point.y>10.)radius=1.5*max(abs(local.x)/1.26,abs(point.y-11.04)/.84);
     vec2 edge=abs(fract(cell)-.5);
     float shade=.17*smoothstep(1.23,1.51,radius)
                +.075*(1.-fan)*smoothstep(.37,.5,max(edge.x,edge.y))
@@ -311,6 +308,7 @@ function chamberWindows({paint,sky,obj,box,orb,face,cyl},chamberFinish){
  for(const x of [-7,0,7]){
   if(!x)box(chamberFinish.oak,0,2.35,-4.19,3.58,4.6,.23)
   chamberSash(x)
+  upperLight(x,box,face,pane,sash,bead,chamberFinish)
   for(const a of [-1,1]){
    cyl(chamberFinish.cream,x+2.01*a,8.82,-4.52,.23,5.51)
    cyl(chamberFinish.white,x+2.01*a,11.61,-4.52,.4,.32)
@@ -364,26 +362,78 @@ function chamberWindows({paint,sky,obj,box,orb,face,cyl},chamberFinish){
  }
 }
 
-// The two plaster piers between the fanlights. Heights measured up from
-// the figures' ledge, depth out of the niche. The two poses follow F-q.
-function plasterPiers({box,obj},{cream,white}){
+// Paired casements with a high transom. Leave the
+// blinds up; the projecting box is visible with the earlier tapestry.
+function upperLight(x,box,face,pane,sash,bead,{cream,white}){
+ const y=11.04
+ // Build the returns from the backing at -5.01 to the plaster face.
+ box(cream,x,9.58,-4.85,4.02,1.24,.34)
+ face(pane,x,y,-4.952,2.52,1.68)
+ for(const s of [-1,1]){
+  box(cream,x+s*1.635,y,-4.85,.75,1.68,.34)
+  box(white,x+s*1.31,y,-4.675,.098,1.68,.12)
+  box(white,x,y+s*.84,-4.664,2.75,.07,.15)
+  box(sash,x+s*1.24,y,-4.89,.082,1.68,.14)
+  box(sash,x,y+s*.813,-4.89,2.48,.078,.14)
+  box(bead,x+s*.63,y,-4.914,.033,1.6,.062)
+  box(bead,x+s*.037,y,-4.831,.055,1.61,.043)
+ }
+ box(sash,x,y,-4.89,.139,1.63,.133)
+ for(const i of [-2,-1,0,2])box(bead,x,y+i*.28,-4.916,2.45,.031,.061)
+ box(sash,x,y+.28,-4.868,2.5,.1,.152)
+ box(bead,x,y+.28,-4.787,2.52,.053,.02)
+ box(white,x,10.195,-4.705,2.85,.05,.52)
+}
+
+// Just Nielsen-Sondrup, 1923–25. Order from the floor facing the chair
+// (Folketingssalen, 2016). The outer pair follows the proud oak returns.
+function plasterPiers({box,obj},{cream,white,edge,walnut,top}){
  const plaster=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false})
  const plasterwork=plasterCast()
  const sprig=leafSprig(plasterwork)
  const arch=nicheArch(plasterwork)
- for(const x of [-3.5,3.5]){
-  const veiled=x<0
-  box(cream,x,9.06,-4.915,2.52,5.6,.41)
-  obj(arch,plaster,x,6.76,-4.68,1,1,1)
+ const corbel=rolledSupport(plasterwork)
+ const oak=new T.MeshBasicMaterial({color:0xb27548,vertexColors:true})
+ for(const [x,subject] of [[-10.7,wisdom],[-3.5,vigilance],[3.5,justice],[10.7,truth]]){
+  const outer=Math.abs(x)>7,z=outer?-4.451:-4.68
+  const w=outer?1.12:1.26
+  box(cream,x,9.074,(z-5.15)/2,2*w,5.64,5.09+z)
+  obj(arch,plaster,x,6.76,z,1,1,1)
   for(const s of [-1,1]){
-   box(white,x+s*1.218,9.06,-4.686,.066,5.6,.104)
-   for(let i=0;i<16;i++)obj(sprig,plaster,x+s*1.002,6.46+i*.327,-4.699,1,1,1)
+   box(white,x+s*(w-.042),9.06,z-.006,.066,5.6,.104)
+   for(let i=0;i<16;i++)obj(sprig,plaster,x+s*(w-.218),6.46+i*.327,z-.019,1,1,1)
   }
-  for(const [y,h,w,d] of [[6.31,.1,1.74,.81],[6.4,.08,1.58,.74],[6.55,.22,1.24,.68],[6.71,.1,1.28,.79]])
-   box(h===.22?cream:white,x,y,-4.81+d/2,w,h,d)
-  const figure=nicheFigure(plasterwork,veiled)
-  obj(figure,plaster,x,6.76,-4.68,1,1,1)
+  obj(corbel,oak,x,5.81,z,1,1,1)
+  box(walnut,x,6.149,z+.39,1.024,.07,.53)
+  box(edge,x,6.205,z+.392,1.125,.05,.56)
+  box(top,x,6.245,z+.397,1.2,.03,.59)
+  for(const [y,h,l,d] of [[6.31,.1,1.74,.81],[6.4,.08,1.58,.74],[6.55,.22,1.24,.68],[6.71,.1,1.28,.79]])
+   box(h===.22?cream:white,x,y,z-.13+d/2,l,h,d)
+  const figure=nicheFigure(plasterwork,subject)
+  obj(figure,plaster,x,6.76,z,1,1,1)
  }
+}
+
+// A hollow undercut and paired leaf scrolls beneath the abacus. The
+// inner consoles stop just above the heads of the two agenda boards.
+function rolledSupport({form,roll,cast}){
+ form([[0,0,.26,.055,.04],[.026,0,.31,.23,.124],[.08,0,.345,.39,.189],
+  [.184,0,.365,.50,.241],[.288,0,.368,.52,.248],[.34,0,.36,.481,.229]],20,.81)
+ for(const s of [-1,1]){
+  const curl=[]
+  for(let i=0;i<=19;i++){
+   const a=i*.35,r=.157-.0066*i
+   curl.push([s*(.203-r*Math.cos(a)),.196+r*.79*Math.sin(a),.575+.044*Math.cos(a),.044-.00155*i])
+  }
+  roll(curl)
+  for(let i=0;i<3;i++){
+   const u=.18+i*.102
+   roll([[0,.035,.43,.01],[s*u*.6,.067,.5,.03],[s*u,.12,.554-i*.037,.033],
+    [s*(u+.08),.244,.543-i*.067,.024],[s*(u+.094),.304,.493-i*.05,.004]])
+  }
+ }
+ roll([[0,.029,.435,.009],[0,.124,.58,.057],[0,.254,.61,.038],[0,.31,.608,.016]])
+ return cast()
 }
 
 function leafSprig({sheet,cast}){
@@ -424,7 +474,8 @@ function nicheArch({sheet,roll,cast}){
  return cast()
 }
 
-function nicheFigure({sheet,form,roll,cast},veiled){
+function nicheFigure(clay,subject){
+ const {sheet,cast}=clay
  // Contact shade in the recess, widening at the elbows.
  sheet(25,15,(i,j)=>{
   const u=(i-7)*.09,v=j===24?4.29+Math.sqrt(.41-u*u):j*.18-.12
@@ -432,20 +483,34 @@ function nicheFigure({sheet,form,roll,cast},veiled){
   const gap=Math.min(edge,Math.hypot(u,v-3.23)-.2)
   return [u,v,0,.955-.53*Math.exp(-7*Math.max(0,gap))-.12*(u/.63)**6]
  })
- // Sandals, gathered tunic and a turned head.
+ subject(clay)
+ return cast()
+}
+
+// Shift the hips over the supporting foot and turn the free toe out.
+// The return under the hem is visible from the floor.
+function tunic({form},hip,step,lift){
  for(const s of [-1,1]){
-  const u=s*.17
-  form([[0,u,.35,.1,.18],[.07,u,.36,.115,.19],[.16,u,.27,.078,.115],[.32,u,.23,.09,.09]],9,.9)
+  const u=s*.17,d=s*step
+  form([[0,u,.35+d,.01,.01],[0,u,.35+d,.1,.18],[.07,u+s*.04,.36+d,.115,.19],
+   [.16,u,.27+d,.078,.115],[.32,u,.23,.09,.09]],9,.9)
  }
- const hip=veiled?.067:-.066
- form([[.095,.01,.247,.355,.177,0],[.24,0,.234,.357,.18,.2],
+ form([[.18,0,.24,.012,.01],[.125+lift,.01,.247,.355,.177,0],[.34,0,.234,.357,.18,.2],
   [.74,hip,.235,.333,.19,1],[1.04,hip,.245,.34,.21,1.6],
   [1.52,hip,.216,.373,.21,2.8],[1.86,hip,.205,.385,.216,3.9],
   [2.12,hip*.6,.21,.286,.185,4.6],[2.25,0,.21,.286,.182,5.1],
   [2.58,-hip*.4,.216,.365,.235,5.6],[2.76,-hip*.42,.2,.39,.188,6],
   [2.86,-hip*.42,.2,.244,.16],[2.9,0,.2,.111,.105]],28)
  form([[2.8,0,.21,.14,.12],[3.08,0,.21,.106,.12]])
- const h=veiled?.035:-.035
+}
+
+function gaze(clay,h,yaw,bow){
+ const turn=new T.Matrix4().makeRotationFromEuler(new T.Euler(bow,yaw,0,'YXZ'))
+ turn.setPosition(h,3.2,.25).multiply(new T.Matrix4().makeTranslation(-h,-3.2,-.25))
+ clay.pose(turn,()=>faceAndHair(clay,h))
+}
+
+function faceAndHair({form,roll},h){
  form([[2.969,h,.32,.044,.061],[3.02,h,.28,.112,.129],[3.144,h,.263,.169,.16],
   [3.207,h,.258,.174,.148],[3.27,h,.262,.18,.169],[3.397,h,.24,.155,.145],[3.45,h,.23,.062,.08]],16)
  form([[3.09,h,.425,.014,.014],[3.115,h,.43,.042,.044],[3.236,h,.402,.026,.027]],8)
@@ -457,13 +522,70 @@ function nicheFigure({sheet,form,roll,cast},veiled){
    [h+s*.181,3.125,.19,.052],[h+s*.125,3.04,.126,.024]],.86)
  }
  form([[3.04,h,.17,.114,.095],[3.246,h,.178,.204,.174],[3.4,h,.219,.172,.143],[3.471,h,.211,.085,.089],[3.483,h,.2,.006,.007]],12,.91)
- mantleAndArms(roll,veiled,h)
- return cast()
+}
+
+// A broad loop of mantle hangs from the elbow. One hand at the
+// clasp, the other under the short sloping roll across the waist.
+function wisdom(clay){
+ const {roll}=clay
+ tunic(clay,-.095,.062,.105)
+ gaze(clay,.058,.41,.13)
+ roll([[-.22,2.77,.22,.07],[-.385,2.68,.243,.152],[-.522,2.496,.329,.128],
+  [-.504,2.411,.428,.114],[-.349,2.49,.508,.106],[-.212,2.596,.519,.071],
+  [-.098,2.63,.504,.084,.056],[.012,2.659,.444,.019]],1,10)
+ roll([[.24,2.779,.204,.077],[.422,2.634,.237,.147],[.489,2.342,.323,.114],
+  [.461,2.175,.42,.103],[.332,2.037,.494,.083],[.214,1.936,.539,.095],[.093,1.92,.557,.02]],1,10)
+ roll([[-.137,1.956,.56,.003],[-.131,1.957,.56,.079],[.425,2.105,.493,.086],[.43,2.106,.493,.002]],.95,12)
+ for(let i=0;i<3;i++){
+  const d=i*.087
+  roll([[-.51,2.514,.288,.066],[-.527,2.24-d,.344,.082],[-.436,2.12-d,.441,.067],
+   [-.232,2.005-d,.47,.06],[.01,2.017-d,.469,.056],[.368,2.125,.388,.016]])
+  roll([[.036,2.714,.398,.019],[.231,2.726-d,.422,.045],[.446,2.656-d,.331,.074],[.512,2.481-d,.174,.017]])
+  roll([[.326,1.35+d,.292,.022],[.177,.951+d,.413,.053],[-.108,.57+d,.439,.052],[-.34,.218+d,.331,.016]])
+ }
+ roll([[-.427,1.83,.303,.026],[-.264,1.632,.445,.07],[.148,1.418,.447,.072],[.32,1.167,.315,.019]])
+}
+
+function vigilance(clay){
+ tunic(clay,.067,-.022,0)
+ gaze(clay,.035,.23,-.047)
+ mantleAndArms(clay.roll,true,.035)
+}
+
+function justice(clay){
+ tunic(clay,-.066,.045,.055)
+ gaze(clay,-.035,-.23,.085)
+ mantleAndArms(clay.roll,false,-.035)
+}
+
+// High hand at the edge of the veil, low
+// hand gathering the folds, with a loose end falling beside the knee.
+function truth(clay){
+ const {roll}=clay
+ tunic(clay,.085,-.067,.014)
+ gaze(clay,-.046,-.37,.237)
+ for(const s of [-1,1]){
+  roll([[-.042,3.488,.277,.057],[s*.139-.04,3.404,.26,.092],[s*.242-.024,3.16,.193,.094],
+   [s*.313,2.923,.18,.124],[s*.418,2.701,.188,.128],[s*.45,2.42,.125,.043]])
+ }
+ roll([[.225,2.778,.187,.062],[.377,2.653,.232,.124],[.464,2.41,.349,.112],
+  [.457,2.351,.449,.106],[.369,2.52,.508,.098],[.273,2.795,.432,.072],
+  [.213,2.938,.376,.086,.055],[.171,3.091,.318,.018]],1,10)
+ roll([[-.226,2.768,.175,.057],[-.416,2.596,.226,.139],[-.487,2.344,.309,.116],
+  [-.455,2.224,.387,.096],[-.353,2.119,.476,.075],[-.224,2.058,.521,.098,.064],[-.114,2.036,.49,.018]],1,10)
+ for(let i=0;i<3;i++){
+  const d=.105*i
+  roll([[.216,2.901,.351,.032],[.327,2.579,.412,.059],[.374,2.21-d,.408,.08],
+   [.207,2.024-d,.478,.071],[-.032,1.96-d,.47,.051],[-.273,2.077,.415,.029]])
+  roll([[-.27,2.057,.394,.033],[-.358+d*.56,1.674,.351,.069],
+   [-.41+d,.842,.325+d*.48,.055],[-.46+d,.278+d,.235,.011]])
+ }
+ roll([[.421,1.742,.236,.017],[.331,1.504,.386,.051],[.072,1.294,.456,.062],[-.23,1.13,.37,.017]])
 }
 
 function mantleAndArms(roll,veiled,h){
- // Lifted edges of the mantle over the skirt. The left figure gathers
- // the cloth at her waist; the other raises one hand across the breast.
+ // Vigilance gathers the cloth at her waist; Justice lifts one hand
+ // across the breast, reversing the diagonal of the gathered skirt.
  for(let k=0;k<3;k++){
   const drop=.155*k,s=veiled?1:-1
   roll([[-s*.29,2.17-drop,.299,.025],[-s*.22,1.966-drop,.41,.068],[-s*.112,1.824-drop,.454,.085],

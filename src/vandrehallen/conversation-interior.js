@@ -70,11 +70,19 @@ export function conversationAisle(u,v){
   return true
 }
 
+// Plate 15 shows the same family of tub chairs, table and sofa next door.
+// Share the indexed studies and their material across both installations.
+export function salonModels({shapes}){
+  return shapes.salon??={
+    finish:new T.MeshStandardMaterial({vertexColors:true,roughness:.48}),
+    sideChair:makeSideChair(),tub:makeTub(),stand:makeStand(),
+    table:makeTable(),urn:makeUrn(),drape:makeDrape()
+  }
+}
+
 export function buildConversationInterior(geometry,timber,rooms,{windowLight}){
   const {obj,shadow}=geometry
-  const finish=new T.MeshStandardMaterial({vertexColors:true,roughness:.48})
-  const models={sideChair:makeSideChair(),tub:makeTub(),stand:makeStand(),
-    table:makeTable(),urn:makeUrn(),drape:makeDrape()}
+  const models=salonModels(geometry),{finish}=models
   for(const u of windows)geometry.box(timber.walnut,u,4.116,-13.404,2.24,.048,.212)
   const medallion=porcelain(geometry)
   const top=marquetry(geometry),light=crystalLight(geometry,windowLight)
@@ -299,7 +307,7 @@ function makeUrn(){
   return finish()
 }
 
-function buildSofa({box,orb},{oak,walnut,edge},u,v,yaw){
+export function buildSofa({box,orb},{oak,walnut,edge},u,v,yaw){
   const c=Math.cos(yaw),s=Math.sin(yaw)
   function block(m,x,y,z,w,h,d){
     box(m,u+x*c+z*s,floor+y,v+z*c-x*s,w,h,d,yaw)

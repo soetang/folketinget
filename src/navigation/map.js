@@ -1,5 +1,7 @@
+import {stairFlights} from './elevation.js'
 import {outsideMap} from '../map.js'
 import {byLawCase,lawCase} from '../vandrehallen/constitution.js'
+import {officeMap,officePlace} from '../vandrehallen/office-plan.js'
 import {halfFlight,nosings,wingFront} from './assembly.js'
 import {redX,redZ,redYaw,inGroupRoom} from './red-route.js'
 
@@ -34,7 +36,7 @@ const walkPlans={
  upper:{
   label:'1. sal – Vandrehallen med syv åbne samtalerum, Læsepulten og to døre til Samtaleværelset · '+
    'Statsministerportrætter foran Landstingssalen · Landstingets Læsesal (nu mødelokale, formentlig 1-133) via passagen under uret · '+
-   'Læseværelserne via Gennemgangsværelset ved Folketingssalen',
+   'Læseværelserne via Gennemgangsværelset ved Folketingssalen · Formandsværelser og kontorer (1926, skitse)',
   projection:[0,.75,-.75,0,39.25,.2],
   placeAt:withMainStairsAndLift(upperRoom)
  }
@@ -85,6 +87,8 @@ function groundRoom(x,z){
  return 9
 }
 function upperRoom(x,z){
+ const office=officePlace(z+18.5,x-41)
+ if(office)return office
  if(z<portalZ+8.2)return chamberEnd(x,z)
  if(z>14)return landstingEnd(x,z)
  if(x>=48.25&&Math.abs(z+18.5)<6.6)return 24
@@ -144,7 +148,11 @@ function indoorMap(layer,projection){
    // the key in viewBox units so they stay upright on both orientations.
    const stairs=`<g fill="#f3cf86" stroke="#885925">
     <path d="M39 -41H43V-27H39Z M39 -10H43V4H39Z"/>
-    <path d="M41 -41V-27M41 -10V4" stroke-width="3.9" stroke-dasharray=".35 1.05"/>
+    ${[-1,1].map(dir=>`<g transform="translate(41 ${dir<0?-27:-10}) scale(1 ${dir})">
+      ${layer==='ground'?'<path d="M-2.65 0V-1.8H2.65V0Z"/>':''}
+      ${stairFlights.slice(layer==='ground'?0:1).map(({start,count,going})=>
+        `<path d="M0 ${start}v${going*count}" stroke-width="${start<0?5.2:3.9}" stroke-dasharray=".25 1"/>`).join('')}
+    </g>`).join('')}
    </g>`
    const lift=`<path d="M33.3 -31.6H37.7V-29.4H33.3Z" fill="#84482f" stroke="#643a2b"/>`
    if(visitor){
@@ -217,7 +225,7 @@ function indoorMap(layer,projection){
      <path d="M45.87 -57.33h.86v.86h-.86Z" fill="#70655a"/>
      <path fill="#92623e" d="M35.6 -58.6Q37.6 -58.6 37.6 -60.8H35.6Z M44.1 -60.8H46V-59.8H44.1Z"/>
      <circle cx="41" cy="-45" r=".48" fill="#70655a"/>
-     ${lift}${stairs}`
+     ${officeMap()}${lift}${stairs}`
     labels=[[25,13,'Landstingets Læsesal · mødelokale',47,20.5,19.75],
             [66,13,'Læseværelserne',30,13,-65.5,'82.5 11.6'],
             [56,18,'Gennemgangsværelset',40,29,-52.8,'77.5 16.6'],
@@ -245,7 +253,7 @@ function indoorMap(layer,projection){
      <path d="M48 -41V-30" stroke="#885925" stroke-width="2.3" stroke-dasharray=".35 1.05"/>
      <path d="M39 -11.5V-10H43V-11.5" fill="#fffdf7"/>
      ${lift}${stairs}
-     <path d="M39.6 -11.5H42.4M39.6 -10H42.4M39.6 -27H42.4M47 -25.5H49" stroke="#fffdf7" stroke-width=".95"/>
+     <path d="M47 -25.5H49" stroke="#fffdf7" stroke-width=".95"/>
      <path fill="#006758" stroke="none" d="M54.5 -19.2H51V-20.6L48 -18.5L51 -16.4V-17.8H54.5Z"/>`
     labels=[[16,14.4,'Hovedtrappen',25.5,39,-2],[40.6,14.4,'Forhallen',17,34,-18.5],
             [63.5,14.4,'Paternoster',21.5,33.3,-30.5],[91,14.4,'Fællessalen',23,30,-69],

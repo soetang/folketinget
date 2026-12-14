@@ -21,7 +21,7 @@ box(walnut,lawReturn,.91,-6.45,.14,1.76,.60)
 box(cream,lawReturn,1.98,-6.45,.14,.36,.60)
 for(const y of [.14,1.70,1.78])box(timber.edge,lawReturn,y,-6.45,.18,.065,.63)
 box(white,lawReturn,2.16,-6.45,.18,.04,.63)
-buildNaveScreens({box,cyl,cream,white})
+buildNaveScreens({box,cyl,cream,white},rooms.guardPier)
 flush()
 }
 
@@ -284,43 +284,87 @@ B(bronze,0,1.158,.187,3.2,.084,.085)
 B(glow,0,1.115,.177,3.14,.005,.051)
 }
 
-function buildNaveScreens({box,cyl,cream,white}){
-  // Vandrehallen: recessed square screens and panelled piers, viewed from the nave.
-  const recess=0x393631, reveal=0x877b69, stone=0xbaafa0, rail=0x42362c
-  function panelledPiers(z,trim){
-    for(let i=3;i<=18;i++){
-      const end=i===18
-      const x=i===3?-17.5:(i-9)*(end?26.29/9:53/18), w=end?.42:.74
-      trim(stone,x,7.49,0,w,.95,.72)
-      trim(reveal,x,7.49,.366,w-.09,.84,.026)
-      trim(stone,x,7.49,.38,w-.16,.77,.024)
-      // Alternate round columns with square pilasters over the solid panels.
-      const round=i%2===1
-      for(const [y,h,b] of [[8.23,.12,.49],[8.34,.10,.41],[8.425,.07,.36],
-        [8.98,1.04,.305],[9.53,.06,.36],[9.61,.10,.41],[9.685,.05,.49]]){
-        if(round&&b<.49)cyl(stone,x,y,z,b*.5,h,b===.305?.133:b*.5)
-        else trim(stone,x,y,0,b,h,b)
-      }
+// Four courses of open squares, alternating
+// plain pilasters and paired colonnettes, a pair on each end panel.
+function buildNaveScreens({box,cyl,cream,white},guardPier){
+  const stone=0xbeb4a3,reveal=0x897d6d,rail=0x584535
+  const sideAxis=2.72
+  for(const end of [-1,1]){
+    for(const side of [-1,1])
+      screen(false,side*sideAxis,-side,end*guardPier,end*26.5,7)
+    screen(true,end*guardPier,end,-sideAxis,sideAxis,2)
+    screen(true,end*26.5,-end,-sideAxis,sideAxis,2)
+  }
+
+  // Local coordinates along the rail and towards the opening. The long
+  // rails own the corner blocks; the short ones butt into their sides.
+  function screen(across,axis,inward,start,stop,count){
+    const pitch=(stop-start)/count
+    function trim(m,u,y,offset,w,h,d){
+      const v=axis+inward*offset
+      if(across)box(m,v,y,u,d,h,w)
+      else box(m,u,y,v,w,h,d)
+    }
+    for(const [m,y,h,d] of [
+      [stone,6.65,.10,.55],[cream,6.735,.07,.63],[reveal,6.79,.04,.65],
+      [white,6.84,.06,.71],[rail,6.895,.05,.66],[stone,6.97,.10,.6],
+      [cream,8.005,.09,.62],[reveal,8.07,.04,.64],[rail,8.13,.08,.69],
+      [stone,9.755,.11,.52],[reveal,9.835,.05,.58],[cream,9.93,.14,.67]
+    ])trim(m,(start+stop)/2,y,0,Math.abs(stop-start)+(across?-d:d),h,d)
+
+    for(let i=0;i<count;i++){
+      lattice(trim,start+(i+.5)*pitch,Math.abs(pitch)-.66)
+    }
+    for(let i=1;i<count;i++){
+      const u=start+i*pitch
+      pier(trim,u)
+      if(i%2)for(const s of [-1,1])column(trim,u+s*.164,axis,across)
+      else pilaster(trim,u)
+    }
+    if(!across){
+      corner(start,Math.sign(pitch))
+      corner(stop,-Math.sign(pitch))
+    }
+
+    function corner(u,sign){
+      pier(trim,u)
+      pilaster(trim,u)
+      // The second carved face looks back into the same well.
+      panel((m,z,y,t,w,h,d)=>box(m,u+sign*t,y,z,d,h,w),axis)
     }
   }
 
-  for(const z of [-2.72,2.72]){
-    const inward=z<0?1:-1
-    const trim=(m,x,y,offset,w,h,d)=>box(m,x,y,z+inward*offset,w,h,d)
-    // Projecting lower mouldings, handrail and upper cornice.
-    for(const [m,y,h,d] of [
-      [stone,6.65,.10,.67],[cream,6.74,.08,.78],[reveal,6.805,.05,.79],
-      [white,6.86,.06,.88],[rail,6.925,.07,.81],[stone,6.99,.06,.76],
-      [cream,8.005,.09,.79],[reveal,8.07,.04,.82],[rail,8.13,.08,.88],
-      [stone,9.76,.10,.58],[reveal,9.83,.04,.66],[cream,9.905,.11,.76]
-    ])trim(m,4.5,y,0,44,h,d)
+  function pier(trim,u){
+    trim(stone,u,7.49,0,.66,.94,.66)
+    panel(trim,u)
+  }
 
-    for(let i=3;i<18;i++){
-      const x=(i-8.5)*53/18
-      trim(recess,x,7.49,.065,2.22,.96,.46)
-      for(let j=-5;j<=5;j++)trim(cream,x+j*.22,7.49,.304,.053,.972,.126)
-      for(let j=-2;j<=2;j++)trim(cream,x,7.49+j*.23,.302,2.22,.052,.126)
-    }
-    panelledPiers(z,trim)
+  function panel(trim,u){
+    trim(reveal,u,7.49,.332,.56,.82,.018)
+    trim(stone,u,7.49,.342,.506,.766,.018)
+  }
+
+  function lattice(trim,u,w){
+    // Leave daylight between the bars; a solid dark infill also hides
+    // the ceiling of the upper passage at steep viewing angles.
+    const pitch=w/10
+    for(let i=-5;i<=5;i++)trim(cream,u+i*pitch,7.49,.183,.053,.94,.103)
+    for(let j=-2;j<=2;j++)trim(cream,u,7.49+j*.223,.183,w,.055,.11)
+  }
+
+  function pilaster(trim,u){
+    for(const [y,h,w] of [[8.24,.14,.51],[8.36,.1,.435],[8.985,1.15,.37],
+      [9.6,.08,.43],[9.67,.06,.51]])trim(stone,u,y,0,w,h,w)
+    trim(reveal,u,8.985,.186,.281,1.06,.012)
+    trim(stone,u,8.985,.193,.244,1.02,.012)
+  }
+
+  function column(trim,u,v,across){
+    const x=across?v:u,z=across?u:v
+    trim(stone,u,8.23,0,.313,.12,.313)
+    cyl(cream,x,8.34,z,.15,.1,.118)
+    cyl(stone,x,8.96,z,.114,1.14,.095)
+    cyl(cream,x,9.58,z,.103,.1,.151)
+    trim(stone,u,9.665,0,.313,.07,.313)
   }
 }

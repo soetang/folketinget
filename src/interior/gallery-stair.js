@@ -14,9 +14,13 @@ function buildRedHallEntrance(box,{cream,oak,walnut,brass,edge},plaque){
   box(oak,redX+s,14.555,redDoorZ,.04,2.85,.29)
   box(walnut,redX+s*1.08,14.635,-26.18,.16,3.01,.115)
   box(edge,redX+s*1.036,14.555,-26.245,.047,2.85,.036)
+  box(oak,redX+s*1.134,14.676,-26.242,.026,2.776,.028)
+  box(walnut,redX+s*1.082,13.236,-26.193,.197,.212,.157)
+  box(edge,redX+s*1.082,13.346,-26.201,.201,.031,.167)
  }
  box(oak,redX,15.99,redDoorZ,2,.04,.29)
  box(walnut,redX,16.06,-26.18,2,.16,.115)
+ box(oak,redX,16.116,-26.242,2.293,.026,.028)
  box(edge,redX,16.17,-26.201,2.42,.06,.154)
  plaque('DEN RØDE GANG',redX,16.48,-26.154,2.14,P)
  box(oak,redX,13.111,-25.69,2,.048,.62)
@@ -123,13 +127,18 @@ function buildFlights({box,obj,face,paint,shadow},{brass,edge,cream},marble,{hon
   box(honey,x,y+.47,z,.254,1.14,.254)
   box(deep,x,y+.286,z,.26,.018,.26)
   box(cap,x,y+1.073,z,.278,.026,.278)
+  // Rebate between the raised field and the stepped cap of the newel.
+  box(field,x,y+.871,z,.268,.044,.268)
+  box(cap,x,y+.895,z,.285,.022,.285)
   for(let [h,w,d,m] of [[.06,.30,.24,edge],[.2,.29,.045,lip],[.24,.276,.035,deep],[.918,.28,.044,deep],[.96,.307,.045,edge],[1.01,.332,.063,honey],[1.053,.30,.023,lip]])
    box(m,x,y+h,z,w,d,w)
   for(let a of [-1,1]){
    box(edge,x+a*.129,y+.58,z,.01,.552,.179)
    box(edge,x,y+.58,z+a*.129,.179,.552,.01)
-   box(honey,x+a*.136,y+.58,z,.01,.49,.136)
-   box(honey,x,y+.58,z+a*.136,.136,.49,.01)
+   box(field,x+a*.136,y+.58,z,.01,.49,.136)
+   box(field,x,y+.58,z+a*.136,.136,.49,.01)
+   box(honey,x+a*.143,y+.58,z,.009,.453,.103)
+   box(honey,x,y+.58,z+a*.143,.103,.453,.009)
   }
  }
  function rail(x,y,z,X,Y,Z){
@@ -188,6 +197,13 @@ function buildFlights({box,obj,face,paint,shadow},{brass,edge,cream},marble,{hon
  // Guard the open edge over the lower flight, leaving the upper passage clear.
  rail(30,13.13,46.48,30,13.13,49.55)
  post(30,13.13,49.55)
+ // Bed the level guards in the stone, returning the shadow along the
+ // landing side only. Local +X is towards the well at the top.
+ for(const [x,y,z,w] of [[30,13.13,48.015,3.07],[43.12,6.03,46.725,4.61]]){
+  box(field,x,y+.032,z,.186,.061,w)
+  face(falloff,x-.185,y+.007,z,w,.21,-P/2,-P/2)
+  face(falloff,x-.092,y+.1,z,w,.115,-P/2)
+ }
 }
 
 function plasterReveal(){
@@ -242,6 +258,11 @@ function buildStairHall(geometry,timber,rooms,{glass,visitorStone,visitorBay,vis
    B(white,sign*1.065*r,h+.062,.088,.264*r,.045,.128)
   }
   B(white,0,-.047,.081,2.32*r-.04,.067,.123)
+  if(!blind){
+   B(visitorStone,0,-.086,.092,2.25*r,.026,.143)
+   B(white,0,-.017,.11,2.31*r,.035,.16)
+   face(falloff,x+.046*s,y+h-.108,z+.046*c,1.93*r,.146,a)
+  }
   face(falloff,x+.008*s,y-.148,z+.008*c,2.31*r,.135,a)
  }
  function stairWindows(){
@@ -337,8 +358,13 @@ function buildStairHall(geometry,timber,rooms,{glass,visitorStone,visitorBay,vis
   const side=(z,y)=>[49.396,y,z]
   const run=[[-36.5,.95],[-32,.97],[-30.52,.83],[-30.29,.49],[-30,.45]]
   skim([[-43.31,.55],[-42.8,.79],[-41.25,.84],[-40.8,.77],[-40,1.05],...run],
-   [[1.4,.8],[4,.98],[8,1],[9,.94],[9.18,.56],[9.32,.93],[11,.95],[12.5,.8]],side,[-1,0,0])
-  skim(run,[[12.5,.8],[14,.96],[17.71,.89],[18.8,.42]],side,[-1,0,0])
+   [[1.4,.8],[4,.98],[8,1],[9,.94],[9.18,.56],[9.32,.95],[10.23,.91],[11.55,.76],[12.13,.53],[12.5,.38]],side,[-1,0,0])
+  skim(run,[[12.5,.38],[14,.96],[17.71,.89],[18.8,.42]],side,[-1,0,0])
+  // Light from the divided sash falls away into the corners of the
+  // half-landing. Keep the skim behind the glass and clear of the dado.
+  skim([[44.17,.48],[44.52,.83],[45.4,1],[48.3,1],[49.1,.77],[49.41,.46]],
+   [[7.46,.63],[7.68,.94],[10.8,1],[12.14,.63],[12.5,.36]],
+   (x,y)=>[x,y,-43.307],[0,0,1])
   // Return the same lining down the rake, tight against the oak string.
   const rake=[[-41,.63],[-40.55,.94],[-33,1],[-30,.68]]
   const underside=z=>5.66+(z+41)*7.1/11
@@ -397,6 +423,13 @@ function buildStairHall(geometry,timber,rooms,{glass,visitorStone,visitorBay,vis
   }
   for(const [y,h,d,m] of [[12.67,.27,.12,cream],[12.88,.14,.21,visitorStone],[13,.08,.28,white]])
    box(m,46.86,y,-36.22,5.35,h,d)
+  // Plate and stepped plaster bed where the long drop meets the deck.
+  cyl(cream,48,12.784,-27.92,.309,.06,.381,32)
+  cyl(visitorStone,48,12.743,-27.92,.235,.029,.297,32)
+  cyl(brass,48,12.701,-27.92,.056,.06,.135,24)
+  box(cream,48.03,12.732,-29.925,2.66,.163,.214)
+  box(white,48.03,12.647,-29.917,2.66,.043,.262)
+  face(falloff,48.03,12.805,-29.656,2.66,.276,P,P/2)
   // The half landing meets the foot of the raking soffit.
   box(cream,46.85,5.697,-42.225,5.4,.11,2.45)
   box(white,48.08,5.736,-41,2.72,.133,.16)
@@ -420,11 +453,21 @@ function buildStairHall(geometry,timber,rooms,{glass,visitorStone,visitorBay,vis
     box(cream,49.309,y+3.46,z+s*1.156,.188,1.11,.092)
     box(visitorStone,49.305,y+3.46+s*.595,z,.2,.097,2.65)
    }
+   // Little paired lights like those beside the main flight: a narrow
+   // central support with a projecting foot and bed under the stone head.
    box(visitorStone,49.303,y+3.46,z,.2,1.11,.132)
+   box(cream,49.199,y+3.46,z,.036,.89,.091)
+   box(white,49.271,y+4.152,z,.261,.033,2.77)
+   box(visitorStone,49.277,y+4.018,z,.247,.043,2.687)
+   box(visitorStone,49.268,y+2.831,z,.274,.043,2.712)
+   face(falloff,49.201,y+4.061,z,2.645,.061,-P/2)
    box(white,49.286,y+2.787,z,.226,.061,2.74)
    box(cream,49.293,y+4.124,z,.215,.052,2.7)
    face(falloff,49.391,y+2.618,z,2.74,.28,-P/2)
-   for(const s of [-1,1])box(white,49.31,y+3.46+s*.467,z,.15,.097,.238)
+   for(const s of [-1,1]){
+    box(white,49.279,y+3.46+s*.467,z,.242,.097,.238)
+    box(visitorStone,49.284,y+3.46+s*.398,z,.217,.048,.178)
+   }
   }
  }
 

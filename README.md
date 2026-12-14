@@ -10,11 +10,17 @@ På computeren kan du også gå frem og tilbage med **↑/↓** eller musehjulet
 
 Vælg [Galleriet](https://soetang.github.io/folketinget/#galleriet) på kortet for at se fem digitale landskaber. Tryk på **Virtuelt galleri** eller **F**, og bladr med **Forrige** og **Næste** eller **←/→**.
 
+Fra [Forhallen](https://soetang.github.io/folketinget/#forhallen) kan du gå ligeud gennem den åbne glasdør mellem de to nicher. Drej til højre for at tage [Hovedtrappen](https://soetang.github.io/folketinget/#hovedtrappen) mod Folketingssalen eller til venstre for at gå op mod Landstingssalen. Glasdøren, figurerne i nicherne og de brede nederste trin er fortolket efter [tavle 1](https://user-9y8ca5x.cld.bz/RigsdagenPaaChristiansborg-1926/18/) og [tavle 2](https://user-9y8ca5x.cld.bz/RigsdagenPaaChristiansborg-1926/19/) i *Rigsdagen paa Christiansborg* fra 1926. Begge trappeløb har to mellemreposer i modellen. Trinantal, mål og lampernes placering er skønnet.
+
 Fra [Folketingssalen](https://soetang.github.io/folketinget/#folketingssalen) kan du vende dig om og kigge op mod tilhørerpladserne. På de fire piller står fortolkninger af [Just Nielsen-Sondrups gipsfigurer](https://www.ft.dk/da/folketingssalen/om-folketingssalen): fiskeren, købmanden, landmanden og håndværkeren, set fra talerstolen. Gå ud gennem døren og til venstre forbi den blå bænk. Begge buer fører ind til vinduerne. Afstanden fra døren til hovedtrappen er længere i modellen end på planen fra 1926.
 
 Midt i [Vandrehallen](https://soetang.github.io/folketinget/#vandrehallen) fører dørene på hver side af kaminen ind i [Samtaleværelset](https://soetang.github.io/folketinget/#samtalevaerelset). Gå ind ved Grundloven, forbi de runde borde og ud ved kalenderen. På endevæggene hænger frie fortolkninger af [gruppebillederne af Mie Mørkeberg og Herman Vedel](https://www.ft.dk/da/aktuelt/tema/samtalevaerelset_2022). Billeder og rum er tilpasset modellens mål. På planen fra 1926 hedder rummet *Fælles Læsesal*.
 
 På den modsatte side af Vandrehallen ligger syv åbne samtalerum ved vinduerne. Fra midten kan du gå langs trappen til fire nicher mod Folketingssalen og tre mod Landstingssalen. Placeringen følger planen fra 1926, mens sofaer og borde er frit fortolket.
+
+På samme side som kaminen fører fem åbne døre til en historisk skitse af Rigsdagens kontorer. Ved **Galleriet** kan du gå gennem forrummet til de to chefværelser eller forbi det dobbelte skrivebord i Ekspeditionskontoret til Budstuen. Ved **Læsepulten** finder du Kassererkontoret og begge formandsværelser. Gå gennem forrummet for at komme ind til Landstingets formand.
+
+Skitsen bygger på [planen fra 1926](https://user-9y8ca5x.cld.bz/RigsdagenPaaChristiansborg-1926/40/) og billederne af [Folketingets formands værelse](https://user-9y8ca5x.cld.bz/RigsdagenPaaChristiansborg-1926/28/) og [Ekspeditionskontoret](https://user-9y8ca5x.cld.bz/RigsdagenPaaChristiansborg-1926/31/). Dørenes placering, forbindelserne mellem rummene, farver og møblering er skønnet. Rummene er mærket **(1926, skitse)**, når du går ind.
 
 Ved Folketingssalen kan du gå under uret ved den buede skranke, gennem Gennemgangsværelset og videre til [Læseværelserne](https://soetang.github.io/folketinget/#laesevaerelserne). En bred bue forbinder de to rum. Indretningen er inspireret af [Holgaard Arkitekter og Ulrik Heltofts arbejde fra 2017](https://holgaard.dk/laesevaerelserne/). Den præcise vej fra salen og møblernes placering er skønnet.
 
@@ -33,6 +39,8 @@ I [Prins Jørgens Gård](https://soetang.github.io/folketinget/#prins-joergens-g
 I modellen kan du gå mellem Rigsdagsgården og Slotspladsen gennem den smalle passage langs slotsmuren. Passagens indvendige overflader og niveauer er skønnet.
 
 De 190 pladser på salens gulv følger [Folketingets salsoversigt](https://www.ft.dk/da/folketingssalen/salsoversigten) fra 3. april 2025. Dertil kommer fire siddepladser på podiet, som ses på [Kongehusets billeder fra Folketingets åbning i 2026](https://www.kongehuset.dk/foto-video/folketingets-aabning-2026). Tallene omfatter ikke tilhørerpladserne.
+
+Logerne er fortolket efter billeder fra forskellige år. Åbningen ved pressen, de små balkoner og sæderækkerne bagest i salen er tilpasset modellen. Antallet af pladser i logerne er skønnet.
 
 Dette er en uofficiel 3D-fortolkning. Historiske planer fra Rigsarkivet (Christiansborg Slots Byggeudvalg, *Rentegnede planer af søndre del*) og bygningsmål fra Trap Danmark har hjulpet med proportionerne. Rumforbindelser, indretning, udsmykning og adgangsveje er delvist skønnet. Modellen er ikke en vejviser til den virkelige bygning.
 

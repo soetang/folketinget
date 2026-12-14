@@ -584,8 +584,34 @@ for (const [id,kind] of [[14,'law'],[3,'art']]) test(`direct ${kind} / F / movem
 
 const entrance = [[66,-18.5,'outside',0,8],[54.5,-18.5],[52,-18.5,'ground',2.43,9]]
 const foyer = [...entrance,[41,-18.5,'ground',2.43,9]]
-const north = [[41,-26.5,'ground',2.43,10],[41,-35,'stairs',5.43,10],[41,-43,'upper',8.43]]
-const south = [[41,-10.5,'ground',2.43,10],[41,-2,'stairs',5.43,10],[41,6,'upper',8.43]]
+// From the flags across the broad approach, then both level rail breaks
+// inside each well. The same points are walked in reverse by trip().
+function grandStair(dir){
+  const z = run => -18.5+dir*(8.5+run)
+  return [
+    [41,z(-2.1),'ground',2.43,10],
+    [41,z(-1.24),'stairs',2.73,10],
+    [41,z(-.34),'stairs',3.03,10],
+    [41,z(4.05),'stairs',4.83,10],
+    [41,z(4.88),'stairs',4.83,10],
+    [41,z(9.12),'stairs',6.63,10],
+    [41,z(9.96),'stairs',6.63,10],
+    [41,z(16),'upper',8.43]
+  ]
+}
+const north = grandStair(-1), south = grandStair(1)
+test('Hovedtrappen / apron cheeks, level upper crossing and direct arrival',()=>{
+  app.visit(10)
+  at(step(),'ground',2.43,10)
+  for(const z of [-25.6,-11.4]){
+    for(const x of [38.95,43.05])assert(!app.valid(x,z),'entry through apron handrail')
+  }
+  walk([41,-26.65,'stairs',3.03,10])
+  walk([41,-24.9,'ground',2.43,10])
+  app.visit(2)
+  at(step(),'upper',8.43,2)
+  for(const z of [-18.5,-25.8,-11.2,-18.5])walk([42.15,z,'upper',8.43])
+})
 const aisle = [...foyer,...north,[44,-43,'upper',8.43],[44,-36,'upper',8.43,3]]
 test('east entrance / exterior stone clears both stairs and the west passage',()=>{
   // From just outside the open doors, the first exterior backing along
@@ -595,6 +621,15 @@ test('east entrance / exterior stone clears both stairs and the west passage',()
   }
 })
 trip('entrance',foyer)
+trip('Forhallen / open pair and crossing behind both niches', [...entrance,
+  [46,-18.5,'ground',2.43],[46,-17.96],[43.4,-17.96],[43.4,-14.2],
+  [43.4,-22.8,'ground',2.43]],()=>{
+  for(const z of [-14.2,-22.8]){
+    assert(!app.valid(44.65,z),'walked through a sculpture')
+    assert(app.valid(46,z),'outer approach blocked')
+  }
+  assert(!app.valid(45.22,-17.54),'walked through a door pull')
+})
 for(const side of [-1,1])trip('north stairs / lobby / chamber '+side, [...foyer,...north,
   [41+side*1.12,-43,'upper',8.43],[41+side*1.12,-47,'upper',8.43],[41,-49,'upper',8.43,2],
   [41,-52.2,'upper',8.43,2],[41,-53.2,'upper',8.43,'lobby'],
@@ -627,6 +662,14 @@ trip('chamber landing / both arches around the square pier', [...foyer,...north,
     assert(!app.valid(53,-55),'walked through the window sill')
     assert(!app.valid(37.4,-59.6),'walked behind the curved desk')
     assert(!app.valid(45,-60.3),'walked onto the bench')
+    assert(!app.valid(47.2,-60.16),'walked through threshold bust')
+    assert(!app.valid(48.8,-60.26),'walked onto the second settee')
+    assert(!app.valid(50.04,-59.94),'clipped the far arm of the settee')
+    assert(!app.valid(51.6,-60.36),'walked against the glazed door pull')
+    for(const z of [-58.07,-58.87,-59.7])
+      assert(app.valid(51.22,z),'blocked the turn beyond the settee')
+    for(const z of [-59.23,-58.4,-57.49])
+      assert(app.valid(44.94,z),'blocked the view back through the arch')
 })
 trip('south stairs / portraits / Landstingssalen', [...foyer,...south,
   [41,13,'upper',8.43,2],[42.5,13,'upper',8.43,2],[42.5,17.9,'upper',8.43,23],
@@ -682,6 +725,34 @@ test('Samtaleværelset / Grundloven is out of sight behind the wall',()=>{
   tap('KeyF')
   assert(!$('lawBook').open,'opened Grundloven through the wall')
 })
+test('1926 offices / through the shared lobby, Bureau and Budstuen',()=>{
+  app.visit(3)
+  step()
+  const route=[[43.81,-43],[49.43,-43,'Forrum til Rigsdagens Bureau'],
+    [49.43,-48.85],[52,-48.85,'Bureauchefens værelse'],[49.43,-48.85],
+    [49.43,-44.05],[52,-44.05,'Kontorchefens værelse'],[49.43,-44.05],
+    [49.43,-35.6,'Rigsdagens Bureau · Ekspeditionskontoret'],[49.43,-32,'Budstuen'],
+    [52,-32],[49.43,-32],[49.43,-35.6],[43.81,-35.6,3]]
+  for(const [x,z,name] of route)walk([x,z,'upper',8.43,typeof name==='string'?name+' (1926, skitse)':name])
+  assert(!app.valid(51.6,-38.7),'walked through the dispatch desk')
+  assert(!app.valid(49,-28.2),'walked into the stair enclosure')
+})
+test('1926 offices / both chair rooms beyond the reading desk',()=>{
+  app.visit(4)
+  step()
+  for(const [z,name] of [[-4.95,'Kassererkontoret'],[3,'Folketingets formands værelse'],[6.95,'Forrum til Landstingets formand']]){
+    walk([45.2,z,'upper'])
+    walk([49.65,z,'upper',8.43,name+' (1926, skitse)'])
+    if(z===6.95){
+      walk([51.15,z,'upper'])
+      walk([51.15,11,'upper',8.43,'Landstingets formands værelse (1926, skitse)'])
+      walk([51.15,z,'upper'])
+    }
+    walk([45.2,z,'upper'])
+  }
+  assert(!app.valid(47,-1),'walked through Læsepulten')
+  assert(!app.valid(51.3,-1.08),'walked through the salon table')
+})
 test('Læseværelserne / clock passage and return to Folketingssalen',()=>{
   app.visit(5)
   chamber(step())
@@ -698,6 +769,40 @@ test('Læseværelserne / clock passage and return to Folketingssalen',()=>{
   for(const [x,z] of circuit)walk([x,z,'upper',8.43,25])
   for(const point of passage.reverse())lobby(point)
   chamber(walk([41,-64.1,'upper',8.43,5]))
+})
+function hallSightline(){
+  app.visit(2)
+  at(step(),'upper',8.43,2)
+  const {T,interior}=app.doors
+  const solids=[]
+  interior.traverseVisible(o=>{
+    if(o.isMesh && o.material.visible && !o.material.transparent)solids.push(o)
+  })
+  return function hit(x,z,dx,dy,dz){
+    const ray=new T.Raycaster(new T.Vector3(x,10.1,z),new T.Vector3(dx,dy,dz).normalize(),0,18)
+    return ray.intersectObjects(solids,false)[0]?.point
+  }
+}
+test('1926 offices / open sightlines through both gallery walls',()=>{
+  const hit=hallSightline()
+  // The old nave backing must also be open behind each pair of leaves.
+  for(const z of [-43,-35.6,-4.95,3,6.95]){
+    const view=hit(44,z,1,0,0)
+    assert(view && view.x>49 && view.x<55,`office doorway or backing at ${z}: ${view?.x}`)
+  }
+})
+test('Vandrehallen / clear Landsting approach to the raised shaft',()=>{
+  const hit=hallSightline()
+  // From the door aisle the raised shaft must be the first silhouette.
+  near(hit(44.89,4.71,41-44.89,0,15.5-4.71).z,15.1,.12,'landing shaft obscured or absent')
+  for(const x of [38.28,43.72]){
+    // Sight across the stair head from the window aisle, then up at
+    // the crown. Catch a residual capital or a hole in the soffit.
+    const view=hit(38.44,-.21,x-38.44,0,8.21)
+    assert(!view || view.z>10,'obstructed landing')
+    near(hit(x,8.2,0,1,0).y,15,.1,'broken aisle vault')
+  }
+  assert(!app.valid(41,15.5) && !app.valid(45.3,19.9),'walked through a portrait-bay support')
 })
 test('Vandrehallen / views below both opposite stair balustrades',()=>{
   app.visit(2)
@@ -1117,8 +1222,9 @@ for (const [name,dir] of [['north',-1],['south',1]]) {
       assert(!app.valid(35.5,-18.5+dir*run),'walked through a conversation table')
       to(38.28,run)
     }
-    to(38.28,24)
-    to(43.72,24)
+    const crossing=dir>0?29:24
+    to(38.28,crossing)
+    to(43.72,crossing)
     to(43.72,15)
     push(Math.PI/2,'x',43.4)
     to(43.72,15)

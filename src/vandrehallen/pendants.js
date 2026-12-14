@@ -50,7 +50,7 @@ function leaf(){
  return g
 }
 
-function basket(x,z,y,H){
+function basket(x,z,y,H,size=1){
 const {bronze,patina,gilt,opal}=basket.finish??=finishes()
 // All profiles are in metres, relative to the main hoop.
 function turned(key,m,profile,n=16){
@@ -62,15 +62,15 @@ function turned(key,m,profile,n=16){
    g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   }
  }
- return (r=0,h=0,t=0,s=1)=>obj(shapes[key],m,x+r*Math.sin(t),y+h,z+r*Math.cos(t),s,s,s,t)
+ return (r=0,h=0,t=0,s=1)=>obj(shapes[key],m,x+size*r*Math.sin(t),y+size*h,z+size*r*Math.cos(t),size*s,size*s,size*s,t)
 }
 function curl(key,m,width,points,steps){
  const g=shapes[key]??=new T.TubeGeometry(new T.CatmullRomCurve3(points.map(([r,h,a=0])=>new T.Vector3(a,h,r))),steps,width,5)
- return (t,h=0,s=1)=>obj(g,m,x,y+h,z,s,s,s,t)
+ return (t,h=0,s=1)=>obj(g,m,x,y+size*h,z,size*s,size*s,size*s,t)
 }
 function hoop(r,h,w,m){
  const g=shapes['basketHoop'+w]??=new T.TorusGeometry(1,w,6,40)
- obj(g,m,x,y+h,z,r,r,r,0,P/2)
+ obj(g,m,x,y+size*h,z,size*r,size*r,size*r,0,P/2)
 }
 // Bellied opal, rolled lower lip and amber shadow under the socket.
 const shade=turned('basketOpal',opal,[
@@ -88,12 +88,12 @@ function lamp(r,h,t,s){
 
 function suspension(){
  // Keep the spindle between the crown and rose even in the low bays.
- const drop=H-y,spindle=(drop+1.12)/2,scale=Math.min(1,(drop-1.44)/.48)
- cyl(patina,x,y+(drop+1.04)/2,z,.019,drop-1.04)
+ const drop=(H-y)/size,spindle=(drop+1.12)/2,scale=Math.min(1,(drop-1.44)/.48)
+ cyl(patina,x,y+size*(drop+1.04)/2,z,.019*size,size*(drop-1.04))
  turned('basketRose',bronze,[[0,-.19],[.04,-.18],[.056,-.12],[.043,-.09],[.13,-.045],[.16,-.036],[.16,0]])(0,drop)
  const cage=curl('basketCage',bronze,.011,[[.016,-.24],[.085,-.125],[.14,-.045],[.11,0],[.14,.045],[.085,.125],[.016,.24]],12)
  for(let i=0;i<6;i++)cage(i*P/3,spindle,scale)
- for(const h of [spindle-.24*scale,spindle+.24*scale,1.28])orb(gilt,x,y+h,z,.042,.063,.042)
+ for(const h of [spindle-.24*scale,spindle+.24*scale,1.28])orb(gilt,x,y+size*h,z,.042*size,.063*size,.042*size)
  turned('basketCrown',bronze,[[0,1.01],[.074,1.04],[.088,1.09],[.15,1.14],[.145,1.19],[.07,1.23],[.025,1.3],[0,1.3]])()
  hoop(.146,1.16,.085,gilt)
 }
@@ -113,11 +113,11 @@ function upperBasket(){
  ],12)
  for(let i=0;i<24;i++){
   const t=i*P/12
-  obj(rib,gilt,x,y,z,1,1,1,t)
+  obj(rib,gilt,x,y,z,size,size,size,t)
   if(i%2===0)scroll(t)
   if(i%3===0){
    stay(t);crest(t)
-   orb(gilt,x+.39*Math.sin(t),y+.6,z+.39*Math.cos(t),.027,.049,.027)
+   orb(gilt,x+size*.39*Math.sin(t),y+size*.6,z+size*.39*Math.cos(t),.027*size,.049*size,.027*size)
    lamp(.9,-.3,t,1)
   }
  }
@@ -153,8 +153,15 @@ function lowerBasket(){
 suspension()
 const rib=shapes.basketLeaf??=leaf()
 upperBasket()
-lowerBasket()
-let bulb=new T.PointLight(0xffdaa4,26,10);bulb.position.set(x,y-.8,z);batch.scene.add(bulb)
+// The 2013 hearth view shows a single ring and a turned pendant.
+if(size===1)lowerBasket()
+else turned('hearthFinial',gilt,[
+ [0,-.8],[.052,-.76],[.068,-.7],[.055,-.66],[.105,-.62],[.084,-.56],
+ [.17,-.47],[.16,-.43],[.225,-.375],[.19,-.32],[0,-.29]
+])()
+const bulb=new T.PointLight(0xffdaa4,26*size,10)
+bulb.position.set(x,y-(size===1?.8:.42*size),z)
+batch.scene.add(bulb)
 }
 return basket
 }

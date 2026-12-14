@@ -13,8 +13,7 @@ export function courtArcade(){
   run(-26.5,-13,4,.82)
   windowResponds.push([-3,.94,arcadeFront],[3,.94,arcadeFront])
   run(11.5,23.5,3,.94,8.53,23.97)
-  // Step back beyond the last cheek to maintain the full lane
-  // around the landing shaft at 26.5, v=2.72.
+  // The last cheek steps back towards the broad landing window.
   windowResponds.push([25.235,2.53,4.72])
   returns.push([9,11.5,revealFront],[23.5,26.5,4.72])
   return {windowPlaces,windowResponds,returns,revealFront,arcadeFront}
@@ -37,7 +36,7 @@ export function courtArcade(){
 // Join the aisle half-vault to a short arch on the pier heads, then
 // a groined cell of its own. A barrel all the way to the sash would
 // cut across the two patterned transverse lunettes (plate 12).
-export function vaultRecesses({obj,box},head,{vault,halfVault,groins,bayPlaster},windows){
+export function vaultRecesses({obj,box},head,{vault,halfVault,groins,bayPlaster},windows,fronts){
   const {windowPlaces,revealFront,returns}=windows
   const arches=new Map()
   function groin(x,width,front){
@@ -61,6 +60,10 @@ export function vaultRecesses({obj,box},head,{vault,halfVault,groins,bayPlaster}
     groin((a+b)/2,b-a,front)
     box(bayPlaster,(a+b)/2,5.7,(front+6.86)/2,b-a,1.94,6.86-front)
   }
+  closeVaultEnds(obj,bayPlaster,revealFront,fronts)
+}
+
+function closeVaultEnds(obj,bayPlaster,revealFront,{outside,landstingFront}){
   // At changes of depth close the exposed quadrant above the shorter
   // groin. Its arris starts at the gallery crown, not at floor level.
   const cheek=new T.Shape()
@@ -73,6 +76,10 @@ export function vaultRecesses({obj,box},head,{vault,halfVault,groins,bayPlaster}
   const end=new T.ExtrudeGeometry(cheek,{depth:.085,bevelEnabled:false,curveSegments:16})
   for(const x of [-26.5,-13,9,23.5])obj(end,bayPlaster,x+.0425,4.73,2.72,1,1,1,-P/2)
   obj(end,bayPlaster,26.5425,4.73,2.72,(4.72-2.72)/reach,1,1,-P/2)
+  // Close the step at the calendar and both haunches against the
+  // portrait return. The central soffit meets their crowns at 6.61.
+  for(const x of [9,32.5])obj(end,bayPlaster,x-.0425,4.73,-2.72,(landstingFront-2.72)/reach,1,1,P/2)
+  obj(end,bayPlaster,32.5425,4.73,2.72,(outside-2.72)/reach,1,1,-P/2)
 }
 
 export function buildConversationBays(geometry,timber,arcade,windows,lunettes){

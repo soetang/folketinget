@@ -1,3 +1,4 @@
+import {corridorFloor} from './red-floor.js'
 import {tintedSurface} from '../render/mesh-surface.js'
 import * as T from 'three'
 import {redX,redZ,redYaw,redFloor} from '../navigation/red-route.js'
@@ -254,6 +255,19 @@ function furnishRedRoom({box,face,obj,paint,cyl},Y){
  seating(leg)
 }
 
+// The two faces of each opening share a deep unbroken plaster return.
+// Grade into the throat, keeping the bright arris on both approaches.
+function archLining(points){
+ const pos=[],rgb=[],idx=[]
+ const bands=[[-.4,1],[-.32,.82],[0,.54],[.32,.82],[.4,1]]
+ for(const [i,[x,y]] of points.entries())for(const [j,[z,tone]] of bands.entries()){
+  const n=pos.length/3,shade=tone*(1-.12*y/3.66)
+  pos.push(x,y,z);rgb.push(shade,shade,shade)
+  if(i&&j)idx.push(n-6,n-1,n,n-6,n,n-5)
+ }
+ return tintedSurface(pos,rgb,idx)
+}
+
 function positionCorridor(redHall,batch){
  const corridor=new T.Group()
  corridor.position.set(redX,0,redZ)
@@ -271,7 +285,7 @@ function positionCorridor(redHall,batch){
 // bowl lights follow published views. Bay count, dimensions and the
 // example room's position are illustrative.
 export function buildRedHall(geometry,{plaque}){
- const {batch,mat,surface,obj,flush,box,face,cyl,paint,shadow}=geometry
+ const {batch,mat,obj,flush,box,face,cyl,paint,shadow}=geometry
  const redHall=new T.Scene()
  const previous=batch.scene,Y=redFloor,H=4.2
  positionCorridor(redHall,batch)
@@ -365,55 +379,40 @@ export function buildRedHall(geometry,{plaque}){
  }
 
  function corridorFinishes(){
-  const floor=surface('herringbone_parquet',1.8,14.4)
-  floor.roughness=.54
-  face(floor,0,Y,20,4,32,0,-P/2)
+  corridorFloor(geometry,Y)
   face(ivory,0,Y+H,20,4,32,0,P/2)
   for(const s of both){
    box(walnut,s*1.865,Y+.003,20,.022,.006,32)
    cornice(wall(2*s,20,-s*P/2),32)
   }
-  const carpet=paint(192,192,c=>{
-   c.fillStyle='#ada69a';c.fillRect(0,0,192,192)
-   for(let j=0;j<192;j+=2){
-    c.fillStyle=j%4?'#faf8f017':'#3e38311c'
-    c.fillRect(0,j,192,1)
-   }
-   for(const slope of both)for(let i=-192;i<=384;i+=48){
-    c.beginPath();c.moveTo(i,0);c.lineTo(i+192*slope,192)
-    c.strokeStyle='#e1dacc';c.lineWidth=3.2;c.stroke()
-    c.strokeStyle='#766e63';c.lineWidth=2;c.stroke()
-   }
-  })
-  carpet.wrapS=carpet.wrapT=T.RepeatWrapping
-  carpet.anisotropy=8
-  const rug=new T.MeshStandardMaterial({map:carpet})
-  // Per-metre UVs retain the same weave across differently sized runners.
-  function runner(z,d){
-   const g=new T.PlaneGeometry(2.64,d),uv=g.attributes.uv
-   for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*3,uv.getY(i)*d/.88)
-   box(0x71624e,0,Y+.008,z,2.66,.016,d+.022)
-   obj(g,rug,0,Y+.018,z,1,1,1,0,-P/2)
-  }
-  runner(7,5.35);runner(12.75,4.78);runner(19,6.32);runner(25.25,4.78);runner(32,7.26)
  }
 
  function arches(){
   // Elongated elliptical soffit, with panelled returns on both faces.
   const arch=new T.Shape()
-  arch.moveTo(-2,0);arch.lineTo(-1.78,0)
-  for(let i=0;i<=28;i++)arch.lineTo(-1.78*Math.cos(P*i/28),2.65+1.01*Math.sin(P*i/28))
-  arch.lineTo(1.78,0);arch.lineTo(2,0);arch.lineTo(2,H);arch.lineTo(-2,H);arch.closePath()
-  const vault=new T.ExtrudeGeometry(arch,{depth:.8,bevelEnabled:false})
+  const points=[[-1.78,0]]
+  for(let i=0;i<=28;i++)points.push([-1.78*Math.cos(P*i/28),2.65+1.01*Math.sin(P*i/28)])
+  points.push([1.78,0])
+  arch.moveTo(-2,0)
+  for(const [x,y] of points)arch.lineTo(x,y)
+  arch.lineTo(2,0);arch.lineTo(2,H);arch.lineTo(-2,H);arch.closePath()
+  const front=new T.ShapeGeometry(arch)
+  const soffit=archLining(points)
+  const lime=new T.MeshStandardMaterial({color:ivory,vertexColors:true})
   for(const z of [10,15.5,22.5,28]){
-   obj(vault,ivory,0,Y,z-.4,1,1,1)
+   obj(front,ivory,0,Y,z+.4,1,1,1)
+   obj(front,ivory,0,Y,z-.4,1,1,1,P)
+   obj(soffit,lime,0,Y,z,1,1,1)
    for(const s of both){
     rail(wall(s*1.78,z,-s*P/2),0,.8)
     for(const k of both){
      const B=wall(s*1.89,z+.4*k,k===1?0:P)
      B(ivory,0,.51,.023,.22,1.02,.049)
-     B(white,0,1.008,.048,.22,.067,.096)
-     B(ivory,0,.073,.043,.22,.146,.086)
+     B(white,-s*k*.0475,1.008,.0475,.315,.067,.095)
+     // Carry the cap and stepped plinth around the exposed arris.
+     for(const [y,h,d,m] of [[.06,.12,.086,ivory],[.133,.026,.097,white],
+       [.158,.024,.064,putty],[.907,.026,.057,putty],[.939,.043,.073,ivory],[.968,.016,.083,edge]])
+      B(m,-s*k*d/2,y,d/2,.22+d,h,d)
     }
     shadow(1.79*s,z,.94,1.94,Y+.022)
    }
@@ -422,12 +421,10 @@ export function buildRedHall(geometry,{plaque}){
 
  function corridorBays(){
   // Benches and original painted studies occupy the recessed bays.
-  const alcoveFloor=surface('herringbone_parquet',.36,2.48)
   function recess(z,i){
    const back=wall(-2.8,z,P/2)
    back(red,0,H/2,-.12,5.5,H,.24)
    rail(back,0,5.5)
-   face(alcoveFloor,-2.4,Y,z,.8,5.5,0,-P/2)
    for(const s of both){
     const side=wall(-2.4,z+s*2.35,s<0?0:P)
     side(ivory,0,H/2,-.2,.8,H,.4)
@@ -482,30 +479,35 @@ export function buildRedHall(geometry,{plaque}){
   end(red,0,H/2,-.15,4,H,.3)
   cornice(end,4)
   for(const s of both)rail(end,s*1.54,.92)
-  // Borrowed light at the end of the vista. The fan and its spokes
-  // are separate from the four glazed lights below.
-  const daylight=new T.MeshBasicMaterial({color:new T.Color(2.1,2.65,3.35)})
-  const fan=new T.Shape()
-  fan.absarc(0,0,1.018,0,P,false)
-  obj(new T.ShapeGeometry(fan,32),daylight,0,Y+2.57,4.025,1,1,1)
-  for(let i=0;i<32;i++){
-   const t=(i+.5)*P/32
-   box(ivory,1.076*Math.cos(t),Y+2.57+1.076*Math.sin(t),4.08,.112,.129,.15,0,0,t+P/2)
-  }
+  fanlight(end)
+ }
+
+ // In the axial view a pale fan stands out against a dark head;
+ // the smaller divided light is visible farther back through the frame.
+ function fanlight(end){
+  const dark=0x422a22,sash=0x425263
+  const daylight=new T.MeshBasicMaterial({color:new T.Color(1.39,1.94,2.8)})
+  const arc=(g,m,z)=>obj(g,m,0,Y+2.57,z,1,.87,1)
+  arc(new T.CircleGeometry(1.03,40,0,P),dark,4.028)
+  for(const [inner,outer,z] of [[.22,.275,4.069],[.69,.738,4.072],[1.01,1.13,4.076]])
+   arc(new T.RingGeometry(inner,outer,40,1,0,P),white,z)
   for(let i=1;i<8;i++){
-   const t=i*P/8
-   box(white,.51*Math.cos(t),Y+2.57+.51*Math.sin(t),4.077,1.019,.032,.075,0,0,t)
+   const t=i*P/8,x=Math.cos(t),y=.87*Math.sin(t)
+   box(white,.625*x,Y+2.57+.625*y,4.066,.79*Math.hypot(x,y),.042,.059,0,0,Math.atan2(y,x))
   }
-  end(daylight,0,1.496,.029,1.98,2.133,.041)
+  end(ivory,0,2.57,.097,2.31,.123,.216)
+  end(white,0,2.516,.126,2.29,.041,.271)
+  end(dark,0,1.26,.025,2.14,2.52,.045)
+  end(daylight,0,1.39,.058,1.48,2.04,.018)
   for(const s of both){
-   end(ivory,s*1.044,1.424,.099,.149,2.324,.212)
-   end(white,s*.502,1.47,.085,.04,2.172,.092)
+   end(sash,s*.758,1.39,.079,.089,2.16,.058)
+   end(ivory,s*1.078,1.26,.127,.106,2.52,.26)
+   end(putty,s*.985,1.26,.116,.085,2.52,.23)
   }
-  for(const y of [.975,1.485,2.003])end(white,0,y,.09,2,.037,.113)
-  end(white,0,1.47,.097,.083,2.172,.148)
-  end(ivory,0,2.565,.109,2.312,.114,.231)
-  end(ivory,0,.205,.083,2.24,.416,.188)
-  end(white,0,.413,.136,2.35,.076,.287)
+  end(sash,0,1.39,.096,.078,2.06,.058)
+  for(const y of [.38,1.48,2.408])end(sash,0,y,.098,1.54,.086,.073)
+  end(ivory,0,.172,.131,2.14,.344,.268)
+  end(white,0,.344,.145,2.23,.063,.301)
  }
 
  function corridorLighting(){

@@ -1,3 +1,4 @@
+import {galleryPlaces,occupied} from '../chamber/gallery-seats.js'
 import {MathUtils} from 'three'
 import {redX,redDoorZ,redFloor,redInnerZ} from './red-route.js'
 
@@ -49,7 +50,8 @@ function galleryOpen(x,v){
  if(v>=15)return u<1.04
  if(v>14.22)return u<.73
  if(v<10.27||u>11.57)return false
- if(u<.61||u>9.9)return true
+ // A 23 cm shoulder allowance beside the two split banks.
+ if(u<.61||u>9.9||(u>galleryPlaces[2]+.5&&u<galleryPlaces[3]-.5))return true
  return bankOpen(x,v)
 }
 
@@ -58,8 +60,8 @@ function bankOpen(u,v){
   const d=v-(11.02+row*1.25)
   if(d>=.53||d<=-.61)continue
   if(d>-.50)return false
-  for(const a of [-1,1])for(let i=2;i<15;i++){
-   if((row*19+i*7+a*3)%11<4&&Math.abs(u-a*(1.19+i*.58))<.42)return false
+  for(const a of [-1,1])for(let i=2;i<galleryPlaces.length;i++){
+   if(occupied(a,row,i)&&Math.abs(u-a*galleryPlaces[i])<.42)return false
   }
  }
  return true

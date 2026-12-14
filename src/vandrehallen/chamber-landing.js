@@ -3,29 +3,29 @@
 // Register the end bay to the existing chamber sill. The extra length
 // between it and the fixed stair stays on the open side of the door.
 import * as T from 'three'
+import {sculpture} from '../render/sculpture.js'
 import {buildLandingArches,buildPairedWindows} from './cross-arm.js'
 import {buildFolketingReadingRoom} from './folketing-reading-room.js'
 import {buildLandingRelief} from './landing-relief.js'
+import {wallParts} from './wall-parts.js'
 
 const P=Math.PI
 const mid=-38.4,post=-5.3
 
 export function buildChamberLanding(geometry,timber,rooms,{floor,arcade,basket}){
-  const {box,face,obj}=geometry
-  const {slab,mosaic}=floor
+  const {box,obj}=geometry
+  const {slab}=floor
   const {wall,chamberPortal}=rooms
   const {vault,groins,lime}=arcade
   slab(-34.25,-26.5,-7,7)
   slab(chamberPortal,-34.25,-13.375,7)
-  for(const a of [-1,1]){
-    wall(-30.4,a*7,7.8,6.53)
-    face(mosaic,-30.4,.035,a*5.28,7.8,.172,0,-P/2)
-  }
-  clockPassage(geometry,timber,rooms,{floor,arcade})
+  for(const a of [-1,1])wall(-30.4,a*7,7.8,6.53)
+  const scroll=paintedArch(geometry)
+  clockPassage(geometry,timber,rooms,{floor,arcade,scroll})
   buildFolketingReadingRoom(geometry,timber,rooms,arcade)
   buildLandingRelief(geometry,timber)
   wall(-34.3,6.35,1.3,6.53,true)
-  wall(chamberPortal,-10.18,6.36,6.53,true)
+  glazedReturn(geometry,timber,rooms,arcade,scroll)
   wall(-34.3,-9.33,8.06,6.53,true)
 
   box(lime,-34.5,6.59,0,16,.16,14)
@@ -36,11 +36,10 @@ export function buildChamberLanding(geometry,timber,rooms,{floor,arcade,basket})
   basket(mid+1.25,0,4.91,6.47)
   basket(mid,-8.65,4.03,5.95)
 
-  box(0x696759,-26.5,.034,0,1.1,.004,7.8)
-  for(const u of [-27.05,-25.95])face(mosaic,u,.038,0,7.95,.172,P/2,-P/2)
   buildCrossArm(geometry,timber,rooms,arcade,floor)
   buildDesk(geometry,timber,arcade)
-  buildBench(geometry,timber,arcade)
+  landingSeats(geometry,timber,arcade)
+  thresholdBust(geometry,timber)
   for(const a of [-1,1])outerLeaf(geometry,timber,chamberPortal,a)
 }
 
@@ -55,6 +54,11 @@ function buildCrossArm(geometry,timber,{wall},{head,lime,ashlar,fillet,panelOak}
       box(m,u,y,post,w,h,w)
     shadow(u,post,1.8,1.8)
   }
+  // Small plate on the nave face only. Lettering unresolved.
+  box(timber.walnut,mid,1.75,post+.394,.298,.218,.014)
+  box(0xa08c68,mid,1.75,post+.402,.29,.21,.008)
+  for(const a of [-1,1])for(const b of [-1,1])
+    geometry.orb(timber.brass,mid+a*.128,1.75+b*.089,post+.406,.006,.003,.003)
   // Back the seams where the arched reveals meet the narrower piers.
   box(lime,mid,3.26,-13.4,8.2,6.52,.06)
   wall(mid,-12.272,1.8,6.53)
@@ -75,17 +79,95 @@ function buildDesk({box,shadow},{walnut,edge},{panelOak,honey}){
   shadow(-41.12,4.27,3,3)
 }
 
-function buildBench({box,shadow},{edge},{panelOak,honey}){
-  const u=-41.8,v=-4.06
-  box(panelOak,u,.365,v,.84,.19,1.76)
-  box(0x19526a,u,.53,v,.78,.17,1.74)
-  box(0x19526a,u-.32,.81,v,.16,.57,1.72,0,0,.1)
-  for(const a of [-1,1]){
-    box(honey,u,.625,v+a*.9,.78,.68,.102)
-    box(edge,u,.982,v+a*.9,.85,.063,.133)
-    for(const b of [-1,1])box(panelOak,u+b*.31,.18,v+a*.84,.107,.316,.107)
+// Blue upholstery between scrolled wooden ends on
+// both sides of the respond. The near seat fits between leaf and pier.
+function landingSeats({box,obj,shadow},{edge},{panelOak,honey}){
+  const cheek=new T.Shape()
+  cheek.moveTo(-.36,.29);cheek.lineTo(.34,.29)
+  cheek.bezierCurveTo(.47,.51,.28,.64,.376,.78)
+  cheek.lineTo(-.36,.78);cheek.closePath()
+  const arm=new T.ExtrudeGeometry(cheek,{depth:.097,bevelSize:.012,bevelThickness:.012,
+    bevelSegments:2,curveSegments:12})
+  for(const [u,v,w] of [[-41.8,-3.94,1.8],[-41.85,-7.8,2.02]]){
+    box(panelOak,u,.263,v,.73,.182,w-.05)
+    box(honey,u,.326,v,.75,.041,w-.028)
+    box(0x19526a,u,.431,v,.7,.156,w-.26)
+    box(0x39687a,u+.347,.466,v,.018,.013,w-.25)
+    box(0x19526a,u-.272,.68,v,.156,.465,w-.25,0,0,.1)
+    box(honey,u-.303,.919,v,.134,.05,w-.15)
+    for(const a of [-1,1]){
+      const z=v+a*(w/2-.078)
+      obj(arm,panelOak,u,0,z-.0485,1,1,1)
+      box(edge,u,.792,z,.764,.041,.15)
+      for(const b of [-1,1]){
+        box(panelOak,u+b*.289,.126,z,.101,.18,.104,0,0,b*.28)
+        box(honey,u+b*.327,.057,z,.153,.054,.124)
+      }
+    }
+    shadow(u,v,1.37,w+.62)
   }
-  shadow(u,v,1.37,2.56)
+}
+
+// Separate from the two figures in the window reveals. A straight shaft,
+// turned foot and short shoulder cut; the profile looks across the arm.
+function thresholdBust({box,cyl,obj,surface,shadow},{white}){
+  const u=-41.66,v=-6.12
+  const stone=surface('marble_01',.46,1.8,0x948f96)
+  box(stone,u,.77,v,.36,1.48,.36)
+  shadow(u,v,.82,.83)
+  cyl(white,u,1.529,v,.11,.038,.102)
+  cyl(white,u,1.576,v,.077,.056,.06)
+  const s=sculpture((rgb,n,i,t)=>{
+    const k=t*(.84+.12*n.getY(i)+.08*n.getZ(i))
+    rgb.push(k,k*.966,k*.88)
+  })
+  // Centimetres above the turned foot. No sitter attribution.
+  s.form([[-1,0,0,6,6],[1,0,1,9,9],[3,0,2,12,11],[11,0,0,21,12],
+    [13,0,0,20,11],[18,0,-1,10,9],[21,0,-1,7,7],[32,0,-1,6,6]],22)
+  s.form([[21,0,8,1,1],[22,0,7,4,4],[25,0,4,7,7],[28,0,1,8,10],
+    [31,0,0,8.5,10],[33,0,0,8.5,9.5],[35,0,0,8.7,10.5],[39,0,-1,8.6,10.7],
+    [43,0,-1,7,8],[45,0,-1,4,5],[46,0,-1,.1,.1]],24)
+  s.roll([[0,35,10,.72],[0,30,12,1.46],[0,29,10,1.14]])
+  s.roll([[-3,26,10,.25],[0,26,11,.6],[3,26,10,.25]],.79)
+  for(const a of [-1,1]){
+    s.roll([[a,34,10,.5],[a*4,35,9,1],[a*7,34,6,.45]])
+    s.roll([[a,32,9,.35],[a*4,32,8.5,.58],[a*6,32,6,.25]],.55)
+    s.roll([[a*8,33,0,.7],[a*8,31,0,1.5],[a*8,28,1,.65]])
+    s.roll([[a*9,19,-2,1.2],[a*12,15,7,1.8],[a*4,4,12,.45]],.88)
+  }
+  for(let i=-3;i<=3;i++)s.roll([[i*2,39,9-i*i*.4,1],[i*2.2,45-i*i*.55,3,2.2],
+    [i*2.3,44-i*i*.58,-6,2.3],[i*2.16,37,-10+i*i*.42,2],[i*2,28,-8+i*i*.35,1]],.92)
+  obj(s.cast(),new T.MeshStandardMaterial({vertexColors:true}),u,1.6,v,.01,.01,.01,P/2)
+}
+
+// A closed glazed door beyond the settee. Stop the oak
+// courses at the jambs; the solid leaf backs the lights and masks the
+// continuous wall frieze. Only the upper return recesses into the wall.
+function glazedReturn({box,obj,face,orb},{walnut,brass},{wall,chamberPortal},{head,lime,panelOak},scroll){
+  const v=-10.6,u=chamberPortal
+  wall(u,-8.38,2.76,6.53,true)
+  wall(u,-12.4,1.92,6.53,true)
+  obj(head(.84,.84,0,.28,3.17),lime,u-.14,3.36,v,1,1,1,P/2)
+  box(lime,u-.09,2.12,v,.1,4.24,1.68)
+  face(scroll,u-.033,2.596,v,1.68,.7,P/2)
+  orb(0xbcb4a8,u-.026,3.54,v,.041,.322,.322)
+  orb(lime,u-.004,3.54,v,.042,.298,.298)
+  const trim=wallParts(box,u+.19,v,P/2)
+  trim(walnut,0,1.15,-.054,1.68,2.24,.15)
+  trim(panelOak,0,1.116,.034,1.48,2.172,.043)
+  for(const a of [-1,1]){
+    trim(panelOak,a*.783,1.15,.011,.106,2.24,.195)
+    trim(walnut,a*.352,.399,.059,.577,.504,.023)
+    trim(panelOak,a*.352,.399,.073,.528,.459,.021)
+    trim(0xabb7b5,a*.352,1.418,.06,.56,1.354,.024)
+    for(const b of [-1,1])trim(panelOak,a*.352+b*.093,1.418,.082,.021,1.36,.034)
+    for(let i=-2;i<=2;i++)trim(panelOak,a*.352,1.418+i*.226,.083,.569,.024,.038)
+  }
+  trim(panelOak,0,1.12,.081,.089,2.18,.052)
+  trim(panelOak,0,2.228,.025,1.68,.121,.212)
+  trim(walnut,0,2.301,.04,1.72,.035,.206)
+  trim(brass,.062,1.034,.112,.046,.2,.04)
+  orb(brass,u+.347,1.072,v-.062,.043,.033,.033)
 }
 
 // SV-01: light gathered upper panels on the splayed outer pair.
@@ -109,7 +191,7 @@ function outerLeaf({box,cyl},{oak,walnut,brass,cream},x,a){
 // patterned intrados and clock over the second (rectangular) opening.
 const clockAxis=-38.6
 
-function clockPassage(geometry,timber,{wall},{floor,arcade}){
+function clockPassage(geometry,timber,{wall},{floor,arcade,scroll}){
   const {obj,box,face}=geometry
   const {head,lime,ashlar,panelOak}=arcade,u=clockAxis
   wall(-41.4,5.6,2.2,6.53)
@@ -127,7 +209,6 @@ function clockPassage(geometry,timber,{wall},{floor,arcade}){
     box(timber.edge,u+a*1.68,1.72,6.4,.11,.08,2.15)
     sideLeaf(geometry,timber,panelOak,a)
   }
-  const scroll=paintedArch(geometry)
   for(const a of [-1,1])face(scroll,u+a*1.67,2.473,6.567,1.493,.1,-a*P/2)
   box(lime,u,3.88,7.43,3.46,2.36,.18)
   face(scroll,u,3.396,7.33,3.4,1.392,P)
@@ -202,31 +283,52 @@ function clockCase({box,face,paint},{brass}){
   face(new T.MeshStandardMaterial({map}),u,3.22,7.176,.506,.681,P)
 }
 
-function schedule({paint,box,face},{brass,glow,walnut}){
-  const map=paint(768,224,c=>{
-    const tint=c.createLinearGradient(0,0,768,224)
-    for(const [k,col] of [[0,'#564c3c'],[.47,'#9b906d'],[1,'#4e4941']])tint.addColorStop(k,col)
-    c.fillStyle=tint;c.fillRect(0,0,768,224)
-    c.textAlign='center'
-    for(let i=0;i<4;i++){
-      const x=6+i*190
-      c.fillStyle='#fff9ea';c.fillRect(x,3,179,25)
-      c.fillStyle='#372f23';c.font='16px Georgia'
-      c.fillText(['Tirsdag','Onsdag','Torsdag','Fredag'][i]+'   '+(22+i)+'   Oktober',x+89,21)
-      for(let j=0;j<8;j++){
-        c.fillStyle='#353533';c.fillRect(x,31+j*24,182,2)
-        c.fillStyle='#f6efdb';c.fillRect(x,33+j*24,182,1)
-        if((j+2*i)%5>1||i===3)continue
-        c.fillRect(x+5,35+j*24,112,18)
-        c.fillStyle='#5a5448';c.font='11px Georgia'
-        c.fillText(['Udvalg','Møde','Samråd'][j%3],x+61,48+j*24)
-      }
+// Four removable date headers above paired slots. Only
+// the headings are legible; indicate the smaller cards without a title.
+function scheduleCards(c){
+  const tint=c.createLinearGradient(0,0,768,224)
+  for(const [k,col] of [[0,'#564c3c'],[.47,'#9b906d'],[1,'#4e4941']])tint.addColorStop(k,col)
+  c.fillStyle=tint;c.fillRect(0,0,768,224)
+  c.textAlign='center'
+  for(let i=0;i<4;i++){
+    const x=60+i*176
+    c.fillStyle='#fff9ea'
+    for(const [dx,w] of [[0,44],[47,24],[74,44]])c.fillRect(x+dx,2,w,21)
+    c.fillStyle='#372f23';c.font='11px Georgia'
+    c.fillText(['Tirsdag','Onsdag','Torsdag','Fredag'][i],x+22,16,41)
+    c.fillText('Oktober',x+96,16,41)
+    c.font='17px Georgia';c.fillText(22+i,x+59,18)
+    c.fillStyle='#443d32';c.fillRect(x+58,25,3,199)
+    c.fillStyle='#bea675';c.fillRect(x+60,25,1,199)
+    for(let j=1;j<=8;j++){
+      c.fillStyle='#38342e';c.fillRect(x-60,j*25,236,2)
+      c.fillStyle='#d3bd8f';c.fillRect(x,j*25+2,118,1)
     }
-  })
+  }
+  for(const [column,row] of [[0,4],[1,4],[1,5],[1,6],[2,3],[2,4],[3,4],[4,4],[4,5],[5,3],[5,4],[5,5]]){
+    const x=61+Math.floor(column/2)*176+column%2*61,y=row*25+3
+    c.fillStyle='#fff9ea';c.fillRect(x,y,55,20)
+    c.fillStyle='#918573';c.fillRect(x+7,y+7,41,1);c.fillRect(x+12,y+11,31,1)
+  }
+  const light=c.createLinearGradient(0,0,0,196)
+  light.addColorStop(0,'#fffada88');light.addColorStop(1,'#fffada00')
+  c.fillStyle=light;c.fillRect(0,0,768,196)
+}
+
+function schedule({paint,box,face,obj,iron},{brass,glow,walnut}){
+  const map=paint(768,224,scheduleCards)
+  map.anisotropy=4
   const x=-35.6
-  box(walnut,x,2.55,5.432,2.22,.67,.085)
-  face(new T.MeshStandardMaterial({map,roughness:.43}),x,2.55,5.384,2.2,.642,P)
-  box(brass,x,2.98,5.29,2.35,.052,.065)
-  box(glow,x,2.95,5.31,2.27,.018,.048)
-  for(const a of [-1,1])box(brass,x+a*.928,2.98,5.39,.025,.023,.163)
+  box(walnut,x,2.52,5.432,2.26,.68,.085)
+  const lit=new T.MeshStandardMaterial({map,roughness:.43,emissiveMap:map,emissive:0x95886e})
+  face(lit,x,2.52,5.384,2.24,.654,P)
+  obj(new T.CylinderGeometry(.029,.029,2.56,12),brass,x,2.99,5.29,1,1,1,0,0,P/2)
+  box(glow,x,2.966,5.304,2.46,.012,.029)
+  for(const a of [-1,0,1])box(brass,x+a*1.07,2.99,5.39,.025,.023,.163)
+  // Left as seen from the hall (+u), between the oak stiles.
+  const vent=-35.01
+  box(walnut,vent,.97,5.406,.54,.322,.036)
+  box(iron,vent,.97,5.383,.492,.28,.014)
+  for(let i=-6;i<=6;i++)box(0x56493d,vent+i*.035,.97,5.37,.009,.28,.015)
+  for(let i=-3;i<=3;i++)box(0x56493d,vent,.97+i*.035,5.369,.492,.009,.011)
 }

@@ -12,10 +12,15 @@ const P=Math.PI
 const lime=0xf2eee6, ashlar=0xaba395, fillet=0x827a6e
 const teal=0x19526a, piping=0x39687a, honey=0xa16a3d
 
+// Two drops per stair, measured back from
+// the existing lips. Keep the opal reflection and suspension in register.
+const stairLights=[-19.5,-11,12,20],stairHoop=4.23
+const hearthLight={z:-3.6,hoop:3.53,scale:.72}
+
 export function buildNave(geometry,timber,rooms,{pmFrames,pmPrints,basket}){
   const windows=courtArcade()
   const floor=layTerrazzo(geometry,rooms,windows)
-  buildGalleryBacking(geometry,timber,rooms,floor)
+  buildGalleryBacking(geometry,timber,rooms)
   buildLiftRecess(geometry,timber,rooms,floor)
   buildChamberPortal(geometry,timber,rooms)
 
@@ -23,7 +28,7 @@ export function buildNave(geometry,timber,rooms,{pmFrames,pmPrints,basket}){
   const arcade=buildColonnade(geometry,timber,rooms,vaults,windows)
   buildClockChimney(geometry,timber,rooms)
   furnishHearth(geometry,timber)
-  buildUpperGalleries(geometry,timber)
+  buildUpperGalleries(geometry,rooms,arcade)
   const lunettes=buildWindowArcade(geometry,timber,arcade,windows)
 
   buildChamberLanding(geometry,timber,rooms,{floor,arcade,basket})
@@ -37,16 +42,14 @@ export function buildNave(geometry,timber,rooms,{pmFrames,pmPrints,basket}){
   buildLandstingBay(geometry,timber,rooms,floor)
   buildPortraitBay(geometry,timber,rooms,{floor,arcade,lunettes,basket,pmFrames,pmPrints})
 
-  for(let x of [-24,-18,-12,-6,0,6,12,18,24]){
-    const low=x<=-18||x===24
-    basket(x===-18?-19.5:x,0,low?4.65:6.35,low?6.615:10)
-  }
+  for(const x of stairLights)basket(x,0,stairHoop,10)
+  basket(0,hearthLight.z,hearthLight.hoop,6.61,hearthLight.scale)
   return windows
 }
 
 // Vandrehallen. The nave runs along local X. Each flight has a clear
 // four-metre throat and both its landings are open.
-function layTerrazzo({paint,box,obj},{marble},windows){
+function layTerrazzo({paint,box,obj,face},{marble},windows){
   // Fine aggregate terrazzo, independent of the scene's layout seed.
   const grit=paint(768,768,c=>{
     c.fillStyle='#b8ad9e';c.fillRect(0,0,768,768)
@@ -90,7 +93,7 @@ function layTerrazzo({paint,box,obj},{marble},windows){
   })
   borderMap.wrapS=T.RepeatWrapping;borderMap.repeat.x=14;borderMap.anisotropy=8
   const mosaic=new T.MeshStandardMaterial({map:borderMap,roughness:.42})
-  layMosaicBands(obj,mosaic,windows.revealFront)
+  layMosaicBands({obj,face},mosaic,windows.revealFront)
   return {slab,mosaic,paving}
 }
 
@@ -152,15 +155,17 @@ function lightTerrazzo(navePaving,windowPlaces){
       sky*=smoothstep(.06,.32,ray.z)*(1.-smoothstep(.36,2.38,abs(glass.y-3.305)));
       sky*=1.-smoothstep(13.,29.,reach);
 
-      // Intersect both opal heights. Fold the outer octagon onto the
-      // nearest axial or diagonal bulb, with a wider glow for the centre.
+      // Reflect the stair octagons and the smaller hearth bowl at
+      // their own opal centres. Distances are relative to the terrazzo.
       vec2 slope=ray.xz/max(ray.y,.08);
-      vec2 high=stone+5.9*slope,low=stone+4.2*slope;
-      high.x-=6.*clamp(floor(high.x/6.+.5),-2.,3.);
-      low.x=min(abs(low.x+19.5),abs(abs(low.x)-24.));
-      vec2 u=abs(vec2(high.x,low.x)),v=abs(vec2(high.y,low.y));
-      vec2 r2=u*u+v*v;
-      vec2 bulb2=r2+.81-1.8*max(max(u,v),.707107*(u+v));
+      vec2 well=stone+${(stairHoop-.45).toFixed(3)}*slope;
+      vec4 dx=abs(well.x-vec4(${stairLights.map(x=>x.toFixed(1)).join(',')}));
+      well.x=min(min(dx.x,dx.y),min(dx.z,dx.w));
+      vec2 rug=stone+${(hearthLight.hoop-.42*hearthLight.scale-.03).toFixed(3)}*slope;
+      rug.y-=${hearthLight.z};
+      vec2 u=abs(vec2(well.x,rug.x)),v=abs(vec2(well.y,rug.y));
+      vec2 r=vec2(.9,${.9*hearthLight.scale}),r2=u*u+v*v;
+      vec2 bulb2=r2+r*r-2.*r*max(max(u,v),.707107*(u+v));
       float lights=.26*exp2(-17.*min(bulb2.x,bulb2.y))+.09*exp2(-1.3*min(r2.x,r2.y));
       lights*=smoothstep(.14,.46,ray.y);
       totalEmissiveRadiance+=finish*grain*(
@@ -177,36 +182,90 @@ function finishIndexedGeometry(geometry,points,indices,{uv,color}){
   geometry.computeVertexNormals()
 }
 
-function layMosaicBands(obj,mosaic,revealFront){
+function layMosaicBands({obj,face},mosaic,revealFront){
   const strips=new T.BufferGeometry(),points=[],uv=[],faces=[]
-  function inlay(x,z,w,t=0){
-    const c=Math.cos(t),s=Math.sin(t),n=points.length/3
+  // All strips butt at their endpoints. One texture repeat spans 128
+  // checks; use the plain centre of the claret for the stair aprons.
+  function strip(x,z,length,width,across,lo=0,hi=1){
+    const n=points.length/3,repeat=Math.round(length/.011)/128/14
     for(const v of [-1,1])for(const u of [-1,1]){
-      points.push(x+c*u*w/2+s*v*.086,t?.036:.035,z-s*u*w/2+c*v*.086)
-      uv.push(u<0?0:Math.round(w/.0215)/64/14,v<0?1:0)
+      const along=u*length/2,offset=v*width/2
+      points.push(x+(across?offset:along),.0365,z+(across?-along:offset))
+      uv.push(u<0?0:repeat,v<0?hi:lo)
     }
     faces.push(n,n+2,n+1,n+1,n+2,n+3)
   }
+  function run(a,b,z,width=.172){
+    strip((a+b)/2,z,b-a,width,false)
+  }
+  function turn(x,a,b,width=.172){
+    strip(x,(a+b)/2,Math.abs(b-a),width,true)
+  }
   const toes=revealFront-.11
-  inlay(0,-5.28,53)
-  inlay(-19.84,toes,13.32)
-  inlay(-1.27,5.28,19.44)
-  inlay(16.125,toes,15.69)
-  inlay(25.235,4.61,2.53)
-  for(const x of [-8,8])inlay(x,0,10.39,P/2)
-  inlay(25.7,-.335,9.72,P/2)
-  inlay(8.365,(5.28+toes)/2,5.28-toes,P/2)
-  inlay(23.885,(4.61+toes)/2,4.61-toes,P/2)
-  inlay(26.414,4.945,.67,P/2)
+  run(-8.086,32.2,-5.28)
+  run(-25.875,-8.086,-4.02)
+  run(-25.875,-13.18,toes)
+  run(-10.99,8.279,5.28)
+  run(8.451,23.799,toes)
+  run(23.971,26.328,4.61)
+  run(26.5,32.2,5.28)
+  turn(-8,-5.194,5.194)
+  turn(8,-5.194,5.194)
+  turn(8.365,toes-.086,5.366)
+  turn(23.885,toes-.086,4.696)
+  turn(26.414,4.524,5.366)
+  for(const side of [-1,1]){
+    // Follow the stepped wall returns up to the two landing borders.
+    run(-34.3,-26.975,side*5.28)
+    turn(-27.05,side*5.194,side<0?-4.095:toes+.075,.15)
+    const end=side<0?-3.795:3.97
+    turn(32.125,side*5.194,end+side*.075,.15)
+    run(32.05,33.375,end,.15)
+  }
+  // The portrait arm starts at 38.4 - 1.9 - 1.56, v=-4.3+.505.
+  run(34.625,34.94,-3.795,.15)
+  landingBorder(face,run,turn,-26.5,-4.02,toes)
+  landingBorder(face,run,turn,34,-3.795,3.97)
+  stairApron(strip,turn,-1,-3.934,toes-.086)
+  stairApron(strip,turn,1,-5.194,toes-.086)
   finishIndexedGeometry(strips,points,faces,{uv})
   obj(strips,mosaic,0,0,0,1,1,1)
 }
 
-function buildGalleryBacking({box,face},{cream,white},{wall},{mosaic}){
+// The two sage fields stop against separate red returns at the .92 m
+// pedestal. Carry both long borders past the die to close all four corners.
+function landingBorder(face,run,turn,x,left,right){
+  for(const side of [-1,1]){
+    turn(x+side*.55,left-.075,right+.075,.15)
+    const end=side<0?left:right
+    run(x-.475,x+.475,side*.535,.15)
+    run(x-.475,x+.475,end,.15)
+    const outer=Math.abs(end)-.075
+    face(0x747565,x,.0365,side*(outer+.61)/2,.95,outer-.61,0,-P/2)
+  }
+}
+
+function stairApron(strip,turn,side,left,right){
+  // grand-stair guards own 22.61–22.75 and the longitudinal rails
+  // outside |v|=2.15. Complete the apron flush with their top face.
+  strip(side*22.555,0,4.3,.11,true,.5,.5)
+  strip(side*22.77,0,4.58,.04,true,.5,.5)
+  strip(side*22.8,0,4.58,.02,true,0,.125)
+  turn(side*22.735,left,-2.29,.15)
+  turn(side*22.735,2.29,right,.15)
+}
+
+function buildGalleryBacking({box},{cream,white},{wall}){
   // Behind the projecting gallery wall; keep the passage to the hearth.
-  wall(-11.4,-7,13,10)
-  face(mosaic,-17.25,.04,-4.02,18.48,.172,0,-P/2)
-  wall(15.7,-7,21.6,10)
+  wall(-8.15,-7,6.5,10)
+  wall(8,-7,6.2,10)
+  // The new backing below the gallery is the pierced office wall.
+  // Above the vaults retain the full nave height and white cornice.
+  for(const [a,b] of [[-17.9,-11.4],[11.1,26.5]]){
+    box(cream,(a+b)/2,7.5,-7,b-a,5,.28)
+    for(const y of [9.67,9.85])box(white,(a+b)/2,y,-7,b-a,.135,.5)
+  }
+  box(cream,-22.2,6.05,-7,8.6,2.1,.28)
   // Stop the solid backing at both jambs. Only plaster crosses the heads.
   for(const x of [-3.95,3.95]){
     box(cream,x,6.45,-7,1.9,7.1,.28)
@@ -219,7 +278,7 @@ function buildGalleryBacking({box,face},{cream,white},{wall},{mosaic}){
 function buildLiftRecess({box},{cream,oak,edge,white},{wall},{slab}){
   // Leave the west-wall recess open to the two paternoster cabins.
   wall(-15.4,7,5,10)
-  for(const side of [-1,1])wall(-22.2,side*7,8.6,7.1)
+  wall(-22.2,7,8.6,7.1)
   wall(8.35,7,36.3,10)
   slab(-11,-9.8,7,7.58)
   box(cream,-10.4,1.87,7.62,1.2,3.8,.18)
@@ -259,9 +318,6 @@ function buildChamberPortal(geometry,timber,rooms){
   const {box}=geometry
   const {walnut,oak,brass,cream,white}=timber
   const {chamberPortal,portalWall,marble}=rooms
-  // Return the high plaster ceiling behind the transverse colonnade.
-  box(fillet,4.3,10.1,0,44.4,.2,14)
-  box(ashlar,-17.84,8.31,0,.12,3.38,14)
   const x=chamberPortal
   portalWall(x,7,6.53)
   for(const b of [-1,1]){
@@ -437,45 +493,37 @@ function buildColonnade(geometry,timber,{guardPier,hearthPier},{vault,halfVault}
     [.306,4.254],[.355,4.328],[.382,4.453],[.419,4.503],[.417,4.57]])
   const {panelOak,raisedOak}=buildWainscot(geometry,timber)
 
-  // End the barrel at the shoulder on both axes. Across each pier a
-  // short transverse arch joins the shaft to the matching wall corbel.
-  const inside=2.99,outside=6.385,mid=(inside+outside)/2
-  const cross=head((outside-inside)/2,1.88,.27,.62,1.9,16)
-  const returnArch=head(2.41,1.88,.31,.54,1.9,16)
+  const outside=6.385,landstingFront=5.42
   const bays=new Map()
   const petal=new T.SphereGeometry(1,7,4)
   for(let i=1;i<imposts.length;i++)vaultBay(imposts[i-1],imposts[i],-1)
   // The two aisles no longer share a longitudinal pitch. Only the
   // lift, central lights and outer landing use the old court spans.
   for(const [a,b] of [[-13,-9],[-9,-3],[-3,3],[3,9],[26.5,32.5]])vaultBay(a,b,1)
-  vaultRecesses(geometry,head,{vault,halfVault,groins,bayPlaster},windows)
+  vaultRecesses(geometry,head,{vault,halfVault,groins,bayPlaster},windows,{outside,landstingFront})
   buildGuardForks()
   buildHearthSpan()
   buildLandingArches()
   buildWallCorbels()
-  return {head,vault,groins,bayPlaster,carved,panelOak,raisedOak,lime,ashlar,fillet,honey}
+  return {head,vault,halfVault,groins,bayPlaster,carved,panelOak,raisedOak,lime,ashlar,fillet,honey}
 
   function vaultBay(left,right,a){
     const r=(right-left)/2,x=left+r
     if(!bays.has(r))bays.set(r,head(r-.31,1.88,.31,.54,1.9,16))
     const arch=bays.get(r)
-    const gallery=a<0&&right<=-9
-    const arcade=a>0&&right<=9
-    const jamb=gallery?3.92:arcade?arcadeFront:outside
-    if(right<=26.5){
-      obj(halfVault,groins,x,4.73,a*2.72,r,1.88,jamb-2.72,a>0?0:P)
-    }else{
-      obj(vault,groins,x,4.73,a*mid,r-.31,1.88,(outside-inside)/2)
-      obj(arch,bayPlaster,x,4.73,a*2.72-.27,1,1,1)
-      for(const u of [left,right])obj(cross,bayPlaster,u-.31,4.73,a*mid,1,1,1,P/2)
-    }
-    returnToWall(arch,x,a,gallery,jamb-.015)
+    // On the 1926 plan, the Landsting aisles stay clear right up to
+    // the portrait return. Spring only from the actual wall corbels.
+    const [jamb,back]=wallReturn(a,left,right)
+    obj(halfVault,groins,x,4.73,a*2.72,r,1.88,jamb-2.72,a>0?0:P)
+    const front=jamb-.015
+    obj(arch,bayPlaster,x,4.73,a>0?front:-back,1,1,(back-front)/.54)
   }
 
-  // Return the arch to the wall; its crown meets the vault rather
-  // than leaving a horizontal strip of sky behind the springers.
-  function returnToWall(arch,x,a,gallery,front){
-    obj(arch,bayPlaster,x,4.73,gallery?-4.21:a>0?front:-6.86,1,1,(gallery?.31:a>0?6.86-front:.475)/.54)
+  function wallReturn(a,left,right){
+    if(a>0)return [right<=9?arcadeFront:outside,6.86]
+    if(right<=-9)return [3.92,4.21]
+    if(left>=9)return [landstingFront,5.71]
+    return [outside,6.86]
   }
 
   function pier(x,z,raised=false){
@@ -504,7 +552,7 @@ function buildColonnade(geometry,timber,{guardPier,hearthPier},{vault,halfVault}
 
   function buildGuardForks(){
     // The colonnade above the lattice does not continue through the
-    // walks. Keep the end pairs and fork each guard pier to the gallery.
+    // walks. Fork each guard pier to the gallery.
     const fork=new T.Shape()
     fork.moveTo(-2.87,1.96);fork.lineTo(-2.87,1.88)
     fork.absellipse(-2.72,0,2.41,1.88,P/2,0,true)
@@ -554,7 +602,6 @@ function buildColonnade(geometry,timber,{guardPier,hearthPier},{vault,halfVault}
       for(const [h,w,d,y,m] of [[.08,.82,.39,4.38,fillet],[.24,.88,.47,4.54,ashlar],[.11,1,.62,4.71,carved]])
         box(m,-26.5,y,a*(reach-.12),w,h,d)
     }
-    obj(returnArch,bayPlaster,26.5-.27,4.73,0,1,1,1,P/2)
   }
 
   function buildWallCorbels(){
@@ -562,7 +609,6 @@ function buildColonnade(geometry,timber,{guardPier,hearthPier},{vault,halfVault}
     for(const [y,h,front] of [[4.29,.12,6.08],[4.42,.14,5.77],[4.6,.22,5.45],[4.75,.08,arcadeFront-.09]])
       box(bayPlaster,-9,y,(front+6.89)/2,.89,h,6.89-front)
     for(const x of imposts.slice(1,-1))wallCorbel(x,-1)
-    for(const a of [-1,1])pier(26.5,2.72*a)
     wallCorbel(26.5,1)
   }
 
@@ -599,7 +645,7 @@ function buildWainscot({box},{panelFinish,raisedField,cream,walnut,edge,white}){
   return {panelOak,raisedOak}
 }
 
-function buildClockChimney(geometry,{panelFinish,oak,edge,brass},{blackMarble}){
+function buildClockChimney(geometry,{panelFinish,oak,edge},{blackMarble}){
   const {surface,box,obj}=geometry
   // Rigets midte. The clock chimney faces the window arcade between
   // the two flights. Dimensions estimated from the oblique hall view.
@@ -632,13 +678,15 @@ function buildClockChimney(geometry,{panelFinish,oak,edge,brass},{blackMarble}){
   }
   buildFirebox()
   buildMantel(obj,stone,back)
-  buildClock(geometry,course,brass,stone,joint,back)
+  buildClock(geometry,course,stone,joint,back)
   buildChimneyMonuments(geometry,stone,bronze)
 
   function buildFirebox(){
     // Recessed iron back, dark inner cheeks and a stone threshold.
     course(blackMarble,0,2.96,.03,.146,1.13)
     course(soot,0,1.54,.146,1.36,.043)
+    lineFirebox(geometry,back,soot)
+    stackFirewood(geometry)
     for(const a of [-1,1]){
       course(soot,a*.793,.046,.146,1.36,.592)
       course(stone,a*1.148,.664,.146,1.54,.592)
@@ -656,6 +704,116 @@ function buildClockChimney(geometry,{panelFinish,oak,edge,brass},{blackMarble}){
       [.18,1.425],[.197,1.473],[.224,1.50],[.224,1.54]])
     for(const a of [-1,1])obj(jamb,stone,a*1.159,0,-6.064,1,1,1)
   }
+}
+
+// The rear plate is narrower than the mouth; the iron cheeks splay out
+// towards the jambs. A 2025 view shows a crown, quartered roundel and pendants.
+function lineFirebox({face,paint,box},back,soot){
+  const map=paint(512,544,paintFireback)
+  map.anisotropy=4
+  const iron=new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.042,roughness:.52,metalness:.19})
+  face(iron,0,.753,back+.045,1.12,1.214)
+  for(const a of [-1,1]){
+    box(soot,a*.683,.753,back+.312,.036,1.214,.59,a*Math.atan2(.21,.547))
+    box(soot,a*.56,.753,back+.054,.027,1.214,.032)
+  }
+}
+
+function paintFireback(c){
+  const wash=c.createRadialGradient(256,279,40,256,279,330)
+  wash.addColorStop(0,'#68635f');wash.addColorStop(.71,'#413e3d');wash.addColorStop(1,'#19191a')
+  c.fillStyle=wash;c.fillRect(0,0,512,544)
+  c.translate(256,0);c.lineJoin=c.lineCap='round'
+  // Cast edges: shadow below the ridge and a fine worn upper lip.
+  function ridge(d,w=6){
+    const path=new Path2D(d)
+    for(const [dy,width,col] of [[2,w+4,'#191819'],[0,w,'#504c49'],[-1.5,w*.36,'#918981']]){
+      c.save();c.translate(0,dy);c.strokeStyle=col;c.lineWidth=width;c.stroke(path);c.restore()
+    }
+  }
+  ridge('M-242 0V530H242V0 M-232 0V520H232V0')
+  for(const a of [-1,1]){
+    c.save();c.scale(a,1)
+    ridge('M0 94H19C26 71 60 59 29 49Q0 41 0 94 M0 94Q22 113 58 115V142H0')
+    ridge('M0 128H60 M13 148Q68 212 99 170C117 146 169 184 124 246Q102 272 109 290Q84 282 77 310')
+    ridge('M102 172C132 154 136 204 114 193Q104 186 118 181 M78 315C134 312 77 382 55 345L36 358Q45 411 0 391')
+    ridge('M141 0V142Q215 162 185 223C159 256 124 196 175 177Q211 166 211 137V0')
+    ridge('M182 0C233 113 128 126 163 66Q178 42 195 73Q208 95 178 140L150 173')
+    ridge('M153 229V253Q179 264 179 303Q180 268 205 253V213C212 179 173 191 179 218')
+    ridge('M167 306H191L178 324H200L178 374L156 324H178Z M178 374V419')
+    ridge('M0 418H77Q92 376 119 434C157 520 227 455 196 431C162 409 155 457 178 446',5)
+    c.restore()
+  }
+  ridge('M0 20V51 M-10 29H10 M-80 255a80 83 0 1 0 160 0a80 83 0 1 0 -160 0',8)
+  ridge('M0 180V330 M-74 255H74',11)
+  // Small charges in the quarters, without assigning an inscription.
+  for(const [x,y] of [[-32,204],[-47,228],[31,222],[-45,275],[-31,299],[39,280],[28,302]]){
+    c.save();c.translate(x,y)
+    ridge('M-13 -6L-9 3H8Q22 0 12 -9 M-6 3L-10 9 M7 3L11 9',4)
+    c.restore()
+  }
+  ridge('M-24 233H24V263Q24 279 0 284Q-24 279 -24 263Z')
+}
+
+function birchBark(c){
+  let seed=127
+  const next=()=>(seed=seed*16807%2147483647)/2147483647
+  c.fillStyle='#ddad76';c.fillRect(0,0,256,512)
+  for(let i=0;i<18;i++){
+    c.strokeStyle='#90502d52';c.beginPath();c.arc(128,500,6+i*6,Math.PI,2*P);c.stroke()
+  }
+  c.fillStyle='#d5c1a8';c.fillRect(0,0,256,348)
+  for(let i=0;i<1150;i++){
+    c.fillStyle=i%4?'#fff5de42':'#69554842'
+    c.fillRect(next()*256,next()*340,2+next()*19,1+next()*6)
+  }
+  for(let i=0;i<38;i++){
+    c.fillStyle=i%5?'#5c4337aa':'#36261e'
+    c.fillRect(next()*256,next()*340,6+next()*51,1+next()**3*6)
+  }
+}
+
+function splitBillet(){
+  const profile=new T.Shape()
+  profile.moveTo(-1,0);profile.lineTo(1,0)
+  profile.absellipse(0,0,1,.97,0,P,false)
+  const g=new T.ExtrudeGeometry(profile,{depth:1,curveSegments:5,bevelEnabled:false})
+  const {position:p,normal,uv}=g.attributes
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+    if(Math.abs(normal.getZ(i))>.9)uv.setXY(i,.5+.43*x,.025+.22*y)
+    else if(normal.getY(i)<0)uv.setXY(i,.5+.4*x,.045+.2*z)
+    else uv.setXY(i,.5+.3*Math.atan2(x,y),.35+.64*z)
+  }
+  return g
+}
+
+// Cross-laid half rounds, then a loose tent of longer birch splits.
+// Feet and tips are measured from the slab top and the pile centre.
+function stackFirewood({paint,obj,shadow}){
+  const log=splitBillet(),map=paint(256,512,birchBark)
+  const wood=new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.002,roughness:.92})
+  const up=new T.Vector3(0,1,0),front=new T.Vector3(0,0,1)
+  function lay(start,end,r,out=up){
+    const [x,y,z]=start
+    const axis=new T.Vector3(...end).sub(new T.Vector3(...start)),length=axis.length()
+    axis.normalize()
+    const across=out.clone().cross(axis).normalize()
+    const bark=axis.clone().cross(across)
+    const rot=new T.Euler().setFromRotationMatrix(new T.Matrix4().makeBasis(across,bark,axis),'YXZ')
+    obj(log,wood,x,.146+y,-6.25+z,r,r,length,rot.y,rot.x,rot.z)
+  }
+  shadow(0,-6.25,1.24,.74,.148)
+  for(const z of [-.14,.005,.15])lay([-.25,0,z],[.23,0,z-.04],.078)
+  for(const x of [-.16,.012,.175])lay([x,.07,-.2],[x+.035,.07,.15],.083)
+  for(const z of [-.087,.071])lay([-.23,.14,z],[.226,.15,z+.024],.078)
+  lay([-.035,.213,-.19],[0,.218,.14],.087)
+  lay([-.492,.041,-.115],[-.032,.432,-.069],.057,front)
+  lay([.476,.05,-.057],[.039,.411,-.107],.068,front)
+  lay([-.385,.039,.127],[-.069,.49,.032],.069,front)
+  lay([-.304,.03,.224],[-.016,.457,.139],.054,front)
+  lay([.244,.021,.237],[.038,.458,.101],.052,front)
+  lay([.456,.05,.12],[.083,.395,.026],.07,front)
 }
 
 function buildMantel(obj,stone,back){
@@ -699,25 +857,26 @@ function buildMantel(obj,stone,back){
   obj(cap,dressed,0,0,0,1,1,1)
 }
 
-function buildClock({obj,orb,paint},course,brass,stone,joint,back){
-  // Arched clock housing, with a square pendulum aperture and dentils.
-  for(const [y,h,w,d] of [[2.387,.102,2.78,.74],[2.489,.083,1.97,.691],
-    [2.572,.083,1.61,.632],[2.655,.076,1.39,.578],[2.731,.857,1.24,.441],
-    [3.588,.064,1.31,.542],[3.652,.052,1.43,.596]])
+function buildClock({obj,paint,face},course,stone,joint,back){
+  // Leth's side view shows round shafts supporting a dentilled cornice.
+  // The straight-on case spans about 3/5 of the firebox opening.
+  for(const [y,h,w,d] of [[2.387,.102,2.88,.74],[2.489,.083,1.37,.691],
+    [2.572,.083,1.1,.632],[2.655,.076,1.01,.578],[2.731,.857,.92,.441],
+    [3.588,.056,.99,.581],[3.644,.054,1,.54],[3.698,.037,1.077,.609]])
     course(stone,0,w,y,y+h,d)
-  for(const a of [-1,1]){
-    course(joint,a*.47,.185,2.731,3.588,.47,.441)
-    course(stone,a*.47,.14,2.731,3.588,.538,.47)
-    for(const j of [-1,1])course(ashlar,a*.47+j*.046,.016,2.754,3.561,.551,.538)
-  }
-  for(let i=-6;i<=6;i++)course(stone,i*.104,.061,3.561,3.588,.571,.51)
+  const shaft=moulding([[.079,2.731],[.079,2.753],[.068,2.769],[.065,3.535],
+    [.071,3.55],[.086,3.56],[.086,3.588]])
+  for(const a of [-1,1])obj(shaft,stone,a*.385,0,back+.49,1,1,1)
+  for(let i=-5;i<=5;i++)course(stone,i*.091,.052,3.644,3.698,.589,.54)
   const crown=new T.Shape()
-  crown.moveTo(-.681,0);crown.bezierCurveTo(-.555,.47,.555,.47,.681,0);crown.closePath()
-  obj(new T.ExtrudeGeometry(crown,{depth:.53,bevelEnabled:false,curveSegments:18}),
-    stone,0,3.704,back,1,1,1)
-  course(joint,0,.34,2.731,2.942,.454,.441)
-  course(brass,0,.023,2.801,2.942,.48,.454)
-  orb(brass,0,2.801,-6.39,.057,.057,.024)
+  crown.moveTo(-.484,0);crown.absellipse(0,0,.484,.293,P,0,true);crown.closePath()
+  obj(new T.ExtrudeGeometry(crown,{depth:.552,bevelEnabled:false,curveSegments:18}),
+    stone,0,3.735,back,1,1,1)
+  const rim=new T.TorusGeometry(1,.052,6,40,P)
+  obj(rim,stone,0,3.735,back+.557,.455,.271,.35)
+  course(joint,0,.605,2.922,2.937,.453,.441)
+  course(stone,0,.62,2.937,2.958,.468,.441)
+  clockWindows(face,paint,course,stone)
   const dial=paint(320,320,c=>{
     c.translate(160,160)
     for(const [r,m] of [[160,'#39362d'],[154,'#b19e71'],[148,'#625947'],[143,'#eee8cf']]){
@@ -733,7 +892,28 @@ function buildClock({obj,orb,paint},course,brass,stone,joint,back){
     }
     c.beginPath();c.arc(0,0,10,0,2*P);c.fill()
   })
-  obj(new T.CircleGeometry(.291,40),new T.MeshStandardMaterial({map:dial}),0,3.237,-6.414,1,1,1)
+  obj(new T.CircleGeometry(.276,56),new T.MeshStandardMaterial({map:dial}),0,3.255,back+.446,1,1,1)
+}
+
+// The two dark square windows sit behind three short stone stiles.
+function clockWindows(face,paint,course,stone){
+  for(const x of [-.24,0,.24]){
+    course(stone,x,.061,2.731,2.922,.465,.441)
+    for(const y of [2.731,2.906])course(stone,x,.076,y,y+.016,.473,.465)
+  }
+  for(const [x,letter] of [[-.12,'A'],[.12,'M']]){
+    const map=paint(128,128,c=>{
+      c.fillStyle='#422c24';c.fillRect(0,0,128,128)
+      c.font='112px Georgia, serif';c.textAlign='center'
+      c.fillStyle='#fff9eb';c.fillText(letter,64,103,109)
+    })
+    for(const a of [-1,1]){
+      course(stone,x+a*.069,.026,2.751,2.905,.456,.441)
+      const y=2.828+a*.067
+      course(stone,x,.112,y-.011,y+.011,.456,.441)
+    }
+    face(new T.MeshStandardMaterial({map}),x,2.828,-6.416,.112,.112)
+  }
 }
 
 function buildChimneyMonuments({paint,face,box,orb},stone,bronze){
@@ -794,7 +974,7 @@ function buildChimneyMonuments({paint,face,box,orb},stone,bronze){
 // Rigets midte: four separate chairs on a graphic wool rug. The end
 // chairs are pulled slightly out of line, leaving a view of the low table.
 function furnishHearth({paint,box,face,obj},{panelFinish}){
-  const z0=-3.6, pile=.052
+  const z0=hearthLight.z, pile=.052
   const chairs=[[1,.62,-P/2-.23],[-1,-.43,P/2-.19],[-.13,1.08,P-.11],[.13,-1.08,-.11]]
   const wool=paint(880,740,c=>paintRug(c,chairs))
   wool.anisotropy=8
@@ -927,26 +1107,47 @@ function makeArmchair(){
   return chair
 }
 
-function buildUpperGalleries({box,cyl},{cream}){
-  // The upper galleries have a solid floor returning across each end.
-  for(const a of [-1,1]){
-    box(ashlar,0,6.795,a*4.89,53,.28,4.15)
-    box(fillet,0,6.951,a*4.89,53,.04,4.15)
-    const X=a<0?-17.5:22.2
-    // Continuous soffit under the foyer, flush with the aisle vault crowns.
-    const end=a*26.5
-    box(ashlar,(end+X)/2,6.77,0,Math.abs(end-X),.31,5.7)
-    for(const [y,h,w,m] of [[6.66,.15,.57,lime],[6.81,.12,.72,ashlar],[6.93,.11,.77,fillet],
-      [7.985,.14,.67,ashlar],[8.11,.105,.79,0x514435],[9.8,.21,.58,ashlar]])
-      box(m,X,y,0,w,h,5.52)
-    box(ashlar,X,7.46,0,.62,1,.68)
-    cyl(ashlar,X,8.94,0,.18,1.58,.143)
-    for(const y of [8.26,9.61])box(ashlar,X,y,0,.49,.18,.49)
-    for(const b of [-1,1]){
-      box(0x454239,X,7.45,b*1.52,.23,.96,2.35)
-      for(let j=-5;j<=5;j++)box(cream,X-a*.185,7.45,b*1.52+j*.229,.16,.96,.059)
-      for(let j=-2;j<=2;j++)box(cream,X-a*.185,7.45+j*.226,b*1.52,.16,.063,2.36)
-    }
+// Two openings from the guard forks to the landing lines, not one
+// gallery over the clock. The visitor foyer uses its own scene above
+// the chamber approach; this lining belongs to the nave alone.
+function buildUpperGalleries({box,obj,cyl},{guardPier,hearthPier},{halfVault,groins}){
+  // The paired half groins fall to a common longitudinal arch between
+  // shafts. Their opposite, level crowns meet the existing aisle cells.
+  for(const [a,b] of [[-guardPier,hearthPier],[hearthPier,guardPier]]){
+    for(const side of [-1,1])
+      obj(halfVault,groins,(a+b)/2,4.73,side*2.72,(b-a)/2,1.88,2.72,side>0?P:0)
+  }
+
+  // Set the well ceilings apart from the lighter passage behind the
+  // columns. Carry the upper plaster back past the Folketing return.
+  const wash=new T.MeshStandardMaterial({color:0xeeeae4,emissive:0x777e84})
+  box(wash,-2,10.1,0,57,.2,14)
+  box(wash,-30.45,8.35,0,.1,3.3,14)
+  for(const side of [-1,1]){
+    box(wash,-24.2,8.55,side*7,12.6,2.9,.28)
+    box(wash,-28.5,6.9,side*7,4,.4,.28)
+    box(lime,-28.5,6.825,side*4.86,4,.29,4.28)
+    box(lime,(26.5+guardPier)*side/2,9.986,0,26.5-guardPier,.028,5.44)
+  }
+  for(const x of stairLights){
+    // Shallow plaster roses around the spindle sockets.
+    cyl(lime,x,9.954,0,.425,.036,.47,32)
+    cyl(ashlar,x,9.926,0,.294,.022,.315,32)
+    cyl(lime,x,9.904,0,.25,.026,.29,32)
+  }
+  // Deck behind the perforated parapets. Leave the paternoster return
+  // inside its boxed shaft rather than cutting across the moving cars.
+  deck(-26.5,26.5,-7,-2.72)
+  deck(-26.5,-12.9,2.72,7)
+  deck(-12.9,-11,2.72,3.44)
+  deck(-11,26.5,2.72,7)
+  deck(-guardPier,guardPier,-2.72,2.72)
+  deck(-30.5,-26.5,-2.72,2.72)
+
+  function deck(a,b,left,right){
+    const x=(a+b)/2,z=(left+right)/2
+    box(lime,x,6.785,z,b-a,.31,right-left)
+    box(fillet,x,6.955,z,b-a,.03,right-left)
   }
 }
 
@@ -1248,15 +1449,13 @@ function paintFrontPage(c){
 // shoulders, depth and head.
 // Plan 10 locates the end of the hall at +14 m. Carry the groined
 // aisles, cross gallery and terrazzo one more bay beyond the landing.
-function buildLandstingBay({box,face},{cream},{wall},{slab,mosaic}){
+function buildLandstingBay({box},{cream},{wall},{slab}){
   slab(26.5,32.5,-7,7)
   box(cream,29.5,10.1,0,6,.2,14)
-  box(lime,29.5,6.77,0,6,.31,5.5)
+  box(lime,29.5,6.77,0,6,.32,5.5)
   for(const a of [-1,1]){
     wall(29.5,7*a,6,10)
     box(ashlar,29.5,6.795,a*4.89,6,.28,4.15)
     box(fillet,29.5,6.951,a*4.89,6,.04,4.15)
-    face(mosaic,29.5,.035,5.28*a,6,.172,0,-P/2)
   }
-  face(mosaic,31.7,.036,0,10.39,.172,P/2,-P/2)
 }

@@ -9,17 +9,22 @@ export function buildSideGalleries(geometry,timber){
  const balconyCarving=createBalconyCarving(paint)
  const {door,light,relief}=upperGalleryFinishes(paint)
  const {white,cream}=chamberFinish
+ const back=galleryChairBack()
 
  for(let side=0;side<4;side++){
   const a=side*P/2,d=side%2?13:8,w=side%2?16:26
   const loc=(u,y,v)=>[u*Math.cos(a)+(v-d)*Math.sin(a),y,3-u*Math.sin(a)+(v-d)*Math.cos(a)]
   const rail=(m,u,y,v,l,h,b)=>box(m,...loc(u,y,v),l,h,b,a)
-  const wall={side,w,rail,loc,a}
+  const wall={side,w,rail,loc,a,box}
   if(side){
    buildFrieze(wall)
    buildBalustrade(wall)
   }
-  if(side%2)buildUpperGallery(wall)
+  if(side%2){
+   const lining=buildSideDeck(wall,geometry,chamberFinish,back)
+   buildUpperGallery(lining,wall)
+   cornerInserts(wall,chamberFinish)
+  }
   if(side===3)buildPressGallery(wall)
   finishWall(side,w,rail,paint,chamberFinish)
  }
@@ -30,8 +35,7 @@ export function buildSideGalleries(geometry,timber){
   if(side===3){
    rail(wood,0,3.951,.433,w,.397,.794)
   }else if(side===1){
-   rail(wood,0,3.56,.799,w,1.16,.098)
-   rail(edge,0,3.04,.843,w,.075,.137)
+   rail(wood,0,3.91,.73,w,.46,.2)
   }else{
    // Return the underside over the recessed plaster and the paintings.
    rail(wood,0,4.14,.59,w,.253,.586)
@@ -41,6 +45,7 @@ export function buildSideGalleries(geometry,timber){
   rail(edge,0,centre,.84,w,.288,.15)
   for(let p=-w/2;p<w/2;p++)face(balconyCarving.scroll,...loc(p+.5,centre,.92),1,.25,a)
   rail(top,0,centre+.152,.86,w,.047,.13)
+  if(side!==2)rail(wood,0,4.212,.69,w,.144,.364)
   rail(walnut,0,4.313,.711,w,.032,.347)
   rail(0x302018,0,4.617,.447,w,.64,.04)
   rail(walnut,0,4.99,.64,w,.105,.48)
@@ -88,16 +93,16 @@ export function buildSideGalleries(geometry,timber){
  // The public galleries: turned balusters over a carved oak apron.
  // R-audience1/2 and X31-plaster-public: a single projecting white box
  // opposite the tall, partially shaded lights in F-e62 and F-e3a.
- function buildUpperGallery(wall){
+ function buildUpperGallery(wall,front){
   const {side,rail,loc,a}=wall
   const inset=(m,u,y,v,w,h)=>face(m,...loc(u,y,v),w,h,a)
-  const frame=(u,b,t,w)=>{
+  const frame=(u,b,t,w,trim=rail)=>{
    for(const s of [-1,1]){
-    rail(cream,u+s*(w/2+.058),(b+t)/2,.069,.118,t-b,.164)
-    rail(white,u+s*(w/2+.112),(b+t)/2,.16,.054,t-b,.063)
+    trim(cream,u+s*(w/2+.058),(b+t)/2,.069,.118,t-b,.164)
+    trim(white,u+s*(w/2+.112),(b+t)/2,.16,.054,t-b,.063)
    }
-   rail(white,u,t+.06,.085,w+.28,.12,.207)
-   rail(cream,u,b-.046,.114,w+.32,.092,.252)
+   trim(white,u,t+.06,.085,w+.28,.12,.207)
+   trim(cream,u,b-.046,.114,w+.32,.092,.252)
   }
   const pier=u=>{
    rail(cream,u,9.06,.048,.96,5.57,.108)
@@ -118,9 +123,9 @@ export function buildSideGalleries(geometry,timber){
    for(const u of [-7.2,-3.6,0,3.6,7.2])pier(u)
    return
   }
-  buildRoyalSteps(wall)
+  buildRoyalSteps(front)
   for(const u of [-7.37,-3.58,3.58,7.37])pier(u)
-  for(const [u,b,t,w] of [[-5.64,6.37,8.15,1.25],[5.64,6.37,8.15,1.25],[0,8.99,11.54,1.16]]){
+  for(const [u,b,t,w] of [[-5.64,4.96,7.36,1.25],[5.64,4.96,7.36,1.25],[0,4.72,7.26,1.16]]){
    inset(door,u,(b+t)/2,.002,w,t-b)
    frame(u,b,t,w)
   }
@@ -128,7 +133,9 @@ export function buildSideGalleries(geometry,timber){
    rail(white,s*3,9.27,.047,.061,4.93,.114)
    rail(white,s*1.92,11.72,.047,2.21,.061,.114)
   }
-  buildPlasterBalcony(wall)
+  face(door,...front.loc(0,10.265,.002),1.16,2.55,a)
+  frame(0,8.99,11.54,1.16,front.rail)
+  buildPlasterBalcony(front)
  }
 
  // The royal seats occupy the wood gallery, below the high white balcony.
@@ -136,12 +143,11 @@ export function buildSideGalleries(geometry,timber){
  function buildRoyalSteps({rail,loc,a}){
   const {edge,walnut,brass}=chamberFinish
   const runner=0x791e29
-  rail(cream,0,6.25,-1.69,5.24,4.14,.18)
-  rail(cream,0,8.252,-.81,5.24,.104,1.86)
-  rail(walnut,0,4.285,-.58,5.24,.15,2.38)
+  rail(cream,0,8.252,-.74,5.24,.104,1.72)
+  rail(walnut,0,4.24,-.58,5.24,.24,2.38)
   rail(runner,0,4.54,-1.02,3.2,.36,1.22)
   for(const s of [-1,1]){
-   rail(cream,s*2.56,6.25,-.78,.16,3.96,1.86)
+   rail(cream,s*2.56,6.25,-.73,.16,3.96,1.76)
    rail(white,s*2.548,6.25,.148,.177,3.94,.054)
    rail(white,s*1.58,6.46,-1.568,.085,3.41,.074)
    rail(white,s*1.925,5.183,-1.558,.63,.055,.092)
@@ -195,7 +201,8 @@ export function buildSideGalleries(geometry,timber){
    }
   }
   const deep=pressBackdrop(paint,bays)
-  face(new T.MeshBasicMaterial({map:deep}),...loc(0,1.88,.045),16,3.76,a)
+  face(new T.MeshBasicMaterial({map:deep}),...loc(0,2.85,-.37),16,1.82,a)
+  pressRoom({rail,loc,a},geometry,chamberFinish)
   // Recessed desk fronts and the lower carved gallery rail. The flanking
   // posts below it stand farther back, in shadow behind the leading edge.
   for(const [lo,hi,n] of bays){
@@ -208,11 +215,7 @@ export function buildSideGalleries(geometry,timber){
     const p=lo+(j+.5)*w/n
     face(balconyCarving.pressField,...loc(p,2.273,.833),w/n-.104,.437,a)
    }
-   if(n===5){
-    pressDesks(u,w)
-    rail(walnut,u,1.013,.351,.246,1.856,.236)
-    rail(oak,u,1.013,.477,.144,1.856,.033)
-   }
+   if(n===5)pressDesks(u,w)
   }
   for(const u of [-7.5,-1.76,1.76,7.5]){
    const w=Math.abs(u)>7?1:.9
@@ -226,7 +229,7 @@ export function buildSideGalleries(geometry,timber){
    for(const y of [.089,1,1.974,2.602,3.668])
     rail(edge,u,y,.751,w-.036,.069,.132)
   }
-  rail(edge,0,.052,.426,16,.104,.752)
+  rail(edge,0,.012,.59,2.62,.024,.424)
  }
 }
 
@@ -252,8 +255,8 @@ function readingLamp(){
 // Only the distant joinery and borrowed light are painted. Coordinates
 // are metres along the wall, measured down from the gallery soffit.
 function pressBackdrop(paint,bays){
- const deep=paint(1024,256,c=>{
-  c.scale(64,256/3.76);c.translate(8,0)
+ const deep=paint(1024,128,c=>{
+  c.scale(64,128/1.82);c.translate(8,0)
   function fill(color,x,y,w,h){c.fillStyle=color;c.fillRect(x,y,w,h)}
   function fade(x,y,w,h,from,to,horizontal=false){
    const g=c.createLinearGradient(x,y,x+(horizontal?w:0),y+(horizontal?0:h))
@@ -283,33 +286,8 @@ function pressBackdrop(paint,bays){
   for(const [lo,hi,n] of bays){
    const w=hi-lo
    lining(lo,w,n)
-   fade(lo,1.8,w,1.96,'#231b19','#6a4431')
-   for(let i=0;i<n;i++){
-    const x=lo+w*i/n,d=w/n
-    fill('#211616',x+.047,2.08,d-.094,1.49)
-    fill('#845438',x+.079,2.113,d-.158,1.44)
-    fill('#553224',x+.084,2.125,d-.189,1.398)
-   }
-   // The opening nearest the dais catches daylight in the adjoining
-   // room in both photographs. Its true depth is outside this model.
-   if(lo===-7){
-    fade(-6.62,1.8,3.05,1.96,'#c59865','#765136',true)
-    fade(-6.62,1.8,1.19,1.39,'#fffef8','#e5ece6')
-    fill('#c4ac92',-6.02,1.8,.044,1.39)
-    fill('#a38e74',-6.62,2.51,1.19,.049)
-    for(const x of [-5.34,-4.47]){
-     fill('#603f2a',x,1.96,.79,1.31)
-     fill('#d7af7e',x+.04,2,.7,1.23)
-     fade(x+.08,2.04,.62,1.14,'#91603b','#c79e70')
-    }
-    fade(-6.62,3.17,3.05,.59,'#90afae','#394946')
-   }
-   for(const [y,h] of [[0,1.19],[1.8,1.96]]){
-    if(y)fade(lo,y,w,.51,'#0e0b0ae6','#100e0c00')
-    fade(lo,y,.5,h,'#120d0bc9','#120d0b00',true)
-    fade(hi-.5,y,.5,h,'#120d0b00','#120d0bc9',true)
-    fade(lo,y+h-.23,w,.23,'#150c0800','#150c08bb')
-   }
+   fade(lo,0,.5,1.19,'#120d0bc9','#120d0b00',true)
+   fade(hi-.5,0,.5,1.19,'#120d0b00','#120d0bc9',true)
   }
  })
  deep.anisotropy=4
@@ -496,6 +474,224 @@ function finishWall(side,w,rail,paint,finish){
    for(const y of [.33,2.41])rail(finish.edge,u,y,.17,1.58,.05,.045)
   }else{
    for(let j=-3;j<=3;j++)rail(finish.white,u+j*.26,12.1,.29,.135,.099,.125)
+  }
+ }
+}
+
+// The silhouettes are pierced above the pads. Use a
+// single low-detail swept crest and splat across all the side ranks.
+function galleryChairBack(){
+ const outline=new T.Shape()
+ outline.moveTo(-.22,.39).lineTo(-.235,.98)
+ outline.bezierCurveTo(-.12,.956,-.1,1.04,0,1.04)
+ outline.bezierCurveTo(.1,1.04,.12,.956,.235,.98)
+ outline.lineTo(.22,.39).closePath()
+ for(const s of [-1,1]){
+  const hole=new T.Path()
+  hole.moveTo(s*.19,.51).lineTo(s*.2,.937).lineTo(s*.055,.97)
+  hole.bezierCurveTo(s*.023,.82,s*.133,.81,s*.044,.68)
+  hole.lineTo(s*.03,.51).closePath()
+  outline.holes.push(hole)
+ }
+ const slot=new T.Path()
+ slot.moveTo(0,.72).lineTo(.036,.774).lineTo(0,.859).lineTo(-.036,.774).closePath()
+ outline.holes.push(slot)
+ return new T.ExtrudeGeometry(outline,{depth:.034,curveSegments:4,bevelEnabled:false})
+}
+
+// Historic counts guide the breaks, not a present-day seating register.
+function sideGroups(royal,row){
+ if(royal)return [[-4.72,7],[4.72,7]]
+ if(!row)return [[-4.9,9],[0,7],[4.85,8]]
+ if(row===1)return [[-4.87,7],[0,7],[4.9,8]]
+ return [[-4.75,7],[-1.28,3],[1.28,3],[4.75,7]]
+}
+
+function sideRank({rail,loc,a,side},{obj},finish,back,row){
+ const {edge,oak,leather,walnut}=finish
+ const royal=side===1,y=4.36+.3*row
+ for(const [center,count] of sideGroups(royal,row)){
+  for(let i=0;i<count;i++){
+   const u=center+(i-(count-1)/2)*.55
+   // The end seats turn back toward the hall on sheet 09.
+   const v=.07-.69*row+.095*(u/7)**2
+   rail(walnut,u,y+.374,v,.472,.06,.434)
+   rail(leather,u,y+.449,v+.014,.48,.09,.43)
+   for(const s of [-1,1]){
+    rail(oak,u+s*.19,y+.18,v+.173,.038,.36,.04)
+    rail(oak,u+s*.19,y+.21,v-.184,.04,.42,.046)
+   }
+   obj(back,edge,...loc(u,y,v-.221),1,1,1,a,-.061)
+   if(royal&&row<2)rail(leather,u,y+.733,v-.184,.406,.469,.074)
+  }
+ }
+}
+
+function buildSideDeck(wall,geometry,finish,back){
+ const {rail,loc,side}=wall,{cream,walnut,white}=finish
+ // At the royal end the reading suite starts at |x|=14.81. Stop the
+ // plaster at 14.73 and keep the original central stair footprint.
+ const royal=side===1,depth=royal?1.61:2.08
+ const lining={
+  ...wall,loc:(u,y,v)=>loc(u,y,v-depth),
+  rail:(m,u,y,v,w,h,d)=>rail(m,u,y,v-depth,w,h,d)
+ }
+ lining.rail(cream,0,8.05,-.06,16,7.9,.12)
+ rail(cream,0,11.95,-depth/2,16,.11,depth)
+ for(const s of [-1,1]){
+  rail(cream,s*7.95,8.04,.04-depth/2,.1,7.91,depth+.08)
+  rail(walnut,s*7.83,4.72,-depth/2+.18,.14,.8,depth+.36)
+ }
+ // Return plaster to the existing flag brackets.
+ rail(cream,royal?3:-3,9.12,-depth/2,.41,5.55,depth)
+ if(royal){
+  rail(cream,0,10.117,-.805,5.24,3.626,1.61)
+ }else{
+  for(const u of [-5.4,-1.8,1.8,5.4]){
+   lining.rail(white,u,5.925,.063,2.24,1.21,.13)
+   for(let i=-9;i<=9;i++)lining.rail(0x887f73,u+i*.108,5.92,.133,.044,1.02,.024)
+  }
+ }
+ steppedRanks(rail,royal,depth,walnut)
+ for(let row=0;row<3;row++)sideRank(wall,geometry,finish,back,row)
+ return lining
+}
+
+function steppedRanks(rail,royal,depth,walnut){
+ for(const [center,w] of royal?[[-5.31,5.38],[5.31,5.38]]:[[0,16]]){
+  for(const [near,far,y] of [[.54,-.27,4.36],[-.27,-.96,4.66],[-.96,-depth,4.96]]){
+   rail(walnut,center,(4.1+y)/2,(near+far)/2,w,y-4.1,near-far)
+   rail(0xb7aa96,center,y-.01,(near+far)/2,w,.024,near-far)
+  }
+  rail(0x282420,center,5.315,.631,w,.022,.022)
+  const n=Math.ceil(w/1.6)
+  for(let i=0;i<=n;i++)rail(0x282420,center+(i/n-.5)*(w-.08),5.214,.631,.026,.186,.026)
+ }
+}
+
+// The dark end fittings turn towards the central aisle.
+// Keep even the near corner of the splay outside the walking perimeter.
+function cornerInserts({box,loc,a,side},{walnut,edge}){
+ for(const s of [-1,1]){
+  const u=s*(side===1?6.94:7.45),angle=s*.29
+  for(const [m,v,w,h,d] of [[walnut,.806,.704,1.024,.23],[edge,.935,.622,.88,.045],[0x211e1c,.968,.45,.53,.033]]){
+   const offset=v-.806
+   box(m,...loc(u+offset*Math.sin(angle),2.29,.745+offset*Math.cos(angle)),w,h,d,a+angle)
+  }
+ }
+}
+
+// A May 2018 view shows an opening. Other views show
+// closed shutters instead. This partial opening is a bounded room set:
+// only the dais end receives daylight; no through route is inferred.
+function pressRoom(wall,geometry,finish){
+ const {rail}=wall,{walnut,oak,edge}=finish
+ rail(walnut,0,1.904,-.781,16,.07,2.634)
+ rail(0x39271f,0,.94,-2.14,16,1.88,.12)
+ rail(0x302018,0,2.86,-.41,16,1.88,.066)
+ rail(0x302018,0,3.94,-.19,16,.4,.48)
+ for(const u of [-7.5,-1.76,1.76,7.5]){
+  const w=Math.abs(u)>7?1:.9
+  rail(walnut,u,1.86,-.167,w,3.72,.408)
+  rail(oak,u,.933,-1.328,w,1.866,1.914)
+ }
+ for(const u of [-3.45,4.14]){
+  rail(0x444444,u,.935,-.335,.302,1.87,.305)
+  rail(0x67706b,u,.94,-.178,.221,1.708,.016)
+  for(const y of [.054,1.812])rail(0x333333,u,y,-.335,.36,.108,.36)
+ }
+ rail(0x3e443f,0,-.018,-1.04,16,.036,2.08)
+ rail(walnut,0,.152,.39,2.62,.304,.177)
+ rail(edge,0,.336,.39,2.62,.064,.272)
+ pressLeaves(rail,finish,0,-1.35,2.62)
+ pressLeaves(rail,finish,6.248,-.274,1.504)
+ pressScreen(rail,finish)
+ pressLight(wall,geometry,finish)
+ pressFurniture(wall,geometry,finish)
+}
+
+function pressLeaves(rail,{oak,edge,walnut,brass},center,v,w){
+ rail(walnut,center,.932,v,w,1.864,.116)
+ for(const s of [-1,1]){
+  const u=center+s*w/4
+  rail(oak,u,.944,v+.066,w/2-.022,1.844,.04)
+  for(const [y,h] of [[.423,.581],[1.307,.948]]){
+   rail(edge,u,y,v+.089,w/2-.164,h,.023)
+   rail(oak,u,y,v+.104,w/2-.209,h-.051,.024)
+  }
+  rail(brass,center+s*.079,.94,v+.133,.058,.066,.148)
+ }
+}
+
+function pressScreen(rail,{oak,edge,walnut,leather}){
+ rail(walnut,3.85,.424,.198,3.28,.848,.122)
+ rail(edge,3.85,.883,.196,3.346,.07,.208)
+ for(let i=0;i<5;i++){
+  const u=2.538+i*.656
+  rail(oak,u,.441,.265,.581,.664,.033)
+  rail(walnut,u,.441,.284,.482,.552,.024)
+ }
+ for(const u of [2.67,3.38,4.78]){
+  rail(oak,u,.551,-.932,.51,1.102,.062)
+  rail(leather,u,.825,-.886,.42,.457,.069)
+  rail(leather,u,.477,-.621,.48,.116,.52)
+  for(const s of [-1,1])rail(oak,u+s*.205,.212,-.411,.047,.424,.047)
+ }
+}
+
+function pressLight({rail,loc,a},{face,paint},{edge,oak,walnut}){
+ // Cool light on the pile falls off toward the opening and both jambs.
+ const pile=paint(128,96,c=>{
+  const pool=c.createRadialGradient(49,19,3,49,19,91)
+  pool.addColorStop(0,'#acd5d5')
+  pool.addColorStop(.52,'#689c9f')
+  pool.addColorStop(1,'#303d3b')
+  c.fillStyle=pool;c.fillRect(0,0,128,96)
+ })
+ face(new T.MeshBasicMaterial({map:pile}),...loc(-4.605,.004,-.658),4.79,2.844,a,-P/2)
+ const daylight=new T.MeshBasicMaterial({color:0xfff4db})
+ rail(daylight,-6.176,1.305,-2.042,1.504,1.125,.046)
+ for(const u of [-6.91,-6.18,-5.444])rail(edge,u,1.307,-1.984,.057,1.128,.074)
+ for(const y of [.753,1.378])rail(edge,-6.176,y,-1.983,1.544,.058,.08)
+ for(const [u,w] of [[-6.176,1.553],[-4.957,.878],[-4.104,.826],[-3.242,.856],[-2.514,.581]]){
+  const h=u< -6?.716:1.858
+  rail(oak,u,h/2,-2.051,w,h,.052)
+  rail(walnut,u,h/2,-2.018,w-.114,h-.135,.028)
+  rail(edge,u,h/2,-1.991,w-.175,h-.196,.045)
+  rail(oak,u,.095,-1.962,w,.184,.073)
+ }
+ rail(edge,-6.176,.73,-1.955,1.616,.062,.197)
+}
+
+function pressFurniture({rail,loc,a},{obj,box,shadow},{oak,walnut,leather}){
+ // Short bench on the window return. Two tub chairs turn in towards it.
+ rail(walnut,-6.72,.33,-.77,.54,.106,1.91)
+ rail(leather,-6.685,.431,-.77,.594,.108,1.89)
+ rail(leather,-6.911,.688,-.77,.11,.41,1.88)
+ for(const v of [-1.57,.026])rail(oak,-6.72,.141,v,.494,.282,.076)
+ const pad=new T.CylinderGeometry(.331,.311,.126,18).scale(1,1,.92)
+ const wrap=new T.Shape()
+ wrap.absarc(0,0,.367,-.37,Math.PI+.37,false)
+ wrap.absarc(0,0,.284,Math.PI+.37,-.37,true)
+ const tub=new T.ExtrudeGeometry(wrap,{depth:.47,curveSegments:9,bevelSize:.014,bevelThickness:.018,bevelSegments:2})
+ tub.rotateX(-Math.PI/2)
+ const pos=tub.attributes.position
+ for(let i=0;i<pos.count;i++){
+  const t=(.13-pos.getZ(i))/.5
+  pos.setY(i,pos.getY(i)*(.51+.49*t))
+ }
+ tub.computeVertexNormals()
+ const velvet=new T.MeshStandardMaterial({color:0x28827d,roughness:.8})
+ for(const [u,v,turn] of [[-5.254,-1.436,.12],[-4.294,-1.344,-.44]]){
+  const [x,,z]=loc(u,0,v)
+  shadow(x,z,1.3,1.24,.009)
+  obj(tub,velvet,x,.47,z,1,1,1,a+turn)
+  obj(pad,velvet,x,.432,z,1,1,1,a+turn)
+  obj(pad,walnut,x,.336,z,.993,.55,.993,a+turn)
+  for(const s of [-1,1])for(const t of [-1,1]){
+   const du=.222*s*Math.cos(turn)+.211*t*Math.sin(turn)
+   const dv=.211*t*Math.cos(turn)-.222*s*Math.sin(turn)
+   box(oak,...loc(u+du,.155,v+dv),.047,.31,.047,a+turn)
   }
  }
 }

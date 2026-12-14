@@ -1,6 +1,8 @@
+import {apronToe,stairRun} from './elevation.js'
 import {westKerbOpen} from '../city/west-approach.js'
 import {conversationOpen} from '../vandrehallen/conversation-room.js'
-import {lawCase} from '../vandrehallen/constitution.js'
+import {officeOpen} from '../vandrehallen/office-plan.js'
+import {galleryBronzes,lawCase} from '../vandrehallen/constitution.js'
 
 // The three plans use world coordinates. Keep the obstacle arrays live:
 // the herd joins asynchronously and its bounds move throughout the walk.
@@ -103,18 +105,24 @@ export function walkableAreas({
   if(insideBox(d,z,1.5,-45,.69,.69))return false
   if(z< -44.45)return d<3.41
   if(z< -41.55)return between(x,31.57,44.41)
-  if(z< -26)return liftPassageOpen(x,z,d)
+  return approachOpen(x,z,d)
+ }
+ function approachOpen(x,z,d){
+  // Clear the projecting nosings and standards before the layer change.
+  // Leave the full western route to the paternoster beside the cheek.
+  if(stairRun(z)>apronToe-.23&&z>=-27&&x>=37.7&&x<44)
+   return atStairFoot(d,z)
+  if(z< -26)return liftPassageOpen(x,z)
   return foyerOpen(x,z,d)
  }
  function atStairFoot(d,z){
-  return d<1.42&&Math.abs(z+18.5)-8.5<.08
+  return d<1.42&&stairRun(z)<apronToe+.08
  }
- function liftPassageOpen(x,z,d){
+ function liftPassageOpen(x,z){
   // The corridor wraps behind the lift and beneath the north landing.
   if(z< -31.98)return between(x,31.65,34.04)
   if(z< -28.98)return between(x,31.57,32.8)
-  if(z< -27)return between(x,31.57,38.16)||atStairFoot(d,z)
-  return x>31.57&&(x<38.16||d<1.42||z> -26.5&&x<42.42)
+  return between(x,31.57,z< -27?38.16:37.7)
  }
  function foyerOpen(x,z,d){
   if(z> -12.07)return sideLandingOpen(x,z,d)
@@ -129,9 +137,8 @@ export function walkableAreas({
   return atStairFoot(d,z)||Math.abs(x-48)<1.07&&z< -10.85
  }
  function vestibuleOpen(x,z){
-  // Clearances to the vestibule piers, closed court doors and record shelf.
-  const aisle=Math.abs(z+18.5)
-  if(Math.abs(x-44.65)<1.12&&(Math.abs(aisle-2.15)<.87||aisle>5.58))return false
+  // The glazed leaves stand open inside the reveal; allow room for the pulls.
+  if(Math.abs(x-44.65)<1.12&&Math.abs(z+18.5)>.68)return false
   if(x<34.76&&Math.abs(z+19.38)<1.79)return false
   return !(Math.abs(x-52)<1.67&&z< -24.31)
  }
@@ -146,6 +153,7 @@ export function walkableAreas({
  function upperValid(x,z){
   const d=Math.abs(x-41)
   if(z< -52.27)return chamberEnd(x,z,d)
+  if(x>44.59&&officeOpen(z+18.5,x-41))return true
   if(z>23.25&&x>33.5)return landstingOpen(d,z)
   if(z>13.37)return portraitWalk(x,z)
   // Beyond the hall wall, the room has its own returns and furniture.
@@ -172,7 +180,10 @@ export function walkableAreas({
  }
  function chamberArm(x,z){
   if(x<47.11)return z> -59.55&&Math.abs(Math.abs(z+56.9)-1.9)<1.02
-  return x<52.44&&z> -60.39&&z< -53.41
+  // Continue the outer arch's edge past the marble shaft and settee.
+  // Beyond its far arm (X 49.81), allow the turn up to the glazed leaf.
+  const edge=x<50.16?-59.55:-60.29
+  return x<52.44&&z>edge&&z< -53.41
  }
  // Desk-side route in hall coordinates. Pass under the clock, across
  // Gennemgangsværelset and round the dog-leg at the stair lobby.
@@ -242,7 +253,6 @@ export function walkableAreas({
   // Upper landing only. Neither the ground passage nor the stair is blocked.
   if(Math.hypot(z+45,d)<.81)return true
   if(z>7.12&&d>6.03)return true
-  if(insideBox(d,z,2.72,8,.74,.74))return true
   return d>6.43
  }
  function vandrehallenOpen(x,z,d){
@@ -258,8 +268,9 @@ export function walkableAreas({
   // Keep one solid boundary across the blind recesses and both end returns.
   if(z< -45&&x>47.10)return false // closed door and handles in the last bay
   if(between(z,-45.4,-26.10)&&x>44.59)return false
-  if(Math.abs(z+28.1)<.61&&x>44.54)return false
-  if(insideBox(x,z,46.72,-8.9,.61,.61))return false
+  for(const [u,v] of galleryBronzes){
+   if(insideBox(x,z,41-v,u-18.5,.61,.61))return false
+  }
   // Carry the Grundloven exclusion through to the wall behind the case.
   return !(Math.abs(z-lawCase.z)<lawCase.width/2+.24&&x>=lawCase.x-lawCase.depth/2-.25)
  }

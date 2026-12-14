@@ -1,10 +1,11 @@
+import {galleryPlaces,occupied} from './gallery-seats.js'
 import * as T from 'three'
 
 const P=Math.PI
 
 export function buildVisitors(geometry,timber,{publicGallery}){
 const {batch,cube,sphere,obj,flush,box,orb,cyl}=geometry
-const {cream,white,brass}=timber
+const {cream,white,brass,glow,walnut}=timber
 
 flush()
 batch.scene=publicGallery
@@ -156,8 +157,8 @@ function galleryVisitor(x,y,z,t,i){
   }
 }
 
-for(let a of [-1,1])for(let row=0;row<3;row++)for(let i=2;i<15;i++){
- if((row*19+i*7+a*3)%11<4)galleryVisitor(a*(1.19+i*.58),7.1+row*.34,11.02+row*1.25,0,11+row*83+i*3+a)
+for(let a of [-1,1])for(let row=0;row<3;row++)for(const [i,u] of galleryPlaces.entries()){
+ if(occupied(a,row,i))galleryVisitor(a*u,7.1+row*.34,11.02+row*1.25,0,11+row*83+i*3+a)
 }
 box(cream,0,12.97,13,26,.32,3)
 box(cream,0,12.41,10.87,26,.96,.46)
@@ -166,6 +167,13 @@ for(let a of [-1,1]){
 box(cream,a*12.23,9.78,12.54,.46,6.32,4.96)
 box(cream,a*12.51,9.71,10.97,1.04,6.53,.61)
 }
-for(let x of [-9,-3,3,9]){cyl(brass,x,12.39,12.24,.024,.91);orb(new T.MeshBasicMaterial({color:0xfff0cc}),x,11.83,12.24,.22,.21,.22)}
+// Warm wall arms on the four plaster pilasters behind the stepped backs.
+for(const x of [-9.6,-3.2,3.2,9.6]){
+ orb(walnut,x,9.79,14.446,.113,.19,.038)
+ box(brass,x,9.75,14.317,.036,.035,.272)
+ cyl(brass,x,9.81,14.19,.041,.117,.086)
+ orb(glow,x,9.994,14.19,.119,.149,.119)
+ cyl(brass,x,10.139,14.19,.048,.042,.018)
+}
 flush()
 }

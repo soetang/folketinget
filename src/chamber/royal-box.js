@@ -1,84 +1,87 @@
 import * as T from 'three'
 
-// Side 1: u runs towards the dais, v into the chamber. Stop every layer
-// of the generic wall at the underside of the gallery's lower rail.
-export function royalLining(box,m,u,y,v,w,h,d){
- const bottom=Math.max(2.83,y-h/2),top=y+h/2
- if(top<=bottom)return
- const left=u-w/2,right=u+w/2
- function strip(l,r,b,t){
-  if(r>l&&t>b)box(m,v-13,(b+t)/2,3-(l+r)/2,r-l,t-b,d,Math.PI/2)
+// In the 2013 high view, the two inner piers frame a continuous
+// passage. Only the ends return the full depth to the reading-room side.
+function pier(rail,{oak,edge,walnut},u,w,inner){
+ const d=inner?.735:2.188
+ rail(walnut,u,1.8,.668-d/2,w,3.6,d)
+ rail(oak,u,1.8,.705,w,3.6,.074)
+ for(const y of [.544,1.39,2.236,3.082]){
+  rail(walnut,u,y,.748,w-.161,.782,.02)
+  rail(oak,u,y,.761,w-.224,.702,.026)
  }
- // Keep the existing opening around the stepped royal seating above.
- if(top<=4.3||bottom>=8.2||left>=2.5||right<=-2.5){
-  strip(left,right,bottom,top)
-  return
- }
- strip(left,right,bottom,4.3)
- strip(left,right,8.2,top)
- const low=Math.max(bottom,4.3),high=Math.min(top,8.2)
- strip(left,-2.5,low,high)
- strip(2.5,right,low,high)
+ for(let i=0;i<5;i++)rail(edge,u,.121+i*.846,.757,w-.024,.063,.093)
 }
 
-// X31-plaster-public and R-audience3: shadowed horizontal divisions,
-// pale panels at the rear-gallery end and reflected light at the dais end.
-// Suggest the far joinery on one closed lining, not another passage.
-function farLining(c){
- const fill=(color,x,y,w,h)=>{
-  c.fillStyle=color
-  c.fillRect(x,y,w,h)
+function cases(rail,finish,u,w){
+ const {oak,edge,walnut}=finish
+ rail(walnut,u,1.36,-1.412,w,2.72,.216)
+ rail(0x291e18,u,1.515,-1.291,w-.069,1.947,.039)
+ for(const s of [-1,1])rail(oak,u+s*(w/2-.036),1.37,-1.25,.072,2.74,.34)
+ for(const y of [.55,1.71,2.136,2.546])rail(edge,u,y,-1.224,w-.075,.06,.308)
+ for(let j=1;j<=6;j++)rail(oak,u,.55+j*.166,-1.205,w-.078,.027,.257)
+ for(let j=1;j<5;j++)rail(oak,u+w*(j/5-.5),1.13,-1.184,.022,1.097,.253)
+ for(let i=0;i<10;i++){
+  const m=i<7?0x73352b:0x413336
+  rail(m,u+w*(i-4.5)/11,1.916,-1.161,w/11-.012,.336,.185)
  }
- fill('#392820',0,0,1024,256)
- fill('#221c19',0,0,1024,58)
- fill('#764c32',0,60,1024,7)
- for(const x of [278,344,410,548,614,680,828]){
-  fill('#261c17',x,73,58,140)
-  fill('#63302a',x,75,58,36)
-  for(let y=116;y<210;y+=12)fill('#735039',x,y,58,3)
- }
- for(const x of [189,226])fill('#978f86',x,80,30,99)
- for(const x of [474,512]){
-  fill('#231e1a',x,73,34,101)
-  fill('#766150',x+3,75,28,21)
- }
- const shade=c.createLinearGradient(0,0,0,256)
- shade.addColorStop(0,'#090704e6')
- shade.addColorStop(.58,'#100d090d')
- shade.addColorStop(1,'#0c090640')
- fill(shade,0,0,1024,256)
- const wash=c.createLinearGradient(0,132,0,256)
- wash.addColorStop(0,'#a5bac100')
- wash.addColorStop(1,'#a5bac158')
- fill(wash,747,132,72,124)
+ rail(0x211c1a,u,.295,-1.294,w-.089,.419,.056)
+ rail(edge,u,2.76,-1.236,w+.023,.074,.419)
 }
 
-function pier(rail,{oak,edge,walnut},u,w){
- rail(walnut,u,1.355,-.426,w,2.71,2.188)
- rail(oak,u,1.355,.705,w,2.71,.074)
- for(const y of [.66,1.46,2.26]){
-  rail(walnut,u,y,.748,w-.161,.735,.02)
-  rail(oak,u,y,.761,w-.224,.666,.026)
+function centreDoors(rail,{oak,edge,walnut,brass}){
+ rail(walnut,0,1.324,-1.398,1.588,2.648,.24)
+ for(const s of [-1,1]){
+  const u=s*.39
+  rail(oak,u,1.305,-1.261,.751,2.59,.069)
+  rail(0x252326,u,1.81,-1.212,.592,1.304,.033)
+  rail(walnut,u,.585,-1.216,.594,.838,.04)
+  rail(edge,u,.585,-1.189,.509,.741,.026)
+  rail(edge,u,1.81,-1.182,.035,1.305,.047)
+  for(const y of [1.525,2.116])rail(oak,u,y,-1.177,.592,.038,.049)
+  rail(brass,s*.082,1.118,-1.158,.048,.224,.103)
  }
- for(const y of [.21,1.06,1.86,2.66])rail(edge,u,y,.757,w-.024,.063,.093)
+ rail(edge,0,2.677,-1.329,1.6,.109,.409)
+}
+
+// The lit break towards the dais is a return within the sealed lining.
+// Local +u faces the dais, so the two notice sheets go at negative u.
+function farLining(rail,paint,finish){
+ const wash=paint(64,128,c=>{
+  const g=c.createLinearGradient(0,0,0,128)
+  g.addColorStop(0,'#262424')
+  g.addColorStop(.4,'#c6bda8')
+  g.addColorStop(.57,'#384442')
+  g.addColorStop(1,'#789296')
+  c.fillStyle=g;c.fillRect(0,0,64,128)
+ })
+ rail(new T.MeshBasicMaterial({map:wash}),4.12,1.287,-1.511,.904,2.574,.02)
+ rail(finish.walnut,-4.656,1.33,-1.414,1.905,2.66,.196)
+ for(const u of [-5.102,-4.278]){
+  rail(0xc5c1b6,u,1.643,-1.302,.648,1.278,.036)
+  for(let i=0;i<9;i++)rail(0x88847b,u,2.122-.116*i,-1.281,.494,.021,.009)
+ }
+ centreDoors(rail,finish)
+ for(const s of [-1,1]){
+  for(const u of [1.53,2.961])cases(rail,finish,s*u,1.421)
+ }
+ cases(rail,finish,5.21,1.251)
 }
 
 export function buildRoyalBays(rail,paint,finish){
  const {oak,edge,walnut}=finish
- // Bound the pocket inside the depth of the royal stair enclosure.
- const lining=new T.MeshStandardMaterial({map:paint(1024,256,farLining),roughness:1})
- rail(lining,0,1.355,-1.56,16,2.71,.08)
- rail(0x302018,0,2.77,-.44,16,.12,2.16)
- rail(oak,0,2.77,.7,16,.12,.12)
- rail(edge,0,2.721,.786,16,.043,.088)
- rail(0x48433c,0,-.025,-.76,16,.05,1.52)
- // Align the square piers with the two clock jambs. Clear spans are
- // 3.68 / 2.62 / 3.68 m; the fronts stop short of the walking perimeter.
+ rail(0x33231b,0,1.8,-1.56,16,3.6,.08)
+ rail(0x302018,0,3.863,-.44,16,.526,2.16)
+ rail(oak,0,3.67,.703,16,.14,.164)
+ rail(edge,0,3.603,.786,16,.043,.088)
+ rail(0x3e534f,0,-.025,-.76,16,.05,1.52)
+ rail(walnut,0,2.872,-1.304,12,.152,.432)
+ rail(edge,0,2.787,-1.237,12,.041,.37)
+ farLining(rail,paint,finish)
+ // Preserve clear spans of 3.68 / 2.62 / 3.68 at the clock jambs.
  for(const s of [-1,1]){
-  pier(rail,finish,s*1.76,.9)
-  pier(rail,finish,s*6.945,2.11)
-  for(const u of [1.345,2.175,5.925])rail(edge,s*u,1.35,.783,.07,2.7,.082)
-  rail(walnut,s*6.945,1.45,.793,.57,.72,.034)
-  rail(0x302018,s*6.945,1.45,.815,.436,.466,.02)
+  pier(rail,finish,s*1.76,.9,true)
+  pier(rail,finish,s*6.945,2.11,false)
+  for(const u of [1.345,2.175,5.925])rail(edge,s*u,1.8,.783,.07,3.6,.082)
  }
 }

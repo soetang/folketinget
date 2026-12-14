@@ -43,7 +43,7 @@ const lights=[-5.26,0,5.26],glassZ=-8.30
 function shell({obj,surface,box},{cream,sawn,shadeOak,honey},windowFloor){
  // Broad broken reflections across the herringbone, baked in vertex colours.
  const parquet=surface('herringbone_parquet',7.4,5.4)
- parquet.vertexColors=true;parquet.roughness=.35;parquet.normalScale.setScalar(.32)
+ parquet.vertexColors=true;parquet.roughness=.58;parquet.normalScale.setScalar(.32)
  // The linen throws a broad cool sheen across the open parquet. Break
  // it at the four seat banks (the rows below face across the room).
  const boards=windowFloor(new T.PlaneGeometry(22,16,64,40),lights,glassZ,1.36,6.6,(x,z,d,pool)=>{
@@ -52,7 +52,7 @@ function shell({obj,surface,box},{cream,sawn,shadeOak,honey},windowFloor){
    smooth(b,.46,1.11)*(1-smooth(b,5.28,5.97))
   const base=(.42+.22*Math.min(1,(11-a)*.6,(8-z)*.5))*(1-.38*banks)
   const sheen=pool*(1-.84*banks)*smooth(d,.8,2.35)
-  return [base+2.1*sheen,base+4.3*sheen,base+10.2*sheen]
+  return [base+.86*sheen,base+1.27*sheen,base+2.15*sheen]
  })
  obj(boards,parquet,0,.03,0,1,1,1,0,-P/2)
  box(cream,0,5.91,0,22,.14,16)
@@ -78,7 +78,7 @@ function walls({paint,box,obj,face},{white,cream,sawn,honey,shadeOak,raisedOak},
  // R-common1/2: honey raised fields, white dado cap, taut neutral
  // panels between deep white reveals. No projecting bars over the lights.
  const shadedSilk=taupe.clone()
- shadedSilk.color.setScalar(.37);shadedSilk.emissive.set(0x211e21)
+ shadedSilk.color.setScalar(.79);shadedSilk.emissive.set(0x423e43)
  function bay(x,z,r,w,panel=taupe,field=raisedOak){
   const {board:put,panel:infill}=wallCourses(box,field,x,z,r)
   put(cream,0,2.94,-.08,w,5.84,.16)
@@ -101,6 +101,7 @@ function walls({paint,box,obj,face},{white,cream,sawn,honey,shadeOak,raisedOak},
   if(!panel)return
   put(panel,0,3.456,.01,w-.24,3.17,.036)
   for(const a of [-1,1]){
+   put(cream,a*(w/2-.094),3.456,.029,.03,3.26,.032)
    put(white,a*(w/2-.133),3.456,.043,.063,3.19,.052)
    put(white,0,3.456+a*1.562,.043,w-.24,.063,.052)
   }
@@ -288,12 +289,14 @@ function pendants({cyl,obj,orb},{white,gilt,brass,pearl}){
   cyl(white,x,5.772,z,.293,.136,.469,32)
   cyl(gilt,x,5.66,z,.06,.098,.146)
   cyl(gilt,x,5.511,z,.016,.26)
+  cyl(brass,x,3.833,z,.399,.037,.399,32)
+  cyl(gilt,x,3.671,z,.371,.038,.378,32)
   cyl(gilt,x,5.327,z,.134,.125,.095)
   obj(glass,opal,x,0,z,1,1,1)
   for(const geo of [bowl,neck])obj(geo,gilt,x,0,z,1,1,1)
   for(let j=0;j<16;j++){
    const t=j*P/8,u=Math.sin(t),v=Math.cos(t)
-   if(j%2===0)obj(rib,gilt,x,0,z,1,1,1,t)
+   obj(rib,gilt,x,0,z,1,1,1,t)
    orb(gilt,x+u*.674,4.004,z+v*.674,.133,.079,.065,t)
    cyl(brass,x+u*.597,3.829,z+v*.597,.058,.081,.085)
    orb(pearl,x+u*.597,3.727,z+v*.597,.078,.105,.078)
@@ -367,9 +370,18 @@ function endWalls({paint,box,face},{sawn,shadeOak,white,cream}){
   }
   paintBalconies()
 
-  sitter(356,202,1.08)
-  rect('#673823',318,262,155,37)
-  rect('#b68352',317,260,162,5)
+  // The standing speaker leans out over the left rostrum.
+  function rostrum(){
+   rect('#4a3028',334,246,142,128)
+   rect('#875b41',349,255,109,91)
+   sitter(394,211,1.16)
+   c.strokeStyle='#393133';c.lineWidth=15
+   c.beginPath();c.moveTo(386,233);c.lineTo(410,255);c.lineTo(451,266);c.stroke()
+   rect('#3d2620',350,269,149,51)
+   rect('#c2965d',346,266,155,6)
+   oval('#dfa875',454,264,11,5)
+   for(let j=0;j<7;j++)rect('#936142',361+j*20,278,8,35)
+  }
   function paintAudience(){
    for(let row=0;row<5;row++){
     const n=51-row*7
@@ -381,8 +393,9 @@ function endWalls({paint,box,face},{sawn,shadeOak,white,cream}){
    }
   }
   paintAudience()
+  rostrum()
 
-  for(const x of [91,654,1003,1085,1905])sitter(x,339+r()*42,1.56)
+  for(const x of [91,654,1003,1085,1905])sitter(x,305+r()*60,1.5+r()*.4)
   const glaze=c.createLinearGradient(0,0,0,512)
   glaze.addColorStop(0,'#ba9e7a38');glaze.addColorStop(.55,'#4828163b');glaze.addColorStop(1,'#29171266')
   rect(glaze,0,0,2048,512)
@@ -392,37 +405,9 @@ function endWalls({paint,box,face},{sawn,shadeOak,white,cream}){
  face(picture,10.812,2.994,0,12.69,4.76,-P/2)
  box(sawn,10.805,.32,0,.11,.58,12.69)
  box(shadeOak,10.755,.579,0,.14,.078,12.69)
- // Opposite wall: a separate, brightly coloured frieze interrupted by a
- // closed oak door. An original graphic study of the bands in the far bay.
- const frieze=new T.MeshBasicMaterial({map:paint(1024,256,c=>{
-  const g=c.createLinearGradient(0,0,1024,0)
-  g.addColorStop(0,'#ae934c');g.addColorStop(.64,'#dfc976');g.addColorStop(1,'#ffecaf')
-  c.fillStyle=g;c.fillRect(0,0,1024,256)
-  function disk(x,y,r,col){
-   c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,2*P);c.fill()
-  }
-  for(const a of [-1,1]){
-   c.save();c.translate(305,0);c.transform(1,0,a*.6,1,0,0)
-   for(let j=-5;j<6;j++){
-    c.fillStyle=j%2?'#f8eabd':'#a47446'
-    c.fillRect(j*45,0,8,186)
-   }
-   c.restore()
-  }
-  for(let i=0;i<5;i++)disk(873,66,100-i*22,['#e68c43','#ffefcc','#c34b32','#f3e5d0','#566d92'][i])
-  for(let i=0;i<20;i++){
-   c.save();c.translate(23+40*i,41+19*Math.sin(i*3));c.rotate(.74)
-   disk(0,-14,7,'#c44925')
-   c.fillStyle='#c44925';c.fillRect(-6,-8,13,28);c.fillRect(-16,1,36,5);c.fillRect(-6,19,5,16);c.fillRect(5,18,5,21)
-   c.restore()
-  }
-  for(let i=0;i<26;i++){
-   const x=i*39+22,y=129+19*Math.sin(i*17),coat=['#384865','#58656e','#294043','#ece0cd','#775240'][i%5]
-   disk(x,y,11,'#cc8e54');disk(x,y-7,9,'#69473c')
-   c.fillStyle=coat;c.fillRect(x-16,y+11,32,63)
-   c.fillRect(x-13,y+70,9,47);c.fillRect(x+5,y+70,9,47)
-  }
- })})
+ const band=paint(2048,512,paintFrieze)
+ band.anisotropy=8
+ const frieze=new T.MeshBasicMaterial({map:band})
  face(frieze,-10.821,3.124,0,12.69,2.68,P/2)
  for(const a of [-1,1]){
   const x=a*10.79,y=a<0?4.514:5.391
@@ -432,18 +417,100 @@ function endWalls({paint,box,face},{sawn,shadeOak,white,cream}){
  }
 }
 
+// Crossed bands behind tumbling vermilion figures,
+// dark formal groups below, then a bright, radial window-end scene.
+function paintFrieze(c){
+ c.scale(2,2)
+ const g=c.createLinearGradient(0,0,1024,0)
+ g.addColorStop(0,'#ae934c');g.addColorStop(.64,'#efda80');g.addColorStop(1,'#fff3cd')
+ c.fillStyle=g;c.fillRect(0,0,1024,256)
+ c.lineJoin=c.lineCap='round'
+ function line(color,w,...points){
+  c.strokeStyle=color;c.lineWidth=w;c.beginPath()
+  for(let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1])
+  c.stroke()
+ }
+ function oval(color,x,y,w,h){
+  c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,0,0,2*P);c.fill()
+ }
+ function rays(){
+  for(const a of [-1,1])for(let i=0;i<6;i++){
+   const x=52+i*103
+   for(const [w,col] of [[17,'#a16a40'],[10,'#f3debd'],[3,'#b78356']])
+    line(col,w,x,0,x+a*208,246)
+  }
+  c.save();c.translate(940,64)
+  for(let j=0;j<24;j++){
+   c.rotate(P/12)
+   line('#f6da6e',10,57,0,158,0)
+  }
+  for(const [r,col] of [[85,'#ef8738'],[65,'#faf0df'],[44,'#e5523c'],[23,'#fff4ea'],[7,'#4661a2']])
+   oval(col,0,0,r,r)
+  c.restore()
+ }
+ function tumble(x,y,i){
+  const red=i%3?'#c73d17':'#d95219',bend=12*Math.sin(i*7)
+  c.save();c.translate(x,y);c.rotate(.66*Math.sin(i*2)+.18)
+  oval(red,1,-12,6,6);oval(red,0,0,9,12)
+  line(red,5,-4,6,-8,14,-10+bend,20)
+  line(red,6,3,7,9,12,10-bend,18)
+  line(red,5,-3,-6,-12,-4,-15,bend)
+  line(red,5,4,-7,11,-4,16,-7-bend)
+  c.restore()
+ }
+ function delegate(x,y,k,i,coat){
+  const skin='#cd956d',trim='#e7d7bb',lean=5*Math.sin(i*4)
+  c.save();c.translate(x,y);c.scale(k,k)
+  for(const a of [-1,1]){
+   line(coat,11,a*7,61,a*8,94,a*9+lean,119)
+   line('#342e30',5,a*9+lean,120,a*12+lean,120)
+  }
+  oval(coat,0,39,19,35)
+  line(trim,13,-1,12,0,17)
+  line('#402e31',3,0,15,2,34)
+  for(const a of [-1,1]){
+   line('#ffffff38',2,a*12,12,a*8,24,0,38)
+   const hand=i%3===0?a*18:a*5
+   line(coat,9,a*13,15,a*19,42,hand,51+lean*a)
+   oval(skin,hand,52+lean*a,4,3)
+  }
+  oval(skin,lean,0,8,11)
+  oval(i%2?'#675145':'#ac9984',lean,-7,8,5)
+  line('#734736',1.5,lean-4,-1,lean-1,-1)
+  line('#f0b985',2,lean,0,lean-2,4)
+  c.restore()
+ }
+ rays()
+ for(let i=0;i<22;i++)tumble(108+i*31,24+9*Math.sin(i*5),i)
+ for(const [i,x] of [109,160,209,248,316,348,642,680,717,766].entries())tumble(x,74+9*Math.sin(i),i+7)
+ const suits=['#343338','#494c51','#242533','#60606a','#27262b']
+ for(const [i,x] of [53,96,137,176,213,268,307,365,635,668,708,751,800].entries()){
+  const k=.86+.19*Math.sin(i*3.6)
+  delegate(x,226-121*k-13*Math.sin(i),k,i,suits[i%5])
+ }
+ for(const [i,x] of [240,334,390,651,837,873,923,964,997].entries())
+  delegate(x,154+20*Math.sin(i*2),.73,i,[...suits,'#cf863f','#718dad','#3c4250','#bb8d42'][i])
+}
+
 function stage({box,cyl},{sawn,shadeOak,raisedOak,honey,brass,pearl}){
  // The frieze-end sill is on the stage. Q-faelles-hall0 shows an open leaf;
  // retain a closed pair here since the adjoining room isn't modelled.
  function stageDoor(deck){
   box(shadeOak,-10.79,deck+1.385,0,.151,2.77,2.31)
-  box(sawn,-10.671,deck+2.665,0,.201,.21,2.34)
-  box(honey,-10.555,deck+2.745,0,.043,.046,2.38)
+  box(shadeOak,-10.671,deck+2.665,0,.201,.21,2.34)
+  // Three returns around the head, with the small green plaque centred above.
+  for(const [r,x,m] of [[.93,-10.594,shadeOak],[1,-10.562,0x864821],[1.08,-10.55,0x582e1b],[1.14,-10.535,shadeOak]]){
+   const h=2.56+r-.93
+   for(const a of [-1,1])box(m,x,deck+h/2,a*r,.069,h,.059)
+   box(m,x,deck+h,0,.069,.059,2*r+.059)
+  }
+  box(0x448060,-10.49,deck+2.714,0,.025,.104,.178)
+  box(pearl,-10.474,deck+2.714,0,.009,.054,.021)
   box(sawn,-10.617,deck-.027,0,.26,.062,2.28)
   for(const a of [-1,1]){
    const z=a*.46
-   box(sawn,-10.691,deck+1.28,a*1.032,.181,2.56,.214)
-   box(honey,-10.59,deck+1.28,a*.952,.047,2.56,.038)
+   box(shadeOak,-10.691,deck+1.28,a*1.032,.181,2.56,.214)
+   box(shadeOak,-10.59,deck+1.28,a*.952,.047,2.56,.038)
    box(sawn,-10.68,deck+1.267,z,.082,2.502,.89)
    for(const h of [.481,1.267,2.053]){
     box(shadeOak,-10.628,deck+h,z,.03,.69,.702)
@@ -457,16 +524,20 @@ function stage({box,cyl},{sawn,shadeOak,raisedOak,honey,brass,pearl}){
   const front=nosings[0],x=-(front+wingFront)/2,d=wingFront-front
   box(sawn,x,deck-stageRise/2,z,d,stageRise,.86)
   box(shadeOak,-front+.013,.48,z,.037,.614,.694)
-  raisedOak(-front+.034,.48,z,.627,.547,.026,P/2)
+  box(honey,-front+.03,.48,z,.013,.566,.645)
+  raisedOak(-front+.039,.48,z,.597,.52,.026,P/2)
   box(shadeOak,x,.099,z,d+.052,.138,.9)
   box(honey,x,deck-.054,z,d+.034,.053,.89)
   box(sawn,x,deck+.022,z,d+.06,.044,.92)
   // Low brass lamps on the projecting ends of the cheeks.
   const lamp=-front-.39
-  box(brass,lamp,deck+.068,z,.426,.048,.53)
-  cyl(brass,lamp,deck+.32,z,.018,.46)
-  cyl(pearl,lamp,deck+.534,z,.096,.075,.112)
-  cyl(brass,lamp,deck+.594,z,.218,.048,.132,24)
+  box(shadeOak,lamp,deck+.064,z,.55,.04,.62)
+  box(brass,lamp,deck+.093,z,.51,.018,.58)
+  cyl(brass,lamp,deck+.131,z,.079,.06,.044)
+  cyl(brass,lamp,deck+.353,z,.012,.39)
+  cyl(pearl,lamp,deck+.559,z,.075,.093,.132)
+  cyl(pearl,lamp,deck+.602,z,.243,.012,.243,24)
+  cyl(brass,lamp,deck+.632,z,.253,.061,.099,24)
  }
 
  const deck=.03+stageRise,back=10.88
@@ -474,7 +545,8 @@ function stage({box,cyl},{sawn,shadeOak,raisedOak,honey,brass,pearl}){
  // height at the front of the nosing, including the landing lip.
  nosings.forEach((front,i)=>{
   const y=.03+i*riser,d=back-front
-  box(shadeOak,-back+(d-.024)/2,y+(riser-.042)/2,0,d-.024,riser-.042,2*halfFlight)
+  box(shadeOak,-back+(d-.024)/2,y+(riser-.056)/2,0,d-.024,riser-.056,2*halfFlight)
+  box(0x482519,-back+(d-.024)/2,y+riser-.049,0,d-.024,.014,2*halfFlight)
   box(sawn,-back+d/2,y+riser-.021,0,d,.042,2*halfFlight)
  })
  for(const a of [-1,1]){
@@ -492,6 +564,16 @@ function colonnades({surface,box,obj,cyl,orb,shadow},sawn){
  marble.color.setRGB(.91,1.18,1.92);marble.roughness=.38;marble.normalScale.setScalar(.29)
  // Separately turned plinths, shaft, necking and bell keep veining upright.
  const foot=turned([[.341,.281],[.39,.29],[.404,.331],[.404,.37],[.365,.401],[.356,.422],[.392,.449],[.39,.47],[.35,.49]])
+ // Folded, pointed leaves with a curled tip over the bell.
+ const leaf=new T.PlaneGeometry(1,1,4,5)
+ const rows=[[.044,5.021,.441],[.081,4.963,.493],[.086,4.934,.437],[.102,4.85,.386],[.074,4.737,.36],[.031,4.64,.315]]
+ rows.forEach(([w,y,r],j)=>{
+  for(let i=-2;i<=2;i++){
+   const ridge=i===0?.025:0
+   leaf.attributes.position.setXYZ(j*5+i+2,i*w/2,y-Math.abs(i)*.011,r+ridge)
+  }
+ })
+ leaf.computeVertexNormals()
  const head=turned([[.311,4.551],[.346,4.57],[.338,4.617],[.31,4.638],[.351,4.866],[.459,4.993],[.47,5.064]])
  for(const a of [-1,1])for(const z of [-6.18,-2.06,2.06,6.18]){
   const x=a*8.857
@@ -507,7 +589,8 @@ function colonnades({surface,box,obj,cyl,orb,shadow},sawn){
   }
   for(let j=0;j<12;j++){
    const t=j*P/6
-   orb(marble,x+.381*Math.sin(t),4.829,z+.381*Math.cos(t),.086,.16,.061,t,.31)
+   obj(leaf,marble,x,0,z,1,1,1,t)
+   orb(marble,x+.415*Math.sin(t),4.957,z+.415*Math.cos(t),.073,.065,.067,t)
   }
   box(marble,x,5.103,z,.951,.083,.951)
   shadow(x,z,rise ? .87 : 1.75,1.75,.045+rise)

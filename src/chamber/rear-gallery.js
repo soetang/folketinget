@@ -1,3 +1,5 @@
+import {buildEndBoxes} from './rear-boxes.js'
+import {galleryBack} from './gallery-seats.js'
 import {buildOccupations} from './occupations.js'
 import * as T from 'three'
 import {buildSkejten} from './skejten.js'
@@ -8,6 +10,7 @@ export function buildRearGallery(geometry,timber,{hall,balconyCarving}){
  const {chamberFinish}=timber
  buildRearBenches(geometry,chamberFinish)
  buildGalleryPiers(geometry,chamberFinish)
+ buildEndBoxes(geometry,chamberFinish,balconyCarving.spindle)
  buildOccupations(geometry,chamberFinish)
  buildRearDoor(geometry,chamberFinish)
  buildSkejten(geometry,chamberFinish)
@@ -16,40 +19,45 @@ export function buildRearGallery(geometry,timber,{hall,balconyCarving}){
  buildFlags(geometry,chamberFinish)
 }
 
-function buildRearBenches({box,obj},{cream,oak,walnut,edge}){
-// R-audience3, F-aac9: stepped chestnut benches between four pale
-// piers. The recess stops short of the lobby wall behind the lintel.
-const lining=0x625a53
-box(lining,0,5.55,11.77,26,2.58,.12)
-box(walnut,0,4.282,10.98,26,.056,1.58)
-box(lining,0,6.78,10.91,26,.12,1.76)
-for(const s of [-1,1]){
- box(cream,s*11.3,5.94,10.98,3.4,1.68,1.65)
- box(walnut,s*11.3,4.7,11.14,3.4,.8,1.28)
-}
-// The short upholstered backs have a rounded crown, with a dark reveal
-// under each row. Omit end places where the pale stair rises alongside.
-const pad=new T.Shape()
-pad.moveTo(-.25,0);pad.lineTo(-.25,.36)
-pad.quadraticCurveTo(-.25,.423,-.17,.423)
-pad.quadraticCurveTo(0,.448,.17,.423)
-pad.quadraticCurveTo(.25,.423,.25,.36)
-pad.lineTo(.25,0);pad.closePath()
-const back=new T.ExtrudeGeometry(pad,{depth:.081,bevelEnabled:false,curveSegments:2})
-for(const x of [-6.4,0,6.4]){
- for(let row=0;row<3;row++){
-  const y=5.04+row*.49,z=10.57+row*.49,n=10-row,w=n*.534
-  box(walnut,x,y-.311,z+.009,w,.615,.374)
-  box(oak,x,y-.021,z-.187,w,.068,.073)
-  box(edge,x,y+.015,z-.198,w,.018,.092)
-  for(let i=0;i<n;i++)
-   obj(back,0x855339,x+(i-(n-1)/2)*.534,y,z,1,1,1,0,.136)
-  for(const s of [-1,1])for(let k=0;k<2;k++){
-   const h=y-.31+k*.245-4.31
-   box(0xa6a198,x+s*(w/4+1.35),4.31+h/2,z-.085+k*.245,2.7-w/2,h,.245)
+// Four chestnut crests and pale inset stairs.
+// This is a compressed elevation, not a walkable second visitor route:
+// 365 mm pitch between the oak and the lining at 11.71, below the 6.72 soffit.
+function buildRearBenches({box,obj,cyl},{cream,white,oak,walnut,edge}){
+ const back=galleryBack(),bronze=0x392d26
+ box(0xb9afa1,0,5.55,11.77,26,2.58,.12)
+ box(walnut,0,4.282,10.98,26,.056,1.58)
+ box(0xb6ab9a,0,6.78,10.91,26,.12,1.76)
+ for(const x of [-6.4,0,6.4]){
+  for(const [row,n] of [9,8,7,7].entries()){
+   const y=5+row*.36,z=10.44+row*.365,w=n*.534
+   box(walnut,x,(y+4.31)/2,z+.02,w,y-4.31,.365)
+   box(oak,x,y-.057,z-.16,w,.068,.073)
+   box(edge,x,y-.018,z-.169,w,.018,.092)
+   for(let i=0;i<n;i++)
+    obj(back,0x855339,x+(i-(n-1)/2)*.534,y,z,1,1,1,0,.136)
+   for(const s of [-1,1])lowerSteps(box,x,s,w,y,z,white)
   }
+  for(const s of [-1,1]){
+   // Only the upper part of the closed door shows above the rear step.
+   const u=x+s*2.28
+   box(0x958c80,u,6.105,11.684,.78,1.14,.043)
+   box(cream,u,6.082,11.657,.69,1.094,.018)
+   box(0xc5bcae,u,6.21,11.64,.55,.69,.018)
+   for(const k of [-1,1])box(white,u+k*.38,6.11,11.65,.051,1.15,.064)
+   box(white,u,6.675,11.65,.818,.05,.064)
+  }
+  box(bronze,x,5.344,10.238,5.4,.022,.024)
+  for(const u of [-2.46,0,2.46])cyl(bronze,x+u,5.23,10.238,.012,.23)
  }
 }
+
+function lowerSteps(box,x,s,w,y,z,white){
+ const width=2.7-w/2,u=x+s*(2.7-width/2)
+ for(let k=0;k<2;k++){
+  const h=y-.48+k*.18-4.31,front=z-.1625+k*.1825
+  box(0xbab2a6,u,4.31+h/2,front+.09125,width,h,.1825)
+  box(white,u,4.31+h-.021,front,width,.042,.044)
+ }
 }
 
 function buildGalleryPiers({box,face},{cream,white,oak,edge}){

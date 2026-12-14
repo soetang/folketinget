@@ -1,9 +1,10 @@
+import {apronToe,stairFlights,stairRise} from '../navigation/elevation.js'
 import {texturedTriangles} from '../render/mesh-surface.js'
 import * as T from 'three'
 
 const P=Math.PI
 
-// Grand entrance stairs. Ground-local: 9 risers, a 2m landing, then 27 risers.
+// Grand entrance stairs. Ground-local: broad apron, then three narrower runs.
 // R-landing1 / R-stair2. Bake the small occlusion gradients into the
 // mouldings and stone profiles: the foyer lights don't cast stair shadows.
 function relief(){
@@ -499,21 +500,26 @@ function wells(dir,Z){
   cornice(side,Z,yaw)
  }
 }
-return {wells,plaster}
+return {wells,plaster,wash}
 }
 
 // One shared stone flight mesh. Run increases along local +z. Above the
 // black margins the darkening tightens against the skirt, not across the walk.
+const mainRuns=stairFlights.slice(1)
+const level=n=>.03+stairRise*n
+const folds=mainRuns.flatMap(({start,going,count,base})=>[
+ [start,level(base)],[start+going*count,level(base+count)]
+])
 function stoneFlight(){
 const steps=relief()
 function course(s,top,depth,step){
- const h=step?1/6:.24
+ const h=stairRise
  const profile=step?[
   [0,-h,.34],[.017,-h+.011,.52],[.017,-h+.037,.82],
   [.017,-.071,.77],[.017,-.055,.33],[.003,-.047,.47],
   [.001,-.043,.97],[.001,-.006,.98],[.006,0,1.25],
   [.027,0,1.02],[depth-.075,0,.93],[depth-.016,0,.66],[depth,0,.38]
- ]:[[0,0,s===3?.79:.54],[.026,0,.99],[depth-.075,0,1],[depth,0,s===3?.54:.38]]
+ ]:[[0,0,.68],[.026,0,.99],[depth-.075,0,1],[depth,0,.42]]
  const pt=([x,weight],[t,v,l])=>[x,top+v,s+t,x*1.25,(s+t+v)*1.25,l*weight]
  function band(cols){
   for(let j=1;j<profile.length;j++){
@@ -529,13 +535,17 @@ function course(s,top,depth,step){
   [.486,.98],[.49,.57],[.494,1],[1.24,1],[1.47,.81]])
  band([[1.47,.24],[1.57,.21],[1.69,.13],[2,.11]])
 }
-for(const [start,base,count] of [[0,.03,9],[5,1.53,27]])
- for(let i=0;i<count;i++)course(start+i/3,base+(i+1)/6,1/3,true)
-for(const s of [3,4])course(s,1.53,1,false)
+for(const {start,base,count,going} of mainRuns)
+ for(let i=0;i<count;i++)course(start+i*going,level(base+i+1),going,true)
+for(let i=1;i<folds.length-1;i+=2){
+ const [s,y]=folds[i],depth=(folds[i+1][0]-s)/2
+ course(s,y,depth,false)
+ course(s+depth,y,depth,false)
+}
 return steps.finish()
 }
 
-// One folded soffit through both flights and the intermediate landing.
+// One folded soffit through the flights and both intermediate landings.
 // The pale plaster finish and moulded string are inferred. Keep the
 // 24 cm section and the original stair line beneath the dark stone steps.
 function foldedSoffit(){
@@ -547,7 +557,6 @@ function foldedSoffit(){
   [2.017,-.061,.61],[2.017,-.032,1],[1.997,-.032,.94],
   [1.997,-.003,.86],[0,-.003,.86]
  ]
- const folds=[[0,.03],[3,1.53],[5,1.53],[14,6.03]]
  for(let i=1;i<folds.length;i++){
   const [s,y]=folds[i-1],[t,h]=folds[i]
   for(const sign of [-1,1]){
@@ -562,24 +571,72 @@ function foldedSoffit(){
  return lining.finish()
 }
 
+// 1926, plate 2: dark flared courses, a separate flat
+// under the lamps, then the narrow well. Fill to the flags at each end.
+function approach({box,shadow,cyl,orb,face},{brass,glow},{marble},stone,wash,Z){
+ const {going,count}=stairFlights[0],deck=level(count)
+ const bronze=0x493729
+ for(let i=0;i<count;i++){
+  const start=apronToe+i*going,end=i===count-1?0:start+going
+  const w=5.44-.14*i,y=level(i+1),depth=end-start
+  box(stone,41,(y+.03)/2-.02,Z((start+end)/2),w,y-.07,depth)
+  box(0x655f54,41,y-.026,Z((start+end)/2),w+.012,.028,depth)
+  box(stone,41,y-.006,Z((start+end)/2-.009),w+.02,.012,depth+.018)
+  box(0x857761,41,y-.004,Z(start-.009),w-.22,.011,.024)
+ }
+ shadow(41,Z(apronToe),5.9,.61,.035)
+ shadow(41,Z(-.03),4.17,.54,deck+.004)
+ function grip(x,a,y,b,h){
+  const dz=Z(b)-Z(a)
+  box(brass,x,(y+h)/2,Z((a+b)/2),.034,.036,Math.hypot(dz,h-y),0,-Math.atan((h-y)/dz))
+ }
+ for(const side of [-1,1]){
+  const x=41+side*2.15
+  for(const [s,y] of [[-1.72,level(1)],[-.84,deck]]){
+   cyl(brass,x,y+.416,Z(s),.017,.832)
+   cyl(bronze,x,y+.021,Z(s),.057,.042,.032)
+  }
+  grip(x,-1.72,level(1)+.83,-.84,deck+.83)
+  grip(x,-.84,deck+.83,-.49,deck+.83)
+  box(brass,41+side*1.98,deck+.83,Z(-.49),.37,.036,.034)
+  cyl(brass,41+side*1.81,deck+.735,Z(-.49),.019,.19)
+  const post=41+side*1.95,z=Z(-.39)
+  box(marble,post,deck+.29,z,.47,.58,.45)
+  for(const [y,w,h,m] of [[.06,.54,.12,stone],[.56,.53,.075,stone],[.625,.46,.06,bronze]])
+   box(m,post,deck+y,z,w,h,w)
+  // Narrow brass return dies into the oak cheek at the second step.
+  grip(41+side*1.81,-.49,deck+.83,.47,level(6)+.88)
+  standard(post,z,deck+.65)
+ }
+ function standard(x,z,y){
+  for(const [v,r,h,t] of [[.065,.169,.13,.15],[.17,.13,.09,.062],[.96,.053,1.5,.044],
+    [1.73,.062,.1,.082],[1.84,.074,.15,.216],[1.94,.232,.065,.222]])
+   cyl(bronze,x,y+v,z,r,h,t)
+  for(const v of [.134,.23,.91,1.68,1.78])cyl(brass,x,y+v,z,v<.2?.15:.072,.03)
+  orb(glow,x,y+2.01,z,.214,.121,.214)
+  const facing=Z(0)<Z(-1)?0:P
+  face(wash,x,y+2.02,Z(-.51),1.85,1.85,facing)
+ }
+}
+
 export function buildGrandStair(geometry,timber,rooms){
 const {obj,box,paint,shadow}=geometry
 const finishes=stairFinishes(paint),{graphite,border,strip,oak}=finishes
 const wood=joinery(geometry,finishes),{carving,newel,rail}=wood
-const {wells,plaster}=stairWalls(geometry,timber,rooms,finishes,wood)
+const {wells,plaster,wash}=stairWalls(geometry,timber,rooms,finishes,wood)
 const flight=stoneFlight(),soffit=foldedSoffit()
 for(const dir of [-1,1]){
  const Z=s=>-18.5+dir*(8.5+s)
  obj(flight,graphite,41,0,Z(0),1,1,1,dir===1?0:P)
- for(const [start,base,count] of [[0,.03,9],[5,1.53,27]]){
+ for(const {start,base,count,going} of mainRuns){
   for(let i=0;i<count;i++){
-   const s=start+i/3,top=base+(i+1)/6
-   box(border,41,top-1/12-.003,Z(s+(1/3+.018)/2),4,1/6-.006,1/3-.018)
+   const s=start+i*going,top=level(base+i+1)
+   box(border,41,top-stairRise/2-.003,Z(s+(going+.018)/2),4,stairRise-.006,going-.018)
    box(strip,41,top-.0025,Z(s+.009),2.94,.008,.017)
   }
  }
  obj(soffit,plaster,41,0,Z(0),1,1,1,dir===1?0:P)
- shadow(41,Z(0),4.56,.51,.035)
+ approach(geometry,timber,rooms,border,wash,Z)
 
  wells(dir,Z)
  guards(Z)
@@ -592,9 +649,9 @@ function guards(Z){
  for(const side of [-1,1]){
   const x=41+side*1.801,lip=41+side*2.023
   box(mosaic,41+side*2.22,6.034,Z(6.9),.14,.005,14.42)
-  newel(x,.03+2/6,Z(.558),.319,.345)
-  shadow(41+side*1.72,Z(.5),.55,.32,.033+2/6)
-  const posts=[[.558,.03+2/6],[3,1.53],[5,1.53],[8,3.03],[11,4.53],[13.84,6.03]]
+  newel(x,level(6),Z(.53),.319,.345)
+  shadow(41+side*1.72,Z(.5),.55,.32,level(6)+.003)
+  const posts=[[.53,level(6)],...folds.slice(1,-1),[13.84,6.03]]
   for(let i=1;i<posts.length;i++){
    const [s,y]=posts[i],[u,h]=posts[i-1]
    if(i<posts.length-1)newel(x,y,Z(s))
