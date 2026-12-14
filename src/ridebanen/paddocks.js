@@ -5,11 +5,11 @@ const P=Math.PI
 // P-18/19 and F-aligned: paired turnout pens and one open schooling ground.
 // Same outline for the sand, cobble cutout and bridge-facing rail.
 const bow=i=>[37.7*Math.cos(i*P/48),149+15*Math.sin(i*P/48)]
-export function buildPaddocks(geometry,{mobile,block}){
+export function buildPaddocks(geometry,{mobile,block,railBarrier}){
   buildGround(geometry,mobile)
   const steel=new T.MeshStandardMaterial({color:0x626267,metalness:.24,roughness:.5})
   const tube=new T.CylinderGeometry(1,1,1,8)
-  const rail=paddockRails(geometry,block,steel,tube)
+  const rail=paddockRails(geometry,railBarrier,steel,tube)
   const chainedStones=bridgeStones(geometry,block,steel,tube)
   const waterTubs=drinkingTubs(geometry,block)
   for(const s of [-1,1]){
@@ -20,9 +20,12 @@ export function buildPaddocks(geometry,{mobile,block}){
       rail(32.5*s,z,35*s,z+dir*2.5)
     }
     for(let x of [4.6*s,35*s]){
+      // Keep square clearance at the two gate stiles, not along the bends.
+      for(const z of [84,88])block(x,z,.09,.09)
       rail(x,76.5,x,81.5);rail(x,81.5,x,84,true);rail(x,88,x,95.5)
     }
     rail(4.6*s,100,37.7*s,100)
+    for(const z of [126,130])block(37.7*s,z,.09,.09)
     rail(37.7*s,100,37.7*s,126);rail(37.7*s,130,37.7*s,149)
     for(let i=0;i<23;i++){
       const [x,z]=bow(i),[u,v]=bow(i+1)
@@ -189,7 +192,7 @@ function paintFooting(c,density){
 
 // R-paddock-2021: flat paired cheeks with a round head, through tubes,
 // and a much heavier handrail. Project the fittings in post-local metres.
-function paddockRails({obj,box,paint,shadow,iron},block,steel,tube){
+function paddockRails({obj,box,paint,shadow,iron},railBarrier,steel,tube){
   const posts=new Set(),levels=[.27,.65,1.04,1.49]
   const cheek=new T.Shape()
   cheek.moveTo(-.05,0);cheek.lineTo(.05,0);cheek.lineTo(.05,1.502)
@@ -236,9 +239,7 @@ function paddockRails({obj,box,paint,shadow,iron},block,steel,tube){
   }
   return function rail(x,z,u,v,gate=false){
     const dx=u-x,dz=v-z,len=Math.hypot(dx,dz),yaw=Math.atan2(dx,dz),n=Math.ceil(len/2.6)
-    // Short collision pieces follow the arc rather than enclosing its corners.
-    const pieces=dx&&dz?Math.ceil(len/.55):1
-    for(let i=0;i<pieces;i++)block(x+dx*(i+.5)/pieces,z+dz*(i+.5)/pieces,Math.abs(dx)/pieces+.09,Math.abs(dz)/pieces+.09)
+    railBarrier(x,z,u,v)
     railPosts(x,z,dx,dz,n,yaw,gate)
     for(const y of levels){
       const r=y>1.4?.027:.015

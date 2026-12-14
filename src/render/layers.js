@@ -238,6 +238,9 @@ function drawRedHall(){
 
 function render(p){
  location(p)
+ // The seated audience sees a debate. On the floor the lectern is
+ // reserved for the walker, including the entire approach and return.
+ actors.chamberSpeaker.visible=!!walkState.visitorLayer
  if(walkState.mode==='red')return drawRedHall()
  updateOutdoorRounds(p)
  updateRelief(p)

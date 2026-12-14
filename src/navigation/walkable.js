@@ -7,6 +7,23 @@ import {readingCabinet,readingTable} from '../vandrehallen/folketing-reading-roo
 import {officeOpen} from '../vandrehallen/office-plan.js'
 import {galleryBronzes,lawCase} from '../vandrehallen/constitution.js'
 
+// A rail is one continuous span with round post ends. The old row of
+// padded rectangles created little corners that caught a sliding walker.
+const clearance=.345
+export function railBarrier(obstacles){
+ return (x,z,u,v)=>{
+  const dx=u-x,dz=v-z
+  const segment={x,z,dx,dz,inverse:1/(dx*dx+dz*dz)}
+  obstacles.push([(x+u)/2,(z+v)/2,Math.abs(dx)/2+clearance,Math.abs(dz)/2+clearance,segment])
+ }
+}
+
+function touchesRail(x,z,rail){
+ const u=x-rail.x,v=z-rail.z
+ const t=Math.max(0,Math.min(1,(u*rail.dx+v*rail.dz)*rail.inverse))
+ return (u-t*rail.dx)**2+(v-t*rail.dz)**2<clearance**2
+}
+
 // The three plans use world coordinates. Keep the obstacle arrays live:
 // the herd joins asynchronously and its bounds move throughout the walk.
 export function walkableAreas({
@@ -109,7 +126,8 @@ export function walkableAreas({
  function blocked(x,z){
   for(let i=0;i<obstacles.length;i++){
    const box=obstacles[i]
-   if(insideBox(x,z,box[0],box[1],box[2],box[3]))return true
+   if(!insideBox(x,z,box[0],box[1],box[2],box[3]))continue
+   if(!box[4]||touchesRail(x,z,box[4]))return true
   }
   return false
  }

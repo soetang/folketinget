@@ -112,8 +112,8 @@ body:has(#pad:focus-within) footer { display: none }
 #chart:not([data-plan="visitor"]) ~ .landing-note { display: none }
 #atlas .red-note, #atlas .landing-note { margin: 8px 0; line-height: 1.4 }
 #atlas a { color: #ffebc1; text-underline-offset: 3px }
-#speaking { display:flex; gap:6px; margin:10px 0 }
-#speaking button { flex:1; min-height:44px; font-size:13px; padding:6px; border:1px solid #ffebc166; color:#ffebc1 }
+#speaking { clear:both; display:flex; gap:6px; margin:10px 0 }
+#speaking button { flex:1; min-height:44px; font-size:13px; padding:6px; border:1px solid #ffebc166; background:#753044; color:#fffaf0 }
 #destinations { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; gap: 6px }
 #destinations button { border: 1px solid #fff3; font-size: 13px; padding: 4px 6px; overflow-wrap: anywhere }
 #destinations button:hover, #destinations button[aria-current="location"] { background: #942032 }
@@ -230,14 +230,14 @@ body.hide :is(header, aside, footer, #pad, #portraitPrompt), [hidden], #atlas:no
   <button id="dismiss" aria-label="Luk kortet" aria-keyshortcuts="Escape">×</button>
   <strong id="map-title">Udforsk Christiansborg</strong>
   <span id="area" role="status"></span>
-  <div id="chart"><div id="dot" aria-hidden="true"></div></div>
-  <p>Omtrentlig placering · <a target="_blank" rel="noopener" href="CREDITS.txt">Kilder</a></p>
-  <p class="red-note">Gå tilbage gennem døren med skiltet Logetrappen. Forbindelsen, gangens forløb og gruppeværelset er tænkte eksempler.</p>
-  <p class="landing-note">Fra Logetrappens øverste repos kan du gå gennem døren mærket Den Røde Gang. Forbindelsen er en fortolkning i modellen.</p>
   <div id="speaking" role="group" aria-label="Hold tale i Folketingssalen">
     <button id="takeFloor">Gå til talerstolen</button>
     <button id="questionTime">Spørgetime</button>
   </div>
+  <div id="chart"><div id="dot" aria-hidden="true"></div></div>
+  <p>Omtrentlig placering · <a target="_blank" rel="noopener" href="CREDITS.txt">Kilder</a></p>
+  <p class="red-note">Gå tilbage gennem døren med skiltet Logetrappen. Forbindelsen, gangens forløb og gruppeværelset er tænkte eksempler.</p>
+  <p class="landing-note">Fra Logetrappens øverste repos kan du gå gennem døren mærket Den Røde Gang. Forbindelsen er en fortolkning i modellen.</p>
   <p>Gå op ad trappen til højre og drej til venstre. Ved mikrofonen: Tryk på Hold tale eller E.</p>
   <div id="destinations" role="group" aria-label="Vælg destination"></div>
 </section>

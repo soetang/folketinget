@@ -379,10 +379,17 @@ test('chamber aisle / dais and desks / lobby / re-entry', () => {
 })
 
 test('Talerstolen / walk up, speak, leave the microphone and descend',()=>{
+  app.visit(20)
+  step()
+  assert(app.doors.speaker.visible,'no speaker for the audience')
+  app.visit(5)
+  step()
+  assert(!app.doors.speaker.visible,'lectern already occupied on entering the chamber')
   app.follow('#talerstolen')
   at(step(),'upper',8.43,5)
   const stairs=[[44.02,-74.45,8.43],[44.02,-75.99,9.2],[42.74,-75.99,9.2]]
   for(const [x,z,y] of stairs)walk([x,z,'upper',y,5],{precise:true})
+  assert(!app.doors.speaker.visible,'lectern occupied on the platform')
   assert(!app.valid(42.74,-75.4),'walked through the lectern')
   assert(!app.valid(43.6,-75.1),'entered through the handrail')
   assert.match($('enter').textContent,/Hold tale/)
@@ -1457,6 +1464,34 @@ for (const [name,dir] of [['north',-1],['south',1]]) {
     to(41,0)
   })
 }
+test('Ridebanen / slide around diagonal fence corners on both sides without crossing',()=>{
+  for(const side of [-1,1]){
+    app.seed(side*4,74.5)
+    app.face(-side*Math.PI/2)
+    down('KeyW')
+    try{
+      for(let i=0;i<52;i++){
+        const s=step(25),x=side*s.x
+        // Front diagonal: x+z=81.1, then the horizontal rail at z=74.
+        const u=Math.max(4.6,Math.min(7.1,(x-s.z+81.1)/2))
+        assert(Math.hypot(x-u,s.z-(81.1-u))>=.345-1e-8,'cut the fence corner')
+        if(x>7.1)assert(s.z<=73.655,'crossed the front rail')
+      }
+      assert(side*state().x>10,'caught on a diagonal rail')
+    }finally{up('KeyW')}
+  }
+})
+test('Kongeporten and courtyard / solid columns and projecting sill bars',()=>{
+  app.visit(0)
+  for(const side of [-1,1]){
+    for(const x of [3.05,3.98])assert(!app.valid(side*x,-80.12))
+    assert(!app.valid(side*7.04,-79.06))
+    assert(!app.valid(side*14.55,-49.37))
+  }
+  assert(!app.valid(30.37,-33.08))
+  assert(app.valid(0,-80.12))
+})
+
 test('steering into a bridge rail, carriageway wall or stair cheek keeps forward progress',()=>{
   function along(x,dir){
     app.face(-dir*(Math.PI/2-.23))

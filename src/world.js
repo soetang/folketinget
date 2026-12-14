@@ -5,7 +5,7 @@ import {groundFloor} from './navigation/assembly.js'
 import {apronToe,stairRun,stairHeight,outdoorHeight} from './navigation/elevation.js'
 import {roomClearances} from './navigation/furniture.js'
 import {visitorValid,visitorDestination,visitorFloor} from './navigation/visitors.js'
-import {walkableAreas} from './navigation/walkable.js'
+import {walkableAreas,railBarrier} from './navigation/walkable.js'
 import {bindControls} from './navigation/controls.js'
 import {landscape} from './art.js'
 import {profiles as pmItems} from './profiles.js'
@@ -206,7 +206,7 @@ const castings=castingFinishes()
 buildChristianIX(geometry,facades,{out,block,addHerd,finishes:castings})
 buildCycles(geometry,{out,block})
 const {turnX,turnZ}=buildArcades(geometry,facades,{block})
-buildPaddocks(geometry,{mobile,block})
+buildPaddocks(geometry,{mobile,block,railBarrier:railBarrier(obstacles)})
 function addHerd(source){
   populateHerd(source,geometry,actors,walkState,{C,out,movingObstacles})
 }
@@ -346,7 +346,7 @@ const redHall=buildRedHall(geometry,rooms)
 const actors=populateScenes(geometry,rooms,{out,hall,pmPreview,ground,lifts,visitor,redHall})
 const {walkers}=actors
 const session=chamberSession(geometry,timber,{
- hall,daylight,speaker:actors.chamberSpeaker,focusView,clearControls
+ hall,daylight,focusView,clearControls
 })
 const royal=createRoyalWing(geometry,timber)
 actors.movingRoots.set(royal.arrival,[])

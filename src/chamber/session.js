@@ -31,12 +31,11 @@ function questionTable(geometry,timber,hall){
  return table
 }
 
-export function chamberSession(geometry,timber,{hall,daylight,speaker,focusView,clearControls}){
+export function chamberSession(geometry,timber,{hall,daylight,focusView,clearControls}){
  const table=questionTable(geometry,timber,hall)
  const speech=createSpeech({focusView,clearControls})
  function reset(questions){
   speech.stop()
-  speaker.visible=!questions
   if(table.visible!==questions){
    table.visible=questions
    daylight.shadow.needsUpdate=true
@@ -48,7 +47,6 @@ export function chamberSession(geometry,timber,{hall,daylight,speaker,focusView,
  }
  function update(position,inside,button,look){
   const x=position.x-41,z=position.z+73
-  speaker.visible=!table.visible&&!(inside&&onSpeakerRoute(x,z))
   const title=inside&&microphone(x,z)
   if(!title){
    if(speech.active)speech.stop()
