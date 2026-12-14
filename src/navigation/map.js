@@ -33,13 +33,13 @@ const walkPlans={
   }
  },
  ground:{
-  label:'Stueetagen',projection:[0,.91,-.91,0,31.25,-9.3],
+  label:'Stueetagen – Paternoster via foyeren ved Fællessalen',projection:[0,.91,-.91,0,31.25,-9.3],
   placeAt:withMainStairsAndLift(groundRoom)
  },
  upper:{
   label:'1. sal – Vandrehallen med syv åbne samtalerum, Læsepulten og to døre til Samtaleværelset · '+
    'Statsministerportrætter foran Landstingssalen · Landstingets Læsesal (nu mødelokale, formentlig 1-133) via passagen under uret · '+
-   'Læseværelserne via Gennemgangsværelset ved Folketingssalen · Formandsværelser og kontorer (1926, skitse)',
+   'Paternoster og Læseværelserne via Gennemgangsværelset ved Folketingssalen · Formandsværelser og kontorer (1926, skitse)',
   projection:[0,.75,-.75,0,39.25,.2],
   placeAt:withMainStairsAndLift(upperRoom)
  }
@@ -77,7 +77,7 @@ function centralGrounds(x,z){
 function withMainStairsAndLift(roomAt){
  return (x,z)=>{
   if(walkState.stair||atStairLanding(x,z))return 10
-  if(walkState.riding||Math.abs(x-35.5)<2.45&&z< -26&&z> -31.5)return 13
+  if(walkState.riding||x>=17.7&&x<=22.5&&z>=-64.5&&z<=-58.9)return 13
   return roomAt(x,z)
  }
 }
@@ -85,9 +85,20 @@ function atStairLanding(x,z){
  if(Math.abs(x-41)>=2)return false
  return (z>=-41&&z<=(walkState.upper?-27:-24))||(z>=(walkState.upper?-10:-13)&&z<=4)
 }
-function groundRoom(x,z){
+// West of Fællessalen the passage bends around the side stair.
+function inLiftPassage(x,z){
+ if(x<26.05||x>=37)return false
+ if(x<27.35)return z>=-64.25&&z<=-61.95
+ return z>=(x<=29.65?-64.25:-57.9)&&z<=-55.6
+}
+function assemblyEnd(x,z){
+ if(x>=17.65&&x<26.05&&z>=-65.5&&z<=-58.5)return 'Forrummet ved paternosteren'
+ if(inLiftPassage(x,z))return 'Gangen til paternosteren'
  if(z< -61)return 12
- if(z< -52.25)return 'Foyeren ved Fællessalen'
+ return 'Foyeren ved Fællessalen'
+}
+function groundRoom(x,z){
+ if(z< -52.25)return assemblyEnd(x,z)
  if(x>44&&z> -11.5)return 'Sidegang'
  if(Math.abs(x-48)<1.5&&z< -23.5)return 21
  return 9
@@ -161,7 +172,7 @@ function indoorMap(layer,projection){
         `<path d="M0 ${start}v${going*count}" stroke-width="${start<0?5.2:3.9}" stroke-dasharray=".25 1"/>`).join('')}
     </g>`).join('')}
    </g>`
-   const lift=`<path d="M33.3 -31.6H37.7V-29.4H33.3Z" fill="#84482f" stroke="#643a2b"/>`
+   const lift=`<path d="M17.94 -61H22.26V-59.1H17.94Z" fill="#84482f" stroke="#643a2b"/>`
    if(visitor){
     // Draw the return landing over the first flight and the foyer over
     // both flights: the crossings belong to different levels.
@@ -235,17 +246,19 @@ function indoorMap(layer,projection){
      ${officeMap()}${lift}${stairs}`
     labels=[[25,13,'Landstingets Læsesal · mødelokale',47,20.5,19.75],
             [66,13,'Læseværelserne',30,13,-65.5,'82.5 11.6'],
-            [56,18,'Gennemgangsværelset',40,29,-52.8,'77.5 16.6'],
-            [42,23,'Vandrehallen',24,34,-18.5],[66,23,'Paternoster',21,33.3,-30.5],
+            [55,18,'Gennemgangsværelset',40,28,-52.8,'76.5 16.6'],
+            [42,23,'Vandrehallen',24,34,-18.5],[66,23,'Paternoster',21,20.1,-60.05,'80.6 21'],
             [15,47,'Portrætter',18,53,19.9],[35,47,'Læsepulten',19.5,47,-1],
             [59,47,'Grundloven',21,lawCase.x,lawCase.z],[78,47,'Galleriet',14.5,45.21,-36],[92,47,'Foyer',10,53,-59],
             [16,53.5,'Landstingssalen',29,48.5,40,'1.6 49'],
             [49,53.5,'Samtaleværelset',31,54.5,-13,'45.8 49'],[91,53.5,'Folketingssalen',30,53.4,-77.5,'101 49']]
    }else{
-    // Behind the paternoster the corridor turns twice to pass the landing.
+    // The corridor from the assembly foyer turns twice before the lift lobby.
     drawing=`
-     <path d="M34 -11.5V-22H31V-45H45V-41H34.6V-31.6H33.3V-29H38.7V-27H43V-25.5H54.5V-11.5Z"/>
+     <path d="M34 -11.5V-22H31V-45H45V-41H34.6V-31.5H38.26V-27H43V-25.5H54.5V-11.5Z"/>
      <path fill="#efdcc2" d="M37 -45H45V-61H37Z M44.7 -11.5H53.3V-7H44.7Z"/>
+     <path fill="#efdcc2" d="M17.65 -58.5V-65.5H26.05V-64.25H29.65V-57.9H37V-55.6H27.35V-61.95H26.05V-58.5Z"/>
+     <path stroke="#fffdf7" stroke-width=".95" d="M37 -57.9V-55.6"/>
      <path d="M44.7 -10.1V-8.4M53.3 -10.1V-8.4" stroke="#996747" stroke-width=".92"/>
      <path fill="#d1e6dd" d="M30 -77H52V-61H30Z"/>
      <g transform="translate(41 -69) scale(-1 1)" stroke="#885925">
@@ -263,7 +276,7 @@ function indoorMap(layer,projection){
      <path d="M47 -25.5H49" stroke="#fffdf7" stroke-width=".95"/>
      <path fill="#006758" stroke="none" d="M54.5 -19.2H51V-20.6L48 -18.5L51 -16.4V-17.8H54.5Z"/>`
     labels=[[16,14.4,'Hovedtrappen',25.5,39,-2],[40.6,14.4,'Forhallen',17,34,-18.5],
-            [63.5,14.4,'Paternoster',21.5,33.3,-30.5],[91,14.4,'Fællessalen',23,30,-69],
+            [63.5,14.4,'Paternoster',21.5,20.1,-60.05,'75.75 13'],[95.5,4.3,'Fællessalen',23,30,-69],
             [20,48.5,'Sidegang (skitse)',32,53.3,-9.25],[47,48.5,'Indgang',15.6,54.5,-18.5],
             [69,48.5,'Logetrappen',24,49.2,-37],[89,48.5,'Foyer',11,45,-56]]
    }
@@ -289,18 +302,18 @@ function indoorMap(layer,projection){
     <g text-anchor="middle" font-family="Arial,sans-serif" font-weight="bold" font-size="4" fill="#213744">
      ${captions}
      <g fill="#fffdf7">${key}
-      <g transform="translate(${visitor?'7 19':layer==='upper'?'57 4.5':'82 4.5'})">
+      <g transform="translate(${visitor?'7 19':layer==='red'?'82 4.5':'57 4.5'})">
        <circle r="1.85" fill="#aa112c" stroke="white" stroke-width=".75"/>
        <text x="13.5" y="1.35">Du er her</text>
       </g>
      </g>
     </g>`
 }
-// Leave space beside the key for the far side of Læseværelserne.
+// Leave space beside the key for the lift lobby and Læseværelserne.
 function floorKey(upper){
-   return `<rect width="${upper?82:108}" height="8.5" fill="#213744"/>
-    <text x="${upper?10:18}" y="5.9" font-size="4.5">${upper?'1. sal':'Stueetagen'}</text>
-    <g transform="translate(${upper?-20:0} 0)">
+   return `<rect width="82" height="8.5" fill="#213744"/>
+    <text x="${upper?10:11}" y="5.9" font-size="${upper?4.5:3.5}">${upper?'1. sal':'Stueetagen'}</text>
+    <g transform="translate(${upper?-20:-18} 0)">
      <path fill="#f3cf86" d="M40 2.4H47V6.2H40Z"/>
      <path d="M41.4 2.4V6.2M42.8 2.4V6.2M44.2 2.4V6.2M45.6 2.4V6.2" stroke="#885925" stroke-width=".45"/>
      <text x="61" y="5.8">${upper?'Trappe ned':'Trappe op'}</text>

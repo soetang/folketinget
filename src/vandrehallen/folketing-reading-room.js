@@ -1,3 +1,4 @@
+import {buildLandingPictures} from './landing-pictures.js'
 import {wallParts} from './wall-parts.js'
 import * as T from 'three'
 import {buildReadingPrints} from './reading-prints.js'
@@ -14,7 +15,7 @@ export function buildFolketingReadingRoom(geometry,timber,rooms,{head,panelOak})
   const oak=timber.panelFinish(0xc69b67,.46)
   const weave=wool(geometry.paint)
   passage(geometry,timber,rooms,panelOak,light,weave)
-  lobby(geometry,timber,rooms,oak)
+  lobby(geometry,timber,oak,weave)
   readingShell(geometry,timber,head,light)
   readingFurniture(geometry,timber,oak,weave)
 }
@@ -118,40 +119,139 @@ function settle({box,shadow},oak,u,v,r,width){
   shadow(u,v,r===P?width+1:1.84,r===P?1.84:width+1)
 }
 
-function lobby(geometry,timber,{parquet},oak){
-  const {box,face}=geometry,{white,brass}=timber
-  face(parquet,-43.5,.03,19.15,7,8.4,0,-P/2)
-  box(white,-43.5,4.665,19.15,7,.21,8.4)
-  box(painted,-44.75,2.31,14.95,4.5,4.62,.276)
-  box(painted,-40,2.31,19.15,.282,4.62,8.4)
-  box(painted,-43.5,2.31,23.35,7,4.62,.29)
-  box(white,-40,.18,19.15,.387,.31,8.4)
-  box(white,-43.5,.18,23.35,7,.31,.405)
-  // Closed side doors at the stair and the end of the lobby.
-  for(const [x,z,r] of [[-40.19,17.41,-P/2],[-44.27,23.16,P]]){
-    box(white,x,1.36,z,1.65,2.72,.12,r)
-    for(const a of [-1,1]){
-      const u=x+a*.36*Math.cos(r),v=z-a*.36*Math.sin(r)
-      box(painted,u,1.32,v,.682,2.48,.15,r)
-      box(white,u,1.315,v,.566,2.28,.176,r)
-    }
-    box(brass,x,1.12,z,.256,.052,.25,r)
+const grey=0x9a9897
+
+// The grey landing seen from the little return stair (DR, 2014).
+// The hall is through the white opening beside the closed glazed pair.
+function lobby(geometry,timber,oak,weave){
+  const {box,face}=geometry,{white}=timber
+  const carpet=weave.clone()
+  carpet.color.set(0xd0cec6)
+  // Cut both horizontal surfaces at the projected front and side.
+  for(const [u,v,w,d] of [[-44.75,19.15,4.5,8.4],[-41.25,16.8375,2.5,3.775]]){
+    box(grey,u,.014,v,w,.028,d)
+    face(carpet,u,.031,v,w,d,0,-P/2)
+    box(white,u,4.665,v,w,.21,d)
   }
+  // Recess the glazed leaves between the white casings.
+  box(grey,-46.455,2.31,14.95,1.09,4.62,.276)
+  box(grey,-43.295,2.31,14.95,1.59,4.62,.276)
+  box(grey,-45,3.645,14.95,1.82,1.95,.276)
+  box(grey,-43.5,2.31,23.35,7,4.62,.29)
+  box(white,-44.75,.124,23.35,4.5,.19,.405)
+  // The other side of the -47 wall belongs to the reading rooms.
+  box(grey,-46.851,2.31,20.745,.024,4.62,5.21)
+  box(grey,-46.851,2.31,15.675,.024,4.62,1.45)
+  box(grey,-46.851,3.719,17.27,.024,1.698,1.74)
+  for(const [v,d] of [[15.675,1.45],[20.745,5.21]])box(white,-46.82,.124,v,.042,.19,d)
+  for(const [u,w] of [[-46.5,1],[-43.25,1.5]])box(white,u,.124,15.115,w,.19,.058)
+  frame(box,white,-45,14.95,0,.89)
+  glazedPair(box,timber,oak,-45,14.929,0)
+  sideDoor(box,timber)
+  liftOpening(box,timber)
+  stairReturn(geometry,timber,oak)
+  buildLandingPictures(geometry)
+  readingThreshold(box,timber,oak)
+  ceilingLights(geometry,timber,-44.73,19.15,4.56)
+}
+
+function sideDoor(box,{white,brass}){
+  frame(box,white,-44.27,23.35,P,.683)
+  const trim=wallParts(box,-44.27,23.205,P)
+  trim(white,0,1.372,.017,1.36,2.68,.034)
+  for(const y of [.68,1.99]){
+    trim(painted,0,y,.041,1.14,1.13,.019)
+    trim(white,0,y,.054,1.06,1.05,.018)
+  }
+  trim(brass,.555,1.099,.071,.058,.203,.033)
+  trim(brass,.496,1.121,.123,.163,.044,.035)
+}
+
+// Bank sill (20.1,-61), yaw π. Depth goes into the shaft (+u),
+// lateral offset is +v. The iron guides, cars, sill, jambs and plaques
+// are in the ground scene. Butt the lining to them at world Y=8.40.
+function liftOpening(box,{white}){
+  const wall=(m,start,end,lo,hi,left,right)=>
+    box(m,-42.5+(start+end)/2,(lo+hi)/2,20.9+(left+right)/2,end-start,hi-lo,right-left)
+  const shadow=0x302d28
+  for(const s of [-1,1]){
+    function cheek(m,start,end,lo,hi,inner,outer){
+      wall(m,start,end,lo,hi,s<0?-outer:inner,s<0?-inner:outer)
+    }
+    // The white jambs run 640 mm deep. Continue the reveals up to
+    // the rear plate, outside the two car sweeps.
+    cheek(shadow,.64,1.76,0,2.92,1.645,1.805)
+    cheek(shadow,0,.115,2.92,9.5,1.805,1.915)
+    cheek(grey,.64,1.76,0,2.92,1.915,2.175)
+    cheek(grey,0,1.76,2.92,9.5,1.915,2.175)
+    cheek(grey,1.76,1.9,0,9.5,2,2.175)
+    // Cover the red side fields up to the stepped ivory reveals.
+    cheek(grey,-.21,-.2,.214,2.92,1.854,2.16)
+    cheek(white,-.202,0,.03,4.56,2.16,2.175)
+    cheek(white,0,2.5,.03,.219,2.175,2.212)
+  }
+  wall(grey,1.9,2.5,0,9.5,-2.175,2.175)
+  wall(grey,-.056,-.048,3.003,4.56,-2.16,2.16)
+  wall(grey,-.139,2.5,0,4.62,2.175,2.45)
+  // The headboard ends at 5.88. Close the void above it, including
+  // the top of the iron (9.5) and the last moving canopy (<9.88).
+  wall(shadow,0,.146,5.88,9.5,-1.805,1.805)
+  wall(shadow,0,.146,9.5,9.98,-2.175,2.175)
+  wall(shadow,1.76,2.5,9.5,9.98,-2.175,2.175)
+  for(const a of [-1,1])wall(shadow,.146,1.76,9.5,9.98,a*2-.175,a*2+.175)
+  wall(shadow,0,2.5,9.98,10.06,-2.175,2.175)
+}
+
+// An abbreviated flight to a windowed half-landing. No onward door.
+// The timber noses and rail finish behind the plane of the bank.
+function stairReturn({box,orb,cyl,obj},timber,oak){
+  const {white,walnut,brass,glow}=timber
+  const mid=16.95
+  box(white,-38.56,2.29,15.275,3.16,4.58,.27)
+  box(white,-38.56,2.29,18.6075,3.16,4.58,.235)
+  box(white,-36.91,2.29,mid,.14,4.58,3.46)
+  box(white,-38.49,4.665,mid,3.02,.21,3.46)
+  const arch=new T.Shape()
+  arch.moveTo(-1.54,2.14)
+  arch.absarc(0,2.14,1.54,P,0,true)
+  arch.lineTo(1.54,4.56);arch.lineTo(-1.54,4.56)
+  obj(new T.ExtrudeGeometry(arch,{depth:.23,bevelEnabled:false,curveSegments:18}),
+    white,-40.139,0,mid,1,1,1,P/2)
+  for(let i=0;i<8;i++){
+    const u=-39.86+i*.28,h=.03+(i+1)*.164
+    box(oak,u,h/2,mid,.28,h,3.08)
+    box(walnut,u-.132,h-.014,mid,.067,.036,3.08)
+    if(i%2===0)cyl(brass,u,h+.43,mid,.025,.89)
+  }
+  box(oak,-37.38,.671,mid,.8,1.342,3.08)
+  const slope=Math.atan(.164/.28)
+  for(const v of [15.5,mid,18.4]){
+    box(walnut,-38.87,1.628,v,2.57,.077,.085,0,0,slope)
+    box(walnut,-37.39,2.277,v,.81,.077,.085)
+  }
+  for(const a of [-1,1]){
+    box(white,-38.86,.753,mid+1.507*a,2.53,.168,.075,0,0,slope)
+    box(glow,-37.001,2.985,mid+.397*a,.035,2.33,.725)
+    orb(glow,-39.28,2.66,mid+1.45*a,.108,.13,.087)
+    box(brass,-39.28,2.615,mid+1.45*a,.225,.129,.19)
+  }
+  for(let i=0;i<3;i++)box(white,-37.03,2.39+i*.59,mid,.072,.036,1.59)
+}
+
+function readingThreshold(box,{white,brass},oak){
   frame(box,white,-47,17.25,P/2,.83)
   box(oak,-47,.04,17.25,.285,.019,1.66)
-  ceilingLights(geometry,timber,-43.5,19.15,4.56)
-  // The two oak leaves are folded back into the room.
+  // White at the pictures, oak glazing on the return. Fold the leaves
+  // inside the reading-room jambs, short of the nearest spindle chair.
   for(const a of [-1,1]){
-    const v=17.25+.81*a
-    box(oak,-47.631,.481,v,.844,.853,.083)
-    box(oak,-47.631,.492,v,.625,.628,.117)
-    box(oak,-47.631,2.591,v,.844,.124,.087)
-    for(const s of [-1,1]){
-      box(oak,-47.631+s*.374,1.721,v,.096,1.637,.086)
-      box(oak,-47.631+s*.109,1.723,v,.021,1.641,.036)
+    const leaf=wallParts(box,-47.63,17.25+a*.813,a>0?P:0)
+    leaf(white,0,1.371,0,.828,2.647,.069)
+    for(const y of [.697,1.994]){
+      leaf(painted,0,y,.041,.65,1.08,.026)
+      leaf(white,0,y,.055,.589,.993,.023)
     }
-    for(let i=1;i<7;i++)box(oak,-47.629,.901+i*.233,v,.673,.026,.045)
-    box(brass,-47.944,1.088,v,.053,.082,.226)
+    leaf(brass,a*.337,1.106,.084,.052,.202,.036)
+    leaf(brass,a*.278,1.117,.12,.157,.037,.039)
   }
 }
 

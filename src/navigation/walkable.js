@@ -8,7 +8,7 @@ import {galleryBronzes,lawCase} from '../vandrehallen/constitution.js'
 // The three plans use world coordinates. Keep the obstacle arrays live:
 // the herd joins asynchronously and its bounds move throughout the walk.
 export function walkableAreas({
- footway,obstacles,movingObstacles,portalZ,guardPier,liftX,liftFront,
+ footway,obstacles,movingObstacles,portalZ,guardPier,
  chamberOpen,hallFurniture,assemblyFurniture
 }){
  function between(value,low,high){
@@ -103,9 +103,10 @@ export function walkableAreas({
   return false
  }
 
- // Ground floor: Fællessalen, the corridor behind the lift and Forhallen.
+ // Ground floor: Fællessalen, the side-stair lobby and Forhallen.
  function groundValid(x,z){
   const d=Math.abs(x-41)
+  if(atLiftLobby(x,z))return true
   if(z< -61.6)return !assemblyFurniture(x,z)
   if(z< -60.4)return d<1.07
   if(Math.abs(z+52.25)<.65)return d<.61
@@ -115,22 +116,32 @@ export function walkableAreas({
   if(z< -41.55)return between(x,31.57,44.41)
   return approachOpen(x,z,d)
  }
+ // Alongside the foyer, not through the raised end of Fællessalen.
+ function atLiftLobby(x,z){
+  if(between(x,18.23,25.34)&&z> -64.84)return z< -61.55||x>23&&z< -59.1
+  if(between(x,25.2,28.9)&&Math.abs(z+63.1)<.51)return true
+  if(between(x,28,37.72)&&Math.abs(z+56.75)<.51)return true
+  return stairReturn(x,z)
+ }
+ function stairReturn(x,z){
+  if(!between(x,26.78,29.2)||!between(z,-64.9,-55.95))return false
+  return Math.abs(z+61)>.75||Math.abs(x-28.5)<.5
+ }
  function approachOpen(x,z,d){
   // Clear the projecting nosings and standards before the layer change.
-  // Leave the full western route to the paternoster beside the cheek.
+  // Leave the full western route to Fællessalen beside the cheek.
   if(stairRun(z)>apronToe-.23&&z>=-27&&x>=37.7&&x<44)
    return atStairFoot(d,z)
-  if(z< -26)return liftPassageOpen(x,z)
+  if(z< -26)return assemblyPassageOpen(x,z)
   return foyerOpen(x,z,d)
  }
  function atStairFoot(d,z){
   return d<1.42&&stairRun(z)<apronToe+.08
  }
- function liftPassageOpen(x,z){
-  // The corridor wraps behind the lift and beneath the north landing.
-  if(z< -31.98)return between(x,31.65,34.04)
-  if(z< -28.98)return between(x,31.57,32.8)
-  return between(x,31.57,z< -27?38.16:37.7)
+ function assemblyPassageOpen(x,z){
+  // The panelled return ends at the first arcade pier.
+  if(z< -30.9)return between(x,31.65,34.04)
+  return between(x,31.57,37.7)
  }
  function foyerOpen(x,z,d){
   if(z> -12.07)return sideLandingOpen(x,z,d)
@@ -202,9 +213,13 @@ export function walkableAreas({
   }
   if(v<14.46)return portraitRoom(u,v)
   if(v<15.44)return Math.abs(u+41.15)<.51
-  if(u> -46.5)return u< -40.59&&v<22.74
+  if(u> -46.5)return liftLandingOpen(u,v)
   if(u> -47.55)return Math.abs(v-17.25)<.419
   return readingRoom(u,v)
+ }
+ function liftLandingOpen(u,v){
+  if(v>=18.35&&u>=-43.09)return false
+  return u< -40.59&&v<22.74
  }
  function portraitRoom(u,v){
   if(!between(u,-41.94,-34.86))return false
@@ -268,7 +283,6 @@ export function walkableAreas({
   // The low end of each well has a cross-guard; enter only from its high end.
   const a=Math.abs(z+18.5),run=a-8.5
   if(between(run,-.58,14.4)&&d<2.4)return run>13.94&&d<1.42
-  if(Math.abs(x-liftX)<2.48&&between(z,liftFront-2.16,liftFront+.46))return false
   if(Math.hypot(a-guardPier,d)<.78)return false
   return galleryOpen(x,z)
  }

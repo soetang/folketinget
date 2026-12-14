@@ -148,10 +148,7 @@ const border=surface('marble_01',2,.18,0x514b44)
 crossing(geometry)
 face(stoneFloor,49.575,.03,-18.5,9.85,14,0,-P/2)
 stone(31,34,-25.5,-21.5)
-stone(31,38.72,-27,-25.5)
-stone(31,38.72,-29.47,-27)
-stone(37.66,38.72,-29.62,-29.47)
-stone(31,33.35,-31.5,-29.47)
+stone(31,38.72,-31.5,-25.5)
 stone(31,34.6,-41,-31.5)
 stone(31,45,-45,-41)
 stone(38.72,43.28,-41,-27)
@@ -251,15 +248,12 @@ west(31,-31.5,-21.5)
 north(31,37,-45)
 east(45,-45,-41)
 south(34.6,45,-41)
-// The arcade behind the stair replaces the east lining of this passage.
+// Return the dado from the apron respond to the first arcade pier.
+east(38.26,-31.39,-25.5)
+north(34.6,38.37,-31.5)
+box(cream,34.575,2.92,-31.412,.05,5.84,.404)
 north(31,36.16,-5.5)
 south(31,38.72,4)
-south(33.35,34.6,-31.5)
-east(33.35,-31.5,-29.47)
-north(37.66,39,-29.62)
-// Close the cut ends of the landing walls, including the projecting rails.
-box(cream,33.255,2.92,-29.454,.404,5.84,.032)
-box(cream,37.644,2.92,-29.532,.032,5.84,.416)
 }
 
 function tablet(label,x,y,z,w,r=0){
@@ -297,7 +291,6 @@ gate(48,-11.5,P,2.8,'SIDEGANG',2*gateHalf)
 gate(41,-61,0,2.8,'FÆLLESSALEN',2*gateHalf)
 tablet('FÆLLESSALEN  →',31.22,2.64,-23.48,2.78,P/2)
 tablet('FÆLLESSALEN  →',32.94,2.74,-44.8,2.76)
-tablet('P A T E R N O S T E R',35.5,3.89,-29.29,3.12)
 }
 // A four-metre clear arch under each cross-guard. The stepped stone
 // courses turn through the reveal and read from both flights and foyer.
@@ -423,11 +416,9 @@ for(const z of [-25.5,-11.5])for(const x of [34,38.72,44.65,50,54.5]){
 }
 capitals()
 vault(31,34,-25.5,-21.5)
-vault(31,33.35,-29.47,-25.5)
-vault(33.35,38.72,-29.47,-25.5)
-vault(31,33.35,-31.5,-29.47)
-// Carry the existing passage rhythm around the court-side stair returns.
-// North: stop the first bay at the rear of the lift (z=-31.5).
+// The outer bay continues straight into the vaulted passage to Fællessalen.
+vault(31,34.6,-31.5,-25.5)
+vault(34.6,38.72,-31.5,-25.5)
 for(let j=0;j<2;j++){
  for(const z of [-41+j*4.75,-5.5+j*4.75]){
   vault(31,34.6,z,z+4.75)
@@ -449,8 +440,10 @@ assemblyLobby(vault)
 // the drawing places the two thresholds near z=-52 and -61.
 function assemblyLobby(vault){
  stone(37,45,-61,-45)
- west(37,-61,-45);east(45,-61,-45)
+ west(37,-61,-57.66);west(37,-55.84,-45)
+ east(45,-61,-45)
  north(30,41-gateHalf,-61);north(41+gateHalf,52,-61)
+ liftPassage(vault)
  vault(37,45,-52.25,-45)
  for(const a of [-1,1]){
   const x=41+a*1.5
@@ -504,6 +497,109 @@ function assemblyLobby(vault){
  }
 }
 
+// Stue, Rigsdagen paa Christiansborg (1926), p.39. The passage turns
+// round the stair before reaching the landing. The fit to today's bank,
+// wall lengths and finishes are inferred, not a measured ground survey.
+function liftPassage(vault){
+ stone(26.05,29.8,-65.5,-55.35)
+ stone(29.8,37,-58.15,-55.35)
+ south(26.05,37,-55.35)
+ north(29.8,37,-58.15)
+ east(29.8,-65.5,-58.15)
+ north(26.05,29.8,-65.5)
+ // Keep the stair partition solid until the last turn at z=-63.1.
+ west(26.16,-62.19,-55.35);west(26.16,-65.5,-64.01)
+ north(26.16,27.59,-61);north(29.41,29.8,-61)
+ for(const x of [29.8,33.4]){
+  vault(x,x+3.6,-58.15,-55.35)
+  landingLamp(x+1.8,-56.75,5.55)
+ }
+ for(const [a,b] of [[-65.5,-61],[-61,-55.35]]){
+  vault(26.05,29.8,a,b)
+  landingLamp(27.925,(a+b)/2,5.55)
+ }
+ passageHead(37,-56.75,P/2,'P A T E R N O S T E R')
+ passageHead(28.5,-61,0,'P A T E R N O S T E R')
+ passageHead(26.05,-63.1,-P/2,'FÆLLESSALEN')
+ liftLanding()
+
+ function passageHead(x,z,yaw,label){
+  // The jambs cover the rail ends on both faces, leaving 1.68 m clear.
+  const {board:B}=wallCourses(box,raisedOak,x,z,yaw)
+  B(cream,0,4.49,0,1.82,2.7,.44)
+  for(const a of [-1,1]){
+   B(stave,a*.91,1.58,0,.14,3.12,.84)
+   B(bevel,a*.92,.15,0,.16,.24,.88)
+  }
+  B(field,0,3.19,0,1.96,.18,.84)
+  B(bevel,0,3.31,0,2.02,.06,.88)
+  tablet(label,x+.28*Math.sin(yaw),3.76,z+.28*Math.cos(yaw),1.86,yaw)
+ }
+
+ function liftLanding(){
+  // L-shaped parquet: the box projects to z=-61 and the passage
+  // beside it stops at the closed stair end, not at another opening.
+  face(rooms.parquet,21.85,.03,-63.25,8.4,4.5,0,-P/2)
+  face(rooms.parquet,24.225,.03,-59.75,3.65,2.5,0,-P/2)
+  west(17.65,-65.5,-61)
+  west(22.4,-61,-58.5)
+  south(22.4,25.94,-58.5)
+  east(25.94,-65.5,-64.01);east(25.94,-62.19,-58.5)
+  north(17.65,19.1,-65.5);north(21.1,25.94,-65.5)
+  landingDoors()
+  // Stop the ceiling at the front fascia, 48 mm beyond the sill.
+  box(white,21.85,4.61,-63.274,8.4,.14,4.452)
+  box(white,24.225,4.61,-59.774,3.65,.14,2.548)
+  landingLamp(20.1,-63.25,4.54)
+  liftEnclosure()
+ }
+
+ function liftEnclosure(){
+  // Ground-local y=0…6. The bank provides the jambs to 2.92 m and
+  // the iron shaft. Return the casing to its back without capping cars.
+  for(const a of [-1,1]){
+   const x=20.1+a*2.0875
+   box(cream,x,3,-59.73,.175,6,1.26)
+   box(cream,x,4.46,-60.593,.175,3.08,.466)
+   box(cream,20.1+a*2.1675,4.46,-60.937,.015,3.08,.222)
+   box(cream,20.1+a*2.08,5.94,-60.913,.16,.12,.174)
+  }
+  box(cream,20.1,3,-59.02,4.35,6,.16)
+  // The left and right reveals meet the two side walls. Run the oak
+  // stiles to the sill but keep the opening and metal kick plates clear.
+  box(cream,17.7875,3,-60.914,.275,6,.268)
+  box(cream,22.3375,3,-60.89,.125,6,.22)
+  box(walnut,22.47,2.27,-61.085,.39,4.54,.17)
+ }
+
+ // The low wood panelling, closed doors opposite the cars and round
+ // opal light follow the wood landing in gyLeUVsVsk4 (3:44–3:48).
+ function landingDoors(){
+  box(cream,20.1,4.42,-65.5,2,2.84,.22)
+  box(umber,20.1,1.515,-65.45,2,2.97,.17)
+  for(const a of [-1,1]){
+   const x=20.1+a*.455
+   box(field,20.1+a*.96,1.515,-65.32,.14,2.97,.25)
+   box(stave,x,1.49,-65.34,.88,2.92,.08)
+   for(const [y,h] of [[.59,.78],[1.99,1.72]]){
+    box(umber,x,y,-65.29,.72,h,.04)
+    box(bevel,x,y,-65.26,.68,h-.04,.035)
+    box(field,x,y,-65.24,.59,h-.13,.031)
+   }
+   box(brass,20.1+a*.074,1.13,-65.25,.056,.29,.12)
+  }
+  box(field,20.1,3.065,-65.32,2.06,.13,.25)
+  box(walnut,20.1,3.156,-65.31,2.16,.052,.31)
+ }
+
+ function landingLamp(x,z,top){
+  cyl(white,x,top-.037,z,.27,.12,.34,32)
+  cyl(brass,x,top-.32,z,.018,.48)
+  cyl(walnut,x,top-.58,z,.39,.069,.33,32)
+  cyl(glow,x,top-.647,z,.36,.076,.36,32)
+ }
+}
+
 // R-landing2: suspended metal basket, open ribs and downturned opal shades.
 function pendants(){
  const bronze=new T.MeshStandardMaterial({color:0x493122,metalness:.55,roughness:.36})
@@ -536,7 +632,7 @@ function pendants(){
   }
   const bulb=new T.PointLight(0xffdaa4,26,10);bulb.position.set(x,4.08-.8,z);batch.scene.add(bulb)
  }
-for(const [x,z] of [[36.36,-18.5],[52.25,-18.5],[32.5,-23.5],[32.8,-33.875],[32.8,-38.625],[32.8,-43],[41,-43],[41,-48.625],[41,-56.625]]){
+for(const [x,z] of [[36.36,-18.5],[52.25,-18.5],[32.5,-23.5],[32.8,-28.5],[32.8,-33.875],[32.8,-38.625],[32.8,-43],[41,-43],[41,-48.625],[41,-56.625]]){
  cyl(white,x,5.48,z,.39,.135,.51,32)
  cyl(brass,x,4.88,z,.025,1.17)
  cyl(brass,x,4.31,z,.287,.123,.089,28)

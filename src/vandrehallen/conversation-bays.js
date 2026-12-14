@@ -5,12 +5,12 @@ const P=Math.PI
 const sofaZ=5.29
 
 // Rigsdagen paa Christiansborg (1926), plan p40 and plate 12. Four
-// recesses between the chamber landing and lift, three opposite the
+// recesses between the chamber landing and hearth, three opposite the
 // Landsting wall. The two flights have different available lengths.
 export function courtArcade(){
   const revealFront=4.08,arcadeFront=5.38
   const windowPlaces=[],windowResponds=[],returns=[]
-  run(-26.5,-13,4,.82)
+  run(-26.5,-9,4,.94,-26.5,-8.53)
   windowResponds.push([-3,.94,arcadeFront],[3,.94,arcadeFront])
   run(11.5,23.5,3,.94,8.53,23.97)
   // The last cheek steps back towards the broad landing window.
@@ -37,7 +37,7 @@ export function courtArcade(){
 // a groined cell of its own. A barrel all the way to the sash would
 // cut across the two patterned transverse lunettes (plate 12).
 export function vaultRecesses({obj,box},head,{vault,halfVault,groins,bayPlaster},windows,fronts){
-  const {windowPlaces,revealFront,returns}=windows
+  const {windowPlaces,revealFront,arcadeFront,returns}=windows
   const arches=new Map()
   function groin(x,width,front){
     obj(halfVault,groins,x,4.73,2.72,width/2,1.88,front-2.72)
@@ -53,8 +53,9 @@ export function vaultRecesses({obj,box},head,{vault,halfVault,groins,bayPlaster}
       box(bayPlaster,x+a*(clear+shoulder/2),5.7,5.63,shoulder,1.94,2.46)
     }
   }
-  // Back the last half of the central arcade spring over its wide die.
-  box(bayPlaster,8.765,5.7,(revealFront+5.38)/2,.47,1.94,5.38-revealFront)
+  // Carry both ends of the central arcade onto the inner cheeks.
+  for(const side of [-1,1])
+    box(bayPlaster,side*8.765,5.7,(revealFront+arcadeFront)/2,.47,1.94,arcadeFront-revealFront)
   box(bayPlaster,23.735,5.7,(revealFront+4.72)/2,.47,1.94,4.72-revealFront)
   for(const [a,b,front] of returns){
     groin((a+b)/2,b-a,front)
@@ -74,7 +75,7 @@ function closeVaultEnds(obj,bayPlaster,revealFront,{outside,landstingFront}){
   cheek.lineTo(reach,1.94)
   cheek.closePath()
   const end=new T.ExtrudeGeometry(cheek,{depth:.085,bevelEnabled:false,curveSegments:16})
-  for(const x of [-26.5,-13,9,23.5])obj(end,bayPlaster,x+.0425,4.73,2.72,1,1,1,-P/2)
+  for(const x of [-26.5,-9,9,23.5])obj(end,bayPlaster,x+.0425,4.73,2.72,1,1,1,-P/2)
   obj(end,bayPlaster,26.5425,4.73,2.72,(4.72-2.72)/reach,1,1,-P/2)
   // Close the step at the calendar and both haunches against the
   // portrait return. The central soffit meets their crowns at 6.61.
@@ -142,24 +143,25 @@ export function makeCheek({box,obj},plaster,{revealFront,windowPlaces}){
   const dark=new T.MeshStandardMaterial({color:0x564f49,vertexColors:true})
   const pale=new T.MeshStandardMaterial({color:0xd9d3c7,vertexColors:true})
   const displays=[]
-  // FT from the lift: dark, plain, dark, pale. LT pale by the well.
-  for(const [i,side,finish] of [[3,-1,dark],[1,-1,dark],[0,-1,pale],[4,1,pale]]){
+  // From the hearth: dark, plain, dark, pale. The first divider also
+  // has a pale cast facing the chamber landing (FT 258°).
+  for(const [i,side,finish] of [[3,-1,dark],[1,-1,dark],[0,-1,pale],[0,1,pale],[4,1,pale]]){
     const {x,clear}=windowPlaces[i]
     displays.push({edge:x+side*clear,side,finish})
   }
   return function cheek(x,z,w,d){
-    const display=displays.find(({edge,side})=>Math.abs(x-side*w/2-edge)<.001)
-    if(!display){
-      box(plaster,x,3.226,z,w,2.216,d)
-      return
+    let left=x-w/2,right=x+w/2
+    for(const {edge:u,side,finish} of displays){
+      if(Math.abs(x-side*w/2-u)>.001)continue
+      if(side>0)left+=.28
+      else right-=.28
+      const r=-side*P/2
+      obj(surround,plaster,u+side*.28,3.226,z,1,1,1,r)
+      box(0x9d9588,u+side*.274,3.2,z,.018,1.2,.8)
+      box(0xe4ddcd,u+side*.1,2.604,z,.39,.05,.875)
+      obj(cast,finish,u+side*.122,2.629,z,1,1,1,r)
     }
-    const {side,finish}=display
-    const u=x-side*w/2,r=-side*P/2
-    box(plaster,x+side*.14,3.226,z,w-.28,2.216,d)
-    obj(surround,plaster,u+side*.28,3.226,z,1,1,1,r)
-    box(0x9d9588,u+side*.274,3.2,z,.018,1.2,.8)
-    box(0xe4ddcd,u+side*.1,2.604,z,.39,.05,.875)
-    obj(cast,finish,u+side*.122,2.629,z,1,1,1,r)
+    box(plaster,(left+right)/2,3.226,z,right-left,2.216,d)
   }
 }
 

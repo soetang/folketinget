@@ -271,7 +271,7 @@ function eggMoulding(){
 
 // The first frosted screen backs onto the landing. Beyond it two rows
 // of openings have different pitches: 3.5 m at the well, 4.75 m along
-// the outer passage. Keep a solid return where the north lift intervenes.
+// the outer passage.
 function courtVaults(){
  const arcadeShape=new T.Shape()
  arcadeShape.moveTo(-1.75,0)
@@ -309,14 +309,14 @@ const eggCourse=eggMoulding()
 const {arcadeDepth,arcadeWeb,returnVault}=courtVaults()
 const brick=0x6a3431
 function courtReturn(dir,Z){
- // Close the narrow strip between the first respond and the lift shaft.
  const startBay=dir<0?4.5:3.5
  if(dir<0){
-  box(alabaster,38.09,2.9,Z(3.47),.62,5.8,.08)
-  box(alabaster,37.83,2.9,Z(4),.13,5.8,1.02)
-  box(marble,38.24,.006,Z(4),.96,.046,1)
-  box(alabaster,38.24,5.73,Z(4),.96,.15,1)
-  box(alabaster,36.2,2.9,Z(4.44),3.35,5.8,.12)
+  // The foyer lining backs the screen. Finish its last metre on the
+  // stair side, from the fanlight jamb to the return at the arcade.
+  box(alabaster,38.54,2.91,Z(4.055),.36,5.82,1.11)
+  box(quarter,38.74,.754,Z(4),.096,1.46,1)
+  box(honey,38.74,1.498,Z(4),.15,.095,1)
+  box(brick,38.74,.136,Z(4),.18,.204,1)
  }else{
   box(alabaster,37.3,2.91,Z(.05),2.28,5.81,.1)
   box(alabaster,36.22,2.91,Z(4),.12,5.81,1.12)
@@ -490,8 +490,7 @@ function cornice(side,Z,yaw){
 function wells(dir,Z){
  courtReturn(dir,Z)
  for(const side of [-1,1]){
-  // The south screen can sit behind the responds. The north screen
-  // is pulled up to the lift casing instead.
+  // The south screen sits behind the responds, the north against the foyer.
   const x=side<0&&dir>0?36.4:41+side*2.59,yaw=-side*P/2
   const bays=side<0?1:4,length=bays*3.5
   box(alabaster,x+side*.07,2.911,Z(length/2),.135,5.81,length)

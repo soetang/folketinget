@@ -1,7 +1,7 @@
 import {tintedSurface} from '../render/mesh-surface.js'
 import {buildLandingArches,buildPairedWindows} from './cross-arm.js'
 import * as T from 'three'
-import {buildClockHead,buildClockVault} from './clock-passage.js'
+import {buildClockHead,buildClockLift,buildClockVault} from './clock-passage.js'
 import {buildLandstingReadingRoom,clockAxis} from './landsting-reading-room.js'
 
 const P=Math.PI
@@ -325,7 +325,7 @@ function buildBayGrilles({paint,box,face,iron},{lime,fillet}){
 
 function buildClockPassage(geometry,timber,{head,lime,ashlar},{slab,mosaic}){
   // The clock hangs over open doors, one barrel vault behind the wall
-  // of the landing. The two dark side recesses face one another.
+  // of the landing. Only the counter side has a documented lift.
   const {box,face,orb,iron}=geometry
   const {brass,glow}=timber
   const u=clockAxis,painted=0x494941
@@ -335,17 +335,18 @@ function buildClockPassage(geometry,timber,{head,lime,ashlar},{slab,mosaic}){
   for(const s of [-1,1]){
     face(mosaic,u,.036,4.75+s*.385,2.2,.13,0,-P/2)
     face(mosaic,u+s*1.035,.037,4.75,.65,.13,P/2,-P/2)
-    box(lime,u+s*1.51,1.16,6.75,.15,2.32,3.62)
-    box(painted,u+s*1.43,1.09,6.67,.106,2.18,1.1)
-    for(const a of [-1,1]){
-      const v=6.67+1.126*a
-      box(painted,u+s*1.3,1.105,v,.24,2.21,1.168)
-      box(iron,u+s*1.18,1.12,v,.026,1.89,.88)
-      box(painted,u+s*1.167,1.12,v,.035,1.81,.8)
-      box(brass,u+s*1.123,1.07,v-a*.51,.123,.068,.063)
-    }
     box(iron,u+s*1.293,2.21,6.735,.286,.14,3.566)
     box(painted,u+s*1.267,2.293,6.735,.306,.054,3.56)
+  }
+  buildClockLift(geometry,painted,brass)
+  box(lime,u-1.51,1.16,6.75,.15,2.32,3.62)
+  box(painted,u-1.43,1.09,6.67,.106,2.18,1.1)
+  for(const a of [-1,1]){
+    const v=6.67+1.126*a
+    box(painted,u-1.3,1.105,v,.24,2.21,1.168)
+    box(iron,u-1.18,1.12,v,.026,1.89,.88)
+    box(painted,u-1.167,1.12,v,.035,1.81,.8)
+    box(brass,u-1.123,1.07,v-a*.51,.123,.068,.063)
   }
 
   // The pendant is forward of the painted lunette.

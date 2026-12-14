@@ -241,8 +241,8 @@ buildNaveDetails(geometry,timber,rooms,{windowResponds,revealFront,arcadeFront})
 
 const ground=buildFoyer(geometry,timber,rooms)
 buildGrandStair(geometry,timber,rooms)
-const foyerLift=buildLifts(geometry,timber,rooms,{ground,x:35.5,z:-29.5})
-const lifts=foyerLift.lanes.flatMap(lane=>lane.cars)
+const paternoster=buildLifts(geometry,timber,rooms,{ground,x:20.1,z:-61,yaw:P})
+const lifts=paternoster.lanes.flatMap(lane=>lane.cars)
 let upper=false,stair=false,riding=null,liftAction=null
 function useLift(){const action=liftAction;liftAction=null;if(action)action()}
 let rideTime=0,waiting=null,entryU=0,entryV=0,entryYaw=0,rideHeight=0
@@ -260,7 +260,7 @@ function atLift(distance,side){
  return distance>0&&distance<(upper?3.14:3.45)&&Math.abs(side)<2.1
 }
 function offerLift(p,dx,dz){
- const bank=foyerLift
+ const bank=paternoster
  const distance=bank.out(p.x-bank.x,p.z-bank.z)
  const side=bank.side(p.x-bank.x,p.z-bank.z)
  if(!atLift(distance,side))return ''
@@ -384,7 +384,7 @@ const {chamberOpen,hallFurniture,assemblyFurniture}=roomClearances({
  memberBounds,memberScale,windowPlaces,windowResponds,revealFront,hearthPier
 })
 const {outsideValid,groundValid,upperValid}=walkableAreas({
- footway,obstacles,movingObstacles,portalZ,guardPier,liftX:foyerLift.x,liftFront:foyerLift.z,
+ footway,obstacles,movingObstacles,portalZ,guardPier,
  chamberOpen,hallFurniture,assemblyFurniture
 })
 
@@ -534,7 +534,7 @@ const stops=[
 ['Folketingssalen',41,-64.1,0,.008],['Slotspladsen',0,-94,P,.23],['Marmorbroen',0,219,0,.18],
 ['Rigsdagsgården',80,-18.5,P/2,.154],['Forhallen',51,-18.5,P/2,.025],
 ['Hovedtrappen',41,-24.9,0,.3],['Landstingssalen',41,25.5,P,-.016],
-['Fællessalen',41,-62.23,0,.11],['Paternoster',35.5,-26.63,0,.025],
+['Fællessalen',41,-62.23,0,.11],['Paternoster',20.1,-63.87,P,.025],
 ['Grundloven',lawCase.x-1.28,lawCase.z+.10,-P/2,-.595],['Den Røde Gang',redX,redZ-32,redYaw,.041],
 ['Kongeporten',0,-52,0,.18],['Rytterstatuen',-7,55,-2.279,.37],
 ['Rideskolen',0,104,-.54,-.055],['Gårdporten',73,-66,0,.09],

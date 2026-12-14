@@ -21,7 +21,6 @@ export function buildNave(geometry,timber,rooms,{pmFrames,pmPrints,basket}){
   const windows=courtArcade()
   const floor=layTerrazzo(geometry,rooms,windows)
   buildGalleryBacking(geometry,timber,rooms)
-  buildLiftRecess(geometry,timber,rooms,floor)
   buildChamberPortal(geometry,timber,rooms)
 
   const vaults=makeVaults()
@@ -62,8 +61,7 @@ function layTerrazzo({paint,box,obj,face},{marble},windows){
   })
   grit.wrapS=grit.wrapT=T.RepeatWrapping;grit.anisotropy=8;grit.repeat.set(2,2)
   const paving=new T.MeshStandardMaterial({map:grit,roughness:.36})
-  // The window arcade is on +Z. One low-frequency field spans all the
-  // terrazzo slabs, including the narrow walk behind the lift at x=-12.
+  // One daylight field spans the terrazzo on both sides of the wells.
   const navePaving=paving.clone()
   lightTerrazzo(navePaving,windows.windowPlaces)
 
@@ -75,9 +73,7 @@ function layTerrazzo({paint,box,obj,face},{marble},windows){
     obj(g,a>=-26.5&&b<=26.5?navePaving:paving,x,.03,z,1,1,1,0,-P/2)
   }
   slab(-26.5,26.5,-7,-2)
-  slab(-26.5,-12.9,2,7)
-  slab(-12.9,-11,2,3.2)
-  slab(-11,26.5,2,7)
+  slab(-26.5,26.5,2,7)
   slab(-8.5,8.5,-2,2)
   for(const a of [-1,1]){
     slab(a<0?-26.5:22.5,a<0?-22.5:26.5,-2,2)
@@ -98,8 +94,7 @@ function layTerrazzo({paint,box,obj,face},{marble},windows){
 }
 
 function lightTerrazzo(navePaving,windowPlaces){
-  // The alpha strip records the projected glazing, including the
-  // interruption at the lift. The floor and its reflection share it.
+  // Project the same glazing onto the floor and its reflection.
   const panes=[...windowPlaces,...[-6,0,6].map(x=>({x,pitch:6,light:1.78}))]
   function daylight(x){
     const pane=panes.find(p=>Math.abs(p.x-x)<p.pitch/2)
@@ -147,8 +142,7 @@ function lightTerrazzo(navePaving,windowPlaces){
       float grain=clamp(.65+.9*diffuseColor.g,.8,1.18);
       diffuseColor.rgb*=spill*mix(vec3(1.),vec3(.75,.79,.84),finish);
 
-      // Soft image of the casements on +Z, except at the lift. Blur
-      // across mullions at oblique angles rather than striping the floor.
+      // Blur the reflected mullions at oblique angles.
       float reach=(6.724-stone.y)/max(ray.z,.06);
       vec2 glass=vec2(stone.x,.03)+reach*ray.xy;
       float sky=texture2D(naveSpill,vec2(.5+glass.x/53.,.5)).a;
@@ -204,14 +198,14 @@ function layMosaicBands({obj,face},mosaic,revealFront){
   const toes=revealFront-.11
   run(-8.086,32.2,-5.28)
   run(-25.875,-8.086,-4.02)
-  run(-25.875,-13.18,toes)
-  run(-10.99,8.279,5.28)
+  run(-25.875,-8.451,toes)
+  run(-8.279,8.279,5.28)
   run(8.451,23.799,toes)
   run(23.971,26.328,4.61)
   run(26.5,32.2,5.28)
   turn(-8,-5.194,5.194)
   turn(8,-5.194,5.194)
-  turn(8.365,toes-.086,5.366)
+  for(const side of [-1,1])turn(side*8.365,toes-.086,5.366)
   turn(23.885,toes-.086,4.696)
   turn(26.414,4.524,5.366)
   for(const side of [-1,1]){
@@ -256,6 +250,9 @@ function stairApron(strip,turn,side,left,right){
 }
 
 function buildGalleryBacking({box},{cream,white},{wall}){
+  // Back the court windows up to the stepped ceiling at the chamber end.
+  wall(-22.2,7,8.6,7.1)
+  wall(4.3,7,44.4,10)
   // Behind the projecting gallery wall; keep the passage to the hearth.
   // The rear of each rail stops behind the lining of Samtaleværelset.
   wall(-8.15,-7,6.5,10,false,.215)
@@ -274,44 +271,6 @@ function buildGalleryBacking({box},{cream,white},{wall}){
   }
   box(cream,0,5,-7,6,10,.28)
   for(const y of [9.67,9.85])box(white,0,y,-7,6,.135,.5)
-}
-
-function buildLiftRecess({box},{cream,oak,edge,white},{wall,wallCourses},{slab}){
-  // Leave the west-wall recess open to the two paternoster cabins.
-  wall(-15.4,7,5,10)
-  wall(-22.2,7,8.6,7.1)
-  wall(8.35,7,36.3,10)
-  slab(-11,-9.8,7,7.58)
-  box(cream,-10.4,1.87,7.62,1.2,3.8,.18)
-  box(cream,-9.86,1.87,7.24,.15,3.8,.76)
-  box(cream,-10.4,6.87,7,1.2,6.26,.28)
-  box(cream,-10.4,3.754,7.28,1.2,.15,.86)
-  box(oak,-10.4,.84,7.51,1.2,1.68,.09)
-  box(oak,-9.955,.84,7.2,.073,1.68,.59)
-  for(const y of [.14,1.63,1.75]){
-    box(edge,-10.4,y,7.45,1.2,.105,.069)
-    box(edge,-10,y,7.12,.071,.105,.72)
-  }
-  // Box the projecting paternoster into the west wall. Hall-local X points
-  // along the nave; the two cabin openings face +X at -11. The front lintel
-  // in the ground scene reaches y=5.88 here, below the moving cars' return.
-  box(cream,-11.11,7.92,5.5,.22,4.16,4.2)
-  wall(-11.96,3.44,1.92,10)
-  // End the exposed oak courses against a single upright beside the lift.
-  box(oak,-10.984,.92,3.44,.032,1.84,.5)
-  box(cream,-11.96,5,7.46,1.92,10,.16)
-  box(cream,-11.12,1.46,7.335,.2,2.92,.33)
-  // The white lift head in ground already lines the front 174 mm.
-  box(cream,-11.197,4.4,7.25,.046,2.96,.5)
-  box(cream,-11.96,10.1,7.25,1.92,.2,.6)
-  for(const [y,h] of [[5.84,.17],[9.67,.135],[9.85,.135]])
-    box(white,-10.98,y,5.28,.32,h,4.17)
-  // Thin rear cladding keeps the mouldings inside the landing footprint.
-  wallCourses(10,(m,lo,hi,w)=>{
-    box(m,-12.92,(lo+hi)/2,5.46,w,hi-lo,4.14)
-  },{panel:.11,rail:.16,plaster:.08})
-  // Fill the narrow strip between the shaft cheek and the marble floor.
-  slab(-12.9,-11,3.2,3.6)
 }
 
 function buildChamberPortal(geometry,timber,rooms){
@@ -456,10 +415,9 @@ function makeArcadeFinishes({paint,surface}){
     #include <color_vertex>
     vec3 bayPoint=(instanceMatrix*vec4(position,1.)).xyz;
     float facing=(mat3(instanceMatrix)*normal).z;
-    float opening=smoothstep(.6,3.8,abs(bayPoint.x+12.));
     float side=smoothstep(-5.,6.5,bayPoint.z);
     float crown=smoothstep(4.7,6.6,bayPoint.y);
-    float sky=(.32+.68*opening)*(.26+.74*side);
+    float sky=.26+.74*side;
     float falloff=.44+.16*crown;
     if(bayPoint.y<4.7){
       sky*=smoothstep(-.85,.9,facing);
@@ -497,9 +455,9 @@ function buildColonnade(geometry,timber,{guardPier,hearthPier},{vault,halfVault}
   const bays=new Map()
   const petal=new T.SphereGeometry(1,7,4)
   for(let i=1;i<imposts.length;i++)vaultBay(imposts[i-1],imposts[i],-1)
-  // The two aisles no longer share a longitudinal pitch. Only the
-  // lift, central lights and outer landing use the old court spans.
-  for(const [a,b] of [[-13,-9],[-9,-3],[-3,3],[3,9],[26.5,32.5]])vaultBay(a,b,1)
+  // The court aisle follows the window seats except at the three
+  // central lights and the outer landing.
+  for(const [a,b] of [[-9,-3],[-3,3],[3,9],[26.5,32.5]])vaultBay(a,b,1)
   vaultRecesses(geometry,head,{vault,halfVault,groins,bayPlaster},windows,{outside,landstingFront})
   buildGuardForks()
   buildHearthSpan()
@@ -605,9 +563,6 @@ function buildColonnade(geometry,timber,{guardPier,hearthPier},{vault,halfVault}
   }
 
   function buildWallCorbels(){
-    // Carry the last springer on a stepped corbel above the lift exit.
-    for(const [y,h,front] of [[4.29,.12,6.08],[4.42,.14,5.77],[4.6,.22,5.45],[4.75,.08,arcadeFront-.09]])
-      box(bayPlaster,-9,y,(front+6.89)/2,.89,h,6.89-front)
     for(const x of imposts.slice(1,-1))wallCorbel(x,-1)
     wallCorbel(26.5,1)
   }
@@ -621,11 +576,10 @@ function buildColonnade(geometry,timber,{guardPier,hearthPier},{vault,halfVault}
 }
 
 function buildWainscot({box},{panelFinish,raisedField,cream,walnut,edge,white}){
-  // Continuous oak fields under the painted frieze, including its projecting
-  // sill. Keep a clean return beside the paternoster at the missing bay.
+  // Continuous oak fields under the painted frieze and its projecting sill.
   const panelOak=panelFinish(0x8e5736,.4)
   const raisedOak=raisedField(panelOak,.006/.044)
-  for(const [a,b,side] of [[-26.49,-13.02,1],[-9.8,26.49,1],[-10.8,-4.9,-1],[4.9,8.2,-1]]){
+  for(const [a,b,side] of [[-26.49,26.49,1],[-10.8,-4.9,-1],[4.9,8.2,-1]]){
     const front=side>0?6.48:6.744, w=b-a, count=Math.round(w/1.26)
     if(side>0)box(cream,(a+b)/2,1.97,6.67,w,.35,.39)
     for(const [y,h,off,m] of [[.135,.19,.015,walnut],[.269,.066,.03,edge],
@@ -1135,12 +1089,9 @@ function buildUpperGalleries({box,obj,cyl},{guardPier,hearthPier},{halfVault,gro
     cyl(ashlar,x,9.926,0,.294,.022,.315,32)
     cyl(lime,x,9.904,0,.25,.026,.29,32)
   }
-  // Deck behind the perforated parapets. Leave the paternoster return
-  // inside its boxed shaft rather than cutting across the moving cars.
+  // Continuous decks behind the perforated parapets.
   deck(-26.5,26.5,-7,-2.72)
-  deck(-26.5,-12.9,2.72,7)
-  deck(-12.9,-11,2.72,3.44)
-  deck(-11,26.5,2.72,7)
+  deck(-26.5,26.5,2.72,7)
   deck(-guardPier,guardPier,-2.72,2.72)
   deck(-30.5,-26.5,-2.72,2.72)
 

@@ -141,9 +141,10 @@ function buildFrieze({obj,box,paint,cream,chamberPortal,windowResponds,revealFro
  // The same tendril over the lower wainscot flanking the chimney.
  run(-2.92,-6.84,-1.48,-6.84,0,1.22)
  run(1.48,-6.84,2.92,-6.84,0,1.22)
- for(const [left,right,windows] of [[-26.5,-12.9,[-18,-24]],[-9.8,26.5,[24,18,12,6,0,-6]]]){
-   let x=right,p=0
-   for(const center of windows)for(const u of [center+2.32,center-2.32]){
+ // The restored window aisle has an unbroken border along its rear wall.
+ {
+   let x=26.5,p=0
+   for(const center of [24,18,12,6,0,-6,-12,-18,-24])for(const u of [center+2.32,center-2.32]){
      box(cream,u,1.98,6.525,.32,.33,.17)
      p=run(x,6.465,u+.161,6.465,p)
      p=run(u+.161,6.465,u+.161,6.438,p)
@@ -151,7 +152,7 @@ function buildFrieze({obj,box,paint,cream,chamberPortal,windowResponds,revealFro
      p=run(u-.161,6.438,u-.161,6.465,p)
      x=u-.161
    }
-   run(x,6.465,left,6.465,p)
+   run(x,6.465,-26.5,6.465,p)
  }
  // Continue the painted bordure around each new return.
  for(const [x,w,front=revealFront] of windowResponds){

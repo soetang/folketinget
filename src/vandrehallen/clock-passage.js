@@ -1,10 +1,66 @@
 import {clockFace} from '../render/dial.js'
 import * as T from 'three'
 import {clockAxis as u} from './landsting-reading-room.js'
+import {wallParts} from './wall-parts.js'
 
 const P=Math.PI
 const spring=2.32,rise=1.16
 const ink='#665447',paper='#f2e9da'
+
+// Google Arts & Culture, Nyrup 285°: one closed, hinged lift door
+// between two taller leaves. Facing the desk-side wall, right is +v.
+export function buildClockLift({box,orb,face,iron,paint},painted,brass){
+  const front=u+1.18,v=6.67
+  const part=wallParts(box,front,v,-P/2)
+  part(iron,0,1.16,-.56,3.46,2.32,.08)
+  part(iron,0,.013,-.4,1.04,.04,.24)
+  part(painted,0,2.124,-.26,3.42,.092,.52)
+  part(painted,0,2.158,.02,3.4,.036,.055)
+  for(const s of [-1,1]){
+    const x=s*1.16
+    part(painted,s*1.115,1.039,-.26,1.19,2.078,.52)
+    part(iron,x,1.052,.003,.935,2.042,.012)
+    part(painted,x,1.052,.01,.91,2.016,.016)
+    part(iron,x,1.07,.019,.61,1.692,.009)
+    part(painted,x,1.07,.026,.562,1.64,.018)
+    for(const y of [.35,1.74])part(painted,x+.46,y,.032,.029,.178,.04)
+    part(brass,x-.397,1.36,.033,.039,.066,.037)
+    orb(brass,front-.065,1.36,v+x-.397,.027,.026,.026)
+  }
+  orb(iron,front-.036,1.545,v-1.16,.009,.078,.078)
+  part(brass,.77,1.054,.05,.106,.028,.058)
+  part(brass,.734,1.012,.025,.038,.127,.025)
+
+  // Recessed panel, overhead closer and a slim call plate on the left.
+  part(painted,0,1.018,-.507,1.012,1.956,.04)
+  part(iron,0,1.025,-.485,.727,1.51,.01)
+  part(painted,0,1.025,-.48,.68,1.46,.018)
+  part(iron,.277,2.018,-.331,.046,.032,.354)
+  part(iron,.277,2.051,-.154,.039,.058,.039)
+  part(painted,.46,1.833,-.44,.072,.3,.106)
+  part(iron,.37,1.997,-.417,.197,.048,.029)
+  part(0x928e80,-.59,.881,.006,.062,.226,.015)
+  for(const y of [.87,.919,.966])orb(iron,front-.015,y,v-.59,.007,.015,.013)
+  orb(0xddd4bc,front-.022,.87,v-.59,.004,.008,.008)
+  const map=paint(1700,312,paintLiftSill)
+  map.anisotropy=8
+  face(new T.MeshStandardMaterial({map}),front+.17,.034,v,3.4,.624,-P/2,-P/2)
+}
+
+function paintLiftSill(c){
+  c.fillStyle='#743e32';c.fillRect(0,0,1700,312)
+  for(let i=0;i<340;i++){
+    c.fillStyle=i%2?'#eadfc3':'#392827'
+    c.fillRect(i*5,298,5,14)
+    if(i%2&&i>=118&&i<222)c.fillRect(i*5,241,5,5)
+  }
+  // White wheelchair inlay in the red reveal, facing the reading room.
+  c.translate(850,122);c.strokeStyle=c.fillStyle='#f6ead1';c.lineWidth=9
+  c.beginPath();c.arc(-26,-65,13,0,2*P);c.fill()
+  c.beginPath();c.arc(-22,25,53,.15,1.44*P);c.stroke()
+  c.beginPath();c.moveTo(-26,-53);c.lineTo(-19,2);c.lineTo(34,2)
+  c.lineTo(55,43);c.lineTo(72,35);c.moveTo(-22,-23);c.lineTo(16,-23);c.stroke()
+}
 
 // Nyrup 272° / 305°: the painted scrolls turn across the barrel just
 // behind the white reveal. Map the actual soffit, not a flat side wall.

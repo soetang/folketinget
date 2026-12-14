@@ -861,7 +861,7 @@ trip('Vandrehallen / reading desk', [...aisle,...pastHearth.slice(0,4),
   ...pastHearth.slice(4),[45.2,-1,'upper',8.43,4]])
 
 function ride(ascending) {
-  if (ascending) walk([35.5,-29.5],{boarding:true})
+  if (ascending) walk([20.1,-61],{boarding:true})
   else {
     assert(state().action,'missing lift action')
     app.face(0)
@@ -870,7 +870,7 @@ function ride(ascending) {
   target = ascending ? 'lift up' : 'lift down'
   const s = followCabin(ascending)
   at(s,ascending?'upper':'ground',ascending?8.43:2.43,13)
-  assert(Math.abs(s.x-35.5)<1 && s.z>-29.5 && s.z< -25,'wrong lift exit')
+  assert(Math.abs(s.x-20.1)<1 && s.z< -61.59 && s.z> -64,'wrong lift exit')
   step()
 }
 
@@ -879,8 +879,8 @@ function followCabin(ascending) {
   for (let i=0;i<1200 && (s.waiting || s.riding);i++) {
     if (s.riding && Math.abs(s.y-7.1)<.1) {
       // Facing the doors from the landing, left goes up and right goes down.
-      near(s.x,ascending?34.59:36.41,.03,'wrong paternoster cabin')
-      near(s.z,-30.42,.03,'outside the moving cabin')
+      near(s.x,ascending?21.01:19.19,.03,'wrong paternoster cabin')
+      near(s.z,-60.08,.03,'outside the moving cabin')
       midTrip = true
     }
     const prev = s
@@ -890,9 +890,17 @@ function followCabin(ascending) {
   assert(midTrip && !s.waiting && !s.riding,'incomplete lift trip')
   return s
 }
-trip('paternoster (walk up / E down)', [...foyer,[35.5,-18.5,'ground',2.43],[35.5,-25,'ground',2.43]],()=>{
+trip('paternoster / via Fællessalen to the clock passage and back', [...foyer,
+  [41,-23.5,'ground',2.43],[32.2,-23.5,'ground',2.43],[32.2,-43,'ground',2.43],
+  [41,-43,'ground',2.43],[41,-56.75,'ground',2.43],[28.5,-56.75,'ground',2.43],
+  [28.5,-63.1,'ground',2.43],[20.1,-63.1,'ground',2.43,13]],()=>{
+  for(const x of [26.05,37])assert(!app.valid(x,-59.65),'walked through the return stair')
   ride(true)
+  const hall=[[20.1,-62.56],[23.75,-62.56],[23.75,-59.65],[29,-59.65],[29,-57.1],[41,-57.1]]
+  for(const [x,z] of hall.slice(1))walk([x,z,'upper',8.43])
+  for(const [x,z] of hall.slice(0,-1).reverse())walk([x,z,'upper',8.43])
   ride(false)
+  walk([20.1,-63.1,'ground',2.43,13])
 })
 test('map jump cancels lift and clears pending interaction',()=>{
   app.visit(13); step(); tap('KeyE')
@@ -1288,7 +1296,7 @@ for (const [name,dir] of [['north',-1],['south',1]]) {
     to(41,6)
     push(dir<0?0:Math.PI,'z',-18.5+dir*6.8)
     to(41,6)
-    // Follow the former column line past the lift, cross the high landing
+    // Follow the former column line past the alcoves, cross the high landing
     // and return on the opposite side. Both inner rails must still hold.
     to(38.28,6)
     to(38.28,15)
@@ -1296,7 +1304,7 @@ for (const [name,dir] of [['north',-1],['south',1]]) {
     to(38.28,15)
     // Step off the aisle into each open recess. The middle Landsting
     // bay faces the newspaper cabinet across the stair; it isn't stop 4.
-    const bays=dir<0?[14.6875,18.0625,21.4375,24.8125]:[13.5,17.5,21.5]
+    const bays=dir<0?[11.1875,15.5625,19.9375,24.3125]:[13.5,17.5,21.5]
     for(const run of bays){
       to(38.28,run)
       walk([36.3,-18.5+dir*run,'upper',8.43,'Samtalerum i Vandrehallen'])
@@ -1353,7 +1361,7 @@ test('same thumb can leave the queue; stale holds cannot reboard the lift',()=>{
   const start=queue()
   touch('move',1,40)
   const back=step(30)
-  assert(!back.waiting&&!back.riding&&back.z>start.z,'same thumb could not back out')
+  assert(!back.waiting&&!back.riding&&back.z<start.z,'same thumb could not back out')
 
   const exit = checkStaleLiftHolds(touch,ring,queue)
   checkDownQueueExit(touch,exit)
@@ -1388,15 +1396,15 @@ function checkDownQueueExit(touch,exit) {
   touch('down',3,-40)
   const away=step(30)
   touch('up',3,0)
-  assert(!away.waiting&&!away.riding&&away.z>exit.z&&app.valid(away.x,away.z),
+  assert(!away.waiting&&!away.riding&&away.z<exit.z&&app.valid(away.x,away.z),
     'cancelling the down queue trapped the walker against the wall')
 }
 
 test('walking past the paternoster does not queue a ride',()=>{
   app.visit(13)
-  walk([33.25,-26.63,'ground'])
-  const start=walk([33.25,-28.4,'ground'])
-  const end=walk([37.35,start.z,'ground'])
+  walk([22.55,-63.87,'ground'])
+  const start=walk([22.55,-62.15,'ground'])
+  const end=walk([18.75,start.z,'ground'])
   assert(!end.waiting&&!end.riding,'caught by a passing cabin')
 })
 
@@ -1407,7 +1415,7 @@ test('backing out of a lift queue cancels waiting',()=>{
   down('KeyS')
   const s=step(80)
   up('KeyS')
-  assert(!s.riding&&!s.waiting&&s.z>start.z,'unable to back away from the lift')
+  assert(!s.riding&&!s.waiting&&s.z<start.z,'unable to back away from the lift')
 })
 
 test('a moving horse cannot pin the walker or be walked through',()=>{
