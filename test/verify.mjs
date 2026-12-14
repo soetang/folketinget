@@ -1,3 +1,4 @@
+import {bakeExterior} from '../src/render/bake-exterior.js'
 // Exercise the actual simulation and controls in a minimal DOM without WebGL.
 import {checkSightlines} from './speaker-sightlines.mjs'
 import assert from 'node:assert/strict'
@@ -235,6 +236,17 @@ test('walking keeps the lens fixed across Ridebanen and the portrait chamber doo
     app.resize(844,390)
     assert.equal(camera.fov,68)
   } finally { app.resize(1200,800) }
+})
+test('a failed shadow bake restores the renderer and the camera detail level',()=>{
+  const full={},far={},mesh={geometry:far}
+  function render(){
+    assert.equal(mesh.geometry,full)
+    throw Error('interrupted')
+  }
+  const renderer={shadowMap:{render},render(){this.shadowMap.render()}}
+  assert.throws(()=>bakeExterior(renderer,null,null,[{mesh,full}]),/interrupted/)
+  assert.equal(mesh.geometry,far)
+  assert.equal(renderer.shadowMap.render,render)
 })
 test('a sudden turn finishes a partially measured room before culling or a shadow bake', () => {
   const {T} = app.doors

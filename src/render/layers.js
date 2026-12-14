@@ -1,3 +1,4 @@
+import {bakeExterior} from './bake-exterior.js'
 import {behindRearWall,speakerView} from '../chamber/sightlines.js'
 import {includeInstances} from './instance-bounds.js'
 import {approachRooms} from './approach.js'
@@ -76,14 +77,15 @@ function drawLayer(scene,final,planes){
   cullRoom(C,scene,planes?.[0],roomOcclusion(scene))
  }
  poseActors(scene)
- R.render(scene,C)
+ if(scene===out&&sun.shadow.needsUpdate)bakeExterior(R,scene,C,[...levels,...maskBatches])
+ else R.render(scene,C)
  if(planes)R.clippingPlanes=previous
 }
 const walkNear=C.near
 function largeRoundBatch(mesh,full,level){
  return level&&mesh.isInstancedMesh&&!mesh.material.transparent&&mesh.count*full.index.count/3>=3000
 }
-const updateOutdoorRounds=(()=>{
+const {levels,updateOutdoorRounds}=(()=>{
  const levels=[],instance=new T.Matrix4()
  for(const mesh of out.children){
   const full=mesh.geometry,level=outdoorRoundLevels.get(full)
@@ -101,16 +103,17 @@ const updateOutdoorRounds=(()=>{
   }
   levels.push({mesh,full,far:level.far,bounds,error:level.error*scale*mesh.matrix.getMaxScaleOnAxis()})
  }
- return p=>{
+ function updateOutdoorRounds(p){
   // Focal length in drawing-buffer pixels, including perspective stretch
   // at the screen corners. Hysteresis keeps both thresholds below a pixel.
   const e=C.projectionMatrix.elements
   const pixels=canvas.height*.5*e[5]*(1+1/(e[0]*e[0])+1/(e[5]*e[5]))
   for(const {mesh,full,far,bounds,error} of levels){
    const budget=mesh.geometry===full ? .65 : .8
-   mesh.geometry=sun.shadow.needsUpdate||bounds.distanceToPoint(p)*budget<=error*pixels?full:far
+   mesh.geometry=bounds.distanceToPoint(p)*budget<=error*pixels?full:far
   }
  }
+ return {levels,updateOutdoorRounds}
 })()
 const raisedSeams=out.children.filter(o=>o.geometry===seamBox)
 const roofSeams=out.children.filter(o=>o.geometry===palaceSeam)
@@ -141,7 +144,7 @@ function updateRelief(p){
  // a 2 m overlap so a small camera movement cannot toggle detail repeatedly.
  for(const {mesh,full,far} of maskBatches){
   const limit=mesh.geometry===full?24:22
-  mesh.geometry=sun.shadow.needsUpdate||mesh.boundingBox.distanceToPoint(p)<limit?full:far
+  mesh.geometry=mesh.boundingBox.distanceToPoint(p)<limit?full:far
  }
 }
 
