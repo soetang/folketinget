@@ -1,3 +1,4 @@
+import {behindRearWall,speakerView} from '../chamber/sightlines.js'
 import {includeInstances} from './instance-bounds.js'
 import {approachRooms} from './approach.js'
 import {clipped,cullRoom,revealForBake} from '../visibility.js'
@@ -59,6 +60,11 @@ function needsRoomCulling(scene){
 }
 
 const litRooms=new Set([ground,interior,hall,royal.suite])
+function roomOcclusion(scene){
+ if(scene!==ground&&scene!==interior)return
+ if(walkState.upper&&!walkState.visitorLayer&&speakerView(C))return behindRearWall
+}
+
 function drawLayer(scene,final,planes){
  if(scene===hall)prepareHallShadows()
  // The street shell overlaps the rooms. Only sample interior lighting
@@ -67,7 +73,7 @@ function drawLayer(scene,final,planes){
  const previous=R.clippingPlanes
  if(planes)R.clippingPlanes=planes
  if(needsRoomCulling(scene)){
-  cullRoom(C,scene,planes?.[0])
+  cullRoom(C,scene,planes?.[0],roomOcclusion(scene))
  }
  poseActors(scene)
  R.render(scene,C)

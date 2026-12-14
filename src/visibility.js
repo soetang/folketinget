@@ -75,23 +75,28 @@ export function revealForBake(room){
  state.valid=false
 }
 
-export function cullRoom(camera,room,plane){
+function sameView(state,plane,occluded){
+ return state.valid&&state.occluded===occluded&&state.plane===plane&&state.projection.equals(viewProjection)
+}
+
+export function cullRoom(camera,room,plane,occluded){
  if(!room.visible)return
  camera.updateWorldMatrix(true,false)
  viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
  const state=cache.get(room)??staticBatches(room)
  // The room transforms and section planes are fixed. A stationary camera
  // can reuse visibility while the lift, walkers and other actors move.
- if(state.valid&&state.plane===plane&&state.projection.equals(viewProjection))return
+ if(sameView(state,plane,occluded))return
  finishRoom(state)
  state.valid=true
+ state.occluded=occluded
  state.plane=plane
  state.projection.copy(viewProjection)
  frustum.setFromProjectionMatrix(viewProjection)
  for(const batch of state.batches){
   const {mesh,box}=batch
   if(!mesh.visible&&!batch.culled)continue
-  batch.culled=outsideView(mesh,box,plane)
+  batch.culled=outsideView(mesh,box,plane)||!!occluded?.(box,camera.position)
   mesh.visible=!batch.culled
  }
 }

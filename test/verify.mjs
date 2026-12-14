@@ -1,4 +1,5 @@
 // Exercise the actual simulation and controls in a minimal DOM without WebGL.
+import {checkSightlines} from './speaker-sightlines.mjs'
 import assert from 'node:assert/strict'
 import { prepareRoom, cullRoom, revealForBake } from '../src/visibility.js'
 import {groundFloor} from '../src/navigation/assembly.js'
@@ -144,6 +145,7 @@ function push(angle, axis, limit) {
 
 // Exercise both real page initializers, not just visit(5) after startup.
 app = boot('#folketingssalen')
+test('Talerstolen / continuous opaque wall and floor sections',()=>checkSightlines(app.doors))
 test('direct hash before first frame and after late assets', () => {
   assert(state().loading)
   assert.equal(layer(state()), 'upper')
