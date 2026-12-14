@@ -1,3 +1,4 @@
+import {includeInstances} from './instance-bounds.js'
 import {approachRooms} from './approach.js'
 import {clipped,cullRoom,revealForBake} from '../visibility.js'
 import {contactLighting} from '../lighting.js'
@@ -264,17 +265,12 @@ function installExteriorCulling(out,sun){
   .filter(mesh=>mesh.isInstancedMesh&&typeof mesh.userData.tower==='boolean')
   .map(mesh=>({mesh,geometry:null,box:new T.Box3()}))
  const exteriorFrustum=new T.Frustum(),exteriorProjection=new T.Matrix4()
- const exteriorInstance=new T.Matrix4(),exteriorPart=new T.Box3(),hiddenExterior=[]
+ const hiddenExterior=[]
  function boundExterior(batch){
   const {mesh,box}=batch,{geometry}=mesh
   // Bound the active relief without changing mesh.boundingBox: its original
   // full-detail bounds control the near/far transition.
-  if(!geometry.boundingBox)geometry.computeBoundingBox()
-  box.makeEmpty()
-  for(let i=0;i<mesh.count;i++){
-   mesh.getMatrixAt(i,exteriorInstance)
-   box.union(exteriorPart.copy(geometry.boundingBox).applyMatrix4(exteriorInstance))
-  }
+  includeInstances(box.makeEmpty(),mesh,0,mesh.count)
   box.applyMatrix4(mesh.matrixWorld).expandByScalar(.01)
   batch.geometry=geometry
  }
