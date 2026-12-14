@@ -908,6 +908,24 @@ test('Ridebanen / arch and gallery seen from the arena and the east corner',()=>
   assert(west,'missing west elevation')
   near(west[2],41.14,.2,'west arcade masks the middle sash')
 })
+const westAxis = -24.5
+trip('Dronningeporten / up to the closed doors and back down', [
+  [-66,westAxis,'outside',0],[-62.4,westAxis,'outside',.32],[-55.6,westAxis,'outside',.65],
+],()=>{
+  push(-Math.PI/2,'x',-55.42)
+  at(state(),'outside',.65)
+})
+for (const side of [-1,1]) {
+  test(`Dronningeporten / plinth ${side} and diagonal return across the apron`,()=>{
+    app.seed(-62.4,westAxis+side*7)
+    at(step(),'outside',0)
+    push(-Math.PI/2,'x',-61.96)
+    const foot = outside([-64.5,westAxis+side*6])
+    walk(foot)
+    walk([-57,westAxis,'outside',.65])
+    walk(foot)
+  })
+}
 trip('Slotspladsen / chapel approach and return',
   [[0,-94],[-15,-92],[-72,-92],[-76.22,-102.66],[-89,-102.66]].map(outside))
 test('chapel quay / crossing, rail and public walking boundary',()=>{

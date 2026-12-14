@@ -1,3 +1,4 @@
+import {castingFinishes} from './render/bronze.js'
 import {groundFloor} from './navigation/assembly.js'
 import {stairRun,stairHeight,outdoorHeight} from './navigation/elevation.js'
 import {roomClearances} from './navigation/furniture.js'
@@ -188,7 +189,8 @@ const {footway}=facades
 buildSlotspladsenFront(geometry,facades,{out})
 buildTower(geometry,facades,{out})
 const {obstacles,movingObstacles,block,courtLeaf}=buildKongeporten(geometry,facades,{out})
-buildChristianIX(geometry,facades,{out,block,addHerd})
+const castings=castingFinishes()
+buildChristianIX(geometry,facades,{out,block,addHerd,finishes:castings})
 buildCycles(geometry,{out,block})
 const {turnX,turnZ}=buildArcades(geometry,facades,{block})
 buildPaddocks(geometry,{mobile,block})
@@ -199,7 +201,7 @@ const foliage=createLimes(geometry,{block})
 buildHedges(geometry,block,foliage)
 buildPavilions(geometry,facades,{block,turnX,turnZ})
 buildSlotspladsen(geometry,{block,lime:foliage.lime})
-buildWestCourt(geometry,facades,{block})
+buildWestCourt(geometry,facades,{block,bronze:castings.court})
 buildMarmorbroen(geometry,facades,{C,out,block})
 buildMainEntrance(geometry,facades,{out,block})
 buildRigsdagsgaarden(geometry,facades,{out,block})

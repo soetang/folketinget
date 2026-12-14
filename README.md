@@ -22,6 +22,8 @@ De fleste partier har deres gruppeværelse langs Den Røde Gang. Her mødes folk
 
 Vælg et sted på kortet og del adressen fra browseren. Linket åbner ved det valgte sted, fx [Tilhørerlogen](https://soetang.github.io/folketinget/#tilhoererlogen), [Vandrehallen](https://soetang.github.io/folketinget/#vandrehallen) eller [Kongeporten](https://soetang.github.io/folketinget/#kongeporten). Pilen på kortet viser, hvilken vej du kigger.
 
+I Prins Jørgens Gård står fire bronzefigurer foran Dronningeporten. Set fra Thorvaldsens Museum er det fra venstre **Herkules**, **Minerva**, **Nemesis** og **Æskulap**. Figurerne er modelleret frit efter [Thorvaldsens Museums beskrivelser og værkkatalog](https://arkivet.thorvaldsensmuseum.dk/artikler/bestillingen-til-christiansborg). Placeringen og størrelsen er skønnet ud fra fotografier og en historisk plan. Du kan gå mellem figurerne og op ad den buede rampe. Porten er lukket i modellen.
+
 I modellen kan du gå mellem Rigsdagsgården og Slotspladsen gennem den smalle passage langs slotsmuren. Passagens indvendige overflader og niveauer er skønnet.
 
 De 190 pladser på salens gulv følger [Folketingets salsoversigt](https://www.ft.dk/da/folketingssalen/salsoversigten) fra 3. april 2025. Dertil kommer fire siddepladser på podiet, som ses på [Kongehusets billeder fra Folketingets åbning i 2026](https://www.kongehuset.dk/foto-video/folketingets-aabning-2026). Tallene omfatter ikke tilhørerpladserne.

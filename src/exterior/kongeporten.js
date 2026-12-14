@@ -1,3 +1,4 @@
+import {westAxis} from '../city/west-approach.js'
 import {addLamps} from '../lamp.js'
 import * as T from 'three'
 
@@ -1040,7 +1041,7 @@ function addSentryPosts({paint,shadow,cyl,box,orb,obj,iron,face,sky},{ashMaps},b
     lampPost(s*6.65,-36.2)
     sentryBox(-28.32,-18.5-s*3.93,P/2)
     // The pair by the bronzes outside the west range face Prins Jørgens Gård.
-    sentryBox(-56.2,-19+s*4.34,-P/2)
+    sentryBox(-57.7,westAxis+s*5.85,-P/2)
     lampPost(-25.18,-18.5-s*5.19)
     block(-28.88,-18.5-s*2.07,2.25,.95)
   }

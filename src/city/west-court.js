@@ -1,82 +1,214 @@
+import {buildWestApproach,westAxis as entryZ,threshold} from './west-approach.js'
+import {buildCourtBronzes} from './court-bronzes.js'
 import {rodBuilder} from '../render/rod.js'
 import * as T from 'three'
 import {buildSlotskirke} from './slotskirke.js'
 import {buildThorvaldsensMuseum} from './thorvaldsens-museum.js'
 
 const P=Math.PI
-const entryZ=-19 // centre of the palace doorway facing Prins Jørgens Gård
 const port=-73.5,soot=0x323331
 
 // West court. Palace wall x=-54.5; map calibration (x-8)/1.07, (z-19)/1.03.
-export function buildWestCourt(geometry,facades,{block}){
+export function buildWestCourt(geometry,facades,{block,bronze}){
   // Fine limewash; the extruded arch and box walls use different UV scales.
   const render=new T.MeshStandardMaterial({color:0xd9d3c9,roughness:.96})
-  buildPalaceDoorway(geometry,facades)
   westEntrance(geometry,facades,block)
+  buildWestApproach(geometry,facades,block)
   buildSlotskirke(geometry,facades,{block,render})
   buildChapelLink(geometry,facades,block,render)
   paveCourt(geometry)
   buildThorvaldsensMuseum(geometry,{block})
   buildSouthGallery(geometry,facades,block)
   buildSouthEntrance(geometry,facades,block)
+  buildCourtBronzes(geometry,facades,{block,bronze,entryZ})
   buildCourtFurnishings(geometry,facades,block)
 }
 
-function buildPalaceDoorway({box,obj,iron},{stones,mould,chalk,sandstone}){
-  const granite=stones[0]
-  box(mould,-55.16,7.23,entryZ,.39,.85,3.54)
-  box(chalk,-55.38,7.23,entryZ,.105,.71,3.36)
-  for(let j=0;j<4;j++)box(iron,-55.44,7.04+j*.13,entryZ,.022,.033,2.98-j%2*.34)
-  const g=new T.Shape()
-  g.moveTo(-1.86,0);g.lineTo(1.86,0);g.lineTo(0,.84);g.closePath()
-  obj(new T.ExtrudeGeometry(g,{depth:.38,bevelEnabled:false}),sandstone,-55.02,15.46,entryZ,1,1,1,-P/2)
-  for(const k of [-1,1])box(granite,-55.23,15.94,entryZ+k*.93,2.12,.16,.62,-P/2,0,-k*.424)
+// The seven lines over Dronningeporten use Roman V throughout. The three
+// reconstructions and the original patron are set in larger capitals.
+function dedication({paint,face}){
+  const lines=[
+    ['REGIAM HANC','CHRISTIANVS SEXTVS','EXSTRVXIT.'],
+    ['INCENDIO FVNESTO POST LIV ANNOS VASTATAM'],
+    ['DENVO ERIGI','CHRISTIANVS SEPTIMVS','IVSSIT.'],
+    ['SPLENDIDAM RESTITVIT ET INTER PVBLICA VOTA'],
+    ['DICAVIT','FREDERICVS SEXTVS','MDCCCXXVIII.'],
+    ['ITERVM IGNE ABSVMPTAM IVSSV AVI RENOVATAM'],
+    ['BENE ABSOLVIT','CHRISTIANVS DECIMVS','MCMXXVII']
+  ]
+  const map=paint(1536,704,c=>{
+    const ground=c.createLinearGradient(0,0,0,704)
+    ground.addColorStop(0,'#aaa191');ground.addColorStop(.12,'#e6e2d9')
+    ground.addColorStop(1,'#eeeae1')
+    c.fillStyle=ground;c.fillRect(0,0,1536,704)
+    c.fillStyle='#333137'
+    lines.forEach((parts,i)=>{
+      const font=k=>'bold '+(k===1?68:55)+'px serif'
+      const widths=parts.map((s,k)=>{
+        c.font=font(k)
+        return c.measureText(s).width
+      })
+      const margin=i===6?14:69
+      const fit=(1536-2*margin)/(widths.reduce((a,b)=>a+b)+28*(parts.length-1))
+      c.save();c.translate(margin,112+i*84);c.scale(fit,1)
+      parts.forEach((s,k)=>{
+        c.font=font(k);c.fillText(s,0,0);c.translate(widths[k]+28,0)
+      })
+      c.restore()
+    })
+  })
+  map.anisotropy=8
+  face(new T.MeshStandardMaterial({map,roughness:.89}),-55.858,9.09,entryZ,3.9,1.82,-P/2)
 }
 
-// The inscribed doorway is closed, up on a stone sill. The round light
-// sits above a full lintel, set back with the leaves inside the arch.
+// Portal coordinates: u right when facing the palace, v toward the court.
+// The dressed reveals stop at the very first course of the rising apron.
 function westEntrance(geometry,facades,block){
-  const {box,iron}=geometry,{stones,mould}=facades
-  const B=(m,u,y,v,w,h,d)=>box(m,-54.5-v,y,entryZ+u,w,h,d,-P/2)
-  const granite=stones[0],ash=stones[9],paint=0x1e2929
-  B(ash,0,3.83,.21,4.93,7.66,.47)
-  B(granite,0,7.85,.64,4.96,.28,1.3)
-  B(mould,0,.164,1.19,3.88,.304,1.79)
-  B(granite,0,.322,1.23,3.95,.099,1.84)
-  B(iron,0,2.486,.456,2.85,4.3,.047)
+  const {box}=geometry,{ashMaps,granite,mould}=facades
+  const B=(m,u,y,v,w,h,d,a=0)=>box(m,-54.5-v,y,entryZ+u,w,h,d,-P/2,0,a)
+  const stone=[0xe1d4bb,0xd4c3a6,0xe9dfca].map((color,i)=>
+    new T.MeshStandardMaterial({color,map:ashMaps[i],roughness:.92}))
+  B(mould,0,4.9,.19,4.9,9.8,.46)
+  B(granite,0,threshold/2,.91,2.77,threshold,.98)
+  closedLeaves(geometry,B)
   for(const s of [-1,1]){
-    B(granite,s*1.903,2.398,.829,1.032,4.796,.884)
-    B(mould,s*1.934,.356,.911,1.098,.71,.972)
-    B(ash,s*1.426,2.458,.824,.101,4.285,.79)
-    B(paint,s*.686,2.485,.488,1.347,4.25,.079)
-    for(const [y,h] of [[.829,.612],[2.174,1.789],[3.58,.778],[4.257,.365]]){
-      B(0x121a1a,s*.686,y,.54,1.107,h,.063)
-      B(iron,s*.686,y,.578,.985,h-.121,.057)
+    B(granite,s*1.9175,2.4,.88,1.065,4.8,.94)
+    for(let i=0;i<12;i++){
+      B(stone[(i+1)%3],s*1.676,.2+i*.4,.895,.577,.392,1.01)
+      B(stone[i%3],s*2.206,.2+i*.4,.9,.481,.392,.986)
+    }
+    B(stone[0],s*2.045,4.895,.882,.81,.19,.956)
+  }
+  for(const [y,h,w,v,m] of [
+    [4.85,.1,3.28,1.09,granite],[4.945,.09,3.55,1.22,stone[1]],
+    [5.04,.1,4.9,1.42,stone[0]],[5.225,.27,4.9,1.31,stone[1]],
+    [5.395,.07,4.9,1.43,stone[2]],[5.465,.07,4.9,1.52,granite]
+  ])B(m,0,y,(v+.4)/2,w,h,v-.4)
+  westFanlight(geometry,facades,B,stone)
+  westTablet(geometry,B,stone,facades)
+  westPediment(geometry,B,stone,facades)
+  block(-54.82,entryZ,.6,2.8)
+  for(const s of [-1,1])block(-55.41,entryZ+s*1.915,.98,1.14)
+}
+
+function closedLeaves({orb,iron},B){
+  const paint=0x232527,shadow=0x101214,brass=0xb49857
+  const h=4.8-threshold
+  B(shadow,0,threshold+h/2,.459,2.8,h,.084)
+  for(const s of [-1,1]){
+    B(paint,s*.692,threshold+h/2,.521,1.37,h-.015,.065)
+    for(const u of [.325,.968])for(const [y,height] of [
+      [1.12,.47],[2.075,1.09],[3.32,1.07],[4.355,.5]
+    ]){
+      B(iron,s*u,y,.563,.493,height,.052)
+      B(shadow,s*u,y,.595,.431,height-.066,.023)
+      B(paint,s*u,y,.608,.366,height-.14,.024)
+    }
+    B(iron,s*.057,2.72,.589,.078,4.11,.07)
+    B(brass,s*.092,1.91,.639,.052,.23,.031)
+    orb(brass,-55.172,1.93,entryZ+s*.092,.045,.045,.045)
+  }
+  B(brass,-.325,2.09,.632,.339,.398,.028)
+  for(let i=0;i<4;i++)B(0x756039,-.325,2.18-i*.052,.648,i?.222:.147,.011,.005)
+}
+
+// Extrude in the plane of the elevation. Keep each carved stone within
+// one ashlar texture, including the long, shallow tympanum.
+function relief(obj,shape,m,y,back,front){
+  const g=new T.ExtrudeGeometry(shape,{depth:front-back,bevelEnabled:false,curveSegments:24})
+  g.computeBoundingBox()
+  const {min,max}=g.boundingBox,{position:p,uv}=g.attributes
+  for(let i=0;i<p.count;i++)uv.setXY(i,
+    .03+.94*(p.getX(i)-min.x)/(max.x-min.x),.03+.94*(p.getY(i)-min.y)/(max.y-min.y))
+  obj(g,m,-54.5-back,y,entryZ,1,1,1,-P/2)
+}
+
+function westFanlight({obj,iron},{panes,granite,mould,archRing},B,stone){
+  const spring=5.5
+  const spandrel=new T.Shape()
+  spandrel.absarc(0,0,2.34,0,P,false)
+  spandrel.lineTo(-2.45,0);spandrel.lineTo(-2.45,2.68)
+  spandrel.lineTo(2.45,2.68);spandrel.lineTo(2.45,0);spandrel.closePath()
+  relief(obj,spandrel,stone[0],spring,.4,1.22)
+  // Recessed soffit, fillets and stepped archivolts.
+  for(const [r,R,v,m] of [
+    [1.63,1.79,1.09,stone[1]],[1.785,1.89,1.21,stone[2]],
+    [1.885,2.03,1.25,granite],[2.025,2.105,1.34,stone[2]],
+    [2.1,2.24,1.29,stone[0]],[2.235,2.35,1.4,stone[1]]
+  ]){
+    const arch=new T.Shape()
+    arch.absarc(0,0,R,0,P,false);arch.absarc(0,0,r,P,0,true);arch.closePath()
+    relief(obj,arch,m,spring,.41,v)
+  }
+  // Radial joints die into the courses at the two returns.
+  for(let i=1;i<16;i++){
+    const a=P*i/16,r=Math.min(2.67,2.44/Math.abs(Math.cos(a)))
+    B(mould,2.292*Math.cos(a),spring+2.292*Math.sin(a),1.35,.112,.012,.107,a)
+    B(granite,(r+2.35)/2*Math.cos(a),spring+(r+2.35)/2*Math.sin(a),1.22,r-2.35,.011,.01,a)
+  }
+  obj(new T.CircleGeometry(1.65,48,0,P),panes[2],-55.026,spring,entryZ,1,1,1,-P/2)
+  for(const r of [.32,1.05,1.565])obj(archRing,iron,-55.115,spring,entryZ,r,r,.93,-P/2)
+  for(let i=1;i<12;i++){
+    const a=P*i/12
+    B(iron,.92*Math.cos(a),spring+.92*Math.sin(a),.606,1.22,.034,.052,a)
+    B(iron,.155*Math.cos(a),spring+.155*Math.sin(a),.618,.31,.019,.04,a)
+  }
+  const curl=new T.TorusGeometry(.079,.014,5,12,1.84*P)
+  for(let i=0;i<24;i++){
+    const a=P*(i+.5)/24
+    obj(curl,iron,-55.127,spring+1.414*Math.sin(a),entryZ+1.414*Math.cos(a),1,1,1,-P/2,0,a)
+  }
+}
+
+function westTablet(geometry,B,stone,{granite,mould}){
+  B(stone[1],0,8.99,.827,4.9,1.62,1.01)
+  B(stone[1],0,9.9,1.1,4.9,.2,.464)
+  B(stone[2],0,9.09,1.337,3.92,1.82,.031)
+  B(stone[2],0,8.16,1.351,4.17,.085,.224)
+  dedication(geometry)
+  for(const s of [-1,1]){
+    // Paired fluted brackets either side of the marble inscription.
+    B(stone[1],s*2.97,9.46,.944,1.05,1.08,.154)
+    for(const x of [2.25,3.37]){
+      B(stone[0],s*x,9.482,1.168,.446,.866,.428)
+      for(const k of [-1,0,1])B(stone[1],s*x+k*.128,9.48,1.39,.06,.731,.041)
+      for(const [y,w,h,v] of [[8.934,.415,.088,1.35],[9.027,.544,.098,1.46],[9.907,.56,.11,1.48]])
+        B(stone[2],s*x,y,(v+.91)/2,w,h,v-.91)
+      for(let j=-2;j<=2;j++)B(granite,s*x+j*.082,8.865,1.239,.054,.072,.16)
     }
   }
-  for(const [y,h,w,v,d] of [[4.653,.122,2.79,.889,.816],[4.821,.223,4.84,.77,.847],
-    [4.966,.067,4.965,.874,.985],[5.043,.104,4.895,.786,.864]])
-    B(granite,0,y,v,w,h,d)
-  westFanlight(geometry,facades,paint)
-  block(-55.781,entryZ,1.738,3.95)
-  block(-55.212,entryZ,1.37,4.856)
+  for(const [y,w,h,v,m] of [
+    [10.012,7.13,.1,1.48,stone[1]],[10.106,7.26,.088,1.59,stone[2]],
+    [10.238,7.34,.176,1.54,stone[0]],[10.374,7.47,.096,1.67,mould],
+    [10.461,7.58,.078,1.74,granite]
+  ])B(m,0,y,(v+.86)/2,w,h,v-.86)
 }
 
-function westFanlight({obj,box},{panes,archRing,mould,granite},paint){
-  const head=5.095
-  obj(new T.CircleGeometry(1.462,24,0,P),panes[1],-55.026,head,entryZ,1,1,1,-P/2)
-  for(const r of [.36,.946,1.432])obj(archRing,paint,-55.109,head,entryZ,r,r,1.23,-P/2)
-  for(let i=1;i<8;i++){
-    const a=P*i/8
-    box(paint,-55.102,head+.89*Math.sin(a),entryZ+.89*Math.cos(a),1.08,.061,.084,-P/2,0,a)
+function westPediment({obj},B,stone,{granite,mould,scroll}){
+  for(const s of [-1,1]){
+    const u=s*1.59
+    B(stone[1],u,12.25,.42,.87,3.5,.84)
+    for(let i=0;i<6;i++)B(stone[i%3],u,10.96+i*.486,.85,.565,.482,.49)
+    for(const [y,w,h,v] of [
+      [10.57,.96,.14,1.22],[10.69,.795,.1,1.15],[10.771,.67,.062,1.18],
+      [13.68,.67,.12,1.16],[13.84,.795,.2,1.2],[13.97,.94,.06,1.24]
+    ])B(stone[0],u,y,(v+.38)/2,w,h,v-.38)
+    for(const k of [-1,1])obj(scroll,stone[2],-55.72,13.787,entryZ+u+k*.304,.73,.73,1,-P/2)
   }
-  const arch=new T.Shape()
-  arch.absarc(0,0,1.735,0,P,false)
-  arch.absarc(0,0,1.428,P,0,true)
-  arch.closePath()
-  obj(new T.ExtrudeGeometry(arch,{depth:.688,bevelEnabled:false,curveSegments:16}),
-    granite,-55.003,head,entryZ,1,1,1,-P/2)
-  obj(archRing,mould,-55.677,head,entryZ,1.677,1.677,1.82,-P/2)
+  for(const [y,w,h,v,m] of [
+    [14.056,4.13,.112,1.29,stone[0]],[14.165,4.21,.106,1.39,stone[2]],
+    [14.26,4.23,.084,1.28,mould],[14.36,4.32,.116,1.44,stone[0]],
+    [14.537,4.41,.238,1.39,granite],[14.72,4.58,.128,1.55,stone[1]],
+    [14.842,4.78,.116,1.68,mould]
+  ])B(m,0,y,v/2,w,h,v)
+  for(let i=-16;i<=16;i++)B(stone[2],i*.126,14.253,1.34,.081,.099,.149)
+  const g=new T.Shape()
+  g.moveTo(-2.36,0);g.lineTo(2.36,0);g.lineTo(0,1.19);g.closePath()
+  relief(obj,g,stone[0],14.9,.04,1.07)
+  for(const s of [-1,1])for(const [span,rise,y,h,v,m] of [
+    [1.74,.87,14.98,.11,1.3,granite],[1.98,.99,14.982,.133,1.41,stone[1]],
+    [2.21,1.105,14.987,.15,1.56,stone[2]],[2.39,1.195,15.032,.105,1.7,mould]
+  ])B(m,s*span/2,y+rise/2,v/2,Math.hypot(span,rise),h,v,-s*Math.atan2(rise,span))
 }
 
 // The low link, recessed 5 m from the square. A single opening, five bays
@@ -199,25 +331,57 @@ function buildChapelLink(geometry,facades,block,render){
 }
 
 // Prins Jørgens Gård. Pale rectangular flags with dark setts marking out the square.
-function paveCourt({paint,face,surface}){
-  const paving=new T.MeshStandardMaterial({map:paint(1024,1024,c=>{
-    c.fillStyle='#938e85';c.fillRect(0,0,1024,1024)
-    for(let j=0;j<20;j++)for(let i=-1;i<12;i++){
-      const v=179+Math.floor(10*Math.sin(i*15+j*28))
-      c.fillStyle=`rgb(${v+8},${v+4},${v-4})`
-      c.fillRect((i+j%2*.5)*1024/12+1,j*51.2+1,84,50)
+function paveCourt({paint,face}){
+  // Each repeat contains two 12.8 m diamonds. The bands meet on the
+  // door axis 20 m west of the wall and pass under the sloping apron.
+  const period=12.8*Math.SQRT2
+  const map=paint(1024,1024,draw)
+  map.wrapS=map.wrapT=T.RepeatWrapping
+  map.repeat.set(38/period,102/period)
+  map.offset.set((20-38)/period,.5+(entryZ-41)/period)
+  map.anisotropy=8
+  face(new T.MeshStandardMaterial({map}),-73.5,0,-10,38,102,0,-P/2)
+
+  function draw(c){
+    const image=c.createImageData(1024,1024),p=image.data
+    let seed=7331
+    const noise=()=>(seed=Math.imul(seed,1664525)+1013904223|0)/2147483648
+    const grain=Float32Array.from({length:4096},noise)
+    // Soft mineral patches, wrapped at the edges of the sheet.
+    function cloud(x,y){
+      const i=x>>4,j=y>>4,u=(x&15)/16,v=(y&15)/16
+      const a=j*64,b=((j+1)&63)*64,k=(i+1)&63
+      return (grain[a+i]*(1-u)+grain[a+k]*u)*(1-v)+(grain[b+i]*(1-u)+grain[b+k]*u)*v
     }
-    for(let i=0;i<50000;i++){
-      c.fillStyle=i%2?'#ffffff19':'#30251819'
-      c.fillRect(i*67.207%1024,i*i*1.392%1024,1.7,1.7)
+    for(let y=0,k=0;y<1024;y++)for(let x=0;x<1024;x++,k+=4){
+      // 32 diagonal units per 40 cm course. Inset half a band from
+      // the crossing and turn the bond a quarter turn on alternate panels.
+      const u=x+y+1-512-16,v=y-x+512-16,a=u&1023,b=v&1023
+      const grit=noise(),bloom=cloud(x,y)
+      let tone,warm
+      if(a>=992||b>=992){
+        // Three rows of small, chipped grey setts, flush with the flags.
+        const along=3*(a>=992?b:a),across=3*((a>=992?a:b)-992)
+        const i=along&31,j=across&31
+        const edge=Math.min(i,j,31-i,31-j)+1.4*grit
+        const stone=grain[2048+(across>>5)*96+(along>>5)]
+        tone=125+14*stone+11*grit+5*bloom-28*Math.max(0,1-edge/5)
+        warm=-1+2*stone
+      }else{
+        const turn=(u^v)&1024
+        const row=turn?a:b,run=(turn?b:a)+(row&32)
+        const id=turn/2+(row>>5)*16+(run>>6)
+        const i=run&63,j=row&31
+        const edge=Math.min(i,j,64-i,32-j,a,b,992-a,992-b)
+        // Dark fines stay in the joints and feather across the worn arrises.
+        const joint=Math.max(0,1-edge*.8)
+        tone=167+10*grain[id]+6*grit+8*bloom-joint*(35+10*bloom+9*grit)
+        warm=3+4*grain[id+1024]
+      }
+      p[k]=tone+warm;p[k+1]=tone;p[k+2]=tone-1.35*warm;p[k+3]=255
     }
-  })})
-  paving.map.wrapS=paving.map.wrapT=T.RepeatWrapping
-  paving.map.repeat.set(3,6);paving.map.anisotropy=8
-  face(paving,-73.5,0,-10,38,102,0,-P/2)
-  const setts=surface('cobblestone_floor_01',1,22,0x897f77)
-  for(let x of [-89.5,-79.5,-67.5,-57.5])face(setts,x,.031,-10,.36,102,0,-P/2)
-  for(let z=-55;z<=40;z+=12)face(setts,-73.5,.033,z,.36,38,P/2,-P/2)
+    c.putImageData(image,0,0)
+  }
 }
 
 // South end (views 0 and 7). The three-bay gallery meets the existing
@@ -312,80 +476,14 @@ function buildSouthEntrance(geometry,facades,block){
 }
 
 function buildCourtFurnishings(geometry,facades,block){
-  const {obj,cyl,orb,box,shadow,square,iron,green}=geometry
-  const {stones,mould,sandstone}=facades
-  const granite=stones[0]
-  // Freestanding bronze figures along the palace. Local forward is west.
-  const patina=new T.MeshStandardMaterial({color:0x48796e,roughness:.65,metalness:.27})
-  const aged=new T.MeshStandardMaterial({color:0x314d47,roughness:.62,metalness:.35})
+  const {obj,cyl,orb,shadow,square,iron,green}=geometry
+  const {mould}=facades
   const rod=rodBuilder(obj,10)
-
-  for(const s of [-1,1])for(let i=0;i<3;i++)statue(s,i)
   buildLanterns()
   for(let j=0;j<4;j++){
     const x=-90.7+j*2.39
     cyl(mould,x,.42,39.5,.19,.81,.152)
     block(x,39.5,.4,.4)
-  }
-
-  function statue(s,i){
-    const x=i===0?-59:-57.9,z=entryZ+s*(6.4+11*i),m=i===2?aged:patina
-    block(x,z,2.14,2.14);shadow(x,z,5,5,.048)
-    for(let [y,h,w,c] of [[.23,.42,2.14,granite],[.5,.12,2,mould],[1.33,1.56,1.83,sandstone],[2.18,.16,2,granite],[2.33,.16,1.73,aged]])
-      box(c,x,y,z,w,h,w)
-    box(iron,x-1.08,.24,z,.038,.15,.46)
-    const pt=(u,y,v)=>[x-v,y+2.42,z+u]
-    const limb=(a,b,r,c=m)=>rod(c,pt(...a),pt(...b),r)
-    const mass=(u,y,v,w,h,d,c=m,tilt=0)=>orb(c,...pt(u,y,v),d,h,w,0,tilt)
-    pose(mass,limb,s,i)
-    cyl(m,x,1.58+2.42,z,i===1?.59:.51,.75,.39)
-    torsoAndHead(mass,limb,s)
-    mantle(mass,limb,s)
-    if(i===0){
-      cyl(aged,x,5.78,z,.259,.105)
-      for(let j=0;j<8;j++)mass(.228*Math.cos(j*P/4),3.459,.228*Math.sin(j*P/4),.042,.089,.043)
-    }
-  }
-
-  function pose(mass,limb,s,i){
-    mass(0,.01,0,.81,.105,.76)
-    for(let k of [-1,1]){
-      const f=k*s*.22
-      mass(k*.265,.17,f+.08,.17,.13,.33)
-      limb([k*.265,.19,f],[k*.21,1,f+.095],.148)
-      mass(k*.21,1.02,f+.095,.174,.21,.17)
-      limb([k*.21,1,f+.095],[k*.18,1.78,0],.198)
-      mass(k*.44,2.56,0,.21,.22,.29)
-      const elbow=[k*.64,2.07,k===s?.11:-.12],hand=k===s?[k*.29,2.15+i*.19,.39]:[k*.6,1.56,.21]
-      limb([k*.45,2.59,0],elbow,.164);limb(elbow,hand,.125)
-      mass(...elbow,.16,.17,.16);mass(...hand,.113,.171,.12)
-    }
-  }
-
-  function torsoAndHead(mass,limb,s){
-    mass(0,2.29,0,.48,.66,.33)
-    mass(0,2.52,0,.567,.32,.328)
-    mass(0,1.98,0,.441,.08,.329,aged)
-    limb([0,2.63,0],[0,3.04,.024],.173)
-    mass(0,3.15,.048,.224,.316,.242)
-    mass(0,3.29,-.016,.246,.22,.259)
-    mass(.035*s,3.14,.284,.045,.081,.072)
-    mass(.026*s,3.009,.231,.117,.086,.07)
-    for(let k of [-1,1]){
-      mass(k*.093,3.188,.264,.063,.021,.023,aged)
-      mass(k*.217,3.119,.008,.047,.077,.058)
-      for(let n=0;n<5;n++)mass(k*(.21+.027*Math.sin(n)),3.31-.098*n,-.09,.081,.113,.109)
-    }
-  }
-
-  function mantle(mass,limb,s){
-    // Folded mantle, sash and clasps
-    for(let j=-4;j<=4;j++){
-      const u=j*.117
-      limb([u,2.59,-.121],[u*1.35+s*.146,.19+.12*Math.cos(j),-.37-.083*Math.cos(3*j)],.123)
-    }
-    limb([s*.41,2.72,.17],[-s*.34,1.94,.26],.083,aged)
-    mass(s*.4,2.69,.245,.097,.097,.044)
   }
 
   function buildLanterns(){

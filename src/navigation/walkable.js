@@ -1,3 +1,5 @@
+import {westKerbOpen} from '../city/west-approach.js'
+
 // The three plans use world coordinates. Keep the obstacle arrays live:
 // the herd joins asynchronously and its bounds move throughout the walk.
 export function walkableAreas({
@@ -19,7 +21,7 @@ export function walkableAreas({
   if(beyondGrounds(u,z)||!gatesOpen(x,z)||!footwayOpen(x,z))return false
   const offset=Math.abs(z+18.5)
   if(!palaceOpen(x,z,u,offset)||!terraceOpen(x,offset))return false
-  return horsesAllowStep(x,z,from)&&!blocked(x,z)
+  return westKerbOpen(x,z)&&horsesAllowStep(x,z,from)&&!blocked(x,z)
  }
  function beyondGrounds(u,z){
   // Marble Bridge: quarter-circle parapets at (±7.74,200/222).

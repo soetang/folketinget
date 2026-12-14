@@ -1,5 +1,6 @@
 import {folketingDoor} from './transoms.js'
 import * as T from 'three'
+import {prinsWall} from './prins-wall.js'
 import {vaultFinishes} from './vaults.js'
 
 const P=Math.PI
@@ -208,25 +209,28 @@ function paintCurtains(c,i,blind,deep){
 function facesCourt(x,z,t){
   return (Math.abs(x)===31&&t===-Math.sign(x)*P/2)||(z===-50&&t===0)
 }
-function bayRows(x,z,t,grand,courtyard){
+function behindWestReturns(x,z,t){
+  return x===-54.5&&t===-P/2&&((z>=-73.5&&z<=-61)||z>=19)
+}
+function bayRows(x,z,t,grand,courtyard,lower){
   // The courtyard ranges have straight lintels and low cellar lights.
   const rows=[[2.1,5.6,courtyard?1.77:2.14,!courtyard],[9.1,14.7,2.16,grand&&!courtyard],
               [16.1,17.5,1.58,false],[19.6,23.1,2.04,false]]
-  if(x===-54.5&&t===-P/2){
-    if((z>=-73.5&&z<=-61)||z>=19)return rows.slice(2)
-    if(z===-19)return rows.slice(1)
-  }
+  if(lower)return rows.slice(lower.portal?3:2)
+  if(behindWestReturns(x,z,t))return rows.slice(2)
   return rows
 }
-function layBayWall(course,w,rows){
+function layBayWall(course,w,rows,lower){
   // Keep the headers and sills on course boundaries.
-  for(const [base,end,n] of [[0,2.1,5],[2.1,5.6,8],[5.6,7.7,5],[7.7,25.2,25]]){
+  const spans=lower?[[14,25.2,16]]:[[0,2.1,5],[2.1,5.6,8],[5.6,7.7,5],[7.7,25.2,25]]
+  const mid=lower?lower.mid:0,left=mid-w/2,right=mid+w/2
+  for(const [base,end,n] of spans){
     let bottom=base
     for(let j=0;j<n;j++){
       const top=base+(end-base)*(j+1)/n+(end<=7.7&&j<n-1?.036*Math.sin(5*base+j*2.7):0)
       const y=(bottom+top)/2,h=top-bottom,at=rows.find(([lo,hi])=>y>=lo&&y<hi)
-      if(at){const v=at[2]/2+.16;course(-w/2,-v,y,h,j);course(v,w/2,y,h,j)}
-      else course(-w/2,w/2,y,h,j)
+      if(at){const v=at[2]/2+.16;course(left,-v,y,h,j);course(v,right,y,h,j)}
+      else course(left,right,y,h,j)
       bottom=top
     }
   }
@@ -295,7 +299,7 @@ function stoneCourse(put,footingTop){
     }
   }
 }
-function bay(x,z,w,t,grand=true,door=false,end){
+function bay(x,z,w,t,grand,{door,end,lower}={}){
   const co=Math.cos(t),si=Math.sin(t)
   function put(g,m,u,y,v,l,h,d,angle=0){obj(g,m,x+u*co+v*si,y,z-u*si+v*co,l,h,d,t,0,angle)}
   function B(m,u,y,v,l,h,d,angle=0){put(cube,m,u,y,v,l,h,d,angle)}
@@ -304,8 +308,9 @@ function bay(x,z,w,t,grand=true,door=false,end){
   if(end)return endBay(x,z,w,t,grand,end,B,course)
 
   const courtyard=facesCourt(x,z,t)
-  const rows=bayRows(x,z,t,grand,courtyard)
-  layBayWall(course,w,rows)
+  const rows=bayRows(x,z,t,grand,courtyard,lower)
+  layBayWall(course,w,rows,lower)
+  if(lower)lower.build(B,course)
   // A door replaces the lower windows, not the breaks in the stonework.
   for(const row of rows)if(!door||row[0]>=8)windowOpening(row)
   stringCourses()
@@ -390,12 +395,15 @@ function bay(x,z,w,t,grand=true,door=false,end){
       for(const a of [-1,1])B(mould,a*.89,lo-.44,.34,.26,.38,.48)
     }
   }
+  function northCorridor(){return courtyard&&x===31&&z> -45&&z< -21.5}
   function stringCourses(){
-    for(let [y,h,d,m] of [[.28,.56,.63,mould],[.61,.12,.74,granite],[7.54,.26,.62,mould],[7.87,.4,.8,granite],[8.19,.21,1.14,mould],[8.37,.19,1.27,granite],[24.4,.32,.82,mould],[24.8,.33,1.03,granite],[25.16,.19,1.22,dark]])if(!door||y>7.7){
+    const base=lower?14:door?7.7:0,mid=lower?lower.mid:0
+    const corridor=northCorridor()
+    for(let [y,h,d,m] of [[.28,.56,.63,mould],[.61,.12,.74,granite],[7.54,.26,.62,mould],[7.87,.4,.8,granite],[8.19,.21,1.14,mould],[8.37,.19,1.27,granite],[24.4,.32,.82,mould],[24.8,.33,1.03,granite],[25.16,.19,1.22,dark]])if(y>base){
       // At the north corridor keep the granite face at x=30.39, but stop
       // its buried edge at x=31.07, behind the plaster at x=31.11.
-      const cut=courtyard&&x===31&&z> -45&&z< -21.5&&y===7.87 ? .12 : 0
-      B(m,0,y,.21+cut/2,w,h,d-cut)
+      const cut=corridor&&y===7.87 ? .12 : 0
+      B(m,mid,y,.21+cut/2,w,h,d-cut)
     }
   }
 }
@@ -406,7 +414,7 @@ function endFace(x,z,w,t,axes,low=false){
   let left=-w/2
   for(const [i,u] of axes.entries()){
     const right=i+1<axes.length?(u+axes[i+1])/2:w/2
-    bay(x+c*u,z-s*u,right-left,t,front&&i>0&&i<4,false,{low,left:left-u})
+    bay(x+c*u,z-s*u,right-left,t,front&&i>0&&i<4,{end:{low,left:left-u}})
     left=right
   }
   const cap=low?22.4:25.2
@@ -842,7 +850,8 @@ function eastBay(x,z,w,t){
 // Locate each dormer on its window axis; reserve the central bays for doors.
 const axes=(a,b,n)=>Array.from({length:n},(_,i)=>a+(i+.5)*(b-a)/n)
 const courtAxes=[...axes(-50,-21,6),-18.5,...axes(-16,9,5)]
-const westAxes=[...axes(-78.5,-21.5,14),-19,...axes(-16.5,9,6)]
+const west=prinsWall(geometry,finishes)
+const westAxes=west.filter(({z})=>z<=9).map(({z})=>z)
 const eastAxes=[...axes(-78.5,-25.5,12),...axes(-25.5,-11.5,3),...axes(-11.5,9,5)]
 // The long open rails step forward over Dronningeporten and the
 // Folketing entrance. Square-section balusters sit between solid piers.
@@ -993,7 +1002,7 @@ function courtRange(k){
   box(stone,k*54,12.5,-37.75,1,25,24.5)
   box(stone,k*54,12.5,-1.25,1,25,20.5)
   if(k<0)box(stone,-54,12.5,-18.5,1,25,14)
-  for(const z of courtAxes)bay(k*31,z,z<-21?29/6:5,-k*P/2,true,z===-18.5)
+  for(const z of courtAxes)bay(k*31,z,z<-21?29/6:5,-k*P/2,true,{door:z===-18.5})
   courtBalcony(k)
   courtDoor(k)
 }
@@ -1009,12 +1018,16 @@ function ridingGroundsEnd(k){
   endFace(k*18.38,17.65,17.3,-k*P/2,[-5.2,0,5.2],true)
   endFace(k*22.25,9,8.5,P,[-1.95,1.95],true)
   endFace(k*28.75,9,4.5,P,[0])
-  facade(k*54.5,25,32,7,k*P/2)
+  // The west court crosses the roof joint at z=9; the gallery starts at 19.
+  if(k<0)facade(-54.5,30,22,5,-P/2)
+  else facade(54.5,25,32,7,P/2)
   palace(k*40.5,41,28,32,k)
 }
 
 function streetFacades(){
-  for(const z of westAxes)bay(-54.5,z,z<-21.5?57/14:z===-19?5:25.5/6,-P/2,true,z===-19)
+  for(const {z,width,lower} of west)bay(-54.5,z,width,-P/2,!lower,{lower})
+  // Resume the shared glazing and stone stream at the east corner.
+  batch.seed=431918728
   for(const z of eastAxes)if(z<-25.5||z>-11.5)eastBay(54.5,z,z<-25.5?53/12:20.5/5,P/2)
 }
 }
