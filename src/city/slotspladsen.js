@@ -32,11 +32,13 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
   const road=-142,canal=road-18
   buildCanalRoad()
   const water=new T.MeshStandardMaterial({color:0x527775,roughness:.27,envMap:sky,envMapIntensity:.5})
+  const museumWater=water.clone()
   box(water,0,.024,canal,350,.03,15)
   buildChapelJunction()
   buildQuayRails()
   parkCars()
   buildWaterfront()
+  return museumWater
 
   function buildMonument(){
     const bronze=new T.MeshStandardMaterial({color:0x36554c,metalness:.29,roughness:.65})
@@ -557,7 +559,7 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
     // Close the returns at the distant decks and the ends of the road.
     box(slate,-174.04,-.013,-92,.08,.054,10)
     course([[[-96,-135.73],[-151,-135.73]]],.11,-1.48,.018,ash)
-    buildMuseumSquare(geometry,{lay,course,water,quayLamp,block,lime})
+    buildMuseumSquare(geometry,{lay,course,water:museumWater,quayLamp,block,lime})
     for(const path of [bank,flank])buildBankRail(path)
     markCrossings()
     lightBridge()

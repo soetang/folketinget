@@ -6,6 +6,17 @@ import {carBuilder} from '../exterior/parking.js'
 // the two fixed banks of Frederiksholms Kanal at z=198/224.
 const island=[[-142,55],[-116,159],[-112,183],[-112,198]]
 const city=[[-165,55],[-131,191],[-128,204],[-124,214],[-119,220],[-112,224]]
+export const nybroLimes=[69,91,117,155,182,207]
+
+// Reflection and contact distances come from the same edges as
+// the mitred coping; reverse the island so water is on the same side.
+export function museumEdges(){
+  return [city,island.slice().reverse()].flatMap(path=>path.slice(1).map(([x,z],i)=>{
+    const [u,v]=path[i]
+    return new T.Vector4(u,v,x-u,z-v)
+  }))
+}
+
 const poolX=-94,poolZ=118,radius=8
 const reverse=a=>a.slice().reverse()
 const shift=(path,d)=>path.map(([x,z])=>[x+d,z])
@@ -50,9 +61,15 @@ export function buildMuseumSquare(geometry,{lay,course,water,quayLamp,block,lime
   course([shift(nybro,-3.9),shift(nybro,3.9),left,right],.13,-.04,.105,0xb6aea1)
   course([[[-130,229],[-107,229]],[[-97,229],[-80,229]],
     [[-138,235.4],[-107,235.4],[-107,315]],[[-80,235.4],[-97,235.4],[-97,315]]],.12,-.04,.105,0xb6aea1)
-  course([city,island],.26,-2.14,.12,0x827971)
+  // The extruded faces use metre UVs. Carry the bridge granite down both
+  // banks, including the projecting wet course at the waterline.
+  const quay=surface('granite_wall',1/6,1/4.8,0xd7d9de)
+  quay.normalScale.setScalar(.68)
+  const wet=quay.clone()
+  wet.color.setHex(0x8c877a)
+  course([city,island],.26,-2.14,.12,quay)
   course([city,island],.31,.119,.23,0xb4afa6)
-  course([city,island],.275,-1.96,-1.48,0x524f42)
+  course([city,island],.275,-1.96,-1.48,wet)
   for(const path of [city,island]){
     course([path],.035,1.08,1.15,iron)
     course([path],.026,.61,.66,iron)
@@ -139,7 +156,7 @@ function furnishQuays(geometry,quayLamp,block,lime){
     for(const side of [-1,1])box(paint,x+side*2.85,.024,z,.11,.012,3.55,angle)
   }
   for(const z of [74,103,133,163,188])quayLamp(edgeAt(island,z)+.94,z)
-  for(const z of [69,91,117,155,182,207])lime(edgeAt(city,z)-1.75,z,false,.84)
+  for(const z of nybroLimes)lime(edgeAt(city,z)-1.75,z,false,.84)
   lime(-123,65,false,.92)
   for(const x of [-110.9,-93.1])quayLamp(x,225.1)
   for(let i=0;i<12;i++)box(paint,-106.5+i*.82,.027,226.4,.4,.014,3.55)

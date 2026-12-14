@@ -1,3 +1,4 @@
+import {museumEdges,nybroLimes} from './museum-square.js'
 import {roadSurface} from '../exterior/asphalt.js'
 import {citySheet,reflectedGlass,streetRelief,washes} from './skyline.js'
 import {texturedTriangles,tintedSurface} from '../render/mesh-surface.js'
@@ -5,7 +6,7 @@ import * as T from 'three'
 
 const P=Math.PI
 
-export function buildMarmorbroen(geometry,facades,{C,out,block}){
+export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
   const {batch,surface,outdoorRoundLevels,obj,box,orb,face,cyl,paint,sky,sun,trim,light,iron,
       copper,green,gold,dark}=geometry
   const {dressedSheet,dressedBox,stones,chalk}=facades
@@ -78,20 +79,14 @@ export function buildMarmorbroen(geometry,facades,{C,out,block}){
     // Grazing pixels span many more ripples along the ray than across it.
     noise.anisotropy=4
     const boats=groups.flat()
-    const water=new T.ShaderMaterial({
-      defines:{BOATS:boats.length},
-      uniforms:{ripples:{value:noise},skyMap:{value:sky},time:{value:0},
-        axes:{value:boats.map(b=>b.axis)},hulls:{value:boats.map(b=>b.hull)},
-        sunDir:{value:sun.position.clone().sub(sun.target.position).normalize()}},
-      vertexShader:`varying vec3 world;
-    void main(){
-      world=(modelMatrix*vec4(position,1.)).xyz;
-      gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
-    }`,
-  fragmentShader:`varying vec3 world;
+    const canalLight=`varying vec3 world;
     uniform sampler2D ripples,skyMap;
     uniform vec3 sunDir;
     uniform float time;
+    #ifdef MUSEUM_BEND
+    uniform vec4 edges[QUAY_COUNT];
+    uniform float limeZ[LIME_COUNT];
+    #else
     uniform vec4 axes[BOATS],hulls[BOATS];
 
     // Taper from the square transom to the raked forefoot. Distances are
@@ -122,10 +117,41 @@ export function buildMarmorbroen(geometry,facades,{C,out,block}){
       reflection=mix(reflection,enamel*(.055+.23*wet),echo*.86);
       skyLight*=1.-max(echo,1.-wet);
     }
+    #endif
+    // Keep façade and sky coverage together so the join blends light,
+    // not the unrelated window coordinates of the two streets.
+    vec4 frontageLight(float bank,float hit,float x,vec3 r,vec3 skyCol,bool west,bool city){
+      float street=min(125.,hit);
+      float h=street*r.y-1.9;
+      float frontage=sin(floor(x/17.)*5.);
+      float roof=(r.z>0.?18.+2.*frontage:11.)*smoothstep(4.,8.,abs(x));
+      // Average unresolved window rows instead of flipping entire scanlines.
+      vec2 grid=vec2(x*.34,h*.27);
+      vec2 panes=mix(step(vec2(.55,.42),fract(grid)),vec2(.45,.58),
+                     smoothstep(vec2(.25),vec2(1.),fwidth(grid)));
+      float win=panes.x*panes.y;
+      vec3 wall=r.z>0.?vec3(.21+.08*frontage,.15,.115):vec3(.37,.33,.28);
+      if(west){
+        vec3 plaster=mix(vec3(.24,.072,.045),vec3(.46,.395,.32),.5+.5*frontage);
+        wall=city?plaster:vec3(.38,.315,.22);
+        roof=city?20.+2.*frontage:12.;
+      }
+      wall=mix(wall,vec3(.055,.067,.078),win);
+      wall=mix(wall,vec3(.075,.078,.08),smoothstep(roof-4.,roof-3.,h));
+      // Fade the virtual wall where a ray runs parallel to the quay.
+      float horizon=mix(roof,0.,smoothstep(85.,125.,hit));
+      float openSky=smoothstep(horizon-.8,horizon+.8,h);
+      vec3 refl=mix(wall,skyCol,openSky);
+      float quay=bank*r.y;
+      vec3 stone=vec3(.16,.15,.128)*(.32+.68*smoothstep(.15,1.35,quay));
+      refl=mix(stone,refl,smoothstep(1.75,2.,quay));
+      openSky*=smoothstep(1.75,2.,quay);
+      return vec4(refl,openSky);
+    }
     vec2 slope(vec2 uv){
       return texture2D(ripples,uv).rg-.5;
     }
-    void main(){
+    vec3 channelLight(){
       vec2 p=world.xz-vec2(0.,211.);
       // Wind along the canal, crossing wavelets and short capillary ripples.
       mat2 turn=mat2(.8,.6,-.6,.8);
@@ -143,28 +169,9 @@ export function buildMarmorbroen(geometry,facades,{C,out,block}){
       float dz=max(.001,abs(r.z));
       float bank=(13.-p.y*sign(r.z))/dz;
       float hit=bank+(r.z>0.?14.:10.)/dz;
-      float street=min(125.,hit);
-      float x=p.x+street*r.x;
-      float h=street*r.y-1.9;
-      float frontage=sin(floor(x/17.)*5.);
-      float roof=(r.z>0.?18.+2.*frontage:11.)*smoothstep(4.,8.,abs(x));
-      // Average unresolved window rows instead of flipping entire scanlines.
-      vec2 grid=vec2(x*.34,h*.27);
-      vec2 panes=mix(step(vec2(.55,.42),fract(grid)),vec2(.45,.58),
-                     smoothstep(vec2(.25),vec2(1.),fwidth(grid)));
-      float win=panes.x*panes.y;
-      vec3 wall=r.z>0.?vec3(.21+.08*frontage,.15,.115):vec3(.37,.33,.28);
-      wall=mix(wall,vec3(.055,.067,.078),win);
-      wall=mix(wall,vec3(.075,.078,.08),smoothstep(roof-4.,roof-3.,h));
-      // Fade the virtual wall where a ray runs parallel to the quay.
-      float horizon=mix(roof,0.,smoothstep(85.,125.,hit));
-      float openSky=smoothstep(horizon-.8,horizon+.8,h);
-      vec3 refl=mix(wall,skyCol,openSky);
-      float quay=bank*r.y;
-      vec3 stone=vec3(.16,.15,.128)*(.32+.68*smoothstep(.15,1.35,quay));
-      refl=mix(stone,refl,smoothstep(1.75,2.,quay));
-      openSky*=smoothstep(1.75,2.,quay);
-
+      vec4 light=frontageLight(bank,hit,p.x+min(125.,hit)*r.x,r,skyCol,false,false);
+      vec3 refl=light.rgb;
+      float openSky=light.a;
       // Timber landing projects 1.47 m past the masonry on both runs.
       float apron=smoothstep(15.,17.,abs(p.x))*(1.-smoothstep(79.,81.,abs(p.x)));
       float timber=(11.53-p.y)/dz;
@@ -189,23 +196,129 @@ export function buildMarmorbroen(geometry,facades,{C,out,block}){
         refl=mix(face,refl,above);
         openSky*=above;
       }
+      #ifdef MUSEUM_BEND
+      // Clip the reflected ray to the actual bank segments. At the open
+      // ends an escaping ray sees sky rather than an infinite quay.
+      float nearest2=900.,westBank=500.,westHit=500.,side=0.,trees=500.;
+      for(int i=0;i<QUAY_COUNT;i++){
+        vec4 e=edges[i];
+        vec2 delta=world.xz-e.xy;
+        float len=length(e.zw);
+        vec2 axis=e.zw/len;
+        vec2 inward=vec2(axis.y,-axis.x);
+        float along=dot(delta,axis);
+        vec2 foot=delta-axis*clamp(along,0.,len);
+        nearest2=min(nearest2,dot(foot,foot));
+        float toward=-dot(r.xz,inward);
+        float t=dot(delta,inward)/max(.001,toward);
+        float station=along+t*dot(r.xz,axis);
+        if(toward>.001 && t>=0. && t<westBank && station>=0. && station<=len){
+          westBank=t;
+          side=axis.y;
+          westHit=t+(side>0.?16.:25.)/toward;
+          trees=t+1.75/toward;
+        }
+      }
+      float border=sqrt(nearest2);
+      float along=world.z+min(125.,westHit)*r.z;
+      // Match the straight shader at x=-112 across the full 26 m mouth.
+      float bend=smoothstep(0.,3.,length(vec2(-112.-world.x,max(0.,198.-world.z))));
+      vec4 west=frontageLight(westBank,westHit,along,r,skyCol,true,side>0.);
+      // The lime row sits in front of Nybrogade, not on the façade.
+      if(side>0.){
+        float z=world.z+trees*r.z;
+        float gap=100.;
+        for(int i=0;i<LIME_COUNT;i++)gap=min(gap,abs(z-limeZ[i]));
+        float crown=length(vec2(gap,(trees*r.y-7.5)*.8));
+        float leaves=1.-smoothstep(2.1,3.3,crown);
+        west=mix(west,vec4(.042,.065,.028,0.),leaves);
+      }
+      refl=mix(refl,west.rgb,bend);
+      openSky=mix(openSky,west.a,bend);
+      float margin=mix(13.-abs(p.y),border-.275,bend);
+      float shade=.34+.66*smoothstep(-.2,2.4,margin);
+      // The three shallow Stormbroen openings face west at x=-112.
+      float toDeck=(-112.-world.x)/max(.001,r.x);
+      float deckZ=world.z+toDeck*r.z-211.;
+      float u=(deckZ-8.667*floor(deckZ/8.667+.5))/3.61;
+      float arch=1.5-1.08*u*u;
+      float deckY=toDeck*r.y;
+      float bridge=step(.001,r.x)*step(abs(deckZ),13.)*step(toDeck,westBank)*bend;
+      float cover=bridge*(1.-smoothstep(2.,2.2,deckY));
+      vec3 stoneFace=mix(vec3(.021,.026,.026),vec3(.19,.168,.135),smoothstep(arch-.05,arch+.12,deckY));
+      refl=mix(refl,stoneFace,cover);
+      openSky*=1.-cover;
+      float daylight=1.;
+      #else
       float daylight=smoothstep(-1.5,.4,edge);
       refl=mix(vec3(.021,.026,.026),refl,daylight);
       float margin=13.-abs(p.y)-1.47*apron*step(0.,p.y);
       float shade=(.27+.73*smoothstep(-1.,3.,edge))*(.34+.66*smoothstep(-.2,2.4,margin));
       boatLight(r,refl,shade,openSky);
+      #endif
       float fresnel=.12+.65*pow(1.-clamp(dot(v,normal),0.,1.),3.5);
       vec3 col=mix(vec3(.018,.044,.036),refl*vec3(.83,.91,.94),fresnel);
       col+=vec3(2.4,2.16,1.8)*pow(max(0.,dot(r,sunDir)),850.)*openSky*daylight;
       float dist=length(cameraPosition-world)*.0027;
-      gl_FragColor=vec4(mix(col*shade,vec3(.73,.74,.83),1.-exp(-dist*dist)),1.);
+      return mix(col*shade,vec3(.73,.74,.83),1.-exp(-dist*dist));
+    }`
+    const water=new T.ShaderMaterial({
+      defines:{BOATS:boats.length},
+      uniforms:{ripples:{value:noise},skyMap:{value:sky},time:{value:0},
+        axes:{value:boats.map(b=>b.axis)},hulls:{value:boats.map(b=>b.hull)},
+        sunDir:{value:sun.position.clone().sub(sun.target.position).normalize()}},
+      vertexShader:`varying vec3 world;
+    void main(){
+      world=(modelMatrix*vec4(position,1.)).xyz;
+      gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+    }`,
+      fragmentShader:`${canalLight}
+    void main(){
+      gl_FragColor=vec4(channelLight(),1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`
     })
     const canal=new T.Mesh(new T.PlaneGeometry(292,26),water)
     canal.rotation.x=-P/2;canal.position.set(34,-1.9,211)
-    canal.onBeforeRender=()=>{water.uniforms.time.value=performance.now()*.001}
+    // Both meshes use the same phase even if only one is in the frustum.
+    let frame=-1
+    water.onBeforeRender=museumWater.onBeforeRender=renderer=>{
+      if(frame===renderer.info.render.frame)return
+      frame=renderer.info.render.frame
+      water.uniforms.time.value=performance.now()*.001
+    }
+    // Retain the chapel's physical shading exactly at the z=55 tie-in.
+    // The west polygon is a rotated instance, not a world-space plane.
+    museumWater.onBeforeCompile=shader=>{
+      const {time,skyMap,ripples,sunDir}=water.uniforms
+      Object.assign(shader.uniforms,{time,skyMap,ripples,sunDir})
+      const edges=museumEdges()
+      shader.uniforms.edges={value:edges}
+      shader.uniforms.limeZ={value:nybroLimes}
+      shader.vertexShader=`varying vec3 world;
+        ${shader.vertexShader}`.replace('#include <project_vertex>',`
+          #include <project_vertex>
+          vec4 canalPoint=vec4(transformed,1.);
+          #ifdef USE_INSTANCING
+            canalPoint=instanceMatrix*canalPoint;
+          #endif
+          world=(modelMatrix*canalPoint).xyz;
+        `)
+      shader.fragmentShader=`#define MUSEUM_BEND
+        #define QUAY_COUNT ${edges.length}
+        #define LIME_COUNT ${nybroLimes.length}
+        ${canalLight}
+        ${shader.fragmentShader}`.replace('#include <fog_fragment>',`
+          #include <fog_fragment>
+          vec3 channel=channelLight();
+          #ifdef TONE_MAPPING
+            channel=toneMapping(channel);
+          #endif
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,linearToOutputTexel(vec4(channel,1.)).rgb,
+                               smoothstep(55.,67.,world.z));
+        `)
+    }
     batch.scene.add(canal)
   }
 
