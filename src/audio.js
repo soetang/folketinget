@@ -29,6 +29,7 @@ function upperTimber(x,z) {
 }
 
 function onCarpet(state, x, z) {
+  if (state.mode==='royal') return royalCarpet(state.upper,x,z)
   if (state.mode==='red') return redCarpet(x,z)
   if (state.mode!=='inside' || state.stair || state.riding) return false
   if (state.upper) return upperCarpet(x,z)
@@ -41,7 +42,17 @@ function visitorSteps(layer, x, z) {
   return !!layer && x<50 && z< -30 && z> -41
 }
 
+function royalCarpet(upper,x,z) {
+  if (upper) return x< -31.6 && z>7 && z<19
+  return x> -31.32 && (Math.abs(z+52.6)<1.14 || Math.abs(x+20)<1.14)
+}
+
+function royalParquet(upper,x,z) {
+  return upper && !(x< -31.6 && z> -65.4 && z< -25.4)
+}
+
 function onTimber(state, x, z) {
+  if (state.mode==='royal') return royalParquet(state.upper,x,z)
   if (state.mode==='outside') return Math.abs(x)<2.23 && z> -78.5 && z< -42
   if (state.mode!=='inside') return false
   if (state.upper) return upperTimber(x,z)

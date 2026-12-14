@@ -96,6 +96,7 @@ host.app = {
       row:seatView?.row,seatZ:seatView?.z,action:!$('enter').hidden,
       portrait:!$('portraitPrompt').hidden,focusCount:canvas.focusCount,
       loading:!$('loading').hidden,law:!$('lawPrompt').hidden,art:!$('artPrompt').hidden,
+      royal:scenes.has(royal.suite),arrival:scenes.has(royal.arrival),
       red:scenes.has(redHall),sceneCount:scenes.size,
       hall:scenes.has(hall),visitor:scenes.has(visitor),ground:scenes.has(ground),
       outside:scenes.has(out),interior:scenes.has(rooms.interior),gallery:publicGallery.visible,

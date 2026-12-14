@@ -71,11 +71,12 @@ function westEntrance(geometry,facades,block){
   const B=(m,u,y,v,w,h,d,a=0)=>box(m,-54.5-v,y,entryZ+u,w,h,d,-P/2,0,a)
   const stone=[0xe1d4bb,0xd4c3a6,0xe9dfca].map((color,i)=>
     new T.MeshStandardMaterial({color,map:ashMaps[i],roughness:.92}))
-  B(mould,0,4.9,.19,4.9,9.8,.46)
-  B(granite,0,threshold/2,.91,2.77,threshold,.98)
-  closedLeaves(geometry,B)
+  // Carry the sill and both reveals right up to the arrival floor at x=-54.5.
+  B(mould,0,7.305,.2,4.9,4.99,.4)
+  B(granite,0,threshold/2,.7,2.77,threshold,1.4)
+  openLeaves(geometry,B)
   for(const s of [-1,1]){
-    B(granite,s*1.9175,2.4,.88,1.065,4.8,.94)
+    B(granite,s*1.9175,2.405,.675,1.065,4.81,1.35)
     for(let i=0;i<12;i++){
       B(stone[(i+1)%3],s*1.676,.2+i*.4,.895,.577,.392,1.01)
       B(stone[i%3],s*2.206,.2+i*.4,.9,.481,.392,.986)
@@ -83,36 +84,40 @@ function westEntrance(geometry,facades,block){
     B(stone[0],s*2.045,4.895,.882,.81,.19,.956)
   }
   for(const [y,h,w,v,m] of [
-    [4.85,.1,3.28,1.09,granite],[4.945,.09,3.55,1.22,stone[1]],
+    [4.855,.09,3.28,1.09,granite],[4.945,.09,3.55,1.22,stone[1]],
     [5.04,.1,4.9,1.42,stone[0]],[5.225,.27,4.9,1.31,stone[1]],
     [5.395,.07,4.9,1.43,stone[2]],[5.465,.07,4.9,1.52,granite]
   ])B(m,0,y,(v+.4)/2,w,h,v-.4)
   westFanlight(geometry,facades,B,stone)
   westTablet(geometry,B,stone,facades)
   westPediment(geometry,B,stone,facades)
-  block(-54.82,entryZ,.6,2.8)
   for(const s of [-1,1])block(-55.41,entryZ+s*1.915,.98,1.14)
 }
 
-function closedLeaves({orb,iron},B){
+// Open a quarter turn inward from the outer jambs. The former meeting
+// stiles sit just outside the seam, with both panelled faces towards the walk.
+function openLeaves({orb,iron,cyl},B){
   const paint=0x232527,shadow=0x101214,brass=0xb49857
   const h=4.8-threshold
-  B(shadow,0,threshold+h/2,.459,2.8,h,.084)
   for(const s of [-1,1]){
-    B(paint,s*.692,threshold+h/2,.521,1.37,h-.015,.065)
+    const leaf=(m,v,y,relief,w,height,d)=>B(m,s*(1.34-relief),y,v,d,height,w)
+    leaf(paint,.7,threshold+h/2,0,1.37,h-.015,.084)
     for(const u of [.325,.968])for(const [y,height] of [
       [1.12,.47],[2.075,1.09],[3.32,1.07],[4.355,.5]
     ]){
-      B(iron,s*u,y,.563,.493,height,.052)
-      B(shadow,s*u,y,.595,.431,height-.066,.023)
-      B(paint,s*u,y,.608,.366,height-.14,.024)
+      leaf(iron,u,y,.052,.493,height,.052)
+      leaf(shadow,u,y,.084,.431,height-.066,.023)
+      leaf(paint,u,y,.097,.366,height-.14,.024)
     }
-    B(iron,s*.057,2.72,.589,.078,4.11,.07)
-    B(brass,s*.092,1.91,.639,.052,.23,.031)
-    orb(brass,-55.172,1.93,entryZ+s*.092,.045,.045,.045)
+    leaf(iron,.057,2.72,.078,.078,4.11,.07)
+    leaf(brass,.092,1.91,.128,.052,.23,.031)
+    orb(brass,-54.592,1.93,entryZ+s*1.179,.045,.045,.045)
+    for(const y of [1,2.72,4.44])cyl(iron,-55.862,y,entryZ+s*1.38,.034,.22)
+    if(s<0){
+      leaf(brass,.325,2.09,.121,.339,.398,.028)
+      for(let i=0;i<4;i++)leaf(0x756039,.325,2.18-i*.052,.137,i?.222:.147,.011,.005)
+    }
   }
-  B(brass,-.325,2.09,.632,.339,.398,.028)
-  for(let i=0;i<4;i++)B(0x756039,-.325,2.18-i*.052,.648,i?.222:.147,.011,.005)
 }
 
 // Extrude in the plane of the elevation. Keep each carved stone within

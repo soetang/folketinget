@@ -5,7 +5,7 @@ import {redX,redInnerZ,redFloor,redDoorZ} from '../navigation/red-route.js'
 
 const P=Math.PI
 
-export function createLayerRenderer(geometry,facades,rooms,actors,walkState,{R,canvas,C,out,hall,courtLeaf,daylight,publicGallery,ground,lifts,visitor,redHall,location}){
+export function createLayerRenderer(geometry,facades,rooms,actors,walkState,{R,canvas,C,out,hall,courtLeaf,daylight,publicGallery,ground,lifts,visitor,redHall,royal,location}){
 const {outdoorRoundLevels,sun}=geometry
 const {maskStone,masks,distantMasks,seamBox,palaceSeam}=facades
 const {interior}=rooms
@@ -30,10 +30,6 @@ function prepareRooms(){
  for(const {cabin} of lifts)cabin.traverse(o=>{if(o!==cabin)o.matrixAutoUpdate=false})
 }
 
-// The outdoor shell and the visitor route share space with the main rooms.
-const courtyardClip=[new T.Plane(new T.Vector3(1,0,0),-54.5)]
-const lowerClip=[new T.Plane(new T.Vector3(0,-1,0),8.4)]
-const westClip=[new T.Plane(new T.Vector3(-1,0,0),44.11)]
 let galleryShadowPending=false
 function prepareHallShadows(){
  // The first hall bake may have skipped the hidden public gallery.
@@ -197,7 +193,22 @@ function drawMainFloors(x,z,outside){
  if(showHall)drawLayer(hall,true)
 }
 
+// At Dronningeporten only the street side of the façade is visible.
+// Continue drawing the approach from both sides of the threshold.
+function drawRoyal(x,z){
+ publicGallery.visible=false
+ const upper=walkState.upper
+ if(!upper&&z> -33)drawLayer(out,false,westClipAtGate)
+ const showSuite=upper||x> -35
+ if(!upper||z< -55)drawLayer(royal.arrival,!showSuite)
+ if(showSuite)drawLayer(royal.suite,true)
+}
 function drawPalace(x,z){
+ if(walkState.mode==='outside'&&x<=-54.5&&z<19){
+  drawLayer(out,false)
+  drawLayer(royal.arrival,true)
+  return
+ }
  const outside=walkState.mode==='outside'
  if(outside){
   const exteriorOnly=x<=53.8||Math.abs(z+18.5)>=24
@@ -243,6 +254,7 @@ function render(p){
 
  // The gallery and the visitor stairs overlap the upper hall in plan.
  const {x,z}=p
+ if(walkState.mode==='royal')return drawRoyal(x,z)
  const chamber=atChamber(walkState,x,z)
  publicGallery.visible=!!walkState.visitorLayer||chamber
  if(chamber&&facesChamberInterior(z))return drawLayer(hall,true)
@@ -312,3 +324,9 @@ function atChamber(walkState,x,z){
 function atEastVestibule(walkState,x,z){
  return !walkState.upper&&!walkState.stair&&!walkState.riding&&x>43.5&&z> -26
 }
+
+// The outdoor shell and the visitor route share space with the main rooms.
+const courtyardClip=[new T.Plane(new T.Vector3(1,0,0),-54.5)]
+const lowerClip=[new T.Plane(new T.Vector3(0,-1,0),8.4)]
+const westClip=[new T.Plane(new T.Vector3(-1,0,0),44.11)]
+const westClipAtGate=[new T.Plane(new T.Vector3(-1,0,0),-54.5)]

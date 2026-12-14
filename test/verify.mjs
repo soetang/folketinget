@@ -10,7 +10,7 @@ const up = code => app.key('keyup', code)
 const tap = code => { down(code); up(code) }
 const step = ms => { frames++; return app.step(ms) }
 const near = (a,b,tol,msg) => assert(Math.abs(a-b) <= tol, `${msg}: ${a} vs ${b} ±${tol}`)
-const layer = s => s.mode === 'visitor' ? s.visitorLayer :
+const layer = s => s.mode === 'royal' && !s.upper ? 'arrival' : s.mode === 'visitor' ? s.visitorLayer :
   s.mode !== 'inside' ? s.mode : s.stair ? 'stairs' : s.upper ? 'upper' : 'ground'
 function test(name, fn) {
   total++
@@ -27,6 +27,8 @@ function test(name, fn) {
 
 const assertHall = s => assert(s.hall, 'missing hall')
 const assertSceneForLayer = {
+  arrival: s => assert(s.arrival,'missing Drabantsalen'),
+  royal: s => assert(s.royal,'missing royal suite'),
   gallery: assertHall,
   link: assertHall,
   red: s => assert(s.red && !s.gallery && !s.interior && !s.outside, 'red scene dispatch'),
@@ -329,6 +331,7 @@ test('destination links and fallback',()=>{
 })
 test('all map buttons / selected stop / plan / dispatch / prompts', () => {
   const levels = {
+    royal:[29,30,31,32],arrival:[28],
     outside:[0,1,6,7,8,16,17,18,19,27], ground:[9,10,12,13], red:[15],
     upper:[2,3,4,5,11,14,23,24,25,26], gallery:[20,22], lower:[21],
   }
@@ -341,7 +344,7 @@ test('all map buttons / selected stop / plan / dispatch / prompts', () => {
     $('destinations').children[id].click()
     const s = step()
     assert($('atlas').hidden, 'map stayed open')
-    at(s,level,({outside:0,ground:2.43,red:15.53,upper:8.43,lower:2.43,gallery:id===20?15.5:16.21})[level],id)
+    at(s,level,({royal:8.43,arrival:2.73,outside:0,ground:2.43,red:15.53,upper:8.43,lower:2.43,gallery:id===20?15.5:16.21})[level],id)
     selection(id)
     assert.equal(s.law,id===14)
     assert.equal(s.art,id===3)
@@ -357,6 +360,31 @@ test('all map buttons / selected stop / plan / dispatch / prompts', () => {
   }
 })
 
+const royalEntry=[
+ [-59,-24.5,'outside'],[-42.5,-24.5,'arrival',.65],[-42.5,-33,'arrival',2.73,28],
+ [-42.5,-52.6,'arrival',2.73,28],[-29,-52.6,'arrival',2.73],[-20,-52.6,'arrival'],
+ [-20,-62.9,'royal',8.43],[0,-62.9,'royal',8.43],[0,-57,'royal',8.43],
+ [0,-71,'royal',8.43,29]
+]
+trip('Dronningeporten / across Kongetrappen and Tårngalleriet to Tronsalen',royalEntry)
+test('royal suite / salons, great hall and both library doors',()=>{
+  app.visit(29)
+  step()
+  const route=[[0,-71],[-49.7,-71],[-49.7,-53],[-49.7,-71],[-38.6,-71],[-38.6,-39,30],
+    [-38.6,-15],[-46.6,-15,32],[-46.6,.4,32],[-38.6,.4],[-38.6,11.65],[-28.95,11.65],[-28.95,22,31],
+    [-28.95,32],[-38.6,32],[-49,32],[-38.6,32],[-38.6,11.65],[-38.6,.4],
+    [-38.6,-62.9,30],[-20,-62.9]]
+  for(const [x,z,id] of route)walk([x,z,'royal',8.43,id])
+})
+test('Taffelsalen / table between the two side doors and return to the green room',()=>{
+  app.visit(32)
+  at(step(),'royal',8.43,32)
+  assert(!app.valid(-49.15,-7.9),'walked through dining table')
+  const aisle=[[-46.6,-18.95],[-46.6,.4],[-38.6,.4],[-38.6,-15],[-46.6,-15]]
+  for(const [x,z] of aisle)walk([x,z,'royal',8.43])
+  for(const [x,z] of aisle.slice(0,-1).reverse())walk([x,z,'royal',8.43])
+  walk([-49.15,-18.95,'royal',8.43,32])
+})
 test('portrait link / upper plan / reader and controls', () => {
   const link = '#statsministerportraetter'
   app.follow(link)
@@ -1109,11 +1137,11 @@ test('Ridebanen / arch and gallery seen from the arena and the east corner',()=>
   near(west[2],41.14,.2,'west arcade masks the middle sash')
 })
 const westAxis = -24.5
-trip('Dronningeporten / up to the closed doors and back down', [
-  [-66,westAxis,'outside',0],[-62.4,westAxis,'outside',.32],[-55.6,westAxis,'outside',.65],
+trip('Dronningeporten / apron, open doors and return to the court', [
+  [-66,westAxis,'outside',0],[-62.4,westAxis,'outside',.347],[-55.6,westAxis,'outside',.65],
+  [-51,westAxis,'arrival',.65]
 ],()=>{
-  push(-Math.PI/2,'x',-55.42)
-  at(state(),'outside',.65)
+  assert(!app.valid(-54.35,westAxis+1.25),'walked through jamb')
 })
 for (const side of [-1,1]) {
   test(`Dronningeporten / plinth ${side} and diagonal return across the apron`,()=>{

@@ -946,7 +946,7 @@ function courtRange(k){
   box(stone,k*31,12.5,-64.25,47,25,28.5)
   facade(k*31,-78.5,47,9,P)
   facade(k*19.25,-50,23.5,5)
-  if(k<0)box(stone,-42.25,12.5,-20.5,22.5,25,59)
+  if(k<0)westRangeBacking()
   else{
     // Wrap the outside of the east wing. Solid infill would put granite
     // across the staircase mouths (z=-25.5/-11.5) and west passage (x=34)
@@ -956,13 +956,23 @@ function courtRange(k){
     for(const z of [-49.96,8.96])box(stone,42.29,12.5,z,22.42,25,.08)
     box(stone,42.29,24.95,-20.5,22.42,.1,58.84)
     box(stone,42.29,1.19,-20.5,22.42,2.38,58.84)
+    box(stone,54,12.5,-37.75,1,25,24.5)
+    box(stone,54,12.5,-1.25,1,25,20.5)
   }
-  box(stone,k*54,12.5,-37.75,1,25,24.5)
-  box(stone,k*54,12.5,-1.25,1,25,20.5)
-  if(k<0)box(stone,-54,12.5,-18.5,1,25,14)
   for(const z of courtAxes)bay(k*31,z,z<-21?29/6:5,-k*P/2,true,{door:z===-18.5})
   courtBalcony(k)
   courtDoor(k)
+}
+
+// Keep the court face closed, but leave the arrival level hollow behind
+// Dronningeporten. Its casing in west-court.js finishes the opening.
+function westRangeBacking(){
+  box(stone,-42.75,16.54,-20.5,23.5,16.92,59)
+  box(stone,-31.04,4.04,-20.5,.08,8.08,59)
+  for(const z of [-49.96,8.96])box(stone,-42.29,4.04,z,22.42,8.08,.08)
+  box(stone,-54,4.04,-38,1,8.08,24)
+  box(stone,-54,4.04,-7,1,8.08,32)
+  box(stone,-54,6.54,-24.5,1,3.08,3)
 }
 
 function ridingGroundsEnd(k){

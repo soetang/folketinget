@@ -1,0 +1,666 @@
+import {oval as ellipse,line,wallFrame} from './decoration.js'
+import * as T from 'three'
+import {royalFloor as floor} from './plan.js'
+
+const pi=Math.PI,east=pi/2,west=-east,sides=[-1,1]
+const ivory=0xefe6d4,gilt=0xc89b51,bronze=0x866237,ink=0x292321
+const wine=0x80212a,coral=0xaf4120,peacock=0x165461,pearl=0xfff4dd
+
+// The fine decoration shares one texture sheet in 256px cells.
+function oval(c,x,y,w,h,fill,angle){
+ ellipse(c,fill,x,y,w,h,angle)
+}
+
+function volume(c,x,y,w,h,color){
+ const g=c.createLinearGradient(x,0,x+w,0)
+ g.addColorStop(0,'#170f09')
+ g.addColorStop(.28,color)
+ g.addColorStop(.42,'#ba9867')
+ g.addColorStop(.55,color)
+ g.addColorStop(1,'#271713')
+ c.fillStyle=g
+ c.fillRect(x,y,w-1,h)
+ c.fillStyle='#351911ad'
+ c.fillRect(x+1,y+h*.17,w-3,h*.24)
+ c.fillStyle='#ddbb70'
+ for(const t of [.06,.15,.23,.27,.39,.87,.93])c.fillRect(x+1,y+h*t,w-3,1)
+ oval(c,x+w/2,y+h*.65,1.3,2,'#ac8045')
+}
+
+function bindings(c,rand){
+ c.fillStyle='#211715'
+ c.fillRect(0,0,512,512)
+ const tones=['#714033','#583323','#75422c','#2e4541','#b58355','#4d2c24','#392421','#724e30']
+ for(let y=0;y<512;y+=128){
+  let x=2
+  while(x<506){
+   const count=1+Math.floor(rand()*7),color=tones[Math.floor(rand()*8)]
+   const w=10+rand()*12,h=76+rand()*40
+   for(let j=0;j<count&&x<506;j++){
+    volume(c,x,y+121-h,w,h,color)
+    x+=w
+   }
+  }
+  c.fillStyle='#70442c'
+  c.fillRect(0,y+121,512,7)
+  c.fillStyle='#cda268'
+  c.fillRect(0,y+121,512,2)
+ }
+ const glass=c.createLinearGradient(0,0,512,190)
+ for(const [t,col] of [[0,'#fff0'],[.32,'#fff1'],[.33,'#cde3'],[.44,'#fff1'],[.46,'#fff0'],[1,'#cde2']])glass.addColorStop(t,col)
+ c.fillStyle=glass
+ c.fillRect(0,0,512,512)
+}
+
+function scrolls(c){
+ for(const s of sides)for(const t of sides){
+  c.save()
+  c.translate(128,128)
+  c.scale(s,t)
+  c.strokeStyle='#c9a05f'
+  c.lineWidth=6
+  c.beginPath()
+  c.moveTo(0,30)
+  c.bezierCurveTo(23,28,21,0,58,0)
+  c.bezierCurveTo(119,0,120,71,80,74)
+  c.bezierCurveTo(40,78,50,21,71,42)
+  c.moveTo(126,0)
+  c.lineTo(126,91)
+  c.bezierCurveTo(76,80,57,128,16,101)
+  c.bezierCurveTo(-12,82,18,42,38,78)
+  c.stroke()
+  oval(c,106,108,14,7,'#e6c688',-.6)
+  c.restore()
+ }
+ oval(c,128,128,15,15,'#eac576')
+}
+
+function inlay(c){
+ c.fillStyle='#231c19'
+ c.fillRect(0,0,256,256)
+ for(const d of [4,10,19,24]){
+  c.strokeStyle=d%2?'#b4915c':'#f1ddba'
+  c.lineWidth=4
+  c.strokeRect(d,d,256-2*d,256-2*d)
+ }
+ c.translate(128,128)
+ for(let i=0;i<8;i++){
+  c.rotate(pi/4)
+  oval(c,0,53,20,38,'#a06948')
+  oval(c,0,49,16,32,'#3b2920')
+  oval(c,0,42,10,26,'#ead2a4')
+ }
+ c.rotate(pi/4)
+ c.fillStyle='#f8efd9'
+ c.fillRect(-32,-32,64,64)
+}
+
+function botanical(c,petal){
+ oval(c,128,128,124,124,'#ac8144')
+ oval(c,128,128,119,119,'#fff5d9')
+ oval(c,128,128,94,94,'#c8ad73')
+ oval(c,128,128,91,91,'#fff9e2')
+ for(let i=0;i<48;i++){
+  const a=i*pi/24
+  oval(c,128+110*Math.cos(a),128+110*Math.sin(a),6,2,'#c89e4a',a+.55)
+ }
+ line(c,'#696130',3,113,202,132,142,115,91,87,74)
+ line(c,'#676231',2,127,129,160,103,166,68)
+ for(const [x,y,a] of [[106,148,.7],[157,141,-.8],[140,171,-.6],[138,95,-1],[83,104,.2]]){
+  oval(c,x,y,29,9,'#516936',a)
+  oval(c,x,y-3,27,6,'#9b9f4b',a)
+ }
+ for(const [x,y] of [[84,74],[165,72],[123,113]]){
+  for(let j=0;j<7;j++){
+   const a=j*2*pi/7
+   oval(c,x+12*Math.sin(a),y+12*Math.cos(a),12,7,petal,-a+pi/2)
+  }
+  oval(c,x,y,7,7,'#b89336')
+ }
+}
+
+function procession(c){
+ c.fillStyle='#b9aa97'
+ c.fillRect(0,0,512,256)
+ c.shadowColor='#59483a'
+ c.shadowBlur=5
+ c.shadowOffsetX=4
+ c.shadowOffsetY=6
+ const light='#e1d6c3',mid='#d3c5b1'
+ for(let i=0;i<6;i++){
+  const x=i*84+34,y=44+12*Math.sin(i*3)
+  line(c,mid,15,x,139,x-13,178,x-32,228)
+  line(c,light,17,x+5,141,x+27,172,x+38,228)
+  oval(c,x,y,16,21,light)
+  oval(c,x-4,y-8,20,13,mid)
+  oval(c,x,108,27,55,light,-.2)
+  line(c,mid,12,x-9,79,x-34,110,x-55,78)
+  line(c,light,12,x+11,77,x+42,109,x+48,152)
+ }
+ oval(c,347,145,98,36,mid)
+ oval(c,429,102,22,55,light,.4)
+ oval(c,462,77,32,14,mid,.5)
+ for(const x of [278,302,395,415])line(c,light,12,x,153,x+23,192,x+10,230)
+ for(const r of [46,11]){
+  c.strokeStyle=light
+  c.lineWidth=7
+  c.beginPath()
+  c.arc(143,181,r,0,2*pi)
+  c.stroke()
+ }
+}
+
+function palace(c){
+ c.fillStyle='#c39a58'
+ c.fillRect(0,0,256,256)
+ c.shadowColor='#59401b'
+ c.shadowOffsetY=5
+ c.shadowOffsetX=2
+ for(let i=0;i<5;i++){
+  const x=8+i*48,y=[111,132,89,132,111][i]
+  c.fillStyle='#f2d293'
+  c.fillRect(x,y,48,210-y)
+  line(c,'#957044',8,x,y,x+24,y-37,x+48,y)
+  c.fillStyle='#a77a3d'
+  for(let k=0;k<3;k++)for(let j=y+10;j<200;j+=26)c.fillRect(x+6+k*15,j,6,13)
+ }
+ line(c,'#ffdea2',8,128,57,128,9)
+ line(c,'#ffdea2',9,2,214,254,214)
+}
+
+function marble(c,rand){
+ c.fillStyle='#c3ae99'
+ c.fillRect(0,0,256,256)
+ for(let i=0;i<160;i++){
+  let x=rand()*385-128
+  const col=i%3?'#ffebcf28':'#58332520'
+  for(let y=0;y<256;y+=8){
+   const v=x+rand()*22-8
+   line(c,col,rand()*4,x,y,v,y+8)
+   x=v
+  }
+ }
+}
+
+function storks(c,rand){
+ c.fillStyle='#98b0bb'
+ c.fillRect(0,0,512,256)
+ for(let i=0;i<80;i++)oval(c,rand()*512,rand()*256,rand()*62,rand()*24,'#fff4e523')
+ c.translate(256,128)
+ for(let i=0;i<8;i++){
+  c.rotate(pi/4)
+  line(c,'#a2452f',2,-44,74,55,74)
+  oval(c,0,74,32,5,'#fff5e0')
+  oval(c,30,74,7,5,'#fff5e0')
+  for(const s of sides){
+   oval(c,-4,74+s*23,10,27,'#fef5e0',s*.4)
+   for(let f=0;f<5;f++)oval(c,-20+f*4,74+s*44,2.4,10,'#343639',-s*.4)
+  }
+ }
+}
+
+function reflection(c){
+ const g=c.createLinearGradient(0,0,250,90)
+ for(const [a,b] of [[0,'#776552'],[.31,'#b9b6aa'],[.35,'#ebdfce'],[.6,'#9e998c'],[1,'#50463d']])g.addColorStop(a,b)
+ c.fillStyle=g
+ c.fillRect(0,0,256,256)
+ for(const x of [32,64,192,224])line(c,'#ffebc667',5,x,0,x,256)
+ for(const y of [81,182,239])line(c,'#4333235a',4,0,y,256,y)
+}
+
+function drawSheet(c){
+ let seed=217
+ const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+ function tile(i,draw,w=1,h=1){
+  c.save()
+  c.translate(i%4*256,Math.floor(i/4)*256)
+  c.beginPath()
+  c.rect(0,0,w*256,h*256)
+  c.clip()
+  draw(c,rand)
+  c.restore()
+ }
+ tile(0,bindings,2,2)
+ tile(2,scrolls)
+ tile(3,inlay)
+ tile(6,c=>botanical(c,'#a74e5f'))
+ tile(7,c=>botanical(c,'#565498'))
+ tile(8,procession,2)
+ tile(10,palace)
+ tile(11,marble)
+ tile(12,storks,2)
+ tile(14,reflection)
+ tile(15,c=>{
+  c.fillStyle='#e2d3b5'
+  c.fillRect(0,0,256,256)
+  scrolls(c)
+ })
+}
+
+function sheetMaterials(g){
+ const map=g.paint(1024,1024,drawSheet)
+ map.anisotropy=4
+ const cells={}
+ return i=>{
+  if(cells[i])return cells[i]
+  const tex=map.clone()
+  const w=[0,8,12].includes(i)?2:1,h=i===0?2:1
+  tex.repeat.set(w/4-.004,h/4-.004)
+  tex.offset.set(i%4/4+.002,1-(Math.floor(i/4)+h)/4+.002)
+  const m=new T.MeshStandardMaterial({map:tex,alphaTest:.42,side:T.DoubleSide,roughness:.65})
+  if(i===6||i===7){
+   m.emissive.setHex(0x887452)
+   m.emissiveMap=tex
+  }
+  cells[i]=m
+  return m
+ }
+}
+
+// Wall-local +Z faces the room. Keep collision footprints in the same frame.
+function frame(ctx,x,z,r=0){
+ const {g,block}=ctx
+ const {at,footprint}=wallFrame(x,z,r)
+ function box(m,u,y,d,w,h,t,tilt=0){
+  g.box(m,...at(u,y,d),w,h,t,r,0,tilt)
+ }
+ function face(m,u,y,d,w,h){
+  g.face(m,...at(u,y,d),w,h,r)
+ }
+ function column(m,u,y,d,radius,h,top=radius){
+  g.cyl(m,...at(u,y,d),radius,h,top,8)
+ }
+ function solid(u,d,w,t){
+  const [a,b,width,depth]=footprint(u,d,w,t)
+  block(a,b,width,depth)
+  g.shadow(a,b,width+.65,depth+.65,floor+.026)
+ }
+ return {...ctx,box,face,column,solid}
+}
+
+function border(f,u,y,d,w,h,m=gilt,s=.055){
+ for(const k of sides){
+  f.box(m,u+k*(w-s)/2,y,d,s,h,.054)
+  f.box(m,u,y+k*(h-s)/2,d,w-s*2,s,.054)
+ }
+}
+
+function windowBay(f,u,w,h,fabric){
+ const {box,face,glass,solid}=f,y=1.1+h/2
+ face(glass,u,y,.15,w,h)
+ border(f,u,y,.225,w+.14,h+.14,ivory,.13)
+ box(ivory,u,1.09,.31,w+.31,.12,.43)
+ for(let i=-1;i<=1;i++)box(ivory,u+i*w/4,y,.19,i===0?.077:.032,h,.07)
+ for(let i=1;i<7;i++)box(ivory,u,1.1+h*i/7,.2,w,i===5?.08:.032,.055)
+ solid(u,.27,w+.34,.5)
+ if(fabric===peacock){
+  for(let j=0;j<6;j++)box(fabric,u,1.1+h-.065-j*.101,.29+j*.009,w,.12,.08)
+  return
+ }
+ curtains(box,u,w,h)
+}
+
+function curtains(box,u,w,h){
+ box(gilt,u,h+1.15,.42,w+.76,.08,.08)
+ for(const s of sides)for(let k=0;k<5;k++){
+  const offset=u+s*(w/2+.065+k*.076)
+  box(k%2?wine:0xa63338,offset-s*.21,h*.68+.77,.385+k*.022,.136,h*.67+.57,.16,s*.13)
+  box(wine,offset,.72,.407+k*.022,.137,1.34,.15,-s*.035)
+  box(gilt,offset,1.31,.53,.105,.1,.12)
+ }
+}
+
+function seat(f,u,color,w=.59,back=true){
+ const {box,solid}=f
+ for(const s of sides)for(const d of [.42,.91])box(gilt,u+s*(w/2-.078),.22,d,.048,.432,.048,-s*.11)
+ box(gilt,u,.407,.66,w,.08,.59)
+ box(color,u,.498,.66,w+.02,.14,.6)
+ if(back){
+  box(gilt,u,.798,.396,w-.025,.66,.095)
+  box(color,u,.811,.435,w-.09,.57,.11)
+  box(gilt,u,1.141,.387,w*.58,.07,.09)
+ }
+ solid(u,.675,w,.66)
+}
+
+function chandelier(ctx,x,z,h,scale){
+ const f=frame(ctx,x,z),y=h-1.68*scale
+ f.column(bronze,0,h-.87*scale,0,.026,1.74*scale)
+ for(const [dy,r,n] of [[.58,.29,8],[0,.54,12],[-.44,.37,8]]){
+  const rad=r*scale,t=y+dy*scale
+  f.column(gilt,0,t,0,rad,.07,rad*.97)
+  f.column(ctx.glow,0,t-.13*scale,0,rad*.67,.23*scale,rad*.93)
+  for(let j=0;j<n;j++){
+   const a=2*pi*j/n,u=rad*Math.cos(a),d=rad*Math.sin(a)
+   f.box(pearl,u,t-.15*scale,d,.045,.29*scale,.045,.06)
+   f.box(ctx.glow,u,t+.102*scale,d,.056,.18*scale,.056)
+  }
+ }
+ f.column(ctx.glow,0,y-.82*scale,0,.04,.32*scale,.19*scale)
+}
+
+function bookBay(f,u,w,y,h){
+ const {art,box,face}=f
+ box(ink,u,y,.314,w,h,.28)
+ face(art(0),u,y,.46,w,h)
+ for(const s of sides){
+  box(ivory,u+s*w/2,y,.51,.103,h+.05,.14)
+  box(gilt,u+s*w/2,y,.587,.023,h,.018)
+  box(gilt,u+s*(w/2-.114),y+h/2-.079,.499,.22,.07,.065,s*pi/4)
+ }
+ for(let i=-1;i<=1;i++)box(f.timber,u,y+i*h/4,.484,w,.037,.055)
+}
+
+function bookRun(f,u,w,n,gallery){
+ const {box,face,art,solid}=f
+ solid(u,.38,w+.12,gallery?.76:.6)
+ box(ivory,u,.5,.42,w,1,.42)
+ for(let j=0;j<n;j++){
+  const x=u-w/2+(j+.5)*w/n
+  border(f,x,.51,.641,w/n-.16,.72,bronze,.019)
+  bookBay(f,x,w/n,2.085,2.13)
+  face(art(15),x,3.28,.573,w/n-.09,.21)
+  if(gallery)bookBay(f,x,w/n,4.24,1.56)
+ }
+ box(gilt,u,1.011,.51,w+.09,.08,.36)
+ box(ivory,u,3.41,.462,w+.12,.16,.51)
+ if(!gallery)return
+ for(const s of sides){
+  const x=u+s*w/2
+  box(ivory,x,2.17,.617,.195,2.25,.236)
+  for(let k=-1;k<=1;k++)box(bronze,x+k*.054,2.1,.742,.025,1.96,.024)
+  box(gilt,x,3.12,.62,.32,.13,.34)
+  box(gilt,x,5.04,.5,.29,.12,.32)
+  f.column(bronze,x,5.19,.57,.07,.224,.117)
+  for(const k of sides){
+   box(gilt,x+k*.053,5.287,.674,.082,.08,.04,k*.28)
+   box(ink,x+k*.051,5.29,.699,.026,.026,.015)
+  }
+ }
+}
+
+function balcony(f,w){
+ f.box(ivory,0,3.4,.554,w,.16,.844)
+ for(const y of [3.33,3.49,4.24])f.box(gilt,0,y,.99,w,.052,.061)
+ const n=Math.ceil(w/1.05)
+ for(let k=0;k<n;k++){
+  const u=(k+.5)*w/n-w/2
+  f.face(f.art(2),u,3.858,.988,w/n,.75)
+  f.box(bronze,u-w/n/2,3.86,.989,.025,.75,.03)
+ }
+}
+
+function library(ctx){
+ const seats=frame(ctx,-31.24,20.4,east)
+ const inner=frame(ctx,-31.6,20.4,east),court=frame(ctx,-26.3,20.4,west)
+ for(const u of [-4,0,4])bookRun(inner,u,3.94,4,true)
+ for(const u of [-4.18,0,4.18])bookRun(court,u,2.49,2,true)
+ for(const u of [-2.09,2.09])windowBay(court,u,1.45,3.77,peacock)
+ for(const wall of [inner,court])balcony(wall,12.12)
+ libraryEnds(ctx)
+ for(const u of [-4.6,-3.85,3.85,4.6])seat(seats,u,peacock)
+ seat(seats,0,peacock,1.96)
+ ctx.g.face(ctx.art(12),-28.95,floor+5.545,20.4,10.68,3.53,east,east)
+ for(const z of [17.6,23.2])chandelier(ctx,-28.95,z,5.6,.89)
+ anteroom(ctx)
+}
+
+function libraryEnds(ctx){
+ for(const z of [14,26.8]){
+  const end=frame(ctx,-28.95,z,z===14?0:pi)
+  for(const s of sides)bookRun(end,s*1.79,.79,1,true)
+  end.face(ctx.art(15),0,4.56,.19,2.38,.93)
+ }
+}
+
+function anteroom(ctx){
+ const vestibule=frame(ctx,-28.95,9.3)
+ bookRun(vestibule,0,4.41,4,false)
+ const outer=frame(ctx,-26.3,11.65,west)
+ windowBay(outer,0,1.63,3.43,peacock)
+ for(const s of sides)bookRun(outer,s*1.53,1.06,1,false)
+ chandelier(ctx,-28.95,11.65,5.6,.66)
+}
+
+function stoneArch(f,r){
+ const stone=0x93806a
+ for(const s of sides)for(let i=0;i<8;i++)
+  f.box(stone,s*(r+.18),.24+i*.48,.18,i%2?.24:.42,.46,.18)
+ for(let i=0;i<=14;i++){
+  const a=pi*i/14
+  f.box(stone,(r+.15)*Math.cos(a),3.76+1.04*Math.sin(a),.2,.36,.33,.2,a)
+ }
+ f.box(ivory,0,4.84,.27,.39,.57,.25)
+ f.face(f.art(2),0,4.2,.17,1.42,.61)
+}
+
+function balusters(f,w,n){
+ f.box(ivory,0,.097,0,w,.194,.32)
+ f.box(ivory,0,1.04,0,w,.14,.35)
+ f.box(bronze,0,1.12,0,w,.032,.29)
+ for(let i=0;i<n;i++){
+  const x=(i+.5)*w/n-w/2
+  f.column(ivory,x,.31,0,.08,.23,.133)
+  f.column(ivory,x,.59,0,.133,.33,.048)
+  f.column(ivory,x,.858,0,.048,.22,.102)
+ }
+}
+
+function landing(ctx){
+ const {g,block}=ctx
+ g.face(wine,-38.05,floor+.01,13,12.65,11.75,0,-east)
+ for(const s of sides){
+  g.box(0x59202b,-38.6+s*1.03,floor+.015,13,.125,.006,11.72)
+  g.box(bronze,-38.6+s*1.03,floor+.02,13,.019,.004,11.72)
+  balusters(frame(ctx,-34.53,15.77+s*1.15),4.12,13)
+  balusters(frame(ctx,-34.53+s*2.06,15.77,east),2.3,7)
+  for(const t of sides)g.box(ivory,-34.53+s*2.06,floor+.57,15.77+t*1.15,.42,1.14,.42)
+ }
+ block(-34.53,15.77,4.54,2.72)
+ g.face(ink,-34.53,floor+.024,15.77,4.1,2.3,0,-east)
+ stoneArch(frame(ctx,-38.6,7),1.53)
+ stoneArch(frame(ctx,-38.6,19,pi),1.53)
+ stoneArch(frame(ctx,-31.6,11.65,west),1.28)
+ const wall=frame(ctx,-44.5,13,east)
+ for(const u of [-4.3,-3.6,-2.9,3.2,3.9])seat(wall,u,ink)
+ for(const u of [-3,3])border(wall,u,3.37,.17,5.25,4.5,bronze,.032)
+ for(const z of [10.1,16.3])chandelier(ctx,-38.6,z,6.6,.68)
+}
+
+function candelabra(f,u){
+ f.solid(u,.7,.56,.58)
+ f.column(bronze,u,.15,.7,.28,.3,.135)
+ f.column(gilt,u,1.21,.7,.064,1.83,.038)
+ for(const y of [.35,.58,1.74,2.05])f.column(gilt,u,y,.7,.12,.128,.09)
+ for(let i=-2;i<=2;i++){
+  f.box(gilt,u+i*.073,2.2,.7,.043,.41,.045,-i*.215)
+  f.box(f.glow,u+i*.124,2.51,.7,.069,.235,.069)
+ }
+}
+
+function cabinet(f,u){
+ const {box,face,column,solid,art}=f
+ solid(u,.64,1.58,.82)
+ for(const s of sides)for(const d of [.35,.94]){
+  column(ink,u+s*.665,.44,d,.073,.88,.054)
+  for(const y of [.08,.66,.78])column(ink,u+s*.665,y,d,.098,.093)
+ }
+ box(ink,u,1.54,.63,1.54,1.43,.731)
+ for(const s of sides)face(art(3),u+s*.36,1.54,1,.65,1.23)
+ box(ink,u,2.28,.63,1.66,.08,.83)
+ column(peacock,u,2.51,.62,.135,.38,.222)
+ column(ivory,u,2.79,.62,.222,.18,.11)
+ column(peacock,u,2.92,.62,.148,.08,.053)
+}
+
+function silk(f,u,w){
+ f.box(coral,u,2.463,.16,w,2.72,.05)
+ border(f,u,2.46,.209,w,2.72,ivory,.095)
+ for(const s of sides)f.face(f.art(15),u+s*(w/2-.2),2.46,.215,.21,2.5)
+}
+
+function princess(ctx){
+ const outer=frame(ctx,-26.3,33.65,west),inner=frame(ctx,-31.6,33.65,east)
+ const end=frame(ctx,-28.95,40.5,pi)
+ windowBay(end,0,1.56,3.57,wine)
+ for(const s of sides){
+  silk(end,s*1.81,1.18)
+  candelabra(end,s*1.8)
+  seat(end,s*.61,coral)
+ }
+ for(const u of [-4.43,0,4.43])windowBay(outer,u,1.64,3.07,wine)
+ for(const u of [-2.215,2.215])silk(outer,u,1.93)
+ cabinet(outer,2.215)
+ seat(outer,-2.45,coral)
+ silk(inner,4.17,2.25)
+ silk(inner,-4.76,3.05)
+ cabinet(inner,4.17)
+ inner.face(ctx.art(14),-1.42,2.47,.19,2.27,2.59)
+ border(inner,-1.42,2.47,.25,2.39,2.72,gilt,.105)
+ for(const u of [-5.26,-4.37,-2.91,.013])seat(inner,u,coral)
+ inner.box(ctx.timber,-1.42,.91,.53,1.85,.108,.65)
+ for(const s of sides)inner.column(gilt,-1.42+s*.77,.43,.715,.042,.86)
+ inner.solid(-1.42,.53,1.85,.65)
+ inner.face(ctx.art(10),1.65,4.16,.183,2.21,.58)
+ frame(ctx,-28.95,26.8).face(ctx.art(10),0,4.16,.183,2.21,.58)
+ vault(ctx)
+}
+
+function vault(ctx){
+ for(const s of sides){
+  const f=frame(ctx,-28.95,33.65)
+  f.box(gilt,s*2.376,3.91,0,.18,.12,13.3)
+  for(let j=0;j<5;j++){
+   const a=(j+.5)*pi/10
+   f.box(ivory,s*(1.09+1.39*Math.cos(a)),4.08+1.39*Math.sin(a),0,.085,.455,13.29,s*a)
+  }
+ }
+ for(const z of [30.44,36.8])chandelier(ctx,-28.95,z,5.6,.86)
+}
+
+function processionalWall(f,w,n){
+ for(let i=0;i<n;i++){
+  const u=(i+.5)*w/n-w/2
+  f.face(f.art(8),u,4.93,.185,w/n,1.067)
+  f.face(f.art(11),u,5.99,.175,w/n,.95)
+  f.box(ivory,u,5.97,.25,.32,1,.24)
+ }
+ for(const y of [4.23,5.54,6.42]){
+  f.box(ink,0,y,.247,w,.16,.22)
+  f.box(gilt,0,y+.092,.336,w,.031,.072)
+ }
+}
+
+function mosaic(f,u,w,mirror=false){
+ const {face,box,art}=f
+ face(art(11),u,2.61,.156,w,3.13)
+ box(ink,u,.533,.253,w,1.064,.1)
+ const count=Math.ceil(w/1.26)
+ for(let j=0;j<count;j++)face(art(3),u-w/2+(j+.5)*w/count,.547,.313,w/count-.08,.84)
+ for(const s of sides)box(gilt,u+s*(w/2-.04),2.61,.203,.053,3.11,.073)
+ if(mirror){
+  face(art(14),u,2.61,.204,w-.34,2.77)
+  border(f,u,2.61,.27,w-.25,2.88,gilt,.092)
+  for(const s of sides)box(gilt,u+s*w*.141,2.61,.243,.027,2.72,.042)
+ }
+}
+
+function pier(ctx,x){
+ const z=24.21
+ for(let i=0;i<4;i++){
+  const f=frame(ctx,x,z,i*east)
+  f.face(ctx.art(3),0,.63,.733,1.29,.94)
+ }
+ const {box,solid}=frame(ctx,x,z)
+ box(ink,0,.589,0,1.45,1.178,1.45)
+ box(ctx.art(11),0,2.73,0,1.2,3.1,1.2)
+ for(const y of [1.24,4.17])box(gilt,0,y,0,1.37,.123,1.37)
+ box(ctx.art(11),0,5.47,0,1.18,2.78,1.18)
+ solid(0,0,1.46,1.46)
+}
+
+function alexander(ctx){
+ const end=frame(ctx,-38.6,40.5,pi),start=frame(ctx,-38.6,19)
+ processionalWall(start,13.61,5)
+ processionalWall(end,13.61,5)
+ for(const u of [-4.33,0,4.33])windowBay(end,u,2.22,3.005,wine)
+ for(const s of sides){
+  mosaic(end,s*2.167,1.37)
+  mosaic(end,s*6.28,1.01)
+  mosaic(start,s*3,2.31,true)
+  mosaic(start,s*5.45,2.48)
+  pier(ctx,-38.6+s*2.81)
+  for(const u of [2.91,3.66,5.1,5.86])seat(start,s*u,wine,.645,false)
+  const wall=frame(ctx,-38.6+s*7,32,-s*east)
+  const centered=frame(ctx,-38.6+s*7,29.75,-s*east)
+  processionalWall(centered,21.14,8)
+  for(const [z,w,mirror] of [[21.21,3.96,true],[25.03,3.59,false],[28.51,3.32,true],[35.21,3.52,false],[38.64,3.27,true]])
+   mosaic(wall,(z-32)*s,w,mirror)
+  for(const z of [21.1,21.9,28.2,29,34.9,35.7,38.2,39])seat(wall,(z-32)*s,wine,.66,false)
+  for(const z of [25.1,34.5]){
+   const u=(z-32)*s
+   wall.box(gilt,u,2.2,.35,.095,.64,.149)
+   for(const k of [-1,0,1])wall.box(ctx.glow,u+k*.145,2.55,.47,.087,.289,.1)
+  }
+  for(const z of [28,36.22])chandelier(ctx,-38.6+s*3.13,z,6.9,1.29)
+ }
+ coffers(ctx)
+}
+
+function coffers(ctx){
+ const ceiling=frame(ctx,-38.6,29.75)
+ for(let j=-3;j<=3;j++)ceiling.box(ivory,j*1.89,6.794,0,.165,.173,20.72)
+ for(let j=-5;j<=5;j++)ceiling.box(ivory,0,6.79,j*1.83,13.25,.148,.146)
+ for(let j=-2.5;j<3;j++)for(let k=-4.5;k<5;k++)
+  ctx.g.face(ctx.art(15),-38.6+j*1.89,floor+6.864,29.75+k*1.83,1.53,1.52,0,east)
+}
+
+function vitrine(f,u,w,i){
+ const {box,face,solid,art,column}=f
+ solid(u,.439,w,.88)
+ box(ivory,u,.517,.43,w,1.032,.663)
+ border(f,u,.53,.772,w-.16,.795,0xc2b39f,.026)
+ box(bronze,u,.69,.809,.048,.06,.044)
+ face(f.lining,u,2.56,.227,w,3.03)
+ border(f,u,2.59,.66,w,3.192,ivory,.151)
+ for(const s of sides)box(ivory,u+s*(w/2-.05),2.65,.43,.107,3.23,.56)
+ box(ivory,u,4.19,.47,w,.19,.72)
+ box(f.glow,u,4.024,.46,w-.32,.042,.28)
+ for(let j=0;j<7;j++){
+  const a=j*pi/3,r=j===6?0:.31
+  const size=j===6?.625:.407
+  face(art(6+(j+i)%2),u+r*w*Math.sin(a),3.043+r*2.13*Math.cos(a),.347,size,size)
+ }
+ for(const y of [1.19,1.64])box(0xd5ccab,u,y,.444,w-.21,.026,.478)
+ for(const s of sides){
+  const x=u+s*w*.217
+  column(pearl,x,1.751,.449,.126,.184,.236)
+  column(gilt,x,1.854,.449,.242,.029)
+  column(pearl,x,1.91,.449,.236,.097,.06)
+  column(pearl,x,1.31,.45,.069,.206,.143)
+ }
+}
+
+function flora(ctx){
+ const long=frame(ctx,-53.8,33.65,east)
+ for(let i=0;i<5;i++)vitrine(long,(i-2)*2.5,2.48,i)
+ for(const s of sides){
+  const end=frame(ctx,-49.7,33.65+s*6.85,s===1?pi:0)
+  for(let i=0;i<3;i++)vitrine(end,(i-1)*2.199,2.18,i)
+ }
+ const entry=frame(ctx,-45.6,32,west)
+ for(const u of [-3.21,3.02,5.95])vitrine(entry,u,2.87,1)
+ for(const z of [30.11,36.97])chandelier(ctx,-49.7,z,6,.79)
+}
+
+export function buildRoyalLibrary(geometry,timber,block){
+ const ctx={g:geometry,timber:timber.walnut,block,art:sheetMaterials(geometry),
+  glass:new T.MeshStandardMaterial({color:0xcddfe7,emissive:0xa6c1d3}),
+  glow:new T.MeshBasicMaterial({color:0xfff0c2}),
+  lining:new T.MeshStandardMaterial({color:0xb8a976,emissive:0x706239})}
+ landing(ctx)
+ library(ctx)
+ princess(ctx)
+ alexander(ctx)
+ flora(ctx)
+}

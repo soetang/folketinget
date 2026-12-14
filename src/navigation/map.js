@@ -1,4 +1,5 @@
 import {stairFlights} from './elevation.js'
+import {royalPlans,royalMap} from './royal-map.js'
 import {outsideMap} from '../map.js'
 import {onToejhusgade} from '../exterior/toejhusgade.js'
 import {byLawCase,lawCase} from '../vandrehallen/constitution.js'
@@ -14,6 +15,7 @@ const {portalZ}=rooms
 // Look in from Rigsdagsgården on the two main floors; face the dais
 // on the enlarged visitor plan.
 const walkPlans={
+ ...royalPlans,
  grounds:{
   label:'Slottet og gårdportene',projection:[.852,1.341,-1.272,.821,542,269],
   placeAt:groundsPlace
@@ -43,6 +45,7 @@ const walkPlans={
  }
 }
 function walkLayer(){
+ if(walkState.mode==='royal')return walkState.upper?'royal':'arrival'
  if(walkState.mode==='red')return 'red'
  if(walkState.visitorLayer)return 'visitor'
  if(walkState.mode==='outside')return 'grounds'
@@ -144,6 +147,7 @@ function drawWalkMap(x,z,layer=walkLayer()){
  dot.style.top=`clamp(8px, ${100*(b*x+d*z+f)/h}%, calc(100% - 8px))`
 }
 function indoorMap(layer,projection){
+   if(Object.hasOwn(royalPlans,layer))return royalMap(layer,projection)
    const [a,b,c,d,e,f]=projection
    const visitor=layer==='visitor'
    let drawing,labels

@@ -1,3 +1,4 @@
+import {createRoyalWing,royalStops,atRoyalGate,royalHeight} from './royal/wing.js'
 import {castingFinishes} from './render/bronze.js'
 import {groundFloor} from './navigation/assembly.js'
 import {apronToe,stairRun,stairHeight,outdoorHeight} from './navigation/elevation.js'
@@ -330,6 +331,9 @@ const visitor=buildGalleryStair(geometry,timber,rooms,{glass,visitorStone,visito
 const redHall=buildRedHall(geometry,rooms)
 const actors=populateScenes(geometry,rooms,{out,hall,pmPreview,ground,lifts,visitor,redHall})
 const {walkers}=actors
+const royal=createRoyalWing(geometry,timber)
+actors.movingRoots.set(royal.arrival,[])
+actors.movingRoots.set(royal.suite,[])
 let yaw=0,pitch=0,tm=0,last=0,walk=0
 function resize(){
  C.aspect=innerWidth/innerHeight
@@ -418,10 +422,14 @@ function groupRoomClear(x,gap){
  return x<3.85||x>9.11||gap>4.23
 }
 function valid(x,z,from){
+ if(mode==='royal')return royal.valid(upper,x,z)
  if(mode==='red')return redValid(x,z)
  if(visitorLayer)return !seatView&&visitorValid(visitorLayer,x,z)
  if(riding||waiting)return false
- if(mode==='outside')return outsideValid(x,z,from)
+ if(mode==='outside')return atRoyalGate(x,z)||outsideValid(x,z,from)
+ return insideValid(x,z)
+}
+function insideValid(x,z){
  if(stair)return Math.abs(x-41)<1.42
  return upper?upperValid(x,z):groundValid(x,z)
 }
@@ -454,21 +462,27 @@ function followTangent(p,dx,dz,probe){
 function atFoyerThreshold(x,z){
  return x<=54.5&&x>=53.9&&Math.abs(z+18.5)<1.14
 }
+function royalLanding({x,z}){
+ if(x< -54.5){mode='outside';return}
+ if(Math.abs(x+20)<1.6&&Math.abs(z+60.4)<.69)upper=z<=-60.4
+}
 function moveLayer(p){
+ if(mode==='royal')return royalLanding(p)
  if(mode==='red'){
   if(p.z<redDoorZ){mode='visitor';visitorLayer='return'}
   return
  }
  if(visitorLayer){updateVisitorRoute(p);return}
  const {x,z}=p
- if(mode==='outside'){
-  if(atFoyerThreshold(x,z))mode='inside'
-  return
- }
+ if(mode==='outside')return enterPalace(x,z)
  if(!upper&&leaveFoyer(x,z))return
  updateGrandStair(x,z)
 }
 
+function enterPalace(x,z){
+ if(x>=-54.5&&atRoyalGate(x,z))mode='royal'
+ else if(atFoyerThreshold(x,z))mode='inside'
+}
 function leaveFoyer(x,z){
  if(x>54.5){mode='outside';return true}
  if(Math.abs(x-48)<.93&&z<=-25.5&&z> -26){
@@ -492,6 +506,7 @@ function updateGrandStair(x,z){
 }
 
 function height(p){
+ if(mode==='royal')return royalHeight(upper,p.x,p.z)
  if(mode==='red')return redFloor
  if(visitorLayer)return visitorFloor(visitorLayer,p)
  if(mode==='outside')return outdoorHeight(p)
@@ -515,7 +530,7 @@ const stops=[
 ['Samtaleværelset',49.65,-14.55,-.48,.06],
 ['Læseværelserne',23.75,-67,.36,.04],
 ['Landstingets Læsesal',30,19.75,P/2,.035,'nu mødelokale, formentlig 1-133'],
-['Prins Jørgens Gård',-77.65,-24.5,-P/2,.169]]
+['Prins Jørgens Gård',-77.65,-24.5,-P/2,.169],...royalStops]
 // Links describe the last chosen starting point, not every step.
 const stopIds=stops.map(([name])=>name.toLowerCase().replaceAll('æ','ae').replaceAll('ø','oe').replaceAll('å','aa').replaceAll(' ','-'))
 const stopAliases={partigangen:'den-roede-gang',laesesalen:'laesepulten'}
@@ -538,6 +553,7 @@ function stopLayer(i){
  if(i===21)visitorLayer='lower'
  if(visitorLayer)return 'visitor'
  if(i===15)return 'red'
+ if(i>=28){upper=i!==28;return 'royal'}
  return upper||[9,10,12,13].includes(i)?'inside':'outside'
 }
 
@@ -605,7 +621,7 @@ function location(p){
  if(n===23||!portraitPrompt.hidden)updatePortraitPrompt()
  if(!$('atlas').hidden)drawWalkMap(p.x,p.z,layer)
 }
-const {contactPass,render}=createLayerRenderer(geometry,facades,rooms,actors,walkState,{R,canvas,C,out,hall,courtLeaf,daylight,publicGallery,ground,lifts,visitor,redHall,location})
+const {contactPass,render}=createLayerRenderer(geometry,facades,rooms,actors,walkState,{R,canvas,C,out,hall,courtLeaf,daylight,publicGallery,ground,lifts,visitor,redHall,royal,location})
 
 const portraitPrompt = $('portraitPrompt')
 const portraitViewer = createPortraitViewer({
