@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {kingBanner} from './king-banner.js'
 import {guardCarvings} from './guard-carving.js'
 import {guardCeiling} from './guard-vaults.js'
 import {gradedFloor,aisleLight,passageStone} from './guard-floors.js'
@@ -860,22 +861,15 @@ function standard(g){
  const x=-24,z=-56
  g.cyl(bronze,x,6.56,z,.066,7.66)
  g.cyl(bronze,x,3.01,z,.56,.58,.21)
- g.orb(g.brass,x,10.42,z,.14,.24,.14)
- g.box(g.brass,x,9.8,z,2.65,.058,.06)
- g.box(0x951d25,x,8.15,z,2.38,3.23,.055)
- for(const s of signs){
-  const tail=new T.BufferGeometry()
-  tail.setAttribute('position',new T.Float32BufferAttribute([0,6.55,0,s*1.19,6.55,0,s*1.19,4.94,0],3))
-  tail.computeVertexNormals()
-  g.obj(tail,new T.MeshStandardMaterial({color:0x951d25,side:T.DoubleSide}),x,0,z,1,1,1)
-  g.box(chalk,x,8.15,z+s*.038,.31,3.2,.032)
-  g.box(chalk,x,8.5,z+s*.044,2.38,.32,.029)
-  g.box(gilt,x,8.5,z+s*.058,1.03,1.22,.045)
-  for(const u of signs)for(const v of signs){
-   g.box(u*v===1?0x365374:0xa7342d,x+u*.221,8.5+v*.262,z+s*.089,.39,.45,.03)
-  }
-  g.orb(g.brass,x,8.53,z+s*.126,.26,.39,.052)
+ g.cyl(g.brass,x,8.15,z,.069,3.3)
+ for(const y of [3.32,6.51,9.8,10.23])g.cyl(g.brass,x,y,z,.113,.066)
+ g.orb(bronze,x,10.42,z,.14,.17,.14)
+ for(let i=0;i<8;i++){
+  const a=i*P/4
+  g.orb(g.brass,x+.103*Math.sin(a),10.45,z+.103*Math.cos(a),.037,.089,.037)
  }
+ g.cyl(g.brass,x,10.59,z,.06,.14,.012)
+ kingBanner(g,x,z)
 }
 export function buildRoyalArrival(geometry,timber){
  const braidMap=geometry.paint(512,96,braid)
