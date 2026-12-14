@@ -436,7 +436,7 @@ function buildAisles(masonry,materials,grain){
    }
    if(i%2)continue
    course(base,s*2.345,.081,z+step/2,.23,.162,step*2-.005)
-   course(edge,s*2.49,.148,z+step/2,.056,.01,step*2-.005,1.35)
+   course(edge,s*2.49,.149,z+step/2,.056,.008,step*2-.005,1.35)
   }
   for(let i=1;i<stations.length;i++)aisleWall(masonry,materials,s,i)
  }

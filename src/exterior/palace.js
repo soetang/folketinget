@@ -453,7 +453,7 @@ function bay(x,z,w,t,grand,{door,end,lower}={}){
     const gallery=westReturn(x,z,t)==='gallery'
     const base=lower||gallery?14:door?7.7:0,mid=lower?lower.mid:0
     const corridor=northCorridor()
-    for(let [y,h,d,m] of [[.28,.56,.63,mould],[.61,.12,.74,granite],[7.54,.26,.62,mould],[7.87,.4,.8,granite],[8.19,.21,1.14,mould],[8.37,.19,1.27,granite],[24.4,.32,.82,mould],[24.8,.33,1.03,granite],[25.16,.19,1.22,dark]])if(y>base){
+    for(let [y,h,d,m] of [[.275,.55,.63,mould],[.61,.12,.74,granite],[7.54,.26,.62,mould],[7.87,.4,.8,granite],[8.19,.21,1.14,mould],[8.37,.19,1.27,granite],[24.4,.32,.82,mould],[24.8,.33,1.03,granite],[25.16,.19,1.22,dark]])if(y>base){
       // At the north corridor keep the granite face at x=30.39, but stop
       // its buried edge at x=31.07, behind the plaster at x=31.11.
       const cut=corridor&&y===7.87 ? .12 : 0
@@ -473,7 +473,7 @@ function endFace(x,z,w,t,axes,low=false){
     left=right
   }
   const cap=low?22.4:25.2
-  for(const [y,h,d,m] of [[.28,.56,.63,mould],[.61,.12,.74,granite],[7.54,.26,.62,mould],
+  for(const [y,h,d,m] of [[.275,.55,.63,mould],[.61,.12,.74,granite],[7.54,.26,.62,mould],
     [7.87,.4,.8,granite],[8.19,.21,1.14,mould],[8.37,.19,1.27,granite],
     [cap-.82,.32,.82,mould],[cap-.46,.36,1.03,granite],[cap-.15,.25,1.27,mould]]){
     // On the court return at z=9 the tall wall owns the exposed flank.
@@ -830,7 +830,7 @@ function eastBay(x,z,w,t){
   layEastWall(put,w,rows,z)
   for(const [i,row] of rows.entries())windowOpening(i,row)
   // Plinth, dentilled belt and eaves.
-  for(const [y,h,d,m] of [[.28,.56,.63,mould],[.61,.12,.74,granite],[2.39,.18,.67,mould],[2.51,.072,.77,grey],
+  for(const [y,h,d,m] of [[.275,.55,.63,mould],[.61,.12,.74,granite],[2.387,.174,.67,mould],[2.51,.072,.77,grey],
    [7.89,.082,.657,mould],[8.1,.18,.81,ash],[8.22,.08,.91,mould],[8.31,.12,1.14,ash],[8.41,.09,1.27,grey],
    [24.4,.32,.82,mould],[24.7725,.275,1.03,granite],[24.955,.09,1.22,dark]])trim(m,0,y,.21,w,h,d)
   const teeth=Math.round(w/.364)
@@ -963,7 +963,8 @@ function courtDoor(k){
     for(const s of [-1,1])B(stones[9],s*1.9575,top/2,.21,1.015,top,.47)
   }
   for(const s of [-1,1]){
-    B(granite,s*1.72,top/2,.67,.54,top,.7)
+    // Keep the east jamb behind the uppermost riser at v=1.02.
+    B(granite,s*1.72,top/2,.67,.54,top,k>0?.66:.7)
     B(mould,s*1.52,top/2,.92,.17,top,.31)
     B(granite,s*2.08,.35,.75,.73,.7,1.19)
   }
@@ -985,6 +986,13 @@ streetFacades()
 submit()
 return {...finishes,footprints,seamBox,palaceSeam,palace,footway,courtAxes,westAxes,eastAxes}
 
+function stairBacking(k){
+  // Recess the buried backing behind the Ting stair lining on the east.
+  const reveal=k>0?1.62:1.6
+  for(const [a,b] of [[-77.5,-59-reveal],[-59+reveal,-51]])
+    box(stone,k*7.54,4.04,(a+b)/2,.08,8.08,b-a)
+}
+
 function courtRange(k){
   // The two transverse stairs under the tower run through the backing
   // at |X|=7.5. Keep the opaque coat over the rooms and along the
@@ -993,8 +1001,7 @@ function courtRange(k){
   box(stone,k*31,4.04,-78,47,8.08,1)
   if(k>0)box(stone,31,4.04,-50.5,47,8.08,1)
   box(stone,k*54,4.04,-64.25,1,8.08,26.5)
-  for(const [a,b] of [[-77.5,-60.6],[-57.4,-51]])
-    box(stone,k*7.54,4.04,(a+b)/2,.08,8.08,b-a)
+  stairBacking(k)
   facade(k*31,-78.5,47,9,P)
   facade(k*19.25,-50,23.5,5)
   if(k<0)westRangeBacking()

@@ -132,7 +132,7 @@ function doorway(box,ash,edge,base,pale){
  for(const s of sides){
   box(pale,x,high+1.175,axis+s*1.25,.058,2.75,.7)
   box(ash,portal-.06,high+1.275,axis+s,.12,2.55,.24)
-  box(edge,portal-.13,high+1.275,axis+s*1.09,.06,2.55,.06)
+  box(edge,portal-.13,high+1.425,axis+s*1.09,.06,2.25,.06)
   box(base,portal-.08,high+.15,axis+s,.16,.3,.28)
  }
  box(pale,x,head+.85,axis,.058,1.7,3.2)

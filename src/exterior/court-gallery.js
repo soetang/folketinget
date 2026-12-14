@@ -82,7 +82,8 @@ function streetPlinth({box,iron},f){
     }
   }
   for(const [a,b] of [[77.96,85.16],[89.64,92]]){
-    stone(red[2],a,b,2.7,.24)
+    // Butt against the arcade lining at 40.86 and the moulding at 2.812.
+    box(red[2],(a+b)/2,2.696,41.11,b-a,.232,.5)
     box(f.mould,(a+b)/2,2.86,41.18,b-a,.096,.48)
   }
   box(red[2],wicket,2.7,41.38,1.64,.234,.071)
@@ -130,7 +131,8 @@ function archivePassage(g,f,block,wash,red){
     g.obj(stone,i%2?0x624b40:0x59423a,wicket,head,key?39.822:39.868,1,1,key?1.5:1,0,0,(i+.5)*angle)
   }
   box(red[2],wicket,3.285,39.9,.45,.11,.14)
-  box(red[2],wicket,2.7,40.9,2*half,.24,.31)
+  // The street lintel begins at z=40.86; stop the inside stone there.
+  box(red[2],wicket,2.7,40.8025,2*half,.24,.115)
   streetPlinth(g,f)
 }
 

@@ -290,7 +290,7 @@ function buildArchiveFront(geometry,{ashMaps},B,noise){
   // Three deep slots under the pale cap in F-detail3s and F-rig24.
   function ventedBase(x,w){
     const pitch=.56,slot=.34
-    B(soot,x,.36,.008,w,.72,.059)
+    B(soot,x,.36,.008,w-.024,.72,.059)
     B(ash,x,.13,.026,w,.26,.166)
     for(const j of [-1,1]){
       const edge=pitch+slot/2
@@ -320,7 +320,7 @@ function buildArchiveFront(geometry,{ashMaps},B,noise){
       const gap=round?1.06:0,w=step/2-gap,x=axis+s*(gap+w/2)
       if(last&&s<0)ventedBase(x,w)
       else B(ash,x,.36,.026,w-.014,.72,.166)
-      B(soot,x,.717,.064,w,.047,.186)
+      B(soot,x,.716,.064,w,.046,.186)
       B(lip,x,.785,.068,w,.092,.203)
     }
   }
@@ -428,7 +428,8 @@ function buildArchiveFront(geometry,{ashMaps},B,noise){
       const w=j===5?1.71:1.97
       B(iron,u,.25+j*.498,-.237,w,j%2?.046:.083,.079)
     }
-    B(lead,u,.188,.012,2.14,.124,.38)
+    // Bed the lead below the glazing bar, clear of the brick reveal at .25.
+    B(lead,u,.194,.012,2.14,.136,.38)
   }
 
   // F-rig23: the first arch carries a small carved tablet with an oval
@@ -473,7 +474,7 @@ function buildCrossGable({obj,iron},{panes},block,B,noise,brick){
   block(99,gableCenter,15.3,wing)
   for(const [u,b,h,w,n] of casements){
     lights(gableCenter+u,b,h,w,n,.53)
-    B(ash,gableCenter+u,b-.065,.66,w+.25,.13,.28)
+    B(ash,gableCenter+u,b-.059,.66,w+.25,.142,.28)
   }
   B(iron,gableCenter+step,1.85,.32,2.2,3.4,.09)
   for(const a of [-1,1]){
@@ -481,7 +482,7 @@ function buildCrossGable({obj,iron},{panes},block,B,noise,brick){
     for(const y of [.75,1.83])B(0x463733,gableCenter+step+a*.51,y,.45,.8,.93,.055)
   }
   for(const [u,w] of [[-step/4-.54,2.5*step-1.08],[1.25*step+.54,step/2-1.08]])
-    B(ash,gableCenter+u,.385,.66,w,.77,.24)
+    B(ash,gableCenter+u,.385,.66,w-.024,.77,.24)
 
   function lights(u,b,h,w,rows,v){
     const y=(b+h)/2

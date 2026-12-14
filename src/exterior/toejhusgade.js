@@ -198,13 +198,14 @@ function stableFront(g,m,block){
   box(m.wash,73.7,3.25,141.64,11.52,6.5,13.12)
   block(72.36,(turn+67.6)/2,14.2,67.6-turn)
   stableBays(g,m,block)
-  // Return the plinth past the wash at the covered crossing.
-  for(const [a,b] of [[41.39,crossStart],[crossEnd,wicket-opening],[wicket+opening,148.2]]){
-    const z=(a+b)/2,d=b-a
-    box(m.base,west,.37,z,.36,.74,d)
-    box(m.base,west,1.5,z,.35,1.56,d)
+  // Return the dressed stone past the wash at each crossing jamb.
+  // Keep the stained panels on their original spacing.
+  for(const [a,b,left,right] of [[41.39,crossStart,0,.014],[crossEnd,wicket-opening,.014,0],[wicket+opening,148.2,0,0]]){
+    const d=b-a,run=d+left+right,center=(a+b+right-left)/2
+    box(m.base,west,.315,center,.36,.63,run)
+    box(m.base,west,1.52,center,.35,1.5,run)
     for(const [y,h,t,mat] of [[.67,.08,.51,shade],[.74,.06,.54,coping],[2.31,.08,.48,coping],[2.38,.05,.54,coping]])
-      box(mat,west,y,z,t,h,d)
+      box(mat,west,y,center,t,h,run)
     for(let row=0;row<2;row++){
       const n=Math.round(d/(row?1.32:1.04)),pitch=d/n
       for(let i=0;i<n;i++)box(m.stained,west+.188,row?2.06:1.19,a+(i+.5)*pitch,
@@ -222,10 +223,10 @@ function stableFront(g,m,block){
 function crossingReturn({box},m,block){
   const head=2.63,mid=(crossStart+crossEnd)/2
   for(const [a,b] of [[41,crossStart],[crossEnd,turn]]){
-    box(m.wash,78.71,head/2,(a+b)/2,1.5,head,b-a)
+    box(m.wash,78.72,head/2,(a+b)/2,1.48,head,b-a)
     block(78.845,(a+b)/2,1.77,b-a)
   }
-  box(m.wash,78.71,(head+6.51)/2,44.105,1.5,6.51-head,6.21)
+  box(m.wash,78.72,(head+6.51)/2,44.105,1.48,6.51-head,6.21)
   box(shade,west-.63,head,mid,1.45,.085,crossEnd-crossStart)
 }
 
@@ -342,7 +343,7 @@ function museumFront(g,m){
       cut.closePath()
       wall.holes.push(cut)
       face(h<1.6?m.short:m.tall,east+.16,y,51+z,w,h,-P/2)
-      box(coping,east+.04,y-h/2-.045,51+z,.34,.09,w+.17)
+      box(coping,east-.065,y-h/2-.045,51+z,.13,.09,w+.17)
     }
     box(m.base,east,.205,51+z*1.03,.095,.41,3.9)
   }

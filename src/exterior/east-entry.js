@@ -29,7 +29,7 @@ export function eastSteps({obj},{granite,mould,stones,scroll},{B,at,t,footprints
   for(const s of [-1,1]){
     const u=s*2.39
     B(granite,u,.86,1.42,.77,1.2,1.61)
-    B(mould,u,1.49,1.42,.79,.12,1.61)
+    B(mould,u,1.505,1.42,.79,.09,1.61)
     for(const [y,h,w,m] of [[.49,.46,.85,dark],[.78,.12,.76,mould],
       [1.32,.96,.72,granite],[1.84,.08,.68,dark],[1.965,.17,.84,mould],
       [2.11,.12,.66,granite]])

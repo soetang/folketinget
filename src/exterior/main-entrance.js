@@ -438,7 +438,8 @@ export function buildMainEntrance(geometry,facades,{out,block}){
       }
       for(let [y,h,e,m] of [[.183,.366,.214,ash],[.39,.052,.247,grey],[.441,.05,.202,mould],
         [2.075,.114,.206,ash],[2.157,.05,.229,mould],[2.245,.126,.31,grey],[2.354,.092,.35,pale]]){
-        B(m,mid,y,front+e/2,width+.045,h,e)
+        // Bed the projecting courses behind the cheek wall heel.
+        B(m,mid,y,front+e/2-.01,width+.045,h,e+.02)
         if(y>2)B(m,s*(edge+e/2),y,(front+e)/2,e,h,front+e)
       }
       for(let i=0;i<5;i++)for(let j=0;j<3;j++)
