@@ -25,6 +25,12 @@ body {
 }
 canvas { display: block; max-width: 100vw; max-height: 100dvh; touch-action: none; cursor: grab }
 canvas:active { cursor: grabbing }
+/* Keep long presses on walk controls out of the system text menu.
+   The notes editor and readable documents retain native selection. */
+canvas, button, #stick, #speech > div:first-child {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+#enter { touch-action: manipulation }
 header, footer, nav, button, aside { display: flex; align-items: center }
 header, footer, aside, #pad, #enter, #atlas { position: fixed; z-index: 2 }
 header { top: var(--inset); left: var(--inset); gap: 14px; text-shadow: 0 1px 5px #14283ab0 }
@@ -206,7 +212,6 @@ body.hide :is(header, aside, footer, #pad, #portraitPrompt), [hidden], #atlas:no
     border: 1px solid #fff9; border-radius: 50%; touch-action: none;
     background: radial-gradient(circle, #14223040 22%, #1422308c 76%);
     box-shadow: inset 0 0 0 5px #14223024, 0 2px 12px #0002;
-    -webkit-touch-callout: none; user-select: none;
   }
   #stick::before {
     content: ""; position: absolute; inset: 9%; border-radius: 50%;
