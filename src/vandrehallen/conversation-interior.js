@@ -340,42 +340,70 @@ export function buildSofa({box,orb},{oak,walnut,edge},u,v,yaw,fabric=cloth){
   }
 }
 
-// Eight ribs and strings of faceted drops flow from the crown through
-// the waist to the bowl. Bake their highlights into a single repeated
-// panel so neither the bead count nor the lamps scale up hall lighting.
+// C1: dark between strings, amber facets and a few very bright
+// reflections. Bake one opaque panel between each pair of ribs.
 function crystals(c){
   const glow=c.createLinearGradient(0,0,0,768)
-  for(const [p,col] of [[0,'#80532a'],[.18,'#ffecb9'],[.61,'#bf8341'],
-    [.73,'#ffd688'],[.87,'#fff8cd'],[1,'#ae7135']])glow.addColorStop(p,col)
+  for(const [p,col] of [[0,'#59331b'],[.18,'#b38042'],[.61,'#795029'],
+    [.73,'#492813'],[.87,'#a37436'],[1,'#563015']])glow.addColorStop(p,col)
   c.fillStyle=glow;c.fillRect(0,0,192,768)
   for(let i=0;i<8;i++){
     const x=12+24*i
     for(let j=0;j<48;j++){
-      const y=8+j*16
-      c.fillStyle='#65341377';c.beginPath();c.ellipse(x,y,10,8,0,0,2*P);c.fill()
-      c.fillStyle=(j*7+i*13)%5?'#ffde8d':'#fffbe6'
-      c.beginPath();c.moveTo(x-9,y);c.lineTo(x-3,y-7);c.lineTo(x+8,y-2)
-      c.lineTo(x+3,y+6);c.closePath();c.fill()
-      c.fillStyle='#fffef4';c.fillRect(x-5,y-5,6,6)
+      const y=8+j*16+(i%3-1)*2
+      const k=(i*17+j*7+j*j)%23
+      c.fillStyle=k<8?'#ffebbc':'#ecc17b'
+      c.beginPath();c.ellipse(x,y,11,7.5,0,0,2*P);c.fill()
+      c.fillStyle=k<12?'#7f4820':'#c78e44'
+      c.beginPath();c.moveTo(x-9,y+1);c.lineTo(x-1,y+7);c.lineTo(x+9,y-3)
+      c.lineTo(x+1,y+1);c.closePath();c.fill()
+      const size=k<5?9:5
+      c.fillStyle='#fffef5';c.fillRect(x-9+k%8,y-6,size,size)
     }
   }
-  for(const [x,y] of [[43,178],[132,382],[88,611],[164,681]]){
-    const g=c.createRadialGradient(x,y,2,x,y,44)
-    g.addColorStop(0,'#fff');g.addColorStop(.24,'#fffdeadc');g.addColorStop(1,'#fff4bf00')
-    c.fillStyle=g;c.fillRect(x-44,y-44,88,88)
+  // C6 shows a trail of small hot cores inside the neck and bowl.
+  for(const [x,y] of [[56,162],[118,247],[85,312],[140,417],[67,568],[128,642],[94,704]]){
+    const g=c.createRadialGradient(x,y,3,x,y,24)
+    g.addColorStop(0,'#fff');g.addColorStop(.28,'#fffdeab0');g.addColorStop(1,'#ffecb000')
+    c.fillStyle=g;c.fillRect(x-24,y-24,48,48)
+  }
+  shoulderForks(c)
+}
+
+function shoulderForks(c){
+  // The pierced shoulders fork just below the main hoop (row 5 of 14).
+  c.strokeStyle='#321c0f';c.lineWidth=8
+  for(const x of [0,192]){
+    const s=x===0?1:-1
+    c.beginPath();c.moveTo(x,586);c.quadraticCurveTo(x+4*s,560,x+22*s,542)
+    c.quadraticCurveTo(x+34*s,522,x+9*s,500);c.stroke()
   }
 }
 
-function metalwork(){
-  const {turned,finish}=joinery(),bronze=0x704427
-  turned(16,[[2.71,.017,bronze],[2.744,.029,gilt],[2.766,.019,bronze],
-    [2.829,.065,bronze],[2.853,.052,gilt],[2.891,.034,bronze],[2.94,.127,bronze],
-    [2.962,.175,gilt],[2.988,.182,bronze],[3.002,.175,gilt]])
-  turned(40,[[3.477,.55,bronze],[3.491,.561,gilt],[3.51,.558,bronze],
-    [3.567,.548,bronze],[3.577,.537,gilt],[3.59,.48,bronze]])
-  turned(24,[[4.462,.151,bronze],[4.481,.166,gilt],[4.526,.152,bronze],[4.542,.137,gilt]])
-  turned(16,[[4.743,.051,bronze],[4.79,.069,gilt],[4.819,.036,bronze],
-    [4.966,.023,bronze],[5.043,.08,bronze],[5.066,.13,gilt],[5.1,.139,bronze]])
+// Follow the glass rings, widening at the shoulder. Batch the eight
+// fluted ribs with the collars so the frame draws as one piece.
+function basketRibs(loft,profile){
+  for(let i=0;i<8;i++){
+    const angle=i*P/4,s=Math.sin(angle),c=Math.cos(angle)
+    loft(6,profile,([r,y],t)=>{
+      const w=y<3.48?.016:y<3.58?.024:.009
+      const across=w*Math.sin(t),out=r+.002+.012*Math.cos(t)
+      return [out*s+across*c,y,out*c-across*s,Math.cos(t)>.9?0x50321a:0x24150c]
+    })
+  }
+}
+
+function metalwork(profile){
+  const {loft,turned,finish}=joinery(),bronze=0x442718,trim=0x996332
+  turned(16,[[2.71,.017,bronze],[2.744,.029,trim],[2.766,.019,bronze],
+    [2.829,.065,bronze],[2.853,.052,trim],[2.891,.034,bronze],[2.94,.127,bronze],
+    [2.962,.175,trim],[2.988,.182,bronze],[3.002,.175,trim]])
+  turned(40,[[3.477,.55,bronze],[3.491,.561,trim],[3.51,.558,bronze],
+    [3.567,.548,bronze],[3.577,.537,trim],[3.59,.48,bronze]])
+  turned(24,[[4.462,.151,bronze],[4.481,.166,trim],[4.526,.152,bronze],[4.542,.137,trim]])
+  turned(16,[[4.743,.051,bronze],[4.79,.069,trim],[4.819,.036,bronze],
+    [4.966,.023,bronze],[5.043,.08,bronze],[5.066,.13,trim],[5.1,.139,bronze]])
+  basketRibs(loft,profile)
   return finish()
 }
 
@@ -388,9 +416,7 @@ function crystalLight({obj,face,paint},windowLight){
   const map=paint(192,768,crystals)
   map.wrapS=T.RepeatWrapping;map.repeat.x=8;map.anisotropy=4
   const drops=new T.MeshBasicMaterial({map,toneMapped:windowLight.toneMapped})
-  const ribs=new T.TubeGeometry(new T.CatmullRomCurve3(
-    profile.map(([r,y])=>new T.Vector3(0,y,r+.002))),20,.012,5)
-  const bronze=metalwork(),finish=new T.MeshStandardMaterial({vertexColors:true,roughness:.31})
+  const bronze=metalwork(profile),finish=new T.MeshStandardMaterial({vertexColors:true,roughness:.31})
   const wash=new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:paint(128,128,c=>{
     const g=c.createRadialGradient(64,64,0,64,64,64)
     g.addColorStop(0,'#ffebc1c0');g.addColorStop(.55,'#ffdaa84d');g.addColorStop(1,'#ffcf9400')
@@ -400,6 +426,5 @@ function crystalLight({obj,face,paint},windowLight){
     face(wash,u,5.092,v,3.48,3.48,0,P/2)
     obj(glass,drops,u,0,v,1,1,1)
     obj(bronze,finish,u,0,v,1,1,1)
-    for(let i=0;i<8;i++)obj(ribs,0x59351d,u,0,v,1,1,1,i*P/4)
   }
 }
