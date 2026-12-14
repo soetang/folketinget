@@ -68,9 +68,12 @@ function buildEntranceWall(box,joinery){
 function dressWall(box,{wood,field,edge,walnut},x,z,t,w){
   const s=Math.sin(t),c=Math.cos(t)
   const rail=wallParts(box,x,z,t)
-  rail(wood,0,.49,.022,w,.92,.044)
-  for(const [m,y,h,d] of [[walnut,.091,.122,.079],[edge,.163,.024,.071],
-    [edge,.876,.026,.067],[wood,.919,.064,.082],[edge,.966,.028,.09],
+  // At the windows the whole dado section is exposed. Fit the field
+  // between the skirting bead and the underside of the chair rail.
+  for(const [m,lo,hi,d] of [[walnut,.03,.152,.079],[edge,.152,.175,.071],
+    [wood,.175,.863,.044],[edge,.863,.887,.067],[wood,.887,.951,.082]])
+    rail(m,0,(lo+hi)/2,d/2,w,hi-lo,d)
+  for(const [m,y,h,d] of [[edge,.966,.028,.09],
     [chalk,1.035,.11,.041],[shade,1.096,.012,.029],[chalk,1.113,.022,.035]])
     rail(m,0,y,d/2,w,h,d)
   const count=Math.ceil(w/1.26),width=w/count

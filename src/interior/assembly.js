@@ -403,7 +403,9 @@ function endWalls({paint,box,face},{sawn,shadeOak,white,cream}){
  })})
  // One unbroken painted wall behind the columns, not three pictures.
  face(picture,10.812,2.994,0,12.69,4.76,-P/2)
- box(sawn,10.805,.32,0,.11,.58,12.69)
+ // Rebate the board under the cap, leaving its back behind the lip.
+ box(sawn,10.805,.285,0,.11,.51,12.69)
+ box(sawn,10.8425,.575,0,.035,.07,12.69)
  box(shadeOak,10.755,.579,0,.14,.078,12.69)
  const band=paint(2048,512,paintFrieze)
  band.anisotropy=8
@@ -734,7 +736,8 @@ function seating({paint,surface,obj,face,box,shadow,cyl,orb,iron,sky},{shadeOak,
   const span=count*1.046,post=span/2-.105
   face(deskCast,x+.16,.036,7.337,span*1.25,2.45,0,-P/2)
   for(const a of [-1,1]){
-   box(sawn,x+a*post,.413,7.337,.1,.76,.71)
+   // Stand the end panels on the dark feet at .103.
+   box(sawn,x+a*post,.448,7.337,.1,.69,.71)
    box(shadeOak,x+a*post,.067,7.337,.109,.072,.71)
   }
   for(const [y,h] of [[.157,.063],[.743,.075]])box(sawn,x,y,7.007,span-.06,h,.093)

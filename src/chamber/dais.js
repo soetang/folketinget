@@ -39,7 +39,8 @@ function wallPanelling({box,face},chamberFinish,balconyCarving){
  box(oak,0,.46,-4.7,3.68,.92,.6)
  for(const sign of [-1,1]){
   box(oak,sign*7,.46,-4.7,3.68,.92,.6)
-  box(edge,sign*7,.828,-4.382,3.68,.104,.158)
+  // Butt the sill lip to the oak face at -4.4, through to both ends.
+  box(edge,sign*7,.828,-4.3515,3.68,.104,.097)
   // z is the face of the frame. Positive relief is towards the seats.
   function run(lo,hi,z,widths){
    const w=hi-lo,x=(lo+hi)/2

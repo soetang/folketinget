@@ -108,12 +108,16 @@ export function buildGalleryWall(geometry,timber,rooms,{panelOak,niche,fan,relie
 
   function field(a,b,v){
     const w=b-a,mid=(a+b)/2,count=Math.max(1,Math.round(w/1.2))
-    box(panelOak,mid,.91,v+.007,w,1.8,.11)
-    for(const [y,h,d] of [[.135,.19,.09],[.269,.066,.075],[1.587,.075,.075],[1.75,.13,.106]])
-      box(edge,mid,y,v+.047,w,h,d)
+    // Seat the applied rails on the face of the oak. The cap runs
+    // through to the back of the board at the exposed aisle return.
+    const front=.062
+    box(panelOak,mid,.8475,v+.007,w,1.675,.11)
+    box(edge,mid,1.75,v+.026,w,.13,.148)
+    for(const [y,h,d] of [[.135,.19,.03],[.269,.066,.0225],[1.587,.075,.0225]])
+      box(edge,mid,y,v+front+d/2,w,h,d)
     for(let i=0;i<count;i++){
       const u=a+(i+.5)*w/count
-      box(walnut,u,.92,v+.062,w/count-.15,1.11,.028)
+      box(walnut,u,.92,v+front,w/count-.15,1.11,.028)
       box(panelOak,u,.92,v+.076,w/count-.21,1.04,.024)
     }
   }

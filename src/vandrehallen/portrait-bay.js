@@ -6,6 +6,7 @@ import {buildLandstingReadingRoom,clockAxis} from './landsting-reading-room.js'
 
 const P=Math.PI
 const mid=38.4,post=-4.3
+const jambCentre=1.83,jambWidth=.22
 
 // World centres of the two outer leaves, also used for portrait picking.
 export const landstingLeaves=[-1,1].map(s=>{
@@ -61,7 +62,7 @@ function buildLandstingEntrance({box,obj,paint,face},{cream,walnut,oak,brass},{w
     // Twin openings onto the stair landing, with no second doorway.
     obj(fork,bayPlaster,33.69,4.73,a*2.15,1,1,1,P/2)
     box(walnut,42.49,2,a*1.825,.54,4,.25)
-    box(oak,42.18,2,a*1.83,.1,4,.22)
+    box(oak,42.18,2,a*jambCentre,.1,4,jambWidth)
     box(brass,42.115,2,a*1.76,.033,4,.026)
   }
   box(cream,42.49,5.3,0,.28,2.52,3.48)
@@ -214,11 +215,11 @@ function buildBayWalls(geometry,timber,rooms,arcade,floor,lunettes){
 
   field(33.55,-4.8,0,2.1)
   // Six panels end at the window return; the backing continues behind it.
-  field(34.32,-8.69,P/2,8.22,7.42)
-  field(42.49,3.27,-P/2,3.06)
+  field(34.32,-8.69,P/2,8.22,{span:7.42})
+  field(42.49,3.27,-P/2,3.06,{jamb:true})
   // One broad panel between the hall-side respond and the passage jamb.
   field(33.455,4.8,P,1.91)
-  field(35.73,4.8,P,2.64,2.64,1)
+  field(35.73,4.8,P,2.64,{n:1})
   buildBayGrilles(geometry,arcade)
   field(40.975,4.8,P,3.05)
   for(const s of [-1,1])field(clockAxis+s*1.46,4.748,-s*P/2,.432)
@@ -230,9 +231,17 @@ function buildBayWalls(geometry,timber,rooms,arcade,floor,lunettes){
   buildLightWells(geometry,timber,arcade,floor,field)
   batch(obj,fields,'uv',courses,2,plasterwork)
 
+  // The plaster continues behind the entrance jambs. Stop the dado
+  // at the outer edge of each jamb, keeping the far end fixed.
+  function dadoSpan(v,w,jamb){
+    if(!jamb)return [0,w]
+    const cut=jambCentre+jambWidth/2-(Math.abs(v)-w/2)
+    return [Math.sign(v)*cut/2,w-cut]
+  }
+
   // Each room-facing finish starts on its wall axis. Run the brick and
   // floral frieze at a fixed scale through the raised oak returns.
-  function field(u,v,r,w,span=w,n=Math.max(1,Math.round(span/1.26))){
+  function field(u,v,r,w,{span=w,n=Math.max(1,Math.round(span/1.26)),jamb}={}){
     const s=Math.sin(r),c=Math.cos(r)
     function course(m,x,y,d,b,h,t){
       box(m,u+s*d+c*x,y,v+c*d-s*x,b,h,t,r)
@@ -243,12 +252,11 @@ function buildBayWalls(geometry,timber,rooms,arcade,floor,lunettes){
       fields.push(u+s*.272+c*x,i<2?1.192:5.8,v+c*.272-s*x)
       courses.push((x+w/2)/2.54,i<2?0:1)
     }
-    // Butt each course to the plaster at .27. On the short returns
-    // the whole section is exposed, including both edges of the oak.
+    const [centre,width]=dadoSpan(v,w,jamb)
     for(const [m,lo,hi,front] of [[walnut,.03,.184,.344],[edge,.184,.268,.331],
       [oakField,.268,1.097,.2935],[panelOak,1.097,1.1905,.337],[edge,1.1905,1.2255,.36],
       [lime,1.4945,1.5295,.311],[ashlar,1.53,1.546,.29]])
-      course(m,0,(lo+hi)/2,(.27+front)/2,w,hi-lo,front-.27)
+      course(m,centre,(lo+hi)/2,(.27+front)/2,width,hi-lo,front-.27)
     const step=span/n
     for(let j=0;j<n;j++){
       const x=(j+.5)*step-w/2
@@ -481,7 +489,7 @@ function buildFoldingDesks({box,face,shade},{brass},oakField,{honey},field){
   // Divide the dado at the respond so each hinge has its own panel.
   field(42.49,-7.345,-P/2,5.37)
   field(42.49,post,-P/2,.72)
-  field(42.49,-2.84,-P/2,2.2)
+  field(42.49,-2.84,-P/2,2.2,{jamb:true})
   for(const [start,count,pitch,width] of [[-9.96,4,1.29,1.18],[-3.8,2,.9,.82]]){
     for(let j=0;j<count;j++){
       const v=start+(j+.5)*pitch
