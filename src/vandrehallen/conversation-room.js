@@ -1,3 +1,4 @@
+import {wallParts} from './wall-parts.js'
 import * as T from 'three'
 import {buildConversationArt} from './conversation-art.js'
 import {buildConversationInterior,conversationAisle} from './conversation-interior.js'
@@ -66,9 +67,7 @@ function buildEntranceWall(box,joinery){
 // fields above a much lower, dark polished dado than in Vandrehallen.
 function dressWall(box,{wood,field,edge,walnut},x,z,t,w){
   const s=Math.sin(t),c=Math.cos(t)
-  function rail(m,u,y,d,width,h,depth){
-    box(m,x+c*u+s*d,y,z-s*u+c*d,width,h,depth,t)
-  }
+  const rail=wallParts(box,x,z,t)
   rail(wood,0,.49,.022,w,.92,.044)
   for(const [m,y,h,d] of [[walnut,.091,.122,.079],[edge,.163,.024,.071],
     [edge,.876,.026,.067],[wood,.919,.064,.082],[edge,.966,.028,.09],

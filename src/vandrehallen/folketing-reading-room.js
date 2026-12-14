@@ -1,3 +1,4 @@
+import {wallParts} from './wall-parts.js'
 import * as T from 'three'
 import {buildReadingPrints} from './reading-prints.js'
 
@@ -78,12 +79,6 @@ function frame(box,m,u,v,r,half){
   }
   box(m,u,2.785,v,2*half+.27,.17,.411,r)
   box(m,u,2.883,v,2*half+.37,.055,.445,r)
-}
-
-// Position joinery in the plane of a wall, with depth toward the room.
-function wallParts(box,u,v,r){
-  const c=Math.cos(r),s=Math.sin(r)
-  return (m,x,y,z,w,h,d)=>box(m,u+c*x+s*z,y,v-s*x+c*z,w,h,d,r)
 }
 
 // Glazing bars are offset from the solid transom and the two stiles.

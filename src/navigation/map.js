@@ -33,7 +33,7 @@ const walkPlans={
  },
  upper:{
   label:'1. sal – Vandrehallen med syv åbne samtalerum, Læsepulten og to døre til Samtaleværelset · '+
-   'Statsministerportrætter foran Landstingssalen · Landstingets Læsesal (1926, skitse) via passagen under uret · '+
+   'Statsministerportrætter foran Landstingssalen · Landstingets Læsesal (nu mødelokale, formentlig 1-133) via passagen under uret · '+
    'Læseværelserne via Gennemgangsværelset ved Folketingssalen',
   projection:[0,.75,-.75,0,39.25,.2],
   placeAt:withMainStairsAndLift(upperRoom)
@@ -195,7 +195,8 @@ function indoorMap(layer,projection){
      <path stroke="#fffdf7" stroke-width=".9" d="M48.25 -23.3V-21.6M48.25 -15.4V-13.7
       M35.4 -58.8V-55.4M33.5 -58.03V-56.17M26.05 -60.45V-58.85M23 -65.5H24.5"/>
      <path stroke="#fffdf7" stroke-width=".9" d="M32.15 19V20.5M39.6 -63H42.4M35.8 -52.8H45.7M36.9 14H44.9M39.5 24H42.5"/>
-     <path fill="#518073" stroke="none" d="M23.64 17.57H24.76V21.93H23.64Z M35 26H39V38H35Z M43 26H47V38H43Z M37.6 -77H44.4V-74H37.6Z"/>
+     <path fill="#518073" stroke="none" d="M22.8 17.65H29.6V19.1H28.88V18.37H23.52V21.13H28.88V20.4H29.6V21.85H22.8Z
+      M35 26H39V38H35Z M43 26H47V38H43Z M37.6 -77H44.4V-74H37.6Z"/>
      <g fill="#518073" stroke="none">
       <circle cx="51.45" cy="-21.6" r=".83"/><circle cx="51.45" cy="-15.4" r=".83"/>
       <path d="M10.96 -74.11H14.5V-72.66H10.96Z M7.9 -74.88H8.75V-67.52H7.9Z
@@ -217,7 +218,7 @@ function indoorMap(layer,projection){
      <path fill="#92623e" d="M35.6 -58.6Q37.6 -58.6 37.6 -60.8H35.6Z M44.1 -60.8H46V-59.8H44.1Z"/>
      <circle cx="41" cy="-45" r=".48" fill="#70655a"/>
      ${lift}${stairs}`
-    labels=[[25,13,'Landstingets Læsesal (1926)',47,20.5,19.75],
+    labels=[[25,13,'Landstingets Læsesal · mødelokale',47,20.5,19.75],
             [66,13,'Læseværelserne',30,13,-65.5,'82.5 11.6'],
             [56,18,'Gennemgangsværelset',40,29,-52.8,'77.5 16.6'],
             [42,23,'Vandrehallen',24,34,-18.5],[66,23,'Paternoster',21,33.3,-30.5],

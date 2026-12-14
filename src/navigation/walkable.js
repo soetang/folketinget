@@ -209,10 +209,13 @@ export function walkableAreas({
  // The room extends alongside the chamber, beyond its entrance plane.
  function clockWalk(x,z){
   const offset=Math.abs(z-19.75)
-  if(x>=31.7)return offset<(x>33.65?.73:.4)
-  if(x<=21||offset>=3.64)return false
-  // The long table and both rows of chairs leave a circuit by the windows.
-  return !insideBox(x,z,24.2,19.75,1.39,2.52)
+  if(x>=31.08)return offset<(x>33.65?.73:.4)
+  // Leave an outer circuit between the conference chairs and wall rows.
+  if(x<=21.5||offset>=3.33)return false
+  if(!insideBox(x,z,26.2,19.75,4.2,2.92))return true
+  // The break in the short run leads past two monitors into the centre.
+  if(x>28.1)return offset<.33
+  return x>24.36&&offset<1.06
  }
  function portraitLanding(x,z){
   if(x<37.13)return clockWalk(x,z)

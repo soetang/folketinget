@@ -51,7 +51,7 @@ function selection(id) {
   assert.equal($('inside').classList.contains('active'), id === 5)
   assert.equal($('outside').classList.contains('active'), id === 0 || id === 7)
   const label = buttons[id].textContent
-  const suffix = id===26 ? ' (1926, skitse)' : ''
+  const suffix = id===26 ? ' (nu mødelokale, formentlig 1-133)' : ''
   assert(label && $('area').textContent.endsWith(label+suffix), 'area and selected destination disagree')
 }
 
@@ -469,34 +469,38 @@ test('reading desk alias / conversation and reading room links',()=>{
     tap('KeyM')
     const button=$('destinations').children[id]
     assert.equal(button.textContent,name)
-    if(id===26)assert.equal(button.getAttribute('aria-description'),'1926, skitse')
+    if(id===26)assert.equal(button.getAttribute('aria-description'),'nu mødelokale, formentlig 1-133')
     button.click()
     at(step(),'upper',8.43,id)
     assert.equal(app.hash(),hash)
     selection(id)
-    const label=name+(id===26?' (1926, skitse)':'')
+    const label=name+(id===26?' (nu mødelokale, formentlig 1-133)':'')
     assert($('chart').querySelector('svg').getAttribute('aria-label').includes(label))
   }
 })
 
-test('clock passage / around the table and back into Landstingssalen',()=>{
+test('clock passage / outer aisles, open centre and back into Landstingssalen',()=>{
   app.visit(11)
   step()
   const room=26
   const route=[[41,19.75,23],[34.5,19.75,'Passagen under uret'],[30,19.75,room],
-    [27,16.7,room],[22,16.7,room],[22,22.8,room],[27,22.8,room],[30,19.75,room]]
+    [30.74,19.75,room],[30.74,16.63,room],[21.75,16.63,room],
+    [21.75,22.87,room],[30.74,22.87,room],[30.74,19.75,room]]
   for(const [x,z,id] of route){
     walk([x,z,'upper',8.43,id])
-    if(id===room)assert.equal($('area').textContent,'Du er her: Landstingets Læsesal (1926, skitse)')
+    if(id===room)assert.equal($('area').textContent,'Du er her: Landstingets Læsesal (nu mødelokale, formentlig 1-133)')
   }
-  walk([27,19.75,'upper',8.43,room])
-  push(Math.PI/2,'x',25.59)
+  walk([25.5,19.75,'upper',8.43,room])
+  push(Math.PI/2,'x',24.36)
   assert(!app.valid(32.4,20.44)&&!app.valid(34.5,18.64),'jamb or side panelling')
-  assert(!app.valid(24.2,19.75)&&!app.valid(25.25,18.2),'table or chair')
+  assert(!app.valid(29.3,20.8)&&!app.valid(25.25,18.2),'short and long tables')
+  assert(!app.valid(27.475,22.08),'chair')
+  assert(!app.valid(28.58,18.75)&&!app.valid(23.86,19.75),'tilted displays')
+  assert(app.valid(26.2,18.87)&&app.valid(26.2,20.63),'open centre')
   assert(!app.valid(30.8,24)&&!app.valid(20.6,17.57),'side door or window')
   tap('KeyM')
   const plan=$('chart').querySelector('svg').innerHTML
-  assert.match(plan,/Landstingets Læsesal \(1926\)/)
+  assert.match(plan,/Landstingets Læsesal · mødelokale/)
   assert.match(plan,/Læseværelserne/)
   assert.match(plan,/Gennemgangsværelset/)
   assert.match(plan,/Samtaleværelset/)
