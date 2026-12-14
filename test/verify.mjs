@@ -1500,6 +1500,10 @@ for (const [name,side] of [['west',-1],['east',1]]) {
     [[side*83,44],[side*58.6,44],[side*58.6,65]].map(outside))
   test(`${name} crossing clears the stonework but keeps both arcade piers`,()=>{
     app.visit(0)
+    // The transverse opening should reveal the whole carriage-door recess.
+    for(const x of [57.35,58.74,60.3])for(const y of [1.67,3.32]){
+      assert.equal(app.linkHit([side*x,y,65],[0,0,1],6),undefined,'wall cuts through the transverse arch')
+    }
     for (const z of [43.25,44,45.9]) {
       assert.equal(app.linkHit([side*52,1.67,z],[side,0,0],36),undefined,`blocked crossing at z=${z}`)
     }

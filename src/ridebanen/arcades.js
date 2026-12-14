@@ -556,9 +556,18 @@ function theatreReturn({obj,box,face,paint},metal){
 export function buildArcades(geometry,facades,{block}){
   const {cube,obj,box,face,paint,shadow,trim}=geometry
   const limewash=facades.limewash(0xffffff,.95,true)
-  const {parts,curved,rib,hood}=loggiaVault(geometry,limewash,pitch,radius,turnX)
+  const {angles,parts,curved,rib,hood}=loggiaVault(geometry,limewash,pitch,radius,turnX)
+  // Two equal mouths turn into a single crossing. Each barrel ends
+  // on the shared diagonal, so neither web can hang across its neighbour.
+  const fronts=parts.slice(0,2)
   const {station,recess,sash}=arcadeStations(geometry,limewash,rib,hood)
   const {tiles,sheetMetal}=roofFinishes(paint)
+  const setts=geometry.surface('cobblestone_floor_01',1/3.25,1/3.25,0xb7ada0)
+  function apron(x,z,w,d){
+    const floor=new T.PlaneGeometry(w,d),uv=floor.attributes.uv
+    for(let i=0;i<uv.count;i++)uv.setXY(i,x+(uv.getX(i)-.5)*w,(uv.getY(i)-.5)*d-z)
+    obj(floor,setts,x,.182,z,1,1,1,0,-P/2)
+  }
   // The high ranges sit behind the parapet. Their black tiled mansards
   // break to shallow green copper hips; the low returns have copper only.
   const lower=slope(10.24,hallLength+.84,3.94,1.49,1.49),
@@ -585,6 +594,8 @@ export function buildArcades(geometry,facades,{block}){
     const x=u=>side*(55+u),rot=-side*P/2,
           b=(m,u,y,z,w,h,d)=>box(m,x(u),y,z,w,h,d),
           run=(m,u,y,w,h,near,far)=>b(m,u,y,(near+far)/2,w,h,far-near)
+    const inset=3.12,returnZ=shoulder+pitch
+    firstRecess()
     for(const off of [0,pitch])lowRange(off)
     transverseBay()
     ridingHall()
@@ -597,6 +608,18 @@ export function buildArcades(geometry,facades,{block}){
     // Teatermuseet: dark recessed bed under the projecting stone lip.
     function courseFinish(off,m){return isGalleryReturn(off)&&m===bedShade?0x594d42:m}
     function hasBackWindow(i){return i>0&&!(side>0&&i===1)}
+    // The first carriage door sits back beyond the transverse arch.
+    // Terminate the recess under the next respond, not in the vault mouth.
+    function firstRecess(){
+      const start=shoulder
+      const depth=(side>0?10:13)-4-inset
+      run(recess,4+inset+depth/2,3.62,depth,7.24,start,returnZ)
+      run(plaster,4+inset/2,6.82,inset,.79,start,returnZ)
+      run(trim,4.35+inset/2,.09,inset,.18,shoulder,returnZ)
+      apron(x(4.35+inset/2),(shoulder+returnZ)/2,inset,returnZ-shoulder)
+      for(const [m,y,h] of [[ashlar,.43,.85],[geometry.light,.93,.15],[ashlar,3.64,.24]])
+        run(m,4+inset/2,y,inset,h,returnZ-.13,returnZ)
+    }
     function lowRange(off){
       const near=off?41:shoulder,far=off?shoulder:turnZ
       const stretch=(m,u,y,w,h,start=near)=>run(m,u+off,y,w,h,start,far)
@@ -612,14 +635,16 @@ export function buildArcades(geometry,facades,{block}){
         if(isGalleryReturn(off))galleryReturn()
         else if(side>0&&!off){
           const {gate,far:end}=stable
-          run(recess,7,3.62,6,7.24,shoulder+1.29,gate-1.6)
+          run(recess,7,3.62,6,7.24,returnZ,gate-1.6)
           run(recess,7,3.62,6,7.24,gate+1.6,end)
           run(recess,7,5.43,6,3.62,gate-1.6,gate+1.6)
           run(recess,8.5,3.62,9,7.24,end,far)
-        }else wall(recess,3.62,7.24,off?walkEnd:shoulder+1.29)
+        }else wall(recess,3.62,7.24,off?walkEnd:returnZ)
       }
       groundWall()
       stretch(trim,2,.09,4.7,.18,off?walkEnd-.025:near)
+      const start=Math.max(walkEnd,near)
+      apron(x(2+off),(start+far)/2,4.7,far-start)
       stretch(plaster,2.54,6.82,3,.65)
       // Carry the mouldings past the arch ends at both corners of the return.
       for(const [m,w,y,h] of courses)
@@ -640,6 +665,7 @@ export function buildArcades(geometry,facades,{block}){
       run(recess,pitch+10.75,3.62,4.5,7.24,walkEnd,end)
       run(plaster,pitch+6.25,6.86,4.5,.7,walkEnd,end)
       run(trim,pitch+6.425,.09,4.15,.18,walkEnd,end)
+      apron(x(pitch+6.425),(walkEnd+end)/2,4.15,end-walkEnd)
       station(x(pitch+4.5),first+1.5*pitch,rot).window(4,3.13,2.04,3.36)
     }
 
@@ -651,11 +677,13 @@ export function buildArcades(geometry,facades,{block}){
       if(side<0)station(x(pitch+6.25),walkEnd-4,P).window(4,3.13,2.04,3.36)
       if(side>0)run(plaster,pitch+13,3.62,.08,7.24,walkEnd-.035,shoulder)
       const elbow=.61+pitch/2
-      station(x(elbow),shoulder-.61,P).opening(parts)
+      station(x(elbow),shoulder-.61,P).opening(fronts)
+      obj(turnVault(geometry,angles,side),limewash,x(elbow),spring,shoulder+pitch/2,1,1,1)
       station(x(pitch),shoulder,rot).pier(false,true)
       for(const [m,w,y,h] of courses)b(m,elbow,y,shoulder-.49,pitch+2*w,h,.24+2*w)
       b(plaster,elbow,6.82,shoulder+1.66,pitch,.65,2.82)
       b(trim,elbow,.089,shoulder+1.39,pitch,.18,4)
+      apron(x(elbow),shoulder-.305,pitch,.61)
       // The landing and both arches must stay open in collision as well.
       block(x(pitch+.61),first,1.62,2.02)
       block(x(pitch+3.94),first,.69,1.05)
@@ -715,12 +743,17 @@ export function buildArcades(geometry,facades,{block}){
       }
     }
     function theatreBay(i){return side>0&&i===3}
+    function bayOpening(bay,i){
+      if(theatreBay(i))bay.opening(basketArch(parts),.18)
+      else bay.opening(i===4?fronts:parts)
+    }
+    function stableEntrance(i){return side>0&&i===14}
     function straightBay(i,off,a){
       const bay=station(x(off),a,rot)
-      if(theatreBay(i))bay.opening(basketArch(parts),.18)
-      else bay.opening(parts)
-      if(side>0&&i===14)bay.portal(true)
-      else if([4,10,16].includes(i))bay.portal()
+      bayOpening(bay,i)
+      if(stableEntrance(i))bay.portal(true)
+      else if(i===4)station(x(inset),a,rot).portal()
+      else if([10,16].includes(i))bay.portal()
       else if(hasBackWindow(i))bay.window(4,3.13,2.04,3.36)
       if(i<4||i>16){
         lowWindows(i,off,a,bay)
@@ -822,4 +855,32 @@ export function buildArcades(geometry,facades,{block}){
       }
     }
   }
+}
+
+// In plan the crown is offset 0.61 m behind the pier line. Carry the
+// horizontal edges past the spring onto the wall and the four capitals.
+function turnVault({tintedVaultGeometry},angles,wing){
+  const pos=[],normal=[],uv=[],color=[],idx=[]
+  function vertex(t,u,h,v,cross){
+    pos.push(cross?v:u,h,cross?u:v)
+    normal.push(cross?0:-u/radius,-h/radius,cross?-u/radius:0)
+    uv.push(radius*t,v)
+    const k=.29+.13*h/radius
+    color.push(k,k*.85,k*.69)
+  }
+  function panel(cross,side,end){
+    for(let i=0;i<angles.length;i++){
+      const t=angles[i]-P/2,u=radius*Math.sin(t),h=radius*Math.cos(t)
+      for(const v of [side*Math.abs(u),side*end])vertex(t,u,h,v,cross)
+      if(!i)continue
+      const a=pos.length/3-4,b=a+1,c=a+2,d=a+3
+      if((side>0)!==cross)idx.push(a,c,b,b,c,d)
+      else idx.push(a,b,c,b,d,c)
+    }
+  }
+  for(const side of [-1,1])panel(false,side,side>0?pitch/2:2.52)
+  for(const side of [-1,1])panel(true,side,side===wing?3.38:2.52)
+  const web=tintedVaultGeometry(pos,normal,color,idx)
+  web.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  return web
 }

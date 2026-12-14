@@ -61,7 +61,7 @@ export function loggiaVault({tintedVaultGeometry},limewash,pitch,radius,turnX){
     }
     return [g,m,0]
   })
-  return {parts,curved,rib,hood}
+  return {angles,parts,curved,rib,hood}
 }
 
 // Each strip ends exactly on the intersection. Split normals and UVs at
