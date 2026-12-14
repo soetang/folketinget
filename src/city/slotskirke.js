@@ -95,7 +95,9 @@ function buildElevations(geometry,facades,block){
     function B(m,u,y,v,w,h,d,a=0){box(m,x+c*u+s*v,y,z-s*u+c*v,w,h,d,t,0,a)}
     const span=wall==='side'?60:27
     for(let i=0;i<span*2;i++)B(cut,i*.5-span/2+.25,19.24,.19,.24,.31,.36)
-    for(let i=0;i<span;i++)B(chalk,i-span/2+.5,12.5,.15,.35,.23,.05)
+    // F-view1: a narrow dark bead and inset squares run below the fan.
+    B(joint,0,12.68,.17,span,.055,.1)
+    for(let i=0;i<span;i++)B(0xb1a99c,i-span/2+.5,12.5,.15,.28,.23,.05)
 
     function sash(u,b,h,w,lower=false){
       glazing(B,u,b,h,w)
@@ -166,6 +168,11 @@ function buildElevations(geometry,facades,block){
       sash(k*u,12.86,4.14,1.91)
       if(t<0||k<0||u===9.5)sash(k*u,3.27,4.09,1.94,true)
     }
+    // Q-picx-06-link: the last bay stands clear of the link on the square.
+    if(t>0){
+      sash(26.65,3.27,4.09,1.94,true)
+      sash(26.65,9.25,1.25,1.59)
+    }
     fan(12.88,4.19)
     for(const u of [-4.75,0,4.75])sash(u,3.27,4.09,1.94,true)
   }
@@ -190,11 +197,11 @@ function buildElevations(geometry,facades,block){
       hole.moveTo(u-.774,2.13);hole.lineTo(u-.774,4.87)
       hole.absarc(u,4.87,.774,P,0,true);hole.lineTo(u+.774,2.13);hole.closePath()
       panel.holes.push(hole)
-      B(joint,u,3.88,.063,1.62,3.6,.12)
+      B(0x736d65,u,3.88,.063,1.62,3.6,.12)
       B(cut,u,2.105,.22,1.72,.1,.47)
     }
     obj(new T.ExtrudeGeometry(panel,{depth:.33,bevelEnabled:false,curveSegments:12}),
-      0xcac3b6,x,0,z,1,1,1,t)
+      0xada699,x,0,z,1,1,1,t)
     for(let j=1;j<26;j++){
       const y=.69+j*.424
       const gap=y<2.13||y>=5.644?0:Math.sqrt(.774**2-Math.max(0,y-4.87)**2)

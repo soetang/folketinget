@@ -252,6 +252,12 @@ export function buildMarmorbroen(geometry,facades,{C,out,block}){
     const slab=surface('granite_tile',.5,.5,0xfff5e8)
     slab.color.multiplyScalar(1.7)
     slab.normalScale.set(.38,.38)
+    // B-6: cool grey and warm pale flags, staggered across the walk.
+    const flags=[slab,...[0xc6c7ca,0xe2d2b7,0xf5f4ed].map(tint=>{
+      const stone=slab.clone()
+      stone.color.setHex(tint).multiplyScalar(1.7)
+      return stone
+    })]
     const longRail=railCourses(22,14),endRail=railCourses(6.26,4,false,true),turnRail=railCourses(P,3,true)
     for(const s of [-1,1])buildSide(s)
 
@@ -259,7 +265,7 @@ export function buildMarmorbroen(geometry,facades,{C,out,block}){
       const x=s*5.74
       block(x,211,.57,22)
       box(sand,s*4.9,.012,211,2.2,.044,22)
-      for(let i=0;i<17;i++)box(slab,s*4.69,.035,200+(i+.5)*22/17,1.74,.083,22/17-.008)
+      paveWalk(s)
       box(pale,s*3.79,.04,211,.15,.082,22)
       box(soot,s*3.63,.002,211,.15,.013,22)
       obj(longRail,railStone,x,0,211,1,1,1,P/2)
@@ -270,6 +276,20 @@ export function buildMarmorbroen(geometry,facades,{C,out,block}){
         buildLanding(s,end,211+end*13)
       }
       for(let j=0;j<10;j++)box(slab,s*11,.035,182.7+j*1.4,3.78,.083,1.397)
+    }
+
+    function paveWalk(s){
+      // Hold the original curb, walking level and both tangent points.
+      let seed=s<0?237:641
+      const draw=()=>((seed=seed*16807%2147483647)/2147483647)
+      for(let row=0;row<55;row++){
+        const split=.45+.84*draw()
+        const cuts=row%3?[0,split,1.74]:[0,.34+.24*draw(),1.08+.3*draw(),1.74]
+        for(let i=1;i<cuts.length;i++){
+          const a=cuts[i-1],b=cuts[i]
+          box(flags[Math.floor(draw()*4)],s*(3.82+(a+b)/2),.035,200.2+row*.4,b-a-.012,.083,.388)
+        }
+      }
     }
 
     function buildPier(s,x,end,halfBay){
@@ -636,7 +656,11 @@ export function buildMarmorbroen(geometry,facades,{C,out,block}){
       // B-17: a continuous iron tube on curved brackets above a timber quay.
       box(trim,s*mid,-.021,224.26,len,.31,.52)
       obj(rail,iron,s*mid,.91,224.55,.048,len,.048,0,0,P/2)
-      for(let u=start;u<=80;u+=2)obj(bracket,iron,s*u,0,224.13,1,1,1)
+      // B-17: each curved support ends in a collar around the handrail.
+      for(let u=start;u<=80;u+=2){
+        obj(bracket,iron,s*u,0,224.13,1,1,1)
+        obj(rail,iron,s*u,.91,224.55,.078,.115,.078,0,0,P/2)
+      }
       box(soot,s*48,-1.47,223.31,64,.28,1.39)
       box(dark,s*48,-1.40,222.6,64,.28,.14)
       for(let i=0;i<=16;i++){
@@ -1101,8 +1125,8 @@ function railLight(curved,phase,far){
       return cut(r*b,.112+h*Math.cos(a)+lift*b*b,z,k)
     })
     let last
-    for(const [r,z,k] of (far?[[.131,0,.38],[.131,.105,.63],[.152,.125,.93]]:
-        [[.131,0,.33],[.131,.098,.55],[.138,.123,1.04],[.152,.125,.92]])){
+    for(const [r,z,k] of (far?[[.131,0,.23],[.131,.105,.46],[.152,.125,.93]]:
+        [[.131,0,.2],[.131,.098,.4],[.138,.123,1.04],[.152,.125,.92]])){
       const row=[...arch(r,r,0,z,k),cut(r,0,z,k)]
       if(last)strip(last,row,flip)
       last=row

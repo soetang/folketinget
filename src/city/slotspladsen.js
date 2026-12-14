@@ -472,7 +472,16 @@ export function buildSlotspladsen(geometry,{block,lime}){
         lime(x+s*6,canal-11,false,1+.16*Math.sin(x*.43))
       }
     }
+    plantBank()
     for(let i=-34;i<=34;i++)if(Math.abs(i)!==2&&Math.abs(i)!==3)box(chalk,i*5,.019,road,2,.006,.13)
+  }
+
+  function plantBank(){
+    // R-plazac: closer planting along the long copper-roofed frontage.
+    // Keep the 14 m bridge throat clear and preserve the street seed.
+    const saved=batch.seed
+    for(const x of [-27,-9,9])lime(x,canal-11,false,.92)
+    batch.seed=saved
   }
 
   function buildChapelJunction(){
@@ -793,12 +802,18 @@ export function buildSlotspladsen(geometry,{block,lime}){
       }
       box(chalk,x,5.23,z+.19,8.5,.14,.29)
       box(chalk,x,h+.46,z-.14,9.3,.77,.47)
+      // Low roof lights flank the gallery axis on the copper slope.
+      for(const s of [-1,1])for(let i=0;i<4;i++){
+        const b=x+s*(4.8+i*1.35)
+        box(slate,b,h+1.04,z-1.6,1.18,.16,1.49,0,.48)
+      }
     }
 
     function buildDormers(k,left,z,w,h){
-      const count=[5,3,0,2,2][k]
+      // Ved_Stranden_aerialtower: three dormers on the red corner.
+      const count=[5,3,0,2,3][k]
       for(let i=0;i<count;i++){
-        const b=left+(i+.5)*w/count
+        const b=left+(i+.5)*(k===4?w-2:w)/count
         box(slate,b,h+1.17,z-2.64,1.52,1.98,3.68)
         face('dorm',b,h+1.23,z-.76,1.54,1.88)
         box(slate,b,h+2.22,z-2.63,1.91,.16,4.28)

@@ -98,9 +98,10 @@ export function createLimes(geometry,{block}){
       if(formal){
         // Crown cut along four planes. Ease the corners and ruffle only
         // the outer few centimetres; let the lower forks show below it.
-        const m=Math.max(Math.abs(dx),Math.abs(dz)),k=r*(.99+.014*ripple+.012*fold)/m
+        // Q-picx-06-link: flat sides roll into rounded corners.
+        const m=(dx**6+dz**6)**(1/6),k=r*(.99+.014*ripple+.012*fold)/m
         p.set(k*dx,y+r*.014*fold,k*dz)
-        n.set((dx/m)**9,.53*y**9,(dz/m)**9)
+        n.set((dx/m)**5,.53*y**9,(dz/m)**5)
         if(r<.95)n.set(0,y,0)
         n.normalize()
       }

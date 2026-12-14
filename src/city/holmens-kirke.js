@@ -9,7 +9,8 @@ const P=Math.PI,stone=0xcab798,lead=0x323336,trim=0x807367,verdigris=0x547f74
 export function buildHolmensKirke({paint,cube,plane,sphere,gold,iron},part,pitch){
   const brick=finish(paint,512,512,c=>courses(c,false),.125)
   const granite=finish(paint,512,512,c=>courses(c,true),.125)
-  const tile=finish(paint,512,512,roofTiles,3)
+  // R-plazac: near-black slate contrasts with the copper lantern.
+  const tile=finish(paint,512,512,roofTiles,3,0xb6b8bf)
   const glass=finish(paint,96,384,panes)
   const clock=finish(paint,192,192,dial)
   const bay=finish(paint,144,384,chapelBay)
