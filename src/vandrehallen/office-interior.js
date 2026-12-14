@@ -43,25 +43,35 @@ function ceilingLights(geometry,timber){
     pendant(geometry,timber,x,z)
 }
 
-function pendant({box,orb},{brass,glow},x,z){
+function pendant({box,orb,cyl},{brass,glow},x,z){
   box(brass,x,4.35,z,.028,1.3,.028)
   orb(brass,x,3.69,z,.27,.15,.27)
   for(let i=0;i<5;i++){
     const t=i*2*P/5,s=Math.sin(t),c=Math.cos(t)
     box(brass,x+.29*s,3.68,z+.29*c,.03,.044,.47,t)
-    orb(glow,x+.5*s,3.56,z+.5*c,.083,.15,.083)
+    if(x===17.42){
+      cyl(brass,x+.5*s,3.624,z+.5*c,.077,.069,.038)
+      cyl(glow,x+.5*s,3.482,z+.5*c,.065,.22,.092)
+    }else orb(glow,x+.5*s,3.56,z+.5*c,.083,.15,.083)
   }
 }
 
 function bookFabric(paint){
   const map=paint(256,512,c=>{
     c.fillStyle='#271813';c.fillRect(0,0,256,512)
-    for(let i=0;i<14;i++)for(let j=0;j<6;j++){
-      const x=18*i,y=j*85+5+(i*j%6)
-      c.fillStyle=['#603426','#41332d','#283734','#754f33'][(i+3*j)%4]
-      c.fillRect(x,y,16,85*j+84-y)
-      c.fillStyle='#c19a62'
-      for(const h of [6,17,21,59,64])c.fillRect(x+1,y+h,14,2)
+    const bands=[[6,17,21,59,64],[8,55],[5,11,52,58],[11,16],[]]
+    for(let row=0;row<6;row++){
+      let x=0
+      for(let i=0;x<256;i++){
+        const k=i*i+row*13+i*row
+        const width=256-x<30?256-x:12+k%12
+        const y=row*85+4+k%13
+        c.fillStyle=['#603426','#41332d','#283734','#754f33','#422322'][(k+i)%5]
+        c.fillRect(x,y,width-1,85*row+84-y)
+        c.fillStyle=k%3?'#ae8856':'#806041'
+        for(const h of bands[(k+3*i)%5])c.fillRect(x+1,y+h,width-3,1+k%2)
+        x+=width
+      }
     }
   })
   return new T.MeshStandardMaterial({map})
@@ -85,7 +95,10 @@ function filingCabinet(run,{oak,walnut,brass},w,d){
   for(let i=0;i<n;i++){
     const u=w*((i+.5)/n-.5)
     run(oak,u,1.30,d,w/n-.018,1.98,.031)
-    for(const y of [.81,1.78])run(walnut,u,y,d+.019,w/n-.119,.857,.014)
+    for(const y of [.81,1.78]){
+      run(walnut,u,y,d+.019,w/n-.119,.857,.014)
+      run(oak,u,y,d+.026,w/n-.16,.816,.012)
+    }
     run(brass,u+.14,1.21,d+.031,.038,.06,.049)
   }
 }
@@ -122,9 +135,15 @@ function dispatchDesk(g,timber,x,z){
       const u=s*.78
       run(cloth,u,.834,.53,.73,.008,.42)
       run(paper,u,.844,.53,.32,.012,.36)
+      run(walnut,u+.229*s,.849,.52,.014,.022,.253)
+      run(timber.brass,u+.229*s,.85,.64,.016,.024,.038)
       run(walnut,u+.53*s,.86,.54,.123,.06,.106)
       run(timber.brass,u+.53*s,.906,.54,.07,.032,.07)
     }
+    // Low stationery tray between the writing pads.
+    run(walnut,0,.852,.46,.39,.044,.3)
+    run(paper,-.017,.902,.472,.327,.056,.253)
+    run(paper,.012,.942,.49,.294,.024,.267)
     dispatchLamp(g,timber,x+a*.75,z,a)
   }
 }
@@ -137,18 +156,28 @@ function dispatchFiles(run,{oak,walnut,brass}){
     run(brass,x,y+h/2-.022,.29,.018,.018,.01)
   }
   for(const y of [1.47,1.66])run(oak,-.14,y,.15,.75,.03,.26)
+  for(const [u,y,w,h] of [[-.21,1.52,.52,.07],[-.04,1.698,.48,.046]]){
+    run(paper,u,y,.163,w,h,.235)
+    run(cloth,u,y+h/2+.005,.167,w+.015,.01,.238)
+  }
   for(let i=0;i<8;i++){
     const u=-.45+i*.087,h=.49+i%3*.045
     run([cloth,walnut,0x76513a][i%3],u,.83+h/2,.154,.073,h,.242)
     run(paper,u,1.15,.278,.047,.075,.005)
   }
-  for(let i=0;i<5;i++){
-    const y=.83+i*.204
+  dispatchTrays(run,oak)
+}
+
+function dispatchTrays(run,oak){
+  const shelves=[.83,1.079,1.234,1.36,1.625]
+  for(const [i,y] of shelves.entries()){
     run(oak,.83,y+.015,.15,1.09,.03,.26)
     for(const s of sides){
-      const h=.035+.024*((i*2+s+2)%5)
-      run(paper,.83+s*.26,y+.03+h/2,.165,.45,h,.255)
-      run(cloth,.83+s*.26,y+.035+h,.17,.46,.009,.26)
+      const u=.83+s*(.25+.009*i),w=.47-.018*((i+s+2)%4)
+      const h=[.172,.076,.056,.184,.128][i]*(s===1?.71:1)
+      run(paper,u,y+.03+h/2,.165,w,h,.255)
+      run(cloth,u,y+.035+h,.17,w+.012,.009,.26)
+      if(h>.1)run(0xb69b77,u+.013,y+.03+h*.58,.294,w-.009,.006,.008)
     }
   }
 }
@@ -206,6 +235,12 @@ function portrait({paint,face,box},{brass,walnut}){
       c.fillRect(j*97%256,(j*17+Math.floor(j/256)*11)%320,3,6)
     }
   })
+  // Plate 15: shallow painted field behind the frame, just above the dado.
+  const panel=wallParts(box,15.28,-10.3,P/2)
+  for(const a of sides){
+    panel(0xefe9dc,1.73*a,2.73,.014,.044,3.22,.028)
+    panel(0xefe9dc,0,2.73+1.588*a,.014,3.416,.044,.028)
+  }
   box(walnut,15.34,2.32,-10.3,.114,2.21,1.8)
   box(brass,15.406,2.32,-10.3,.036,2.148,1.74)
   face(new T.MeshStandardMaterial({map:canvas}),15.43,2.32,-10.3,1.614,2.018,P/2)

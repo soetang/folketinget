@@ -295,7 +295,7 @@ export function buildRedHall(geometry,{plaque}){
  // projecting cap of the woodwork, even on the sunlit side.
  const red=new T.MeshStandardMaterial({map:paint(128,256,c=>{
   const g=c.createLinearGradient(0,0,0,256)
-  for(const [t,col] of [[0,'#742b1f'],[.08,'#b8412c'],[.23,'#bf4832'],[.57,'#a33125'],[.73,'#912c1e'],[.76,'#59291f'],[1,'#763125']])g.addColorStop(t,col)
+  for(const [t,col] of [[0,'#743627'],[.08,'#ae5036'],[.23,'#b6553d'],[.57,'#99412d'],[.73,'#893b28'],[.76,'#59291f'],[1,'#763125']])g.addColorStop(t,col)
   c.fillStyle=g;c.fillRect(0,0,128,256)
   for(let i=0;i<3200;i++){
    c.fillStyle=i%2?'#ffcdab0c':'#41150b0d'
