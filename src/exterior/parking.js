@@ -67,99 +67,161 @@ function spokes(count){
 const bodyWidth=x=>.894-.17*(Math.max(0,Math.abs(x)-1.93)/.26)**2
 
 function bodySections(){
- const sections=[-2.19,-2.16,-2.1,-2.02,-1.92]
- for(const axle of [-1.34,1.34]){
-  sections.push(axle-.407)
-  for(let j=0;j<=12;j++)sections.push(axle-.354*Math.cos(j*P/12))
-  sections.push(axle+.407)
-  if(axle<0)sections.push(-.89,-.55,-.19,.37,.79,.92)
+ const sections=[],anchors=[]
+ function station(x,anchor=true){
+  if(anchor)anchors.push(sections.length)
+  sections.push(x)
  }
- sections.push(1.87,2.02,2.1,2.16,2.19)
- return sections
+ for(const x of [-2.19,-2.16,-2.1,-2.02,-1.92,-1.765])station(x)
+ for(const axle of [-1.34,1.34]){
+  // Only the wheel lips need all twelve angular intervals.
+  for(let j=0;j<=12;j++)station(axle-.354*Math.cos(j*P/12),j%2===0)
+  if(axle<0)for(const x of [-.83,-.55,-.19,.37,.72,.865])station(x)
+ }
+ for(const x of [1.765,1.87,2.02,2.1,2.16,2.19])station(x)
+ return {sections,anchors}
+}
+
+// Sweep a folded rocker into the radial flare. Keep the flange inside
+// the tyre face, with the turned outer edge just proud of the sidewall.
+function lowerWing(x,dx,wing,waist,w){
+ if(dx<=.355){
+  const u=(x-Math.sign(x)*1.34)/.354,v=Math.sqrt(Math.max(0,1-u*u))
+  const lip=(r,z)=>[x+(r-.354)*u,.32+r*v,z]
+  return [lip(.354,.878),lip(.359,.898),lip(.382,.904),lip(.402,.899)]
+ }
+ const s=Math.max(0,(Math.abs(x)-1.765)/.425)
+ const toe=Math.sign(x)*s*s
+ const z=w-.032*waist-.027*s+.008*wing
+ return [[x-.056*toe,.19+.035*s,z-.062],[x-.014*toe,.233+.026*s,z-.008],
+  [x,.275+.013*s,z],[x,.304+.059*Math.max(0,-x)*waist,z-.009]]
+}
+
+function coachSection(x){
+ const w=bodyWidth(x),dx=Math.abs(Math.abs(x)-1.34),sign=Math.sign(x)
+ const wing=Math.max(0,1-(dx/.72)**2)**2
+ const waist=Math.max(0,1-(x/1.08)**2)**2
+ const end=(Math.max(0,Math.abs(x)-1.93)/.26)**2
+ const hood=Math.max(0,x-1.105)/1.085
+ const h=.925-.118*hood**1.65-.042*end+.027*wing
+ const row=lowerWing(x,dx,wing,waist,w)
+ const shoulder=(y,z,d=0)=>row.push([x-sign*d*end,h+y,w+z])
+ // Hollow the door below a crisp, continuous shoulder. Blend the
+ // concavity away over each wheel and before the wraparound lamps.
+ const rise=Math.max(0,row[3][1]-.33)
+ shoulder(-.395+.489*rise,-.011-.009*waist+.017*wing-.033*end)
+ if(dx<=.355)row[4][0]=row[3][0]+.013*(x-sign*1.34)/.354
+ shoulder(-.205+.049*rise,-.018-.006*waist+.022*wing)
+ shoulder(-.149,.002+.006*wing)
+ shoulder(-.124,.007*wing)
+ shoulder(-.082,-.006+.012*wing)
+ shoulder(-.046,-.024+.016*wing,.006)
+ shoulder(-.018,-.062+.017*wing,.021)
+ shoulder(-.006,-.119,.041)
+ const exposed=Math.min(1,Math.max(0,Math.abs(x)-.97)*2.5)
+ shoulder(-.012*wing,-.158-.083*exposed,.049)
+ shoulder(.009-.03*wing,-.218-.125*exposed,.047)
+ shoulder(.022-.026*wing,-w,.042)
+ return row
+}
+
+// Average unit tangents rather than area-weighting normals: a narrow
+// return or shoulder radius should contribute as much as a wide door.
+function panelTangent(a,b,c){
+ const dir=(p,q)=>new T.Vector3().fromArray(q).sub(new T.Vector3().fromArray(p)).normalize()
+ return dir(a,b).add(dir(b,c))
+}
+
+function panelNormals(rows,k,first,last){
+ for(const [i,p] of rows.entries()){
+  const prev=rows[i-1]??p,next=rows[i+1]??p
+  for(let j=first;j<last;j++){
+   const along=panelTangent(prev[j],p[j],next[j])
+   const up=panelTangent(p[Math.max(0,j-1)],p[j],p[Math.min(j+1,p.length-1)])
+   if(!i||i===rows.length-1)along.add(new T.Vector3(0,0,i?-k:k))
+   const n=along.cross(up).multiplyScalar(k)
+   if(j===p.length-1)n.z=0
+   p[j][3]=n.normalize().toArray()
+  }
+ }
+}
+
+function doorCuts(seals,x,p,k){
+ // Move the seam and its support vertices together to follow the
+ // haunch without hovering over the door skin at glancing angles.
+ const sweep=x===-.83?[.085,.038,.004,-.043,-.092,-.106,-.115,-.122,-.126,-.13]:
+  x===.865?[-.042,-.018,.001,.013,.017,.024,.035,.043,.058,.081]:
+   [.012,.009,.006,0,-.004,0,.005,.01,.012,.014]
+ p[11][0]+=.78*sweep.at(-1)
+ p[12][0]+=.4*sweep.at(-1)
+ const line=(j,d)=>[p[j][0]+d,p[j][1]+.001,p[j][2]+k*.0015]
+ for(let j=1;j<=sweep.length;j++){
+  p[j][0]+=sweep[j-1]
+  if(j>1)seals.quad(line(j-1,-.004),line(j-1,.004),line(j,.004),line(j,-.004),2,k)
+ }
+}
+
+function closeBumper(body,p,sign){
+ // Keep the license plate plane and let only the outer corner and
+ // lower valance turn away. Roll the hood over the face above the lamps.
+ const middle=p.slice(0,11).map(([x,y],j)=>{
+  const depth=j<2?2.19-[.032,.003][j]:Math.abs(x)
+  return [sign*depth,y,0,[sign,0,0]]
+ })
+ for(let j=0;j<10;j++)body.quad(p[j],p[j+1],middle[j+1],middle[j],0,sign)
+ for(let j=10;j<14;j++)body.quad(p[j],p[j+1],p[j+1],middle[10],0,sign)
+}
+
+function wheelOpening(body,seals,k,q,p){
+ for(let j=0;j<4;j++)body.quad(q[j],p[j],p[j+1],q[j+1],2,k)
+ const inner=a=>[a[0],a[1],k*.66]
+ seals.quad(q[0],p[0],inner(p[0]),inner(q[0]),1,-1)
+ if(p[0][1]>=.32||q[0][1]>=.32){
+  seals.quad([q[0][0],.18,k*.66],[p[0][0],.18,k*.66],inner(p[0]),inner(q[0]),2,k)
+ }
+}
+
+function upperPanel(body,seals,k,q,p){
+ for(let j=4;j<p.length-1;j++){
+  const top=j>=9
+  body.quad(q[j],p[j],p[j+1],q[j+1],top?1:2,top?1:k)
+ }
+ const edge=(row,d)=>[row[12][0],row[12][1]+.0016,row[12][2]+k*d]
+ if(q[12][0]>1.09||p[12][0]<-1.53){
+  seals.quad(edge(q,-.0024),edge(p,-.0024),edge(p,.0024),edge(q,.0024),1,1)
+ }
+ if(q[0][0]>=-.92&&p[0][0]<=.92){
+  const sill=(row,d)=>[row[1][0],row[1][1]+d,row[1][2]+k*.002]
+  seals.quad(sill(q,0),sill(p,0),sill(p,.008),sill(q,.008),2,k)
+ }
+}
+
+// Land the intermediate lip strip on the coarser shoulder edge.
+function blendWing(a,row,b){
+ const t=(row[4][0]-a[0])/(b[0]-a[0])
+ const mix=(v,l)=>v.map((n,m)=>n+t*(l[m]-n))
+ const n=new T.Vector3(...mix(a[3],b[3])).normalize()
+ row[4]=[...mix(a.slice(0,3),b),n.toArray()]
 }
 
 function shapeBody(body,seals){
- // Carry the haunch over each axle, then draw the shoulder inward
- // towards the doors. Keep the final lamp stations on bodyWidth.
- function profile(x,dx,bottom){
-  const w=bodyWidth(x),end=Math.max(0,Math.abs(x)-1.93)/.26
-  const wing=Math.max(0,1-(dx/.66)**2)**2
-  const waist=Math.max(0,1-x*x)**2
-  const hood=Math.max(0,x-1.105)/1.085
-  const h=.925-.12*hood**1.5-.053*end**2+.018*wing
-  const belt=w+.005*wing
-  const lip=w+.006*wing
-  const row=[[bottom,lip-.026],[bottom+.01,lip-.003],[Math.max(.278,bottom+.036),lip],
-   [h-.168,w-.01-.014*waist+.012*wing],[h-.14,belt],[h-.103,belt-.003],[h-.064,belt-.017],
-   [h-.027,belt-.052],[h-.009,belt-.105],[h-.013*wing,w-.158-.058*wing],[h+.012,0]]
-  const setback=[.043,.017,0,0,0,0,.005,.021,.044,.071,.071]
-  // Fan the outside of the rolled lip radially at the arch ends.
-  if(dx<=.355){
-   const offset=(x-Math.sign(x)*1.34)/.354
-   row[1][2]=.009*offset
-   row[2][2]=.034*offset
-  }else{
-   row[1][1]-=.024*waist
-   row[2][1]-=.014*waist
-  }
-  return row.map(([y,z,d=0],j)=>[x+d-Math.sign(x)*setback[j]*end**2,y,z])
- }
-
- function joinShoulder(q,p,k){
-  for(let j=3;j<p.length-1;j++){
-   const top=j>=7
-   body.quad(q[j],p[j],p[j+1],q[j+1],top?1:2,top?1:k)
-  }
- }
-
- function wheelArch(x,k,p,q,bottom){
-  for(let j=0;j<3;j++)body.quad(q[j],p[j],p[j+1],q[j+1],2,k)
-  const inner=a=>[a[0],a[1],k*.66]
-  seals.quad(q[0],p[0],inner(p[0]),inner(q[0]),1,-1)
-  if(bottom>.19||q[0][1]>.19){
-   seals.quad([q[0][0],.18,k*.66],[x,.18,k*.66],inner(p[0]),inner(q[0]),2,k)
-  }
- }
-
- function doorSeamsAndEndCaps(x,k,p,h){
-  if(x===-.89||x===-.19||x===.92){
-   const lip=(j,d)=>[x+d,p[j][1],p[j][2]+k*.002]
-   for(let j=1;j<7;j++)seals.quad(lip(j,-.004),lip(j,.004),lip(j+1,.004),lip(j+1,-.004),2,k)
-  }
-  if(Math.abs(x)===2.19){
-   for(let j=0;j<9;j++){
-    const middle=a=>[a[0],a[1],0]
-    body.quad(p[j],p[j+1],middle(p[j+1]),middle(p[j]),0,Math.sign(x))
-   }
-   body.quad(p[9],p[10],p[10],[p[9][0],h,0],0,Math.sign(x))
-  }
- }
-
- // Roll the fender into the opening, returning to a dark vertical
- // liner behind each wheel. No line of sight through the far wing.
- const sections=bodySections().map(x=>{
-  const dx=Math.abs(Math.abs(x)-1.34)
-  const bottom=dx<=.355?.32+Math.sqrt(Math.max(0,.354**2-dx**2)):.19
-  const anchor=dx>=.353||dx<.001||Math.abs(dx-.177)<.001
-  return {x,bottom,anchor,row:profile(x,dx,bottom)}
- })
+ const {sections,anchors}=bodySections()
  for(const k of [-1,1]){
-  let prev,shoulder
-  for(const {x,bottom,anchor,row} of sections){
-   const p=row.map(([u,y,z])=>[u,y,k*z])
-   if(anchor){
-    if(shoulder)joinShoulder(shoulder,p,k)
-    shoulder=p
-   }else{
-    // Match the straight edge of the coarser shoulder strip exactly.
-    const next=sections.find(s=>s.anchor&&s.x>x).row[3]
-    const [u,y,z]=shoulder[3],t=(x-u)/(next[0]-u)
-    p[3]=[x,y+t*(next[1]-y),z+t*(k*next[2]-z)]
-   }
-   if(prev)wheelArch(x,k,p,prev,bottom)
-   doorSeamsAndEndCaps(x,k,p,p[9][1])
-   prev=p
+  const rows=sections.map(x=>{
+   const p=coachSection(x).map(([u,y,z])=>[u,y,k*z])
+   if(x===-.83||x===-.19||x===.865)doorCuts(seals,x,p,k)
+   return p
+  })
+  panelNormals(anchors.map(i=>rows[i]),k,4,15)
+  for(let i=1;i<anchors.length;i++){
+   const a=anchors[i-1],b=anchors[i]
+   upperPanel(body,seals,k,rows[a],rows[b])
+   if(b-a===2)blendWing(rows[a][4],rows[a+1],rows[b][4])
   }
+  panelNormals(rows,k,0,4)
+  for(let i=1;i<rows.length;i++)wheelOpening(body,seals,k,rows[i-1],rows[i])
+  closeBumper(body,rows[0],-1)
+  closeBumper(body,rows.at(-1),1)
  }
 }
 
@@ -172,14 +234,115 @@ function insetPane(windows,seals,corners,axis,k,edges,tint){
   return p
  })
  windows.quad(...inner,axis,k,tint)
+ // Bonded black margin inside the rubber reveal.
+ function border(i,j){
+  const p=inner[i],q=inner[j]
+  const width=axis===0?.016:.007
+  const t=width/Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2])
+  const lip=p.slice(0,3).map((v,n)=>v+t*(q[n]-v))
+  lip[axis]+=k*.003
+  return lip
+ }
  for(let i=0;i<4;i++){
   if(!edges[i])continue
   const j=(i+1)%4,normal=i%2?2-axis:1
   for(const sign of [-1,1])seals.quad(corners[i],corners[j],inner[j],inner[i],normal,sign)
+  seals.quad(inner[i],inner[j],border(j,(j+1)%4),border(i,(i+3)%4),axis,k)
  }
 }
 
 function glazing({windows,seals},surface,cuts,rows,axis,k){
+ // Ride the actual lower glass triangles, not the analytic curve.
+ function wiper(start,end,level){
+  function point(u,t,lift){
+   const l=cuts.findIndex(([v])=>v>=u)
+   const a=cuts[l-1][0],b=cuts[l][0],lo=rows[1][0],hi=rows[2][0]
+   const x=(u-a)/(b-a),y=(t-lo)/(hi-lo)
+   const p=surface(a,lo),q=surface(b,hi),r=x>y?surface(b,lo):surface(a,hi)
+   const v=p.slice(0,3).map((n,i)=>n+(q[i]-n)*Math.min(x,y)+(r[i]-n)*Math.abs(x-y))
+   v[0]+=k*(lift-.016)
+   return v
+  }
+  function strip(u,v,h,g,width,lift){
+   const line=(x,s)=>point(x,h+(g-h)*(x-u)/(v-u)+s*width,lift)
+   let a=u
+   for(const [b] of cuts){
+    if(b<=u)continue
+    const c=Math.min(b,v)
+    seals.quad(line(a,-1),line(c,-1),line(c,1),line(a,1),0,k)
+    if(c===v)break
+    a=c
+   }
+  }
+  strip(start,end,level+.038,level,.015,.009)
+  strip((start+end)/2,end-.045,level+.019,.111,.012,.02)
+  strip(end-.105,end-.016,.117,.117,.024,.021)
+  const a=end-.105,b=end-.016
+  seals.quad(point(a,.093,.021),point(b,.093,.021),point(b,.09,-.001),point(a,.09,-.001),1,-1)
+ }
+ function screens(){
+  // Carry the cowl and parcel shelf to the frit so the painted
+  // shoulder underneath doesn't show through either screen.
+  const deck=v=>{
+   const [x,y,z]=surface(v,rows[1][0])
+   const [u,h,w]=surface(v,rows[2][0])
+   const lip=[x+(u-x)*.12-k*.018,y+(h-y)*.12,z+(w-z)*.12]
+   return [lip,[x-k*.32,.96,z*.95],[x-k*.018,y,z]]
+  }
+  for(let i=2;i<cuts.length-1;i++){
+   const [a,b,e]=deck(cuts[i-1][0]),[c,d,f]=deck(cuts[i][0])
+   seals.quad(e,f,c,a,0,k)
+   seals.quad(a,c,d,b,1,1)
+  }
+  if(k===1){
+   wiper(-.89,-.035,.199)
+   wiper(.005,.851,.175)
+  }else if(surface(1,1)[0]<-1)wiper(-.68,.016,.165)
+ }
+
+ // Swept painted shell over a black bowl with a lens return.
+ function housing(body,bright){
+  function ring(depth,width,height){
+   return Array.from({length:12},(_,i)=>{
+    const a=i*P/6,z=width*Math.cos(a)
+    const nx=(depth-.078)/.01,ny=height*Math.sin(a)/.0042
+    const n=new T.Vector3(nx,ny,k*(z/.016-.18*nx-.045*ny)).normalize()
+    return [.695+depth+.18*z,1.016+height*Math.sin(a)+.045*z,k*(.971+z),n.toArray()]
+   })
+  }
+  const rim=ring(-.006,.112,.05),outer=ring(.006,.126,.062)
+  const belt=ring(.082,.128,.065),cap=ring(.144,.102,.049)
+  const nose=ring(.169,.071,.028),center=[.872,1.016,k*.971,[1,0,0]]
+  for(let i=0;i<12;i++){
+   const j=(i+1)%12,upper=i<6,sign=upper?1:-1
+   const skin=upper?body:seals
+   seals.quad(rim[i],rim[j],rim[j],[.709,1.016,k*.971],0,-1)
+   seals.quad(rim[i],rim[j],outer[j],outer[i],0,-1)
+   seals.quad(outer[i],outer[j],belt[j],belt[i],1,sign)
+   skin.quad(belt[i],belt[j],cap[j],cap[i],1,sign)
+   skin.quad(cap[i],cap[j],nose[j],nose[i],0,1)
+   skin.quad(nose[i],nose[j],nose[j],center,0,1)
+  }
+  const strip=[belt[0],cap[0],nose[0],center]
+  const tip=([x,y,z],h)=>[x+.003,y+h,z+k*.003]
+  for(let i=1;i<strip.length;i++){
+   const a=strip[i-1],b=strip[i]
+   bright.quad(tip(a,-.009),tip(b,-.009),tip(b,.002),tip(a,.002),0,1,chrome)
+  }
+ }
+
+ const side=axis===2,bright=side&&rows[2][1]
+ function frame(part,corners,color,l){
+  if(side&&part===bright){
+   const rear=surface(0,0)[0]
+   part.quad(...corners,axis,k,rear>-1.75?0x30363c:rear<-1.85?chrome:0x919ca5)
+  }else if(side&&part===seals&&l===6){
+   bright.quad(...corners,axis,k,0x20262d)
+  }else part.quad(...corners,axis,k,color)
+  seals.quad(...corners,axis,-k)
+ }
+ if(side)housing(rows[1][1],bright)
+ else screens()
  const panel=(l,j)=>rows[j]?.[1]||cuts[l]?.[1]
  for(let j=1;j<rows.length;j++){
   const [a]=rows[j-1],[b,,color]=rows[j]
@@ -191,10 +354,7 @@ function glazing({windows,seals},surface,cuts,rows,axis,k){
      panel(l,j+1)!==windows,panel(l-1,j)!==windows]
     const rear=axis===0?k<0:u<cuts[6][0]
     insetPane(windows,seals,corners,axis,k,edges,rear?0xa2b4b8:0xffffff)
-   }else{
-    part.quad(...corners,axis,k,color)
-    seals.quad(...corners,axis,-k)
-   }
+   }else frame(part,corners,color,l)
   }
  }
 }
@@ -208,11 +368,12 @@ function shapeCabin({body,windows,seals,bright},rear,back,front,height){
  const [fall,brow,taper,quarter,lift]=run>.8?[.091,.073,.085,.12,1.95]:
   run<.4?[.026,.038,.035,.068,.58]:[.082,.073,.072,.108,1.65]
  const width=u=>.69-taper*(2*u-1)**2
- const roof=(u,v)=>[
+ const canopy=(u,v)=>[
   lerp(back,front,u)+.27*u*(1-u)+.056*(2*u-1)*(1-v*v),
-  height-.058-fall*(1-u)**4-brow*u**4+.058*(1-v*v),
+  height-.058-fall*(1-u)**4-brow*u**4+.058*(1-v*v)-.016*v**16,
   width(u)*v
  ]
+ const roof=glazed(canopy,-1)
  const pillar=(-.19-rear)/(1.105-rear)
  const cuts=[[0],[quarter,body],[quarter+.015,seals],[.265,windows],[.28,seals],[pillar-.022,windows],
   [pillar+.022,seals],[.73,windows],[.94,windows],[.955,seals],[1,body]]
@@ -224,13 +385,15 @@ function shapeCabin({body,windows,seals,bright},rear,back,front,height){
  }
  // Sample normals on the same compound curves as the panes,
  // including the narrowing at the screen corners.
- function glazed(surface,sign){
+ function glazed(surface,sign,rail){
   return (u,t)=>{
+   if(rail&&t===1)return rail(u)
    const p=surface(u,t)
    const tangent=(a,b)=>new T.Vector3().fromArray(a).sub(new T.Vector3().fromArray(b))
    const du=tangent(surface(u+.001,t),surface(u-.001,t))
    const dt=tangent(surface(u,t+.001),surface(u,t-.001))
-   return [...p,du.cross(dt).normalize().multiplyScalar(sign).toArray()]
+   const n=du.cross(dt).normalize().multiplyScalar(sign)
+   return [...p,n.toArray()]
   }
  }
  for(const k of [-1,1]){
@@ -240,12 +403,14 @@ function shapeCabin({body,windows,seals,bright},rear,back,front,height){
    const kick=lift*(1-u)**3
    const corner=.68*((1-u)**6+u**6)
    const f=t+t*(1-t)*(kick*(1-t)-corner*t)
-   const [x,y,z]=roof(u,k)
+   const [x,y,z]=canopy(u,k)
    const bow=f*(1-f)
+   const sail=Math.max(0,1-u/quarter)**2
+   const roll=.036*(1-t**12)*t**3
    return [
-    lerp(lerp(rear,1.105,u),x,f)+.32*(2*u-1)*bow,
-    lerp(.893,y,f),
-    lerp(k*(.839-.019*(2*u-1)**2),z,f)+k*.112*bow
+    lerp(lerp(rear,1.105,u),x,f)+(.32*(2*u-1)-.132*sail)*bow,
+    lerp(.893,y,f)+.01*bow,
+    lerp(k*(.839-.019*(2*u-1)**2),z,f)+k*((.132-.089*sail)*bow+roll)
    ]
   }
   // Extra side trim rows must land on the coarser screen edge.
@@ -259,10 +424,10 @@ function shapeCabin({body,windows,seals,bright},rear,back,front,height){
   const end=k===1?1:0
   function screen(v,t){
    const [x,y,z]=flank(end,t)
-   return [x+k*(.056+.03*(1-t))*(1-v*v),y+.058*(1-v*v)*t*t,v*k*z]
+   return [x+k*(.056+.03*(1-t))*(1-v*v),y+(.058*(1-v*v)+.016*(1-v**16))*t*t,v*k*z]
   }
-  glazing({windows,seals},glazed(side,k),cuts,[[0],[.09,body],[.111,bright,chrome],[.144,seals],[.54],[.89],[.932,seals],[.949,bright,chrome],[1,body]],2,k)
-  glazing({windows,seals},glazed(screen,-k),across,[[0],[.09,seals],[.54],[.932],[.949,seals],[1,body]],0,k)
+  glazing({windows,seals},glazed(side,k,u=>roof(u,k)),cuts,[[0],[.09,body],[.111,bright,chrome],[.144,seals],[.54],[.89],[.932,seals],[.949,bright,chrome],[1,body]],2,k)
+  glazing({windows,seals},glazed(screen,-k,v=>roof(end,v)),across,[[0],[.09,seals],[.54],[.932],[.949,seals],[1,body]],0,k)
   if(k===-1){
    const stop=(v,t)=>{
     const [x,y,z]=screen(v,t)
@@ -274,12 +439,29 @@ function shapeCabin({body,windows,seals,bright},rear,back,front,height){
 }
 
 // Low sill, sloped seat backs and separate rounded head restraints. Build
-// the trim into each model's black insert rather than adding seat draws.
-function cabinTrim(trim,rear){
- const shelf=rear+.105
- trim.quad([shelf,.94,-.79],[1,.94,-.79],[1,.94,.79],[shelf,.94,.79],1,1)
- trim.quad([.56,.94,-.72],[.56,.94,.72],[.6,1.008,.72],[.6,1.008,-.72],0,-1)
- trim.quad([.6,1.008,-.72],[.6,1.008,.72],[1,.94,.72],[1,.94,-.72],1,1)
+// these into the existing trim batches rather than adding seat draws.
+function cabinTrim(trim,rear,bright=trim){
+ const estate=rear<-1.85,hatch=rear>-1.75
+ const [seat,bolster]=estate?[0x958372,0x56493f]:hatch?[0x9ca5a6,0x48525b]:[0x736962,0x403b39]
+ const shelf=rear+.218
+ trim.quad([shelf,.95,-.777],[.98,.95,-.777],[.98,.95,.777],[shelf,.95,.777],1,1)
+ // Sculpt the dash up over the instrument cluster. Leave room for
+ // the steering rim below the binnacle and the cowl under the screen.
+ function dashboard(){
+  const stations=[[-.735,0],[-.585,.006],[-.525,.056],[-.44,.076],[-.32,.076],[-.24,.056],[-.18,.006],[.19,.004],[.64,0],[.735,-.014]]
+  let prev
+  for(const [z,rise] of stations){
+   const y=1.008+rise
+   const p=[[.56,.946,z],[.56,y-.021,z],[.573,y-.012,z],[.593,y,z],[.73,y-.009,z],[.974,.948,z]]
+   if(prev){
+    trim.quad(prev[0],p[0],p[1],prev[1],0,-1)
+    bright.quad(prev[1],p[1],p[2],prev[2],0,-1,hatch?0x798d93:0x847567)
+    for(let j=2;j<5;j++)bright.quad(prev[j],p[j],p[j+1],prev[j+1],1,1,j===3?0x41444a:0x292d32)
+   }
+   prev=p
+  }
+ }
+ dashboard()
  // Thin floating centre display above the dash.
  function panel(x,y,w,h,d){
   const pt=(i,j,k)=>[x+i*d+j*h*.17,y+j*h,k*w]
@@ -289,137 +471,187 @@ function cabinTrim(trim,rear){
    trim.quad(pt(-1,k,-1),pt(1,k,-1),pt(1,k,1),pt(-1,k,1),1,k)
   }
  }
- panel(.556,1.043,.152,.087,.014)
- for(const side of [-1,1]){
-  for(const row of [0,-.87]){
-   const z=side*.382,drop=row<0?.045:0
-   function cushion(x,y,w,h,d){
-    const ring=(t,s)=>Array.from({length:8},(_,i)=>{
-     const a=i*P/4
-     return [row+x-.19*h*t+d*s*Math.cos(a),y-drop+h*t,z+w*s*Math.sin(a)]
-    })
-    let lower=ring(0,.84)
-    for(const [t,s] of [[.16,1],[.8,.93],[1,.63]]){
-     const upper=ring(t,s)
-     for(let i=0;i<8;i++){
-      const j=(i+1)%8,a=(i+.5)*P/4
-      const axis=Math.abs(Math.cos(a))>.7?0:2
-      trim.quad(lower[i],lower[j],upper[j],upper[i],axis,axis===0?Math.cos(a):Math.sin(a))
+ panel(.556,1.043,hatch?.174:.141,hatch?.096:.074,.014)
+ function seats(){
+  for(const side of [-1,1]){
+   for(const row of [0,-.87]){
+    const z=side*.382,drop=row<0?.045:0
+    function cushion(x,y,w,h,d){
+     const ring=(t,s)=>Array.from({length:8},(_,i)=>{
+      const a=i*P/4
+      return [row+x-.19*h*t+d*s*Math.cos(a),y-drop+h*t,z+w*s*Math.sin(a)]
+     })
+     let lower=ring(0,.84)
+     for(const [t,s] of [[.16,1],[.8,.93],[1,.63]]){
+      const upper=ring(t,s)
+      for(let i=0;i<8;i++){
+       const j=(i+1)%8,a=(i+.5)*P/4
+       const axis=Math.abs(Math.cos(a))>.7?0:2
+       const tone=axis===2?bolster:seat
+       bright.quad(lower[i],lower[j],upper[j],upper[i],axis,axis===0?Math.cos(a):Math.sin(a),tone)
+      }
+      lower=upper
      }
-     lower=upper
+     for(let i=1;i<7;i++)bright.quad(lower[0],lower[i],lower[i],lower[i+1],1,1,seat)
     }
-    for(let i=1;i<7;i++)trim.quad(lower[0],lower[i],lower[i],lower[i+1],1,1)
-   }
-   cushion(.022,.923,.265,.211,.085)
-   for(const k of [-1,1]){
-    const post=(x,y,t)=>[x,y-drop,z+k*.061+t]
-    for(const s of [-1,1]){
-     const x=-.03+s*.009
-     trim.quad(post(x,1.12,-.009),post(x,1.12,.009),post(x,1.17,.009),post(x,1.17,-.009),0,s)
-     trim.quad(post(-.039,1.12,s*.009),post(-.021,1.12,s*.009),post(-.021,1.17,s*.009),post(-.039,1.17,s*.009),2,s)
+    cushion(.022,.923,.265,.211,.085)
+    for(const k of [-1,1]){
+     const post=(x,y,t)=>[row+x,y-drop,z+k*.061+t]
+     for(const s of [-1,1]){
+      const x=-.03+s*.009
+      bright.quad(post(x,1.12,-.009),post(x,1.12,.009),post(x,1.17,.009),post(x,1.17,-.009),0,s,steel)
+      bright.quad(post(-.039,1.12,s*.009),post(-.021,1.12,s*.009),post(-.021,1.17,s*.009),post(-.039,1.17,s*.009),2,s,steel)
+     }
     }
+    cushion(-.017,1.155,.139,estate?.174:.153,.076)
    }
-   cushion(-.017,1.155,.139,.144,.069)
   }
  }
+ seats()
 }
 
-// Thin, stepped lamp inserts follow the bumper taper rather than
-// sticking out of the corners. The grille has no badge.
+// Sweep the lens stack around the wing. Each station carries a heel,
+// centre height and depth; the lower edge kicks up at the inside tip.
 function bumperLamps(bright,nose,type){
  const front=nose===1
  const y=front?[.606,.61,.613][type]:[.722,.738,.719][type]
  const rise=[.039,.008,.019][type]
  const edge=[.36,.388,.318][type]
- const ink=front?0x171e28:0x510c1b
- const led=front?0xe5f7ff:0xf72e39
- const lens=front?0x687685:0xab1327
+ const ink=0x10151c,graphite=0x343d49
+ const led=front?0xe1f2fa:0xf12a35
+ const lip=front?0x86929f:0x9c1724
 
  for(const k of [-1,1]){
-  // Horizontal spans at the bumper plane. Different end spans rake
-  // a vent or split a light guide without adding a separate object.
-  function band(a,b,low,high,color,depth=2.196,c=a,d=b){
-   const p=(z,h)=>[nose*depth,h,k*z]
-   bright.quad(p(a,low),p(b,low),p(d,high),p(c,high),0,nose,color)
+  const p=(z,h,x)=>[nose*x,h,k*z]
+  const face=(a,b,c,d,color)=>bright.quad(a,b,c,d,0,nose,color)
+  const level=z=>y+rise*(z-edge)/(.695-edge)
+  function band(a,b,low,high,color,x=2.2,c=a,d=b,top=x){
+   face(p(a,low,x),p(b,low,x),p(d,high,top),p(c,high,top),color)
   }
 
-  function corner(){
-   const points=[[2.196,.695],[2.19,.729],[2.16,bodyWidth(2.16)+.005],
-    [2.1,bodyWidth(2.1)+.005],[2.02,bodyWidth(2.02)+.005]]
-   const p=(j,t)=>{
-    const [x,z]=points[j],run=2.196-x
-    return [nose*x,y+rise+run*.2+t*(1-3.1*run),k*z]
+  function lamp(){
+   // Tuck the top and bottom returns into the shoulder. Outboard of
+   // the corner, depth acts across the wing instead of along the car.
+   const rows=[[-.069,-.034],[-.059,.017],[-.045,.005],[.016,.005],
+    [.025,.013],[.044,.013],[.054,.018],[.062,-.037]]
+   const colors=front?[ink,lip,0x243040,0x526576,led,ink,graphite]:
+    [0x310c15,lip,0x590c1b,0xb71425,led,0x670814,0x33101a]
+   function section(x,z,h,s,dx,dz,heel){
+    return rows.map(([v,r])=>p(z+dz*r+heel*Math.max(0,.02-v),h+s*v,x+dx*r))
    }
-   const levels=[-.059,.018,.044,.055]
-   for(let j=0;j<4;j++)for(let n=0;n<3;n++){
-    const a=levels[n],b=levels[n+1]
-    bright.quad(p(j,a),p(j+1,a),p(j+1,b),p(j,b),j?2:0,j?k:nose,[lens,led,ink][n])
-   }
-  }
-
-  function cluster(){
    const outer=y+rise
-   const p=(z,h,depth)=>[nose*depth,y+h+rise*(z-edge)/(.695-edge),k*z]
-   function strip(a,b,l,h,color,depth=2.2){
-    bright.quad(p(a,l,depth),p(b,l,depth),p(b,h,depth),p(a,h,depth),0,nose,color)
+   const stations=[section(2.19,edge,y,1,1,0,.62),section(2.19,.695,outer,1,1,0,0)]
+   stations.push(section(2.19,bodyWidth(2.19),outer,.95,.72,.69,0))
+   for(const [x,s] of [[2.16,.85],[2.1,.62],[2.02,.16]]){
+    stations.push(section(x,bodyWidth(x),outer+(2.19-x)*.18,s,0,1,0))
    }
-   strip(edge,.695,-.059,.055,ink,2.196)
-   strip(edge+.015,.695,-.047,.008,lens,2.198)
-   if(type===0){
-    strip(edge+.012,.695,.018,.044,led)
-    for(const z of [.438,.53,.622])strip(z,z+.05,-.034,-.006,front?chrome:led)
-   }else if(type===1){
-    strip(edge+.008,.695,.018,.044,led)
-    strip(.648,.68,-.046,.018,led)
-    strip(.408,.604,-.036,-.018,led)
-   }else{
-    for(let j=0;j<5;j++){
-     const z=.335+j*.073
-     strip(z,z+.057,.018,.044,led)
-     strip(z,z+.057,-.034,-.006,j===2?ink:led)
+   const tip=stations[0],back=([,h,z])=>[nose*2.18,h,z]
+   for(let i=1;i<6;i++){
+    bright.quad(tip[i],tip[i+1],back(tip[i+1]),back(tip[i]),2,-k,ink)
+   }
+   for(let j=1;j<stations.length;j++){
+    const a=stations[j-1],b=stations[j]
+    for(let i=0;i<colors.length;i++){
+     bright.quad(a[i],b[i],b[i+1],a[i+1],j>2?2:0,j>2?k:nose,colors[i])
     }
    }
-   band(.681,.695,outer-.046,outer+.005,front?0xe3a252:0xff6742,2.201)
+  }
+
+  function optics(){
+   const q=(z,v,x)=>p(z,level(z)+v,x)
+   function bar(a,b,l,h,color,x=2.199,c=a,d=b){
+    face(q(a,l,x),q(b,l,x),q(d,h,x),q(c,h,x),color)
+   }
+   if(front){
+    // Faceted reflector cups, with a bright lower bowl under smoked glass.
+    const centers=[[.45,.527,.604],[.49,.575],[.405,.469,.533,.597]][type]
+    const r=[.035,.038,.028][type]
+    for(const z of centers){
+     const a=q(z-r,-.014,2.197),b=q(z+r,-.014,2.197)
+     face(q(z-r*.68,-.041,2.197),q(z+r*.68,-.041,2.197),b,a,chrome)
+     face(a,b,q(z+r*.68,.013,2.197),q(z-r*.68,.013,2.197),0x637787)
+     bar(z-r*.52,z+r*.52,-.03,.006,0x334557,2.2,z-r*.38,z+r*.38)
+     bar(z-r*.36,z+r*.18,-.009,.003,led,2.202)
+    }
+   }else{
+    const n=[3,1,5][type],w=(.642-edge-.048)/n
+    for(let j=0;j<n;j++){
+     const a=edge+.048+j*w
+     bar(a,a+w-.012,-.037,.006,0xae0b1c,2.198,a-.019,a+w-.031)
+     bar(a,a+w-.012,-.035,-.021,led,2.2,a-.006,a+w-.018)
+    }
+   }
+   if(type===1)bar(.629,.655,-.038,.026,led,2.204,.655,.681)
+   bar(.668,.689,-.039,.011,front?0xe5973b:0xe32b29,2.2,.676,.69)
+  }
+
+  // Fold a bezel back into the opening. Leave the centreline open
+  // where the mirrored half continues the same vent.
+  function socket(a,b,c,d,lo,hi,rim){
+   const half=a===0
+   function ring(t,x){
+    const l=lo+t,h=hi-t,u=half?0:t
+    return [p(a+u,l,x),p(b-t,l,x),p(d-t,h,x),p(c+u,h,x)]
+   }
+   const base=ring(0,2.184),crest=ring(.009,2.213),well=ring(.026,2.194)
+   face(...well,0x090d14)
+   for(let i=0;i<(half?3:4);i++){
+    const j=(i+1)%4
+    face(base[i],base[j],crest[j],crest[i],i===2?rim:graphite)
+    face(crest[i],crest[j],well[j],well[i],[rim,graphite,ink,graphite][i])
+   }
   }
 
   function grille(){
    if(type===0){
-    band(0,.29,.546,.649,steel,2.196,0,.36)
-    band(0,.284,.556,.641,ink,2.199,0,.342)
-    for(const h of [.579,.608])band(0,.29,h,h+.009,steel,2.201)
+    socket(0,.291,0,.354,.526,.66,chrome)
+    for(const h of [.569,.598,.627])band(0,.27+(h-.569)*.46,h,h+.009,steel,2.198,0,.27+(h-.569)*.46,2.207)
    }else if(type===1){
-    band(0,.352,.507,.668,chrome,2.196,0,.388)
-    band(0,.34,.522,.656,ink,2.199,0,.37)
+    socket(0,.338,0,.379,.506,.669,chrome)
     for(let j=0;j<6;j++){
-     const z=.022+j*.055
-     band(z,z+.016,.523,.655,steel,2.201,z+.022,z+.038)
+     const z=.012+j*.054
+     band(z,z+.011,.533,.642,0x929da5,2.204,z+.022,z+.033)
+     band(z+.011,z+.024,.533,.642,graphite,2.2,z+.033,z+.046)
     }
    }else{
-    // Sealed upper nose, with a slim bridge between the pixel arrays.
-    band(0,edge,y+.009,y+.052,ink)
-    band(0,edge,y+.023,y+.038,chrome,2.2)
+    band(0,edge,y-.009,y+.021,ink,2.193,0,edge,2.203)
+    band(0,edge,y+.021,y+.044,chrome,2.203)
+    band(0,edge,y+.044,y+.055,graphite,2.203,0,edge,2.187)
    }
-   const lip=[.397,.41,.399][type]
-   band(0,lip,.242,.337,ink,2.205,0,lip+.029)
-   band(0,lip,.242,.255,steel,2.208)
-   for(const h of [.279,.308])band(0,lip-.012,h,h+.009,0x414953,2.208)
-   band(.444,.674,.266,.452,ink,2.206,.555,.666)
-   band(.626,.651,.347,.433,steel,2.21,.64,.655)
+   const width=[.439,.402,.475][type]
+   socket(0,width,0,width-.05,.231,.349,steel)
+   for(const h of [.268,.295])band(0,width-.061,h,h+.011,graphite,2.198,0,width-.061,2.207)
+   const start=width+.016,high=[.432,.472,.401][type]
+   socket(start,.692,start+.074,.66,.253,high,steel)
+   for(const h of [.295,.333])band(start+.068,.632,h,h+.011,steel,2.197,start+.073,.63,2.206)
   }
 
   function tail(){
-   band(0,edge,y-.048,y+.05,ink,2.203)
-   band(0,edge,y+.018,y+.044,led,2.205)
-   if(type===1)band(0,edge,y-.036,y-.018,lens,2.205)
-   if(type===2)for(let j=0;j<4;j++)band(.02+j*.076,.077+j*.076,y-.034,y-.006,lens,2.205)
-   const left=[.46,.538,.508][type],top=[.327,.391,.35][type]
-   band(left,.682,.287,top,ink,2.196,left+.031,.667)
-   band(left+.021,.664,.296,top-.009,0xdd2330,2.2,left+.043,.65)
-   band(.323,.409,y-.098,y-.077,chrome,2.197)
+   // Smoked bridge, reverse lamps and a rolled valance below the hatch.
+   band(0,edge,y-.021,y+.016,0x270f18,2.192,0,edge,2.195)
+   band(0,edge,y+.016,y+.025,0x8e1321,2.195,0,edge,2.203)
+   band(0,edge,y+.025,y+.044,type===0?0x970e21:led,2.203)
+   band(0,edge,y+.044,y+.055,0x450c17,2.203,0,edge,2.185)
+   band(.317,.434,y-.099,y-.072,ink,2.195,.297,.42)
+   band(.326,.42,y-.094,y-.079,chrome,2.199,.316,.412)
+   band(0,.687,.285,.321,ink,2.214,0,.678,2.215)
+   band(0,.678,.321,.383,graphite,2.215,0,.709,2.181)
+   const a=[.427,.493,.385][type]
+   band(a,.665,.31,.343,0x721226,2.217,a+.029,.671,2.21)
+   band(a+.021,.654,.317,.333,led,2.218,a+.035,.657,2.216)
   }
 
-  corner()
-  cluster()
+  function valance(){
+   const top=front?.229:.285
+   band(0,.671,.206,top,ink,2.208,0,.687,2.214)
+   if(front)band(0,.687,top,top+.011,steel,2.214,0,.691,2.185)
+   band(0,.665,.202,.206,ink,2.162,0,.671,2.208)
+   face(p(.671,.206,2.208),p(.74,.227,2.165),p(.751,top+.022,2.16),p(.687,top,2.214),graphite)
+  }
+
+  lamp()
+  optics()
+  valance()
   if(front)grille()
   else tail()
  }
@@ -428,7 +660,7 @@ function model(type,rear,back,front,height){
  const body=mesh(),windows=mesh(true),seals=mesh(),bright=mesh(true)
  shapeBody(body,seals)
  shapeCabin({body,windows,seals,bright},rear,back,front,height)
- cabinTrim(seals,rear)
+ cabinTrim(seals,rear,bright)
  for(const nose of [-1,1])bumperLamps(bright,nose,type)
  return [body.geometry(),windows.geometry(),seals.geometry(),bright.geometry()]
 }
@@ -498,13 +730,21 @@ function createCars({cube,sphere,plane,outdoorRoundLevels,obj,paint,sky}){
  // casements in the stone and a muted paving bounce below the horizon.
  const court=paint(512,256,c=>{
   c.drawImage(sky.image,0,0,512,256)
+  // A band of bright sky between roofs gives a moving highlight on
+  // the shoulders and glass, even on the darkest paint colours.
+  const haze=c.createLinearGradient(0,38,0,114)
+  haze.addColorStop(0,'rgba(215,232,255,0)')
+  haze.addColorStop(.67,'rgba(247,249,255,.86)')
+  haze.addColorStop(1,'rgba(255,244,227,.4)')
+  c.fillStyle=haze;c.fillRect(0,38,512,76)
   const ground=c.createLinearGradient(0,128,0,256)
-  ground.addColorStop(0,'#44444a');ground.addColorStop(.4,'#99918a');ground.addColorStop(1,'#595854')
+  ground.addColorStop(0,'#23242a');ground.addColorStop(.4,'#99918a');ground.addColorStop(1,'#595854')
   c.fillStyle=ground;c.fillRect(0,128,512,128)
   for(let j=0;j<64;j++){
    const x=j*8,y=86+Math.round(9*Math.cos((j+.5)*P/8))-(j%16===7||j%16===8?18:0)
-   c.fillStyle='#3d4149';c.fillRect(x,y,8,131-y)
-   c.fillStyle=j%32<16?'#8f8985':'#66646a';c.fillRect(x,y+7,8,120-y)
+   if(j%32>=27)continue
+   c.fillStyle='#292e37';c.fillRect(x,y,8,131-y)
+   c.fillStyle=j%32<16?'#b8aa9a':'#555459';c.fillRect(x,y+7,8,120-y)
    c.fillStyle='#cbc9c4';c.fillRect(x,y+6,8,1)
    for(let t=121;t>=y+9;t-=9){
     c.fillStyle='#e3e1da';c.fillRect(x+2,t,4,6)
@@ -517,8 +757,7 @@ function createCars({cube,sphere,plane,outdoorRoundLevels,obj,paint,sky}){
  const alloy=finish(0xc3c7c9,.69,.27,1.13)
  const mirror=finish(0x929fa5,.91,.08,1.25)
  const glazingFinishes=[0x56636a,0x505c60,0x48585f].map((color,j)=>{
-  const glass=finish(color,.54,.085+j*.018,1.84)
-  glass.envMapRotation.y=j*.71
+  const glass=finish(color,.45,.072+j*.014,2.1)
   glass.setValues({vertexColors:true,transparent:true,opacity:.6+j*.027,side:T.DoubleSide,depthWrite:false})
   return glass
  })
@@ -574,7 +813,7 @@ function createCars({cube,sphere,plane,outdoorRoundLevels,obj,paint,sky}){
  return function park([type,color,number],i,X,Z,b,f,{scale,ground}={scale:1,ground:0}){
   const a=Math.atan2(-f,b)
   const world=(x,z)=>[X+scale*(b*x-f*z),Z+scale*(f*x+b*z)]
-  const coat=coats[color]??=finish(color,.34,.217,.96)
+  const coat=coats[color]??=finish(color,.43,.153,1.23)
   const [shell,panes,posts,bright]=models[type]
   const put=(g,m,x=0,y=0,z=0,w=1,h=1,d=1,yaw=0,rz=0)=>{
    const [u,v]=world(x,z)
@@ -628,10 +867,8 @@ function createCars({cube,sphere,plane,outdoorRoundLevels,obj,paint,sky}){
     bar(alloy,x+.004,.795,k*.897,.147,.022,.004)
    }
    // Swept stem, painted cap, slim repeater and a flatter rear-facing lens.
-   bar(black,.804,.966,k*.873,.07,.044,.184,k*.29)
-   put(sphere,coat,.774,1.013,k*.964,.094,.061,.132,k*.12)
-   bar(alloy,.862,1.004,k*.998,.012,.011,.12,-k*.08)
-   put(sphere,mirror,.697,1.011,k*.971,.024,.047,.107,k*.12)
+   bar(black,.779,.974,k*.873,.07,.044,.204,k*.29)
+   put(sphere,mirror,.697,1.016,k*.971,.014,.052,.113,k*.178)
    if(type===1){
     for(const s of [-1,1]){
      bar(alloy,-.54+s*.44,1.52,k*.535,.886,.032,.038,0,-s*.039)
