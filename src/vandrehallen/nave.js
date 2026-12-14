@@ -2,6 +2,7 @@ import * as T from 'three'
 import {buildReadingCase,readingBay} from './reading.js'
 import {buildGalleryWall} from './gallery.js'
 import {buildChamberLanding} from './chamber-landing.js'
+import {buildLandingColumns} from './landing-columns.js'
 import {buildPortraitBay} from './portrait-bay.js'
 
 const P=Math.PI
@@ -477,8 +478,7 @@ function buildColonnade(geometry,timber,{guardPier,hearthPier},{vault,halfVault}
   }
 
   function pier(x,z,raised=false){
-    // Raised square dies at the hearth and high landing. Keep both
-    // abaci at the same spring line as the guard piers.
+    // The raised hearth die keeps its abacus level with the guard piers.
     const lift=raised?.62:0
     if(raised){
       const die=surface('marble_01',1,1,x<0?0x5d5148:0x8e7168)
@@ -546,8 +546,7 @@ function buildColonnade(geometry,timber,{guardPier,hearthPier},{vault,halfVault}
   function buildLandingArches(){
     // R-landing2, Q-pict-stair-oblique: a raised die and twin arches on
     // the transverse floor band, separate from the far guard support.
-    pier(-26.5,0,true)
-    pier(34,0,true)
+    buildLandingColumns(geometry,shaft)
     for(const a of [-1,1]){
       const reach=a<0?4.21:6.86
       obj(head(reach/2-.31,1.64,.31,.62,2),bayPlaster,-26.81,4.73,a*reach/2,1,1,1,P/2)

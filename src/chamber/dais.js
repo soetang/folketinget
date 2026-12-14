@@ -153,7 +153,7 @@ function pleatedFlag(lean,rake){
 function deskJoinery({obj},chamberFinish){
  // Sweep the moulding around each bow, including the rounded posts.
  // Vertex tints give the deep rebates and undercuts a contact shadow even
- // in diffuse light. All four desks and both book stops share one mesh.
+ // in diffuse light. The desks, enclosure and book stops share one mesh.
  const positions=[],uv=[],colors=[],indices=[]
  function vertex(x,y,z,u,v,tint){
   positions.push(x,y,z)
@@ -189,6 +189,7 @@ function deskJoinery({obj},chamberFinish){
  }
  bowedDesks(sweep)
  clerksCounter(sweep)
+ stairEnclosure(sweep)
  bookStops(sweep)
  const joinery=texturedTriangles(positions,uv,indices,colors)
  const timber=new T.MeshStandardMaterial({map:chamberFinish.oak.map,color:0xb17440,
@@ -236,32 +237,56 @@ function bowedDesks(sweep){
  for(const path of [side,mirror(side)])sweep(path,profile(wing))
 }
 
-function clerksCounter(sweep){
- // The shared counter stands outside the left landing. Round both
- // corners into the side returns. A hollow apron leaves space under
- // the desktop for knees, shoes and the raised rests.
+function counterPaths(left,right,z){
+ // Quarter circles turning back towards the windows. The inner face
+ // stays put as the bead and rim project out around both corners.
  function returnPath(inset,back){
   const points=[],radius=.18-inset
   for(const s of [-1,1]){
-   const x=s<0?-6.14:-3.555
+   const x=s<0?left:right
    const end=[x+s*radius,back,.8,s,0]
    if(s<0)points.push(end)
    for(let i=0;i<=6;i++){
     const a=P*(i+(s<0?-6:0))/12,dx=Math.sin(a),dz=Math.cos(a)
-    points.push([x+radius*dx,-2.99+radius*dz,.81+.28*dz,dx,dz])
+    points.push([x+radius*dx,z+radius*dz,.81+.28*dz,dx,dz])
    }
    if(s>0)points.push(end)
   }
   return points
  }
  const outer=returnPath(0,-3.94),inner=returnPath(.055,-3.94)
+ const apron=[...outer,...inner.reverse().map(([x,z])=>[x,z,.71,0,0])]
+ return {outer,apron,returnPath}
+}
+
+function clerksCounter(sweep){
+ // The shared counter stands outside the left landing. A hollow apron
+ // leaves space under the desktop for knees, shoes and the raised rests.
+ const {outer,apron,returnPath}=counterPaths(-6.14,-3.555,-2.99)
  sweep(outer,[[0,0,.37],[.075,0,.79],[.09,.012,1.22],[.108,0,.88],
   [.458,0,.86],[.48,0,1.07]])
- sweep([...outer,...inner.reverse().map(([x,z])=>[x,z,.71,0,0])],[
+ sweep(apron,[
   [.48,0,.85],[counter-.128,0,.92],[counter-.108,.015,1.23],
   [counter-.09,0,.66],[counter+.111,0,.99],[counter+.127,.012,1.24],
   [counter+.148,.012,1.43]])
  sweep(returnPath(.055,-3.205),[[counter-.053,0,.54],[counter-.012,0,.94],[counter,0,1.21]])
+}
+
+function stairEnclosure(sweep){
+ // R-desks1: about 3½ tread widths beyond the speaker's stair. Pull
+ // the bead back to z=-3.40 to keep the passage behind the ministers.
+ const {apron}=counterPaths(3.575,5.685,-3.595)
+ sweep(apron,[
+  [0,0,.32],[.074,0,.76],[.09,.012,1.22],[.108,0,.81],[.18,0,.94],
+  [1.453,0,.96],[1.497,0,.57],[1.512,.015,1.14],[1.526,.015,1.39],
+  [1.541,0,.71],[1.568,0,.97],[1.724,0,.98],[1.739,0,.6],
+  [1.753,.012,1.16],[1.768,.012,1.44],[1.776,.006,1.53]
+ ])
+ // The higher ledge spans the two returns, leaving the well open.
+ sweep([[3.45,-3.85,.89],[5.81,-3.85,.89],[5.81,-3.94,.72,0,0],[3.45,-3.94,.72,0,0]],[
+  [0,0,.3],[1.72,0,.52],[1.795,0,.88],[1.816,.014,1.21],[1.83,0,.54],
+  [1.858,.011,.92],[1.873,.034,1.18],[1.898,.034,1.36],[1.91,.023,1.49]
+ ])
 }
 
 function bookStops(sweep){
