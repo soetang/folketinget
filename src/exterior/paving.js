@@ -1,3 +1,4 @@
+import {eastEntry} from './east-entry.js'
 import * as T from 'three'
 import {westAxis} from '../city/west-approach.js'
 
@@ -126,14 +127,15 @@ function paveInnerCourt(field,obj,paint){
   return new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.011,roughness:.91})
  }
  const panels=finish('panels'),walk=finish('walk'),axis=finish('axis')
- function strip(m,x0,x1,z0,z1,origin,period,start=24){
+ function strip(m,x0,x1,z0,z1,origin,period,start=24,height=0,length=5){
   const g=new T.PlaneGeometry(x1-x0,z1-z0)
   const {uv,position}=g.attributes
   const x=(x0+x1)/2,z=(z0+z1)/2
   for(let i=0;i<4;i++)uv.setXY(i,(x+position.getX(i)-origin)/period,
-                              (position.getY(i)-z+start)/5)
-  obj(g,m,x,0,z,1,1,1,0,-P/2)
+                              (position.getY(i)-z+start)/length)
+  obj(g,m,x,height,z,1,1,1,0,-P/2)
  }
+ const sill=finish('sill')
  strip(axis,-2.6,2.6,-42,25,-2.6,5.2)
  for(const side of [-1,1]){
   function run(m,a,b,from,to,origin=a){
@@ -147,8 +149,22 @@ function paveInnerCourt(field,obj,paint){
    run(walk,23.8,31,-50,start)
    run(walk,23.8,edge,start,end)
    run(walk,23.8,31,end,-1)
-   strip(finish('sill'),-31,-edge,start,end,-31,4.05,end)
-  }else run(walk,23.8,31,-50,-1)
+   strip(sill,-31,-edge,start,end,-31,4.05,end)
+  }else{
+   const {edge,start,end,rise,axis:door}=eastEntry
+   run(walk,edge,31,-50,start)
+   // Continue the flags and diamond field around a bordered inset on
+   // the stair axis. The kerb exposes a stone face at the tower end.
+   const band=(a,b,to=31)=>strip(walk,edge,to,a,b,edge,7.2,24,rise)
+   band(start,door-3)
+   band(door-3,door+3,26.95)
+   band(door+3,end)
+   strip(sill,26.95,31,door-3,door+3,26.95,4.05,door+3,rise,6)
+   const face=new T.PlaneGeometry()
+   obj(face,0x92877a,edge,rise/2,(start+end)/2,end-start,rise,1,-P/2)
+   for(const z of [start,end])
+    obj(face,0x92877a,(edge+31)/2,rise/2,z,31-edge,rise,1,z===start?P:0)
+  }
   run(walk,13.2,18,-1,25)
   run(walk,18,31,-1,9,13.2)
  }

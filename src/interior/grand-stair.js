@@ -573,9 +573,10 @@ function foldedSoffit(){
 
 // 1926, plate 2: dark flared courses, a separate flat
 // under the lamps, then the narrow well. Fill to the flags at each end.
-function approach({box,shadow,cyl,orb,face},{brass,glow},{marble},stone,wash,Z){
+const scroll=new T.TorusGeometry(.053,.009,6,16,1.72*P)
+function approach({obj,box,shadow,cyl,orb,face},{brass,glow},{marble},stone,wash,Z){
  const {going,count}=stairFlights[0],deck=level(count)
- const bronze=0x493729
+ const bronze=0x2c2922
  for(let i=0;i<count;i++){
   const start=apronToe+i*going,end=i===count-1?0:start+going
   const w=5.44-.14*i,y=level(i+1),depth=end-start
@@ -608,14 +609,24 @@ function approach({box,shadow,cyl,orb,face},{brass,glow},{marble},stone,wash,Z){
   grip(41+side*1.81,-.49,deck+.83,.47,level(6)+.88)
   standard(post,z,deck+.65)
  }
+ // Individual pear bulbs above an open iron basket.
  function standard(x,z,y){
-  for(const [v,r,h,t] of [[.065,.169,.13,.15],[.17,.13,.09,.062],[.96,.053,1.5,.044],
-    [1.73,.062,.1,.082],[1.84,.074,.15,.216],[1.94,.232,.065,.222]])
+  for(const [v,r,h,t] of [[.038,.174,.075,.17],[.13,.124,.12,.087],[.88,.065,1.44,.061],
+    [1.64,.077,.085,.098],[1.895,.251,.068,.258]])
    cyl(bronze,x,y+v,z,r,h,t)
-  for(const v of [.134,.23,.91,1.68,1.78])cyl(brass,x,y+v,z,v<.2?.15:.072,.03)
-  orb(glow,x,y+2.01,z,.214,.121,.214)
+  for(const [v,r] of [[.081,.14],[.196,.14],[.86,.083],[1.57,.083],[1.609,.083],[1.869,.26],[1.929,.26]])
+   cyl(brass,x,y+v,z,r,.019)
+  for(let i=0;i<8;i++){
+   const a=i*P/4,dx=Math.sin(a),dz=Math.cos(a)
+   cyl(bronze,x+.063*dx,y+.89,z+.063*dz,.011,1.39,.011,8)
+   obj(scroll,bronze,x+.132*dx,y+.145,z+.132*dz,1,1,1,a+P/2)
+   box(bronze,x+.153*dx,y+1.757,z+.153*dz,.021,.252,.024,a,.655)
+   obj(scroll,bronze,x+.163*dx,y+1.806,z+.163*dz,.78,.83,.78,a+P/2)
+   cyl(bronze,x+.214*dx,y+1.953,z+.214*dz,.026,.067,.034,10)
+   orb(glow,x+.214*dx,y+2.031,z+.214*dz,.041,.073,.041)
+  }
   const facing=Z(0)<Z(-1)?0:P
-  face(wash,x,y+2.02,Z(-.51),1.85,1.85,facing)
+  face(wash,x,y+2.02,Z(-.68),1.85,1.85,facing)
  }
 }
 

@@ -1,3 +1,4 @@
+import {eastEntry} from './east-entry.js'
 import {buildTingStair} from './ting-stair.js'
 import {westAxis} from '../city/west-approach.js'
 import {addRoyalSign} from './royal-sign.js'
@@ -36,7 +37,6 @@ export function buildKongeporten(geometry,facades,{out}){
 
   for(const base of facades.footprints)block(...base)
   block(-5.003,memorialZ,.60,4)
-  block(29.4,-18.5,2.7,3.84)
   for(const side of sides){
     block(side*3.13,-41.61,1.45,.78)
     block(side*3.12,-78.86,1.32,.72)
@@ -1168,6 +1168,7 @@ function addSentryPosts({paint,shadow,cyl,box,orb,obj,iron,face,sky},{ashMaps},b
     sentryBox(-28.32,westAxis-s*3.93,P/2)
     // The pair by the bronzes outside the west range face Prins Jørgens Gård.
     sentryBox(-57.7,westAxis+s*5.85,-P/2)
+    lampPost(eastEntry.edge+1.38,eastEntry.axis+s*eastEntry.lampOffset,eastEntry.rise)
     lampPost(-25.18,westAxis-s*5.19)
     block(-28.88,westAxis-s*2.07,2.25,.95)
   }
@@ -1210,23 +1211,23 @@ function addSentryPosts({paint,shadow,cyl,box,orb,obj,iron,face,sky},{ashMaps},b
     hex(white,3.065,.104,.04,.008)
   }
 
-  function lampPost(u,v){
-    block(u,v,.74,.74);shadow(u,v,1.75,1.75)
-    box(ash,u,.15,v,.74,.3,.74)
-    obj(plinth,ash,u,0,v,1,1,1)
-    obj(stem,cast,u,0,v,1,1,1)
-    cyl(glass,u,2.75,v,.205,.44,.227,12)
-    orb(white,u,2.728,v,.075,.117,.075)
+  function lampPost(u,v,y=0){
+    block(u,v,.74,.74);shadow(u,v,1.75,1.75,y+.045)
+    box(ash,u,y+.15,v,.74,.3,.74)
+    obj(plinth,ash,u,y,v,1,1,1)
+    obj(stem,cast,u,y,v,1,1,1)
+    cyl(glass,u,y+2.75,v,.205,.44,.227,12)
+    orb(white,u,y+2.728,v,.075,.117,.075)
     for(let j=0;j<6;j++){
       const a=j*P/3,dx=Math.sin(a),dz=Math.cos(a)
-      orb(cast,u+.105*dx,1.745,v+.105*dz,.033,.104,.032,a,-.53)
-      orb(cast,u+.066*dx,1.991,v+.066*dz,.022,.079,.025,a,.14)
-      orb(cast,u+.067*dx,2.213,v+.067*dz,.022,.091,.026,a,-.21)
-      orb(cast,u+.101*dx,2.391,v+.101*dz,.038,.112,.037,a,.7)
-      box(iron,u+.218*dx,2.751,v+.218*dz,.016,.453,.018,a,.05)
+      orb(cast,u+.105*dx,y+1.745,v+.105*dz,.033,.104,.032,a,-.53)
+      orb(cast,u+.066*dx,y+1.991,v+.066*dz,.022,.079,.025,a,.14)
+      orb(cast,u+.067*dx,y+2.213,v+.067*dz,.022,.091,.026,a,-.21)
+      orb(cast,u+.101*dx,y+2.391,v+.101*dz,.038,.112,.037,a,.7)
+      box(iron,u+.218*dx,y+2.751,v+.218*dz,.016,.453,.018,a,.05)
     }
-    cyl(iron,u,2.958,v,.248,.055)
-    obj(cap,patina,u,0,v,1,1,1)
-    orb(iron,u,3.421,v,.043,.055,.043)
+    cyl(iron,u,y+2.958,v,.248,.055)
+    obj(cap,patina,u,y,v,1,1,1)
+    orb(iron,u,y+3.421,v,.043,.055,.043)
   }
 }

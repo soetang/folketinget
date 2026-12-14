@@ -1,3 +1,4 @@
+import {eastEntry,eastSteps} from './east-entry.js'
 import {westAxis} from '../city/west-approach.js'
 import {innerDronningeporten} from './dronningeporten.js'
 import {folketingDoor} from './transoms.js'
@@ -942,7 +943,7 @@ function courtBalcony(k){
 }
 function courtDoor(k){
   const t=-k*P/2
-  const at=(u,y,v)=>[k*(31-v),y,(k<0?westAxis:-18.5)+k*u]
+  const at=(u,y,v)=>[k*(31-v),y,(k<0?westAxis:eastEntry.axis)+k*u]
   const B=(m,u,y,v,w,h,d)=>box(m,...at(u,y,v),w,h,d,t)
   const top=k>0?6.83:4.7
   if(k>0)B(stones[9],0,3.83,.21,4.93,7.66,.47)
@@ -956,28 +957,10 @@ function courtDoor(k){
     B(granite,s*2.08,.35,.75,.73,.7,1.19)
   }
   if(k>0){
-    folketingSteps(B)
+    eastSteps(geometry,finishes,{B,at,t,footprints})
     folketingDoor(geometry,{B,at,t,panes})
   }else innerDronningeporten(geometry,finishes,{B,at,t,top})
   B(granite,0,7.85,.64,4.96,.28,1.3)
-}
-function folketingSteps(B){
-  // The seven risers run between capped cheeks, inside the existing step footprint.
-  for(let i=0;i<7;i++)B(granite,0,(i+1)*.09,.77+(6-i)*.32,3.84,(i+1)*.18,.34)
-  B(granite,0,.63,.528,3.84,1.26,.162)
-  for(const s of [-1,1]){
-    B(mould,s*1.611,.778,1.804,.591,1.556,1.905)
-    for(const [y,h,w] of [[.205,.39,.61],[1.121,.843,.547],[1.573,.133,.615],[1.681,.088,.546]])
-      B(granite,s*1.611,y,2.483,w,h,.663)
-    B(stones[10],s*1.832,4.212,1.027,.149,5.183,.175)
-    B(granite,s*1.967,4.405,.89,.129,5.683,.187)
-  }
-  B(mould,0,7.06,.7,3.88,.5,.75)
-  B(stones[10],0,7.37,.76,4.32,.19,.85)
-  B(granite,0,7.226,1.117,.726,.763,.348)
-  B(mould,0,6.897,1.224,.793,.118,.251)
-  for(const s of [-1,1])for(const x of [.082,.221])
-    B(stones[10],s*x,7.235,1.298,.07,.513,.069)
 }
 // The tunnel runs between two solid ranges. No backing spans the lower 8.08 m.
 for(const k of [-1,1]){
@@ -1015,7 +998,7 @@ function courtRange(k){
     box(stone,54,12.5,-37.75,1,25,24.5)
     box(stone,54,12.5,-1.25,1,25,20.5)
   }
-  const axis=k<0?westAxis:-18.5
+  const axis=k<0?westAxis:eastEntry.axis
   for(const z of courtAxes(k)){
     const width=k<0?royalBayWidth(z):z<-21?29/6:5
     bay(k*31,z,width,-k*P/2,true,{door:z===axis})
