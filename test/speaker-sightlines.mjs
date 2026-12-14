@@ -9,7 +9,7 @@ function opaque({geometry,material}){
   material.visible&&!material.transparent&&material.depthWrite&&!material.alphaTest
 }
 
-function solids(scene){
+function solids(scene,low=8.39,high=12.4){
  const result=[],matrix=new Matrix4()
  scene.traverseVisible(mesh=>{
   if(!mesh.isInstancedMesh||!opaque(mesh))return
@@ -19,7 +19,7 @@ function solids(scene){
    mesh.getMatrixAt(i,matrix)
    matrix.premultiply(mesh.matrixWorld)
    const box=geometry.boundingBox.clone().applyMatrix4(matrix)
-   if(box.max.y<8.39||box.min.y>12.4)continue
+   if(box.max.y<low||box.min.y>high)continue
    if(matrix.elements.slice(0,12).filter(n=>Math.abs(n)>1e-8).length===3)result.push(box)
   }
  })
@@ -54,4 +54,12 @@ export function checkSightlines({hall,interior}){
  assert(!behind(41,10),'visible through the doors')
  assert(!behind(41,14),'visible above the panels')
  assert(behind(36,10),'hidden behind the rear wall')
+}
+export function checkGateWing({out}){
+ const boxes=solids(out,0,25)
+ // The courses meet at y=8.08, rounded separately to float32. Any ray
+ // clearing the first section climbs at least 5 mm before the second:
+ // (.039 / (85 - 54.499)) * (8.079 - 3) > .006.
+ cover(boxes,'x',54.499,'z',-78.4,-25.6,'y',.1,8.079)
+ cover(boxes,'x',54.46,'z',-78.4,-25.6,'y',8.081,24.9)
 }

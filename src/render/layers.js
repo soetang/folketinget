@@ -6,7 +6,7 @@ import {approachRooms} from './approach.js'
 import {clipped,cullRoom,revealForBake} from '../visibility.js'
 import {contactLighting} from '../lighting.js'
 import * as T from 'three'
-import {createOpenings} from './openings.js'
+import {createOpenings,behindGateWing} from './openings.js'
 
 const P=Math.PI
 
@@ -62,12 +62,13 @@ function needsRoomCulling(scene){
 }
 
 const litRooms=new Set([ground,interior,hall,royal.suite])
-function roomOcclusion(scene){
+function roomOcclusion(scene,override){
+ if(override)return override
  if(scene!==ground&&scene!==interior)return
  if(walkState.upper&&!walkState.visitorLayer&&speakerView(C))return behindRearWall
 }
 
-function drawLayer(scene,final,planes){
+function drawLayer(scene,final,planes,occluded){
  if(scene===hall)prepareHallShadows()
  // The street shell overlaps the rooms. Only sample interior lighting
  // when the frame includes a layer with room finishes.
@@ -75,7 +76,7 @@ function drawLayer(scene,final,planes){
  const previous=R.clippingPlanes
  if(planes)R.clippingPlanes=planes
  if(needsRoomCulling(scene)){
-  cullRoom(C,scene,planes?.[0],roomOcclusion(scene))
+  cullRoom(C,scene,planes?.[0],roomOcclusion(scene,occluded))
  }
  poseActors(scene)
  if(scene===out&&sun.shadow.needsUpdate)bakeExterior(R,scene,C,[...levels,...maskBatches])
@@ -83,9 +84,6 @@ function drawLayer(scene,final,planes){
  if(planes)R.clippingPlanes=previous
 }
 const walkNear=C.near
-function largeRoundBatch(mesh,full,level){
- return level&&mesh.isInstancedMesh&&!mesh.material.transparent&&mesh.count*full.index.count/3>=3000
-}
 const {levels,updateOutdoorRounds}=(()=>{
  const levels=[],instance=new T.Matrix4()
  for(const mesh of out.children){
@@ -234,6 +232,10 @@ function drawPalace(x,z){
  drawLayer(out,!view)
  if(!view)return
  if(view==='foyer')return drawMainFloors(x,z,true)
+ drawFrontage(view)
+}
+function drawFrontage(view){
+ if(view==='wing')return drawLayer(interior,true,undefined,behindGateWing)
  if(view!=='upper')drawLayer(ground,view==='trim')
  if(view!=='trim')drawLayer(interior,true)
 }
@@ -293,6 +295,10 @@ function render(p){
  drawPalace(x,z)
 }
 return {contactPass,render,prepareNearby:approachRooms(walkState,{ground,visitor,interior,hall,royal,redHall})}
+}
+
+function largeRoundBatch(mesh,full,level){
+ return level&&mesh.isInstancedMesh&&!mesh.material.transparent&&mesh.count*full.index.count/3>=3000
 }
 
 function installExteriorCulling(out,sun){
