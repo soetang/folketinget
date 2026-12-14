@@ -1,4 +1,5 @@
 import {outsideMap} from '../map.js'
+import {byLawCase,lawCase} from '../vandrehallen/constitution.js'
 import {halfFlight,nosings,wingFront} from './assembly.js'
 import {redX,redZ,redYaw,inGroupRoom} from './red-route.js'
 
@@ -104,7 +105,7 @@ function chamberEnd(x,z){
 }
 function vandrehallenPlace(x,z){
  if(x<=43||z>7)return 2
- if(x<=47.43&&Math.abs(z+24.5)<2)return 14
+ if(byLawCase(x,z))return 14
  if(z>=-45&&z< -30)return 3
  if(z> -6)return 4
  return 2
@@ -205,7 +206,9 @@ function indoorMap(layer,projection){
      <path d="M30.6 -75Q31 -65 40 -64 M51.4 -75Q51 -65 42 -64
       M33 -75Q33 -67.7 40 -66.5 M49 -75Q49 -67.7 42 -66.5
       M35.4 -75Q35.4 -70 40 -69 M46.6 -75Q46.6 -70 42 -69" fill="none" stroke="#36685d" stroke-width="1.1"/>
-     <path fill="#92623e" stroke="none" d="M45.8 -26H48V-23.4H45.8Z M46.6 -2H47.34V0H46.6Z"/>
+     <rect fill="#92623e" stroke="none" x="${lawCase.x-lawCase.depth/2}" y="${lawCase.z-lawCase.width/2}"
+      width="${lawCase.depth}" height="${lawCase.width}"/>
+     <path fill="#92623e" stroke="none" d="M46.6 -2H47.34V0H46.6Z"/>
      <path fill="#62676b" stroke="none" d="M38.38 22.96A2.663 2.663 0 0 0 37.22 21.49L36.97 21.91A2.173 2.173 0 0 1 37.91 23.11Z"/>
      <path d="M39.39 23.78L39.2 22.71M42.61 23.78L42.8 22.71" stroke="#885925" stroke-width=".16"/>
      <path d="M44.87 19.47h.86v.86h-.86Z" fill="#70655a"/>
@@ -219,7 +222,7 @@ function indoorMap(layer,projection){
             [56,18,'Gennemgangsværelset',40,29,-52.8,'77.5 16.6'],
             [42,23,'Vandrehallen',24,34,-18.5],[66,23,'Paternoster',21,33.3,-30.5],
             [15,47,'Portrætter',18,53,19.9],[35,47,'Læsepulten',19.5,47,-1],
-            [59,47,'Grundloven',21,47,-25.6],[78,47,'Galleriet',14.5,45.21,-36],[92,47,'Foyer',10,53,-59],
+            [59,47,'Grundloven',21,lawCase.x,lawCase.z],[78,47,'Galleriet',14.5,45.21,-36],[92,47,'Foyer',10,53,-59],
             [16,53.5,'Landstingssalen',29,48.5,40,'1.6 49'],
             [49,53.5,'Samtaleværelset',31,54.5,-13,'45.8 49'],[91,53.5,'Folketingssalen',30,53.4,-77.5,'101 49']]
    }else{

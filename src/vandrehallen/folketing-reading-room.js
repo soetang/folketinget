@@ -80,12 +80,15 @@ function frame(box,m,u,v,r,half){
   box(m,u,2.883,v,2*half+.37,.055,.445,r)
 }
 
+// Position joinery in the plane of a wall, with depth toward the room.
+function wallParts(box,u,v,r){
+  const c=Math.cos(r),s=Math.sin(r)
+  return (m,x,y,z,w,h,d)=>box(m,u+c*x+s*z,y,v-s*x+c*z,w,h,d,r)
+}
+
 // Glazing bars are offset from the solid transom and the two stiles.
 function glazedPair(box,{white,brass},oak,u,v,r){
-  const c=Math.cos(r),s=Math.sin(r)
-  function trim(m,x,y,z,w,h,d){
-    box(m,u+c*x+s*z,y,v-s*x+c*z,w,h,d,r)
-  }
+  const trim=wallParts(box,u,v,r)
   trim(white,0,1.373,0,1.89,2.69,.122)
   trim(0xb9c3cf,0,1.773,.07,1.69,1.758,.042)
   for(const a of [-1,1]){
@@ -100,10 +103,7 @@ function glazedPair(box,{white,brass},oak,u,v,r){
 }
 
 function settle({box,shadow},oak,u,v,r,width){
-  const s=Math.sin(r),c=Math.cos(r),cloth=0x393859
-  function part(m,x,y,d,w,h,b){
-    box(m,u+x*c+s*d,y,v-x*s+c*d,w,h,b,r)
-  }
+  const cloth=0x393859,part=wallParts(box,u,v,r)
   part(oak,0,.254,0,width,.181,.817)
   part(cloth,0,.414,.082,width-.21,.146,.659)
   part(cloth,0,.698,-.327,width-.17,.542,.193)
@@ -179,9 +179,7 @@ function daylight(paint){
 
 function sash({face,box},white,light,u,v,r){
   const s=Math.sin(r),c=Math.cos(r)
-  function trim(x,y,d,w,h,b){
-    box(white,u+x*c+s*d,y,v-x*s+c*d,w,h,b,r)
-  }
+  const trim=wallParts(box,u,v,r).bind(null,white)
   trim(0,.5,-.294,2,1,.92)
   trim(0,4.59,-.3,2,.81,.9)
   trim(0,.996,-.24,2.1,.068,1)

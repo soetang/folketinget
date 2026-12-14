@@ -1,5 +1,6 @@
 import {westKerbOpen} from '../city/west-approach.js'
 import {conversationOpen} from '../vandrehallen/conversation-room.js'
+import {lawCase} from '../vandrehallen/constitution.js'
 
 // The three plans use world coordinates. Keep the obstacle arrays live:
 // the herd joins asynchronously and its bounds move throughout the walk.
@@ -257,7 +258,7 @@ export function walkableAreas({
   if(Math.abs(z+28.1)<.61&&x>44.54)return false
   if(insideBox(x,z,46.72,-8.9,.61,.61))return false
   // Carry the Grundloven exclusion through to the wall behind the case.
-  return !(Math.abs(z+24.5)<1.74&&x>=45.75)
+  return !(Math.abs(z-lawCase.z)<lawCase.width/2+.24&&x>=lawCase.x-lawCase.depth/2-.25)
  }
 
  return {outsideValid,groundValid,upperValid}

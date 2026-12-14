@@ -3,6 +3,17 @@ import * as T from 'three'
 
 const P=Math.PI
 
+// World metres. The long edge runs along Z, beside the Folketing-side
+// doorway. Keep the whole caption on the slate, with 41 mm to its edge.
+export const lawCase={x:46.55,z:-24.95,width:2.54,depth:1.10}
+export const lawBay=lawCase.z+18.5
+
+// Stop at the back of the case: the adjoining room is within reading
+// distance through the wall, and the open doorway belongs to the hall.
+export function byLawCase(x,z){
+ return x>43&&x<=lawCase.x+lawCase.depth/2&&Math.abs(z-lawCase.z)<lawCase.width/2+.5
+}
+
 export function buildConstitution(geometry,timber,rooms,walkState,{C,$,focusView,clearControls}){
 const {obj,box,orb,face,cyl,square,paint,shadow}=geometry
 const {panelFinish}=timber
@@ -16,7 +27,7 @@ for(const X of [-9.6,9.6]){
 }
 
 // Grundloven: open at §§ 23–39, as in the photograph of the full case.
-const X=-6,Z=-5.55
+const X=lawBay,Z=41-lawCase.x
 const B=(m,x,y,z,...a)=>box(m,X+x,y,Z+z,...a)
 // Small chased details share one lower-poly silver bead.
 const bead=new T.SphereGeometry(1,10,6)
@@ -55,25 +66,27 @@ return createLawReader(text,walkState,{C,$,focusView,clearControls})
 
 function buildCaseBase(){
  // Slate lining, shaded at the rebate and under the card and key.
+ const {width,depth}=lawCase
+ const lining=width-.03
  const slate=print(1024,368,c=>{
   const wash=c.createLinearGradient(0,0,85,368)
   wash.addColorStop(0,'#444648');wash.addColorStop(.64,'#666971');wash.addColorStop(1,'#595c61')
   c.fillStyle=wash;c.fillRect(0,0,1024,368)
   c.strokeStyle='#20262a';c.lineWidth=5;c.shadowBlur=15;c.shadowColor='#141418'
   c.strokeRect(2,2,1020,364)
-  c.translate(512,184);c.scale(1024/2.97,368/1.07)
+  c.translate(512,184);c.scale(1024/lining,368/(depth-.03))
   c.fillStyle='#242123';c.fillRect(-.776,-.499,1.552,.998)
   c.shadowBlur=5;c.shadowOffsetY=2
   c.fillRect(.846,-.165,.366,.228)
   c.beginPath();c.arc(1.029,.11,.025,0,2*P);c.fill()
   c.fillRect(1.025,.13,.008,.15);c.fillRect(1.03,.256,.018,.02)
  })
- shadow(X,Z,4.7,2.1,.043)
- B(blackMarble,0,.07,0,2.71,.14,.86)
- B(wood,0,.481,0,2.65,.682,.81)
- B(gunmetal,0,.834,0,2.9,.024,1.04)
- B(wood,0,.866,0,3,.04,1.1)
- B(slate,0,.89,0,2.97,.008,1.07)
+ shadow(X,Z,width+1.7,2.1,.043)
+ B(blackMarble,0,.07,0,width-.29,.14,.86)
+ B(wood,0,.481,0,width-.35,.682,.81)
+ B(gunmetal,0,.834,0,width-.10,.024,1.04)
+ B(wood,0,.866,0,width,.04,depth)
+ B(slate,0,.89,0,lining,.008,depth-.03)
 }
 
 function buildGlassHood(){
@@ -99,7 +112,7 @@ function buildGlassHood(){
    vec4 world=modelMatrix*instanceMatrix*vec4(position,1.);
    vec4 mvPosition=viewMatrix*world;
    eye=(cameraPosition-world.xyz)*mat3(modelMatrix);
-   pane=position.xz*vec2(3.,1.1);
+   pane=(mat3(instanceMatrix)*position).xz;
    gl_Position=projectionMatrix*mvPosition;
    #include <clipping_planes_vertex>
   }`,
@@ -121,15 +134,17 @@ function buildGlassHood(){
  })
  const glass=new T.MeshBasicMaterial({color:0xbce4e1,transparent:true,opacity:.08,depthWrite:false})
  const jade=0x185244,glint=0x85c7b5
- B(lid,0,1.125,0,3,.008,1.1)
+ const {width,depth}=lawCase
+ B(lid,0,1.125,0,width,.008,depth)
  for(const a of [-1,1]){
-  B(glass,0,1.007,a*.547,3,.226,.006)
-  B(glass,a*1.497,1.007,0,.006,.226,1.09)
-  B(jade,0,1.125,a*.55,3,.008,.005)
-  B(jade,a*1.5,1.125,0,.005,.008,1.1)
-  B(glint,0,1.129,a*.55,3,.001,.005)
-  B(glint,a*1.5,1.129,0,.005,.001,1.1)
-  for(const b of [-1,1])B(jade,a*1.496,1.007,b*.547,.006,.226,.006)
+  const u=a*width/2,v=a*depth/2
+  B(glass,0,1.007,v-a*.003,width,.226,.006)
+  B(glass,u-a*.003,1.007,0,.006,.226,depth-.01)
+  B(jade,0,1.125,v,width,.008,.005)
+  B(jade,u,1.125,0,.005,.008,depth)
+  B(glint,0,1.129,v,width,.001,.005)
+  B(glint,u,1.129,0,.005,.001,depth)
+  for(const b of [-1,1])B(jade,u-a*.004,1.007,b*(depth/2-.003),.006,.226,.006)
  }
 }
 
@@ -567,14 +582,13 @@ addEventListener('keydown',e=>{
  }
 },true)
 const direction=new T.Vector3(),toBook=new T.Vector3()
-// The room behind the display is within reading range through the wall.
 function besideCase(){
- return C.position.x<=47.43&&walkState.upper&&walkState.mode==='inside'&&!walkState.stair&&!walkState.riding
+ return byLawCase(C.position.x,C.position.z)&&walkState.upper&&walkState.mode==='inside'&&!walkState.stair&&!walkState.riding
 }
 return function(){
  let near=besideCase()&&!book.open&&$('atlas').hidden
  if(near){
-  toBook.set(46.55,9.39,-24.5).sub(C.position)
+  toBook.set(lawCase.x,9.39,lawCase.z).sub(C.position)
   near=toBook.lengthSq()<5.3&&C.getWorldDirection(direction).dot(toBook.normalize())>.88
  }
  if(prompt.hidden===near)prompt.hidden=!near

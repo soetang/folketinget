@@ -670,10 +670,10 @@ test('Samtaleværelset / Grundloven is out of sight behind the wall',()=>{
   assert(step().law,'missing prompt in front of the case')
   walk([45.2,-22.3,'upper',8.43,2])
   walk([49.75,-22.3,'upper',8.43,24])
-  walk([49.75,-24.1,'upper',8.43,24])
+  walk([49.75,-24.19,'upper',8.43,24],{precise:true})
   // Round the open leaf and face the book within reading range.
   push(Math.PI/2,'x',48.59)
-  app.face(1.38,-.32)
+  app.face(1.2,-.32)
   assert(!step().law,'Grundloven prompt through the wall')
   tap('KeyF')
   assert(!$('lawBook').open,'opened Grundloven through the wall')

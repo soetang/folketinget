@@ -47,7 +47,7 @@ import {landstingLeaves} from './vandrehallen/portrait-bay.js'
 import {buildNave} from './vandrehallen/nave.js'
 import {createBasketLights} from './vandrehallen/pendants.js'
 import {buildLandsting} from './interior/landsting.js'
-import {buildConstitution} from './vandrehallen/constitution.js'
+import {buildConstitution,lawCase} from './vandrehallen/constitution.js'
 import {buildNaveDetails} from './vandrehallen/details.js'
 import {buildFoyer} from './interior/foyer.js'
 import {buildGrandStair} from './interior/grand-stair.js'
@@ -502,7 +502,7 @@ const stops=[
 ['Rigsdagsgården',80,-18.5,P/2,.154],['Forhallen',51,-18.5,P/2,.025],
 ['Hovedtrappen',41,-24.9,0,.3],['Landstingssalen',41,25.5,P,-.016],
 ['Fællessalen',41,-62.23,0,.11],['Paternoster',35.5,-26.63,0,.025],
-['Grundloven',45.61,-24.37,-P/2,-.735],['Den Røde Gang',redX,redZ-32,redYaw,.041],
+['Grundloven',lawCase.x-1.28,lawCase.z+.10,-P/2,-.595],['Den Røde Gang',redX,redZ-32,redYaw,.041],
 ['Kongeporten',0,-52,0,.18],['Rytterstatuen',-7,55,-2.279,.37],
 ['Rideskolen',0,104,-.54,-.055],['Gårdporten',73,-66,0,.09],
 ['Tilhørerlogen',41.52,-62.59,.012,-.645],['Logetrappen',48,-27,0,.17],

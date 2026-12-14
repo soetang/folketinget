@@ -1,8 +1,10 @@
 import {texturedTriangles} from '../render/mesh-surface.js'
 import * as T from 'three'
 import {galleryBorder} from './gallery.js'
+import {lawBay} from './constitution.js'
 
 const P=Math.PI
+const lawReturn=lawBay+1.14
 
 export function buildNaveDetails(geometry,timber,rooms,{windowResponds,revealFront,arcadeFront}){
 const {obj,flush,box,face,cyl,paint}=geometry
@@ -13,6 +15,12 @@ buildFrieze({obj,box,paint,cream,chamberPortal,windowResponds,revealFront,arcade
 const overdoor=fresco(paint,1536,320,paintOverdoor)
 face(overdoor,chamberPortal+.36,4.59,0,3.3,.6875,P/2)
 buildCalendar({box,face,paint,walnut,glow})
+// In the case photograph the oak and scroll turn towards the visitor
+// on the caption side. Stop just short of the back of the glass.
+box(walnut,lawReturn,.91,-6.45,.14,1.76,.60)
+box(cream,lawReturn,1.98,-6.45,.14,.36,.60)
+for(const y of [.14,1.70,1.78])box(timber.edge,lawReturn,y,-6.45,.18,.065,.63)
+box(white,lawReturn,2.16,-6.45,.18,.04,.63)
 buildNaveScreens({box,cyl,cream,white})
 flush()
 }
@@ -120,6 +128,8 @@ function buildFrieze({obj,box,paint,cream,chamberPortal,windowResponds,revealFro
  border(-34.15,-6.85,-31.24,-6.85)
  galleryBorder(run,border(-28.76,-6.85,-26.52,-6.85,-26.52,-4.2))
  run(-10.5,-6.83,-4.9,-6.83,0)
+ const left=lawReturn-.072,right=lawReturn+.072
+ border(left,-6.63,left,-6.148,right,-6.148,right,-6.63)
  run(4.9,-6.83,10.5,-6.83,1.9/.99)
  // The rounded overdoors pick up the floral scroll in the hall view.
  // The plaster heads mask the ends of each course inside the reveal.

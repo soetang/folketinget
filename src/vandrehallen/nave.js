@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {buildReadingCase,readingBay} from './reading.js'
 import {buildConversationRoom} from './conversation-room.js'
+import {lawBay} from './constitution.js'
 import {buildGalleryWall} from './gallery.js'
 import {buildChamberLanding} from './chamber-landing.js'
 import {buildLandingColumns} from './landing-columns.js'
@@ -27,6 +28,9 @@ export function buildNave(geometry,timber,rooms,{pmFrames,pmPrints,basket}){
 
   buildChamberLanding(geometry,timber,rooms,{floor,arcade,basket})
   buildGalleryDoor(geometry,timber,lunettes,-30)
+  // The pale paired panels behind the book are separate from the
+  // dark timber doors leading into Samtaleværelset.
+  buildGalleryDoor(geometry,timber,lunettes,lawBay)
   buildConversationRoom(geometry,timber,rooms,lunettes)
   buildGalleryWall(geometry,timber,rooms,{panelOak:arcade.panelOak,...lunettes})
   buildReadingRoom(geometry,timber,rooms,arcade.panelOak)
@@ -758,7 +762,8 @@ function buildChimneyMonuments({paint,face,box,orb},stone,bronze){
   })})
   for(const a of [-1,1]){
     const x=2.12*a,z=-6.395
-    face(tablet,a*2.254,2.922,-6.848,1.152,1.142)
+    // Centre each cartouche over its bust, clear of the arch shoulder.
+    face(tablet,x,2.922,-6.848,1.152,1.142)
     for(const [y,h,w,m] of [[.03,.177,.54,stone],[.207,.045,.505,ashlar],
       [.252,1.139,.457,stone],[1.391,.044,.48,stone],[1.435,.064,.311,bronze]])
       box(m,x,y+h/2,z,w,h,w)
@@ -1133,7 +1138,7 @@ function lineChamberSill({box},{oak,walnut,brass},{marble,blackMarble}){
   box(walnut,-44,-.06,0,1,.1,3.5)
 }
 
-// Closed two-leaf door in the last gallery bay.
+// Closed two-leaf joinery in the gallery recesses.
 function buildGalleryDoor({obj,box,orb},{walnut,cream,brass},{niche},x){
   obj(niche,lime,x,2.7,-6.84,1,1,1)
   for(const a of [-1,1])box(lime,x+a*1.13,1.36,-6.735,.22,2.69,.21)
@@ -1146,8 +1151,10 @@ function buildGalleryDoor({obj,box,orb},{walnut,cream,brass},{niche},x){
       box(cream,u,y,-6.601,.737,h-.041,.022)
       box(y>2?0x524940:0xd9d3c5,u,y,-6.584,.657,h-.129,.016)
     }
-    box(brass,x+a*.09,1.165,-6.573,.066,.213,.061)
-    orb(brass,x+a*.09,1.188,-6.509,.048,.048,.063)
+    if(x!==lawBay){
+      box(brass,x+a*.09,1.165,-6.573,.066,.213,.061)
+      orb(brass,x+a*.09,1.188,-6.509,.048,.048,.063)
+    }
   }
   box(cream,x,2.921,-6.66,2.08,.121,.154)
 }
