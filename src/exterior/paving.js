@@ -75,7 +75,7 @@ function paveInnerCourt(field,obj,paint){
      }
     }
    }
-   const blue=[91,99,110],grey=[146,147,150],rose=[157,128,124],pale=[170,167,163]
+   const blue=[81,87,94],grey=[146,147,150],rose=[159,120,107],pale=[185,179,168]
    function square(){
     // One bay, including half the surrounding band and light square keys.
     course(0,0,n,n,48,48,blue)
@@ -91,7 +91,7 @@ function paveInnerCourt(field,obj,paint){
    }else if(kind==='axis'){
     // 4.24 m worn carriageway, dressed margins and three dark courses.
     course(0,0,n,n,48,48,blue)
-    course(35,0,954,n,2,5,[152,149,147])
+    course(35,0,954,n,2,5,[174,168,158])
     course(95,0,834,n,24,40,[135,131,132],true)
    }else if(kind==='walk'){
     course(0,0,n,n,60,48,[153,147,142])
@@ -103,6 +103,9 @@ function paveInnerCourt(field,obj,paint){
     c.stroke()
     course(0,0,32,n,2,48,blue)
     course(32,0,224,n,2,5,pale,true)
+    // Carriage-side gutter and dressed lip. The gate returns stay flush.
+    c.fillStyle='#24252abb';c.fillRect(22,0,10,n)
+    c.fillStyle='#ffeed6a0';c.fillRect(33,0,6,n)
     course(256,0,192,n,11,48,blue)
     course(274,22,156,980,9,46,rose)
    }else{
@@ -181,13 +184,13 @@ function paintAsphalt(c,random){
  c.fillRect(west,north,width,depth)
  // Slightly different runs of asphalt, patches and worn wheel paths.
  for(let x=57.5;x<90;x+=3.6){
-  c.fillStyle=random()<.5?'#2321230a':'#eee7dd09'
+  c.fillStyle=random()<.5?'#23212311':'#eee7dd0d'
   c.fillRect(x,north,3.6,depth)
   c.fillStyle='#302c2b12'
   c.fillRect(x,north,.044,depth)
  }
  for(let i=0;i<48;i++){
-  c.fillStyle=i%3?'#29262a10':'#ebdfce0d'
+  c.fillStyle=i%3?'#29262a19':'#ebdfce12'
   c.fillRect(57.5+random()*30,north+random()*(depth-4),.45+random()*2,.4+random()*4)
  }
  // Wheel tracks converge into the 5.2 m gate.
@@ -199,7 +202,7 @@ function paintAsphalt(c,random){
   c.lineTo(x+side*5,31)
   c.lineCap='round'
   for(let i=1;i<=6;i++){
-   c.strokeStyle='#29262905'
+   c.strokeStyle='#29262909'
    c.lineWidth=i*.19
    c.stroke()
   }
@@ -208,11 +211,18 @@ function paintAsphalt(c,random){
 
 function markParkingBays(c,random){
  // The 5 × 2.5 m bays run from the end of the projecting gable to the arcade approach.
+ // The lighter lane ends at the transverse parking row. Accumulated
+ // rubber and dirt follow the wheel pairs, even across vacant bays.
  const bays=37
+ const wear=c.createLinearGradient(84.6,0,89.6,0)
+ for(const [t,a] of [[0,'00'],[.22,'34'],[.52,'14'],[.81,'34'],[1,'62']])
+  wear.addColorStop(t,'#312b28'+a)
+ c.fillStyle=wear
+ c.fillRect(84.6,-59,5,bays*2.5)
  for(let j=0;j<=bays;j++){
   const z=-59+j*2.5
   for(let k=0;k<14;k++){
-   c.fillStyle=random()<.3?'#bbb9ae':'#d7d4c7'
+   c.fillStyle=random()<.3?'#bbb9ae':'#dfdccf'
    c.fillRect(84.6+k*.36,z-.045,.16,.09)
   }
   c.fillStyle='#d2cfc3'
@@ -293,7 +303,7 @@ function paveRigsdagsgaarden(paint,face){
   // Blend coarse weathering and fine aggregate over the paint and stone alike.
   c.setTransform(1,0,0,1,0,0)
   const noise=document.createElement('canvas')
-  for(let [size,alpha] of [[85,.072],[16,.066],[4,.084],[1,.21]]){
+  for(let [size,alpha] of [[85,.091],[16,.059],[4,.066],[1,.148]]){
    noise.width=w/size
    noise.height=h/size
    const ctx=noise.getContext('2d'),im=ctx.createImageData(noise.width,noise.height)

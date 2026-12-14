@@ -84,7 +84,10 @@ function sash(paint,rows){
       c.fillStyle='#423b32';c.fillRect(x,y,30,32)
       c.fillStyle=['#354146','#495454','#53616a'][(2*i+j)%3]
       c.fillRect(x+2,y+2,28,30)
-      c.fillStyle='#abc8d329';c.fillRect(x+2,y+2,28,6)
+      const sky=c.createLinearGradient(0,y+2,0,y+32)
+      sky.addColorStop(0,j<2?'#c5dae279':'#b8cbd44a')
+      sky.addColorStop(1,'#a5bac300')
+      c.fillStyle=sky;c.fillRect(x+2,y+2,28,30)
     }
   })
   map.anisotropy=4
@@ -346,6 +349,9 @@ function museum(g,m){
   museumFront(g,m)
   box(m.wash,106,5.49,66.25,28,10.98,19.5)
   box(m.base,91.98,.98,66.25,.28,1.96,19.5)
+  // The stringcourse on the museum side stops at the paired arches (03).
+  for(const [a,b] of [[56.5,59.61],[63.01,69.49],[72.89,76]])
+    box(coping,91.88,3.64,(a+b)/2,.39,.17,b-a)
   for(const z of [61.31,71.19]){
     arch(g,91.84,z,1.28,3.64,1.54,shade,coping)
     for(const a of [-1,1])arch(g,91.78,z+a*.69,1.32,3.1,.56,slate,coping)
@@ -359,7 +365,29 @@ function museum(g,m){
   gable(g,m.wash,91.99,66.25,19.5,11,6.6,-P/2)
   box(m.brick,92.56,2.72,78.9,1.12,5.44,5.8)
   box(g.green,92.56,5.47,78.9,1.32,.19,5.8)
-  arch(g,east,78.9,0,2.97,1.25,g.iron,shade)
+  connectingGate(g,m)
+}
+
+// Tøjhusgade 02: black chevron boarding beneath the copper coping.
+// Extrusion face UVs are in metres, so the arch clips the upper boards.
+function connectingGate(g,m){
+  const map=g.paint(256,128,c=>{
+    c.fillStyle='#252425';c.fillRect(0,0,256,128)
+    for(let i=-4;i<=4;i++){
+      const y=i*32
+      c.beginPath();c.moveTo(0,y);c.lineTo(128,y+128);c.lineTo(256,y)
+      c.lineWidth=5;c.strokeStyle='#111113';c.stroke()
+      c.lineWidth=1;c.strokeStyle='#514d4b';c.stroke()
+    }
+  })
+  map.wrapS=map.wrapT=T.RepeatWrapping
+  map.repeat.set(.8,1.6);map.offset.x=.5;map.anisotropy=4
+  arch(g,east,78.9,0,2.97,1.25,new T.MeshStandardMaterial({map,roughness:.79}),shade)
+  // Alternating projecting brick courses return at the first corner.
+  for(let i=0;i<19;i++){
+    const width=i%2?.46:.68
+    g.box(m.brick,east+width/2-.078,2.29+i*.45,81.72+width/2,width,.407,width)
+  }
 }
 
 function gable({obj},mat,x,z,w,y,h,yaw){

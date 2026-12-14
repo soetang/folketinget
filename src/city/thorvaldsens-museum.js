@@ -49,7 +49,7 @@ function paintElevation(c,w,h,open,draw){
     c.stroke()
   }
   function disk(col,u,y,r){c.fillStyle=col;c.beginPath();c.arc(u,y,r,0,2*P);c.fill()}
-  const ivory='#fff3db',clay='#c5813a',red='#793f35'
+  const ivory='#ebddc7',clay='#b47b42',red='#793f35'
   rect(clay,0,0,w,h)
 
   function frame(u,b,t,a){
@@ -95,7 +95,9 @@ function paintElevation(c,w,h,open,draw){
   function base(){
     rect('#6b6056',0,0,w,1.17)
     rect('#8c5142',0,.76,w,.48)
-    rect('#555454',0,1.24,w,2.87)
+    const band=c.createLinearGradient(0,1.24,0,4.11)
+    band.addColorStop(0,'#59493e');band.addColorStop(.42,'#625952');band.addColorStop(1,'#484749')
+    rect(band,0,1.24,w,2.87)
     rect('#728067',0,4.11,w,.16)
     rect('#eeddbd',0,4.27,w,.045)
     for(let j=-w/2;j<w/2;j+=1.02)rect('#40372d',j,0,.026,.76)
@@ -104,34 +106,77 @@ function paintElevation(c,w,h,open,draw){
 
   // Painted relief figures, rowing boats on the canal and sculpture carts
   // on the palace side. Vary their stride without consuming the scene RNG.
-  function frieze(u,k,canal){
+  function frieze(u,k,canal,cart=k%3===0){
     if(canal){
       line('#995534',.24,u-2.27,1.98,u-1.6,1.51,u+1.7,1.51,u+2.25,1.88)
       line('#c49057',.1,u-2,1.92,u+2,1.92)
-    }else if(k%3===0){
-      rect('#ae854e',u,1.94,1.87,.69)
-      for(const a of [-.61,.61]){
-        disk('#332c28',u+a,1.66,.35);disk('#9f7e54',u+a,1.66,.25);disk('#39322a',u+a,1.66,.08)
-      }
-      line('#cfc8ad',.38,u-.61,2.84,u+.18,2.91,u+.62,2.68);disk('#dfd5ba',u+.76,3.02,.24)
+    }else if(cart){
+      sculptureCart(u,k)
     }
     for(let j=-2;j<=2;j++){
-      if(!canal&&k%3===0&&Math.abs(j)<2)continue
+      if(!canal&&cart&&Math.abs(j)<2)continue
       figure(u,k,j,canal)
     }
   }
 
+  function sculptureCart(u,k){
+    const load=2.84+.09*Math.sin(k*2)
+    rect('#976a43',u,1.94,1.87,.69)
+    for(const y of [2.02,2.35,2.58])rect('#c29660',u,y,1.87,.046)
+    for(const a of [-.61,.61]){
+      disk('#332c28',u+a,1.66,.35);disk('#9f7e54',u+a,1.66,.25)
+      for(let i=0;i<4;i++){
+        const x=.25*Math.sin(i*P/4),y=.25*Math.cos(i*P/4)
+        line('#513d2e',.035,u+a-x,1.66-y,u+a+x,1.66+y)
+      }
+      disk('#39322a',u+a,1.66,.08)
+    }
+    line('#a99a80',.43,u-.61,2.84,u+.18,load,u+.62,2.68)
+    line('#d9caab',.16,u-.61,2.94,u+.18,load+.1,u+.62,2.78)
+    disk('#dfd5ba',u+.76,3.02,.24)
+  }
+
   function figure(u,k,j,canal){
-    const a=u+j*.68,b=(canal?2:1.41),t=3.1+.14*Math.sin(k*3+j),skin='#c79872'
+    const phase=k*2.7+j*1.9,lean=.115*Math.sin(phase),stride=.19+.095*Math.cos(phase)
+    const a=u+j*.68,b=canal?2:1.41,t=3.12+.14*Math.sin(k*3+j),x=a+lean
     const coat=['#a65d3f','#c6a066','#d5c9b0','#383538','#777566'][(5+k+j)%5]
-    if(!canal)for(let s of [-1,1])line('#302f30',.133,a+s*.09,2.2,a+s*.24,b)
-    line(coat,.405,a,b+.54,a+.08,t-.22)
-    disk(skin,a,t,.153);disk('#463529',a+.057,t+.08,.139)
-    line(coat,.113,a+.04,t-.25,a-.22,t-.53,a-.44,t-.4)
+    if(!canal)for(const s of [-1,1]){
+      const foot=a+s*stride
+      line('#302f30',.12,a+s*.09,2.2,foot-.045,1.86,foot,b,foot-.107,b)
+    }
+    line(coat,.405,a,b+.54,x,t-.22)
+    line('#271d2966',.08,a+.13,b+.54,x+.13,t-.22)
+    line('#fae3ba57',.055,a-.12,b+.56,x-.1,t-.29)
+    disk('#c79872',x,t,.153);disk('#463529',x+.057,t+.08,.139)
+    const cuff=t-.46+.22*Math.cos(phase)
+    line(coat,.119,x,t-.25,a-.22,t-.53,a-.41,cuff)
+    disk('#bf9166',a-.43,cuff,.066)
     if(canal)line('#bf935f',.061,a-.25,t-.5,a+.61,1.34)
   }
 
-  function pair(u,court=false){
+  // Court side: packed cargo at the chapel corner, then alternating
+  // groups of porters and loads, ending at a recessed door.
+  function cargo(u){
+    for(const [x,y,width,height] of [[-.83,1.26,.98,1.27],[.22,1.26,1.04,1.27],
+      [-.26,2.55,1.51,.85],[1.08,1.26,.55,2.39]]){
+      rect('#996e50',u+x,y,width,height)
+      rect('#ba926a',u+x,y+.05,width-.07,height-.09)
+      rect('#735442',u+x+.23*width,y,.047,height)
+    }
+  }
+
+  function laneDoor(u){
+    frame(u,.16,7.91,1.57)
+    rect('#463833',u,.16,2.48,7.22)
+    for(const s of [-1,1]){
+      rect('#292522',u+s*.58,.23,1.11,4.43)
+      rect('#38302b',u+s*.58,.48,.86,3.98)
+    }
+    glass(u,4.78,2.06,2.48)
+    open.push([u,.16,2.48,7.22,.36])
+  }
+
+  function pair(u,court=false,door=false){
     if(court){
       rect('#e6d9bf',u,1.1,3.95,6.96)
       rect('#374431',u,1.1,2.58,6.33)
@@ -141,6 +186,8 @@ function paintElevation(c,w,h,open,draw){
       }
       glass(u,6,2.58,1.43,3)
       open.push([u,1.1,2.58,6.33,.25])
+    }else if(door){
+      laneDoor(u)
     }else{
       rect('#211f20',u,.13,1.83,.52)
       for(let j=-7;j<=7;j++)rect('#544e45',u+j*.112,.13,.033,.52)
@@ -165,7 +212,7 @@ function paintElevation(c,w,h,open,draw){
     for(let i=-width/2+.18;i<width/2;i+=.58)disk('#b8a382',u+i,14.2,.113)
   }
 
-  draw({rect,line,disk,frame,glass,portal,base,frieze,pair,crown,open,ivory,clay})
+  draw({rect,line,disk,frame,glass,portal,base,frieze,cargo,pair,crown,open,ivory,clay})
 }
 
 function foldedWall(w,h,open,step){
@@ -213,19 +260,26 @@ function buildSideGalleries(wall,box){
   const pitch=4.78,first=back+3.46
   for(const s of [-1,1]){
     const x=X+s*half
-    wall(x,17,s*P/2,65,F,2048,({base,frieze,pair,rect,crown,ivory,clay})=>{
+    wall(x,17,s*P/2,65,F,2048,({base,frieze,cargo,pair,rect,crown,ivory,clay})=>{
       base()
       for(let i=0;i<11;i++){
         const u=s*(17-first-i*pitch)
-        frieze(u,i,s<0);pair(u)
+        const door=s>0&&i===10
+        if(!door)frieze(u,i,s<0,i%2===0)
+        pair(u,false,door)
       }
-      for(const u of [24.9,29.3])frieze(-s*u,1,true)
+      if(s>0)cargo(31.03)
+      for(const u of [24.9,29.3])frieze(-s*u,1,s<0)
       for(let i=0;i<2;i++)rect(clay,-s*(22.68+i*9.15),1.2,1.26,12.13)
       for(let i=0;i<=6;i++)rect(ivory,-s*(23.3+i*1.315),4.34,.04,7.19)
       crown(-s*27.25,10.5)
     },s)
     for(const z of [back+.09,first+5.5*pitch,wing-.18])box(lead,x+s*.087,6.53,z,.18,13.06,.17)
-    for(let i=0;i<11;i++)for(const y of [4.78,9.36])box(cut,x+s*.063,y,first+i*pitch,.22,.11,2.19)
+    for(let i=0;i<11;i++){
+      const z=first+i*pitch
+      if(s<0||i<10)box(cut,x+s*.063,4.78,z,.22,.11,2.19)
+      box(cut,x+s*.063,9.36,z,.22,.11,2.19)
+    }
     for(const [y,h,d,m] of [[8.14,.12,.19,chalk],[8.29,.16,.29,cut],[12.92,.17,.37,cut],[13.17,.23,.56,stone],[13.46,.38,.9,lead]]){
       box(m,x,y,(back+wing)/2,d,h,wing-back)
     }

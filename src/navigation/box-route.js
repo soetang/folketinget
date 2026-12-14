@@ -17,7 +17,7 @@ export function stairBlocksLobby(x,z){
 export function approachOpen(x,z){
   if(entry(x,z))return true
   if(z< -65.5||z> -55.98)return false
-  if(z<=-60.30)return x>=24&&x<=25.60
+  if(z<=-60.30)return x>=24&&x<=Math.min(25.60,24.81+(z+65.5)*.8)
   if(z>=-56.43)return x>=22.92&&x<=25.18
   return lowerRun(x)||upperRun(x)
 }
@@ -34,10 +34,17 @@ export function approachHeight(x,z){
 // Join the corridor at Z=-65.5. Turn on X=24.8 for either red run.
 export function landingOpen(x,z){
  if(z> -65.5||z< -72.7||x<24||x>28.07)return false
- if(x<=25.66)return true
+ if(x<=24.81)return true
+ if(x<25.77)return Math.abs(z+70)<=.32
+ if(Math.abs(z+70)>2.01)return false
+ return crossAisle(x,z)
+}
+
+function crossAisle(x,z){
+ if(x<=26.22)return true
  // Contract to the .52 m tested strip before the sloping handrail.
  const axis=z< -70?-71.87:-68.13
- const halfWidth=Math.max(.02,.15-Math.max(0,x-25.66)*.30)
+ const halfWidth=Math.max(.02,.15-(x-26.22)*1.12)
  return Math.abs(z-axis)<=halfWidth+1e-10
 }
 

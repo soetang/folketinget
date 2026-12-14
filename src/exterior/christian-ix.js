@@ -2,7 +2,7 @@ import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 
 const P=Math.PI
-const ash=0x897666,cap=0x695949,edge=0xac9985
+const ash=0x897666,cap=0x695949
 
 export function buildChristianIX(geometry,facades,{out,block,addHerd,finishes}){
   // The cartouches and the bridle share the same rings.
@@ -256,12 +256,15 @@ function buildCourtyardScreen(geometry,stones,block,ring){
 // R-monument1/2: broad seat, staggered plain stone courses, bronze cap.
 function buildPedestal({box,orb,cyl,shadow,tile},{dressedSheet,dressedBox},block,{bronze,relief,highlight}){
   const dieSheet=dressedSheet(3,5,.75,'plinth')
-  const pedestal=[0xa09481,0xa09685,0x96917d,0x94897a].map(c=>dressedBox(dieSheet,c))
+  const pedestal=[0x928e79,0x999582,0x838775,0x867f70].map(c=>dressedBox(dieSheet,c))
   block(0,61,4.8,7.6)
   box(tile,0,.026,61,11,.052,10.8)
   shadow(0,61,10,14,.061)
-  for(let [y,w,h,d,m] of [[.45,4.8,.8,7.6,cap],[.9,4.33,.1,6.91,ash],
-   [2.08,3.06,2.26,5.96,cap],[3.29,3.3,.16,6.2,cap],[3.47,3.58,.2,6.46,edge],
+  // R-monument2 shows six blocks below the continuous projecting seat.
+  box(0x454239,0,.45,61,4.76,.8,7.56)
+  for(let i=0;i<6;i++)box(pedestal[i%4],0,.45,61+(i-2.5)*7.6/6,4.8,.8,7.6/6-.018)
+  for(let [y,w,h,d,m] of [[.9,4.33,.1,6.91,pedestal[2]],
+   [2.08,3.06,2.26,5.96,cap],[3.29,3.3,.16,6.2,0x514f44],[3.47,3.58,.2,6.46,pedestal[3]],
    [3.62,3.38,.1,6.27,ash],[3.81,3.16,.28,5.34,cap],[4.035,2.9,.17,5.22,bronze]])box(m,0,y,61,w,h,d)
   for(let row=0;row<3;row++){
     const n=row%2?6:5
@@ -433,11 +436,11 @@ function castFigures({obj,orb,box,cyl},{bronze,relief,recess,highlight},ring){
     }
   }
   function maneAndTail(){
-    // The short brush follows the dock out almost horizontally.
+    // The short brush rises at the dock and dips slightly at the tip.
     for(let j=0;j<12;j++){
       const a=j*2*P/12,x=Math.sin(a),y=Math.cos(a)
-      cord(j%4?relief:bronze,.058,[.08*x,7.56+.08*y,59.15],[.16*x,7.58+.14*y,58.74],
-        [.16*x,7.52+.16*y,58.27],[.06*x,7.35+.049*y,57.82+.08*Math.sin(3*a)])
+      cord(j%4?relief:bronze,.058,[.08*x,7.56+.08*y,59.15],[.15*x,7.64+.16*y,58.74],
+        [.17*x,7.53+.19*y,58.27],[.062*x,7.29+.065*y,57.82+.08*Math.sin(3*a)])
     }
     for(let j=0;j<16;j++){
       const t=j/15,z=62.04+1.24*t,y=7.89+.65*Math.sin(t*1.68)

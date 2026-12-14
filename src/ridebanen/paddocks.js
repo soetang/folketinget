@@ -137,7 +137,7 @@ function paintFooting(c,density){
       c.beginPath()
       for(const {x,z,angle} of line)c.lineTo(x-d*Math.sin(angle),z+d*Math.cos(angle))
       c.setLineDash([2.4,.28,5,.9,1.3,.32])
-      stroke(.12,'#e7d2b94d');stroke(.058,'#5d443979')
+      stroke(.155,'#e7d2b968');stroke(.082,'#5d443995')
       c.setLineDash([])
     }
   }
@@ -156,7 +156,7 @@ function paintFooting(c,density){
       }
       c.save();c.translate(.035,-.045)
       stroke(.065,'#f1debf92',prints);c.restore()
-      stroke(.08,'#4935289e',prints)
+      stroke(.096,'#493528b8',prints)
     }
   }
   // Mottled damp and dry patches carry across the wheel marks.
@@ -186,7 +186,10 @@ function paintFooting(c,density){
     run([[4*s,86],[12*s,80],[23*s,79],[31*s,84],[26*s,92],[15*s,92],[9*s,87]],1.65)
     run([[8*s,129],[17*s,108],[30*s,114],[32*s,133],[24*s,149],[13*s,145]],2.2,true)
   }
+  // The crossing through the centre survives the texture mip levels at
+  // standing eye height. Paint after the broad washes, beneath loose clods.
   mottleSand()
+  run([[0,164],[3,147],[1,127],[-2,111],[0,98]],1.8,false,true)
   scatterClods()
 }
 

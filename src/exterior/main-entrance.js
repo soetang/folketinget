@@ -114,6 +114,8 @@ export function buildMainEntrance(geometry,facades,{out,block}){
     function rackFrame(rail,cx,cz,yaw,count){
       const run=count*.61+.2,posts=Math.round(run/2.78)
       block(cx,cz,yaw?run+.22:3.54,yaw?3.54:run+.22)
+      // Ground both banks in the asphalt, including gaps between cycles.
+      geometry.shadow(cx,cz,yaw?run+1.2:4.2,yaw?4.2:run+1.2,.012)
       rail(wire,0,.46,0,.055,.055,run)
       for(let j=0;j<=posts;j++){
         const z=(j/posts-.5)*(run-.06)

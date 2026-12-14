@@ -126,7 +126,7 @@ export function buildSideGalleries(geometry,timber){
   }
   buildRoyalSteps(front)
   for(const u of [-7.37,-3.58,3.58,7.37])pier(u)
-  for(const [u,b,t,w] of [[-5.64,4.96,7.36,1.25],[5.64,4.96,7.36,1.25],[0,4.72,7.26,1.16]]){
+  for(const [u,b,t,w] of [[-5.64,4.96,7.36,1.25],[5.64,4.96,7.36,1.25]]){
    inset(door,u,(b+t)/2,.002,w,t-b)
    frame(u,b,t,w)
   }
@@ -150,8 +150,6 @@ export function buildSideGalleries(geometry,timber){
   for(const s of [-1,1]){
    rail(cream,s*2.56,6.25,-.73,.16,3.96,1.76)
    rail(white,s*2.548,6.25,.148,.177,3.94,.054)
-   for(const u of [1.42,2.32])rail(white,s*u,5.985,-1.568,.085,2.53,.074)
-   rail(white,s*1.87,7.31,-1.558,1.02,.12,.092)
    rail(runner,s*2.035,4.45,-.985,.87,.18,1.27)
    rail(runner,s*2.035,4.63,-1.18,.87,.18,.86)
    // Brass stanchions and a continuous sloping oak handrail.
@@ -564,12 +562,10 @@ function buildSideDeck(wall,geometry,finish,back){
  return lining
 }
 
-// Two .80 m reveals through the full lining, with the original sill
-// level carried to the upper red tread on each side.
+// The whole width behind the two chair ranks opens to the cross aisle.
 function royalLining(rail,cream){
  rail(cream,0,4.41,-.06,16,.62,.12)
  rail(cream,0,9.625,-.06,16,4.75,.12)
- rail(cream,0,5.985,-.06,2.94,2.53,.12)
  for(const s of [-1,1])rail(cream,s*5.135,5.985,-.06,5.73,2.53,.12)
 }
 

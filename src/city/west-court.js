@@ -292,9 +292,10 @@ function buildChapelLink(geometry,facades,block,render){
 
   function sash(B,u,y,w,h,rows,court){
     const half=court?2:3,transom=court?4:5
-    const bar=y<3?0x9c988e:chalk
+    const bar=y<3?0x9c988e:court?0xccc6b9:chalk
     B(joint,u,y,.045,w+.21,h+.24,.12)
-    B(panes[Math.round(Math.abs(u))%3],u,y,.118,w,h,.043)
+    const pane=court?Math.round(Math.abs(u)+y)%4:Math.round(Math.abs(u))%3
+    B(panes[pane],u,y,.118,w,h,.043)
     for(let j=-half;j<=half;j++)B(bar,u+j*w/(2*half),y,.166,j%half?.027:.076,h+.04,.063)
     for(let j=0;j<=rows;j++){
       B(bar,u,y-h/2+h*j/rows,.169,w,railThickness(j,transom,rows),.069)

@@ -5,7 +5,7 @@ import * as T from 'three'
 const P=Math.PI
 
 export function buildMarmorbroen(geometry,facades,{C,out,block}){
-  const {batch,surface,outdoorRoundLevels,obj,box,orb,face,cyl,square,paint,sky,sun,trim,light,iron,
+  const {batch,surface,outdoorRoundLevels,obj,box,orb,face,cyl,paint,sky,sun,trim,light,iron,
       copper,green,gold,dark}=geometry
   const {dressedSheet,dressedBox,stones,chalk}=facades
 
@@ -70,6 +70,8 @@ export function buildMarmorbroen(geometry,facades,{C,out,block}){
       c.putImageData(im,0,0)
     })
     noise.flipY=false;noise.colorSpace=T.NoColorSpace;noise.wrapS=noise.wrapT=T.RepeatWrapping
+    // Grazing pixels span many more ripples along the ray than across it.
+    noise.anisotropy=4
     const water=new T.ShaderMaterial({
       uniforms:{ripples:{value:noise},skyMap:{value:sky},time:{value:0},
         sunDir:{value:sun.position.clone().sub(sun.target.position).normalize()}},
@@ -83,7 +85,7 @@ export function buildMarmorbroen(geometry,facades,{C,out,block}){
     uniform vec3 sunDir;
     uniform float time;
     vec2 slope(vec2 uv){
-      return texture2D(ripples,uv,-.4).rg-.5;
+      return texture2D(ripples,uv).rg-.5;
     }
     void main(){
       vec2 p=world.xz-vec2(0.,211.);
@@ -102,16 +104,23 @@ export function buildMarmorbroen(geometry,facades,{C,out,block}){
       // stone faces darker plaster and slate across the channel.
       float dz=max(.001,abs(r.z));
       float bank=(13.-p.y*sign(r.z))/dz;
-      float street=min(125.,bank+(r.z>0.?14.:10.)/dz);
+      float hit=bank+(r.z>0.?14.:10.)/dz;
+      float street=min(125.,hit);
       float x=p.x+street*r.x;
       float h=street*r.y-1.9;
       float frontage=sin(floor(x/17.)*5.);
       float roof=(r.z>0.?18.+2.*frontage:11.)*smoothstep(4.,8.,abs(x));
-      float win=step(.55,fract(x*.34))*step(.42,fract(h*.27));
+      // Average unresolved window rows instead of flipping entire scanlines.
+      vec2 grid=vec2(x*.34,h*.27);
+      vec2 panes=mix(step(vec2(.55,.42),fract(grid)),vec2(.45,.58),
+                     smoothstep(vec2(.25),vec2(1.),fwidth(grid)));
+      float win=panes.x*panes.y;
       vec3 wall=r.z>0.?vec3(.21+.08*frontage,.15,.115):vec3(.37,.33,.28);
       wall=mix(wall,vec3(.055,.067,.078),win);
       wall=mix(wall,vec3(.075,.078,.08),smoothstep(roof-4.,roof-3.,h));
-      float openSky=smoothstep(roof-.8,roof+.8,h);
+      // Fade the virtual wall where a ray runs parallel to the quay.
+      float horizon=mix(roof,0.,smoothstep(85.,125.,hit));
+      float openSky=smoothstep(horizon-.8,horizon+.8,h);
       vec3 refl=mix(wall,skyCol,openSky);
       float quay=bank*r.y;
       vec3 stone=vec3(.16,.15,.128)*(.32+.68*smoothstep(.15,1.35,quay));
@@ -225,7 +234,7 @@ export function buildMarmorbroen(geometry,facades,{C,out,block}){
   function buildBalustrades(){
     const railMap=geometry.tex('bridge_marble')
     const railStone=new T.MeshStandardMaterial({map:railMap,roughness:.88,vertexColors:true})
-    const panelStone=new T.MeshStandardMaterial({map:railMap,roughness:.87})
+    const panelStone=new T.MeshStandardMaterial({map:railMap,color:0xebe8e3,roughness:.87})
     const lights=[false,true].map(curved=>{
       return [0,.37,.73].map(phase=>{
         const g=railLight(curved,phase,false)
@@ -266,7 +275,8 @@ export function buildMarmorbroen(geometry,facades,{C,out,block}){
     function buildPier(s,x,end,halfBay){
       const z=211+end*halfBay
       // Masonry and portrait panels sit directly above the two river piers.
-      box(light,x,-.92,z,.98,2.07,1.18)
+      // Keep the backing below the flags (top .0765).
+      box(light,x,-.95,z,.98,2.01,1.18)
       box(trim,s*6.12,-1.01,z,.34,2,1.3)
       box(sand,s*6.12,-.05,z,.47,.21,1.41)
       box(light,s*6.12,-1.65,z,.59,.16,1.57)
@@ -849,18 +859,8 @@ export function buildMarmorbroen(geometry,facades,{C,out,block}){
       }
     }
     for(let i=-8;i<=8;i++)house(i*19,315,19,12+random()*9,walls[(i+8)%7],6)
-    buildSpire()
-  }
-
-  function buildSpire(){
-    // Copper-tipped church spire above the roofs
-    box(0x8c5841,85,16,292,10,32,10)
-    for(const [y,b,h,t,m] of [[32,10.7,.9,10.7,light],[35,10,5,10,0x955c44],[38,11,1,11,trim],[40,11,3,6,green]])
-      square(m,85,y,292,b,h,t)
-    for(const a of [-1,1])box(iron,85+a*1.67,35,286.94,1.75,3.4,.15)
-    cyl(green,85,51,292,4,19,.14,8)
-    cyl(gold,85,61,292,.088,3)
-    orb(gold,85,60.6,292,.42,.42,.42)
+    // Tøjhusgade 02 and the view through the arcade show low roofs,
+    // not a tower centred on the street axis.
   }
 }
 
@@ -958,9 +958,11 @@ function buildOuterCity(paint,out){
 
   // Perimeter blocks: two long rows and shorter courtyard returns. A little
   // shear keeps the side streets oblique; frontages follow the quays.
-  function block(x0,x1,z0,z1,lantern=0){
+  function block(x0,x1,z0,z1,lantern,reach=0){
     const w=x1-x0,d=z1-z0,lean=(rnd()-.5)*8,depth=11+rnd()*3
-    const at=(x,y,z)=>[x0+x+lean*(z/d-.5),y,z0+z]
+    // End the straight 52 m opening beyond the canal crossings.
+    // Extend only the schematic ranks, retaining their lots and seeds.
+    const at=(x,y,z)=>[x0+x+lean*(z/d-.5),y,z0+z+reach*z/d]
     const long=d>w
     const cutX=long?depth:0,cutZ=long?0:depth
     row(cutX,0,1,0,w-2*cutX)
@@ -1035,7 +1037,7 @@ function buildOuterCity(paint,out){
     for(const [a,b] of [[-487,-392],[-379,-301],[-288,-216],
                          [186,255],[348,430],[444,531],[545,647]]){
       const cross=-54+46*rnd()
-      block(a,b,-285,-180)
+      block(a,b,-285,-180,0,a===186?0:42)
       block(a,b,-128,cross,a===348?46:0)
       block(a,b,cross+12,88,a===-288?41:0)
       block(a,b,114,186)

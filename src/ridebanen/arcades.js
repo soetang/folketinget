@@ -73,6 +73,16 @@ function arcadeStations({cube,plane,obj,box,face,paint,trim,light,iron,dark},lim
     c.fillStyle='#705d50';c.fillRect(0,218,16,3)
     c.fillStyle='#887666';c.fillRect(0,221,16,35)
   })})
+  // Damp darkens the lower stones unevenly beneath the dry cap.
+  const footing=new T.MeshStandardMaterial({roughness:.97,map:paint(128,48,c=>{
+    const g=c.createLinearGradient(0,0,0,48)
+    g.addColorStop(0,'#706252');g.addColorStop(.24,'#998977');g.addColorStop(1,'#61584c')
+    c.fillStyle=g;c.fillRect(0,0,128,48)
+    for(let i=0;i<128;i++){
+      const h=7+4*Math.sin(i*.14)+3*Math.cos(i*.32)
+      c.fillStyle='#372f2533';c.fillRect(i,48-h,1,h)
+    }
+  })})
   function glazing(rows){
     const h=rows*46+20
     return new T.MeshStandardMaterial({map:paint(204,h,c=>{
@@ -143,7 +153,7 @@ function arcadeStations({cube,plane,obj,box,face,paint,trim,light,iron,dark},lim
     }
     function pier(lamp,back,corner){
       b(plaster,.61,1.88,1.64,3.76,1.22)
-      for(const [y,h,w,m] of [[.354,.692,1.86,trim],[.76,.12,1.94,0x726556],[.901,.162,1.77,light],
+      for(const [y,h,w,m] of [[.354,.692,1.86,footing],[.76,.12,1.94,0x726556],[.901,.162,1.77,light],
             [3.46,.15,1.8,light],[3.67,.27,2.02,chalk]])
         b(m,.61,y,w,h,w-.4)
       // Projected rustication, with the recessed joints left in shadow.
@@ -527,7 +537,7 @@ export function buildArcades(geometry,facades,{block}){
     const k=n.getY(i)<0?.28+.26*(x/4.5)**2-.07*(z/3.1)**2:.83
     return new T.Color(0xf1dfc4).multiplyScalar(k)
   })
-  const courses=[[ashlar,.21,6.78,.23],[trim,.31,6.96,.14],[0xb6a28d,.42,7.11,.16],
+  const courses=[[ashlar,.21,6.78,.23],[0x726556,.31,6.96,.14],[0xb6a28d,.42,7.11,.16],
         [ashlar,.15,7.54,.7],[trim,.28,7.95,.12]]
   // Bertel Thorvaldsens Plads. Keep the dark recess finish inside the arcade.
   // Remove the west faces replaced by the street wall, retaining both returns.

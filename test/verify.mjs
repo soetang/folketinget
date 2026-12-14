@@ -384,8 +384,12 @@ test('Kongelogen / climb, use both aisles, sit in both ranks and descend',()=>{
   const to=(x,z,floor)=>walk([x,z,null,floor],{precise:true})
   const stairs=[[23.28,-60.16,8.43],[23.28,-56.2,10.925],[24.82,-56.2,10.925],[24.82,-60.35,13.42],[24.8,-65.55,13.42]]
   for(const p of stairs)to(...p)
+  to(24.66,-70,13.42)
+  assert(!app.valid(25.4,-68.13)&&!app.valid(25.4,-71.87),'bypass through the side walls')
+  assert(!app.valid(26.77,-70),'walked into the rear rank')
+  to(26.19,-70,13.27)
   for(const z of [-68.13,-71.87]){
-    to(24.8,z,13.42)
+    to(26.19,z,13.27)
     for(const [x,y] of [[27.05,13.12],[27.96,12.76]]){
       const aisle=to(x,z,y)
       assert.equal(aisle.mode,'box')
@@ -403,8 +407,10 @@ test('Kongelogen / climb, use both aisles, sit in both ranks and descend',()=>{
       near(back.z,aisle.z,.01,'same aisle')
       near(back.x,aisle.x,.01,'same rank')
     }
-    to(24.8,z,13.42)
+    to(26.19,z,13.27)
   }
+  to(26.19,-70,13.27)
+  to(24.66,-70,13.42)
   for(const p of stairs.reverse())to(...p)
   assert.equal(to(23.28,-61.8,8.43).mode,'inside')
 })

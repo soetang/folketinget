@@ -135,10 +135,10 @@ function buildElevations(geometry,facades,block){
   function glazing(B,u,b,h,w){
     const y=b+h/2
     B(joint,u,y,.035,w+.32,h+.27,.1)
-    B(panes[0],u,y,.097,w,h,.04)
-    for(let j=-2;j<=2;j++)B(chalk,u+j*w/4,y,.14,j%2?.027:.078,h,.07)
+    B(panes[(Math.round(Math.abs(u)/4.75)+(b>10?1:0))%2],u,y,.097,w,h,.04)
+    for(let j=-2;j<=2;j++)B(cut,u+j*w/4,y,.14,j%2?.027:.078,h,.07)
     const rows=h<2?3:9
-    for(let j=0;j<=rows;j++)B(chalk,u,b+h*j/rows,.145,w,j===0||j===rows||j===6?.084:.028,.07)
+    for(let j=0;j<=rows;j++)B(cut,u,b+h*j/rows,.145,w,j===0||j===rows||j===6?.084:.028,.07)
   }
 
   function surround(B,u,b,h,w,lower){
@@ -208,20 +208,21 @@ function buildElevations(geometry,facades,block){
   function doubleDoor(B,x,z,c,s,front){
     const w=front?3.14:2.17,h=front?5.67:3.85,v=front?.33:0
     const leaf=front?h-1.08:h,top=.68+h
+    const [wood,edge]=front?[0x443832,0x645249]:[0x302724,0x493935]
     B(iron,0,.68+h/2,v+.037,w+.33,h+.085,.1)
     for(const k of [-1,1]){
       const u=k*w/4,y=.68+leaf/2
       B(sandstone,k*(w/2+.21),.68+h/2,v+.21,.34,h+.07,.49)
       B(cut,k*(w/2+.31),.68+h/2,v+.43,.13,h+.22,.15)
       B(joint,k*(w/2+.08),.68+h/2,v+.34,.095,h,.16)
-      B(0x302724,u,y,v+.109,w/2-.032,leaf,.1)
+      B(wood,u,y,v+.109,w/2-.032,leaf,.1)
       for(const [a,b] of [[.039,.26],[.304,.693],[.737,.961]]){
         const cy=.68+leaf*(a+b)/2,ph=leaf*(b-a)
         B(iron,u,cy,v+.161,w*.412,ph,.046)
-        B(0x493935,u,cy,v+.184,w*.412-.112,ph-.11,.058)
-        B(0x302724,u,cy,v+.221,w*.412-.2,ph-.205,.047)
+        B(edge,u,cy,v+.184,w*.412-.112,ph-.11,.058)
+        B(wood,u,cy,v+.221,w*.412-.2,ph-.205,.047)
       }
-      B(0x493935,k*.044,y,v+.183,.058,leaf,.092)
+      B(edge,k*.044,y,v+.183,.058,leaf,.092)
       B(iron,k*.148,1.87,v+.198,.13,.43,.081)
       B(gold,k*.148,1.89,v+.25,.055,.28,.075)
       orb(gold,x+c*k*.148+s*(v+.319),1.97,z-s*k*.148+c*(v+.319),.073,.063,.078)

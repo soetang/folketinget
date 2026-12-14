@@ -149,14 +149,14 @@ export function createLimes(geometry,{block}){
     stem(x,z,4.9)
     const cut=6.75+.39*rnd(),breadth=.93+.13*rnd()
     for(const s of [-1,1])for(const j of [-1,0,1]){
-      const dx=s*(1.29+.41*rnd())*breadth,dz=j*3.13+rnd()*.53-.265
+      const dx=s*(1.29+.41*rnd())*breadth,dz=j*2.88+rnd()*.4-.2
       const u=x+.46*dx+.35*rnd()-.175,v=2.62+.49*rnd(),w=z+.51*dz
       wood(x,2.23+.27*rnd(),z,u,v,w,.165)
       wood(u,v,w,x+dx,3.8,z+dz,.106)
       wood(u,v,w,x+dx*.74,3.54,z+dz*.82+(rnd()<.5?-.92:.92),.072)
-      const low=2.84+.37*rnd(),high=cut+.34*rnd()-.17
+      const low=3.04+.37*rnd(),high=cut+.34*rnd()-.17
       clipped(x+dx,(low+high)/2,z+dz,(1.93+.26*rnd())*breadth,(high-low)/2,
-              2.03+.27*rnd(),Math.floor(4*rnd())*P/2+.38*rnd()-.19,.13*rnd()-.065)
+              1.84+.21*rnd(),Math.floor(4*rnd())*P/2+.38*rnd()-.19,.13*rnd()-.065)
     }
   }
 
@@ -166,7 +166,7 @@ export function createLimes(geometry,{block}){
     return (i===8?8.78+lift:7.25+lift)*height
   }
 
-  function lime(x,z,formal=false){
+  function lime(x,z,formal=false,spread=1){
     shadow(x,z,formal?6:13,formal?6:12);block(x,z,.76,.76)
     cyl(iron,x,.017,z,formal?.85:1.23,.032)
     stem(x,z,formal?3.1:5.95)
@@ -180,11 +180,11 @@ export function createLimes(geometry,{block}){
       const lower=i<6,start=lower?(formal?1.87+.34*rand():2.7+rand()):4.5
       const lift=rand(),width=rand(),length=rand()
       const a=phase+i*2.4,r=lower?1.69+.67*rnd():i===8?.29:1.22
-      const reach=formal?r*.53:r,dx=reach*Math.sin(a),dz=reach*Math.cos(a)
+      const reach=formal?r*.53:r*spread,dx=reach*Math.sin(a),dz=reach*Math.cos(a)
       const y=branchHeight(i,lift,height,formal)
       growWood(i,start,dx,y,dz)
       const depth=1.55+.58*rnd(),tilt=.13+rnd()*.28
-      if(!formal)free(x+dx,y,z+dz,1.54+.7*width,(1.89+.83*length)*height,depth,a,tilt)
+      if(!formal)free(x+dx,y,z+dz,(1.54+.7*width)*spread,(1.89+.83*length)*height*spread,depth*spread,a,tilt)
     }
 
     function growWood(i,start,dx,y,dz){

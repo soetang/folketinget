@@ -52,7 +52,7 @@ export const boxPlan={
  projection:[0,4.7,-4.7,0,-252,-91],
  placeAt(x,z){
   if(z> -60.3)return 'Trappen til Kongelogen'
-  return x<26.4?'Forrummet til Kongelogen':'Kongelogen'
+  return x<25.48?'Forrummet til Kongelogen':'Kongelogen'
  }
 }
 
@@ -62,7 +62,9 @@ export function boxMap(){
   <path fill="#f3cf86" d="M22.6 -56.75H25.5V-60.25H22.6Z"/>
   <path stroke="#885925" d="${Array.from({length:13},(_,i)=>`M22.6 ${-57-i*.25}H25.5`).join('')}"/>
   <path fill="none" stroke="#006758" stroke-width=".24" d="M23.3 -60.4V-56.2H24.8V-70M24.35 -69.25L24.8 -70L25.25 -69.25"/>
-  <path fill="#912838" d="M26.39 -72.4H28.3V-67.6H26.39Z"/>
+  <path fill="#912838" d="M25.48 -72.27H28.3V-67.73H25.48Z"/>
+  <path stroke="#493e32" stroke-width=".2" d="M25.4 -73V-70.58M25.4 -69.42V-65.5"/>
+  <path fill="none" stroke="#fff1ba" stroke-width=".2" d="M24.8 -70H26.2M26.2 -71.87V-68.13"/>
   <g fill="#3c6853" stroke="#efe6d6">${[27.05,27.96].map(x=>[0,1,2,3].map(i=>`<rect x="${x-.29}" y="${-71.43+.76*i}" width=".58" height=".58" rx=".1"/>`).join('')).join('')}</g>
  </g><g fill="#493e32" font-size="4" text-anchor="middle">
   <text x="21" y="9">Trappe</text><text x="76" y="9">Kongelogen</text>

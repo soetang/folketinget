@@ -103,8 +103,8 @@ function opening(a,w,b,top,round=false,x=0){
 function archiveBrickwork(paint,dye){
   const archiveBond=paint(1536,1536,c=>{
     c.fillStyle='#978777';c.fillRect(0,0,1536,1536)
-    const reds=['#775549','#805c50','#90695a','#805749','#655049','#886052','#73554b']
-    const buff=['#aa8063','#ad9679','#9c7961','#8d6a53']
+    const reds=['#72544b','#805f55','#88685b','#78574a','#574946','#876457','#71584e']
+    const buff=['#a37f66','#a18c75','#957863','#896955']
     const pitch=1536/176
     for(let j=0;j<176;j++){
       const y=j*pitch,fade=j<22?.04:j>122?.16:.26
@@ -123,7 +123,7 @@ function archiveBrickwork(paint,dye){
     weatherBrickwork(c,dye)
   })
   archiveBond.wrapS=T.RepeatWrapping;archiveBond.anisotropy=8
-  return new T.MeshStandardMaterial({map:archiveBond,bumpMap:archiveBond,bumpScale:.018,roughness:.96})
+  return new T.MeshStandardMaterial({map:archiveBond,vertexColors:true,bumpMap:archiveBond,bumpScale:.018,roughness:.96})
 }
 
 function weatherBrickwork(c,dye){
@@ -289,10 +289,15 @@ function buildArchiveFront({obj,orb,cyl,paint,sky,iron},{ashMaps},B,noise){
     const slot=i%4,key=slot+4*kind
     if(!leaves.has(key)){
       const g=wall[kind].clone(),{position:p,normal:n,uv}=g.attributes
+      const tones=[]
       for(let j=0;j<p.count;j++){
         const x=p.getX(j),z=p.getZ(j)-.45
+        // Preserve the brick bond as it wraps into a deep, shaded reveal.
+        const shade=1+z*1.35
+        tones.push(shade,shade,shade)
         uv.setXY(j,(slot+.5+(x+z*n.getX(j))/step)/4,(p.getY(j)+z*n.getY(j))/15.4)
       }
+      g.setAttribute('color',new T.Float32BufferAttribute(tones,3))
       leaves.set(key,g)
     }
     return leaves.get(key)

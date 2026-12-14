@@ -459,7 +459,8 @@ export function buildSlotspladsen(geometry,{block,lime}){
       for(let i=0;i<10;i++)box(chalk,s*(8+i*.87),.021,road,.45,.008,10)
       for(let i=0;i<6;i++){
         let x=s*(12+i*18)
-        quayLamp(x,road-8);lime(x+s*6,canal-11)
+        quayLamp(x,road-8)
+        lime(x+s*6,canal-11,false,1+.16*Math.sin(x*.43))
       }
     }
     for(let i=-34;i<=34;i++)if(Math.abs(i)!==2&&Math.abs(i)!==3)box(chalk,i*5,.019,road,2,.006,.13)

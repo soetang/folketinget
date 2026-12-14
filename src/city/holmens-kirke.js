@@ -1,7 +1,7 @@
 import {clockFace} from '../render/dial.js'
 import * as T from 'three'
 
-const P=Math.PI,stone=0xcab798,lead=0x323336,trim=0x807367,verdigris=0x78b5a3
+const P=Math.PI,stone=0xcab798,lead=0x323336,trim=0x807367,verdigris=0x547f74
 
 // Commons: Holmens Kirke Copenhagen 2, plan, gable west, gable north and chapel.
 // In the straightened canal frame the old west front faces +Z; the north

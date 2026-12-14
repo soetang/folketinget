@@ -726,10 +726,10 @@ function glideAlongSide(p,dx,dz,length){
 // Centre the walker gradually through the narrowing red stair entrances.
 // The .52 m gap between rail and chairs leaves .04 m for steering.
 function alignAisle(p,dx){
- if(mode!=='box'||loge.seated||dx<=0||p.x<25.48||p.x>26.12)return
+ if(mode!=='box'||loge.seated||dx<=0||p.x<25.94||p.x>26.5)return
  const offset=(p.z< -70?-71.87:-68.13)-p.z
  if(Math.abs(offset)>.19)return
- const z=p.z+T.MathUtils.clamp(offset,-dx*.48,dx*.48)
+ const z=p.z+T.MathUtils.clamp(offset,-dx*.86,dx*.86)
  if(boxOpen(p.x,z))p.z=z
 }
 
