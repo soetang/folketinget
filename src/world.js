@@ -43,6 +43,7 @@ import {buildGalleryApproach} from './chamber/gallery-approach.js'
 import {buildVisitors} from './chamber/visitors.js'
 import {createInterior} from './interior/finishes.js'
 import {createLandscapeGallery} from './vandrehallen/landscapes.js'
+import {landstingLeaves} from './vandrehallen/portrait-bay.js'
 import {buildNave} from './vandrehallen/nave.js'
 import {createBasketLights} from './vandrehallen/pendants.js'
 import {buildLandsting} from './interior/landsting.js'
@@ -89,14 +90,19 @@ function pmCanvas(i){
 // around the return to the stair. Coordinates here are in world metres.
 const pmSupports=[
  [45.3,19.9,.36,.36],[45.3,23.6,.36,.26],[45.3,16.1,.36,.36],
- [45.59,14.89,.06,.89],[41,15.5,.31,.31]
+ [45.59,14.89,.06,.89],[41,15.5,.31,.31],
+ ...landstingLeaves.map(({x,z,r})=>[x,z,.051,.545,r])
 ]
 function pmObstructed(x,z,ray,t){
- for(const [u,v,w,d] of pmSupports){
-  const a=(u-w-x)/ray.x,b=(u+w-x)/ray.x
-  const c=(v-d-z)/ray.z,e=(v+d-z)/ray.z
-  const near=Math.max(0,Math.min(a,b),Math.min(c,e))
-  if(near<Math.min(t,Math.max(a,b),Math.max(c,e)))return true
+ for(const [u,v,w,d,r=0] of pmSupports){
+  // Test in the support's axes so a grazing look past a splayed leaf
+  // can still reach the portrait beside it.
+  const c=Math.cos(r),s=Math.sin(r),dx=u-x,dz=v-z
+  const side=c*dx-s*dz,along=s*dx+c*dz
+  const a=c*ray.x-s*ray.z,b=s*ray.x+c*ray.z
+  const x0=(side-w)/a,x1=(side+w)/a,z0=(along-d)/b,z1=(along+d)/b
+  const near=Math.max(0,Math.min(x0,x1),Math.min(z0,z1))
+  if(near<Math.min(t,Math.max(x0,x1),Math.max(z0,z1)))return true
  }
  return false
 }

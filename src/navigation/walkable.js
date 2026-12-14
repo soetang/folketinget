@@ -176,7 +176,9 @@ export function walkableAreas({
  }
  function portraitLanding(x,z){
   if(x<37.13)return clockWalk(x,z)
-  if(z>21.13&&x<37.98)return false // curved counter
+  // Pad the bowed face by 30 cm and keep the pocket behind it closed.
+  if(z>21.18&&x<38.69&&(x-35.843)**2+(z-23.77)**2<2.97**2)return false
+  if(z>22.39&&between(Math.abs(x-41),1.25,2.16))return false // open leaves
   return x<42.53||z<22.88 // writing shelves left of the door
  }
  // Body clearances in world metres. The near respond belongs to a
@@ -189,6 +191,7 @@ export function walkableAreas({
  }
  function landstingOpen(d,z){
   // Through the portal, then around the tables or along the centre aisle.
+  if(z<24.14)return d<1.25
   if(z<24.88)return d<1.36
   return d<6.94&&z<39.30&&(d<1.62||d>6.27||z<26.26||z>38.03)
  }

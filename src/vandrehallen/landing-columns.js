@@ -11,6 +11,9 @@ export function buildLandingColumns({obj,cyl,paint,shadow},shaft){
   const drum=shaft.clone()
   drum.map=paint(512,768,c=>{
     c.drawImage(shaft.map.image,0,0)
+    // Keep the joint and a faint ground under the coarser figure.
+    c.fillStyle='#b5afa79c'
+    c.fillRect(0,0,512,454);c.fillRect(0,457,512,311)
     c.translate(512,0);c.rotate(P/2)
     veins(c,0,455,39)
     veins(c,457,768,73)
@@ -30,35 +33,50 @@ export function buildLandingColumns({obj,cyl,paint,shadow},shaft){
 function veins(c,start,end,seed){
   const next=()=>(seed=seed*16807%2147483647)/2147483647
   c.save();c.beginPath();c.rect(start,0,end-start,512);c.clip()
-  for(let i=0;i<34;i++){
-    let y=next()*512,slope=(next()-.5)*.8
-    c.beginPath();c.moveTo(start,y)
-    for(let x=start;x<end;x+=4){
-      slope=.85*slope+(next()-.5)*.46
-      y+=4*slope+4*next()-2
-      c.lineTo(x+4,y)
+  // Follow a few long faults with short, much less regular tributaries.
+  for(let i=0;i<12;i++){
+    const ink=i%3?'#443d41':'#69503a'
+    let y=next()*512,slope=(next()-.5)*.4
+    const path=[]
+    for(let x=start;x<end+3;x+=3){
+      slope=.92*slope+(next()-.5)*.23
+      y+=3*slope+(next()-.5)*3
+      path.push(y)
     }
-    const ink=i%3?'#44343f':'#674326'
-    for(const [w,col] of [[15,ink+'0a'],[5,ink+'13'],[1+next(),i%4?ink+'53':'#fff8e690']]){
-      c.strokeStyle=col;c.lineWidth=w;c.stroke()
-    }
+    for(let j=0;j<5;j++)fissure(c,start,path,ink,j,next)
   }
   c.restore()
 }
 
+function fissure(c,start,path,ink,j,next){
+  const a=j?Math.floor(next()*path.length):0
+  const b=j?Math.min(path.length,a+6+next()*32):path.length
+  let offset=0,drift=(next()-.5)*3
+  c.beginPath()
+  for(let k=a;k<b;k++){
+    c.lineTo(start+3*k,path[k]+offset)
+    drift=.86*drift+(next()-.5)*.8
+    if(j)offset+=drift*2
+  }
+  const r=j?.3+next()*.6:.6+next()
+  for(const [w,col] of [[22,ink+'0e'],[5,ink+'22'],[1.6,j===4?'#fff8e690':ink+'63']]){
+    c.strokeStyle=col;c.lineWidth=w*r;c.stroke()
+  }
+}
+
 function stoneMap(paint){
   const map=paint(512,1024,c=>{
-    c.fillStyle='#ded9cf';c.fillRect(0,0,512,1024)
+    c.fillStyle='#d8d2c8';c.fillRect(0,0,512,1024)
     veins(c,0,512,81)
     // A separate polished, densely flecked stone below the pale slab.
     const grit=c.createImageData(512,512)
     let seed=127
     const next=()=>(seed=seed*16807%2147483647)/2147483647
     for(let i=0;i<grit.data.length;i+=4){
-      const k=70+58*(next()+next()),rose=next()*19
-      grit.data[i]=k+rose
-      grit.data[i+1]=k-7
-      grit.data[i+2]=k+rose*.7
+      const k=73+72*(next()+next()),ochre=next()*10
+      grit.data[i]=k+ochre
+      grit.data[i+1]=k
+      grit.data[i+2]=k-4
       grit.data[i+3]=255
     }
     c.putImageData(grit,0,512)

@@ -1,9 +1,17 @@
+import {tintedSurface} from '../render/mesh-surface.js'
 import {buildLandingArches,buildPairedWindows} from './cross-arm.js'
 import * as T from 'three'
+import {buildClockHead,buildClockVault} from './clock-passage.js'
 import {buildLandstingReadingRoom,clockAxis} from './landsting-reading-room.js'
 
 const P=Math.PI
 const mid=38.4,post=-4.3
+
+// World centres of the two outer leaves, also used for portrait picking.
+export const landstingLeaves=[-1,1].map(s=>{
+  const r=s*P/18
+  return {s,r,x:41-s*1.61-.545*Math.sin(r),z:23.78-.545*Math.cos(r)}
+})
 
 // Plan af 1ste Sal (1926), registered to the existing chamber threshold.
 // The transverse bay opens to the left when approaching Landstingssalen.
@@ -14,7 +22,7 @@ export function buildPortraitBay(geometry,timber,rooms,{floor,arcade,lunettes,ba
   buildLandstingEntrance(geometry,timber,rooms,arcade)
   buildTwinVaults(geometry,arcade,floor,basket)
   buildBayWalls(geometry,timber,rooms,arcade,floor,lunettes)
-  buildCurvedCounter(geometry,arcade)
+  buildCurvedCounter(geometry)
   hangPrimeMinisterPortraits(geometry,timber,pmFrames,pmPrints)
 }
 
@@ -67,13 +75,16 @@ function buildLandstingEntrance({box,obj,paint,face},{cream,walnut,oak,brass},{w
   })
   face(new T.MeshStandardMaterial({map:inscription}),42.12,4.61,0,3.45,.665,-P/2)
   box(brass,42.5,.035,0,.088,.012,3.4)
-  // Fold the pale leaves back into the deep reveal. Keep their edges
-  // within the throat of the doorway, off the free floor on both sides.
-  for(const s of [-1,1]){
-    box(cream,42.565,2,s*1.666,1.09,3.88,.08)
+  // The pale faces open onto the landing, oak backs toward the walls.
+  for(const {s,r,x,z} of landstingLeaves){
+    function panel(m,y,d,w,h,b){
+      box(m,z+18.5-s*d*Math.sin(r),y,41-x-s*d*Math.cos(r),w,h,b,r)
+    }
+    panel(oak,2,0,1.09,3.88,.08)
+    panel(cream,2,.04,1.086,3.876,.012)
     for(const [y,h] of [[.64,.73],[2.442,2.416]]){
-      box(ashlar,42.565,y,s*1.629,.826,h,.028)
-      box(cream,42.565,y,s*1.617,.741,h-.085,.027)
+      panel(ashlar,y,.049,.826,h,.013)
+      panel(cream,y,.055,.741,h-.085,.013)
     }
   }
 }
@@ -162,16 +173,15 @@ function buildBayWalls(geometry,timber,rooms,arcade,floor,lunettes){
 
   field(33.55,-4.8,0,2.1)
   field(34.32,-8.69,P/2,8.22)
-  field(42.49,-5.885,-P/2,8.29)
   field(42.49,3.27,-P/2,3.06)
   field(34.775,4.8,P,4.55)
   field(40.975,4.8,P,3.05)
   for(const s of [-1,1])field(clockAxis+s*1.46,4.748,-s*P/2,.432)
   buildPosts()
-  buildClockPassage(geometry,timber,arcade,floor,lunettes)
+  buildClockPassage(geometry,timber,arcade,floor)
   buildLandstingReadingRoom(geometry,timber,rooms,lunettes)
-  buildRidebanenDoor(geometry,timber,rooms,arcade,field)
-  buildFoldingDesks(geometry,timber,arcade)
+  buildRidebanenDoor(geometry,timber,oakField,arcade,field)
+  buildFoldingDesks(geometry,timber,oakField,arcade,field)
   buildLightWells(geometry,timber,arcade,floor,field)
   batch(obj,fields,'uv',courses,2,plasterwork)
 
@@ -227,13 +237,13 @@ function buildBayWalls(geometry,timber,rooms,arcade,floor,lunettes){
   }
 }
 
-function buildClockPassage(geometry,timber,{head,lime,ashlar},{slab,mosaic},{fan}){
+function buildClockPassage(geometry,timber,{head,lime,ashlar},{slab,mosaic}){
   // The clock hangs over open doors, one barrel vault behind the wall
   // of the landing. The two dark side recesses face one another.
-  const {obj,box,face,orb,iron}=geometry
-  const {brass,white,glow}=timber
+  const {box,face,orb,iron}=geometry
+  const {brass,glow}=timber
   const u=clockAxis,painted=0x494941
-  obj(head(1.2,1.03,.02,4,4.24),lime,u,2.32,4.535,1,1,1)
+  buildClockVault(geometry,head)
   slab(u-1.46,u+1.46,4.8,8.85)
   face(0x747565,u,.035,4.75,2.12,.64,0,-P/2)
   for(const s of [-1,1]){
@@ -253,33 +263,15 @@ function buildClockPassage(geometry,timber,{head,lime,ashlar},{slab,mosaic},{fan
   }
 
   // The pendant is forward of the painted lunette.
-  box(brass,u,3.278,6.29,.033,.15,.033)
+  box(brass,u,3.346,6.29,.033,.28,.033)
   orb(brass,u,3.208,6.29,.088,.035,.088)
   orb(glow,u,3.113,6.29,.079,.102,.079)
   buildClockDoor(geometry,painted,ashlar,brass)
-  box(painted,u,3.04,8.423,.411,.403,.13)
-  box(brass,u,3.04,8.358,.333,.33,.023)
-  for(const r of [0,P])obj(fan,white,u,3.04,8.342,.144,.144,1,P,0,r)
-  for(const a of [-1,1])box(painted,u+a*.094,2.756,8.433,.174,.132,.122)
-  for(const [r,l,d] of [[.53,.087,8.337],[-1.47,.125,8.331]])
-    box(iron,u-l/2*Math.sin(r),3.04+l/2*Math.cos(r),d,.014,l,.005,0,0,r)
 }
 
-function buildClockDoor({box,face,paint,iron},painted,ashlar,brass){
-  const u=clockAxis
-  box(ashlar,u,2.944,8.68,2.44,1,.32)
-  const scroll=paint(512,224,c=>{
-    c.fillStyle='#e4d7bf';c.fillRect(0,0,512,224)
-    for(let i=-4;i<=4;i++){
-      c.save();c.translate(256,224);c.rotate(i*.34)
-      c.translate(-32,-215)
-      paintTendril(c,1)
-      c.restore()
-    }
-  })
-  face(new T.MeshStandardMaterial({map:scroll}),u,2.926,8.513,2.4,.91,P)
-  box(iron,u,2.554,8.516,1.87,.179,.26)
-  box(painted,u,2.542,8.531,1.778,.106,.347)
+function buildClockDoor(geometry,painted,ashlar,brass){
+  const {box,iron}=geometry,u=clockAxis
+  buildClockHead(geometry,painted,ashlar)
   for(const s of [-1,1]){
     box(ashlar,u+s*1.006,1.222,8.61,.46,2.444,.48)
     box(iron,u+s*.818,1.231,8.578,.147,2.462,.524)
@@ -296,39 +288,144 @@ function buildClockDoor({box,face,paint,iron},painted,ashlar,brass){
   }
 }
 
-function buildRidebanenDoor({obj,orb,box},{oak,walnut,brass},{plaque},{head,lime,honey,panelOak},field){
-  // A single closed leaf toward Ridebanen, set back from the oak line.
-  field(42.49,-12.05,-P/2,1.3)
-  obj(head(.685,.78,.04,.45,4.08),lime,42.216,2.49,-10.715,1,1,1,P/2)
-  box(lime,42.63,2.928,-10.715,.095,.945,1.394)
-  box(oak,42.62,1.25,-10.715,.09,2.5,1.37)
-  box(panelOak,42.41,2.47,-10.715,.41,.075,1.396)
-  for(const a of [-1,1])box(panelOak,42.4,1.265,-10.715+a*.637,.38,2.53,.1)
-  for(const [y,h] of [[.42,.54],[1.44,1.25]]){
-    box(walnut,42.563,y,-10.715,.039,h,1)
-    box(honey,42.54,y,-10.715,.03,h-.05,.95)
-    box(panelOak,42.518,y,-10.715,.024,h-.123,.88)
+function buildRidebanenDoor(geometry,timber,oakField,{head,lime,panelOak},field){
+  const {obj,box,face,paint}=geometry
+  const v=-10.93
+  // The plaster arch encloses the whole painted overdoor. The oak
+  // casing stops much lower, inside the recess (Kampmann, 237°).
+  field(42.49,-12.265,-P/2,.87)
+  obj(head(.9,.84,.025,.46,2.72),lime,42.216,3.85,v,1,1,1,P/2)
+  box(lime,42.55,2.37,v,.12,4.74,1.81)
+  const surround=paint(512,1000,paintRidebanenSurround)
+  surround.anisotropy=4
+  face(new T.MeshStandardMaterial({map:surround}),42.482,2.96,v,1.8,3.5,-P/2)
+  for(const a of [-1,1]){
+    box(panelOak,42.465,.621,v+a*.782,.16,1.182,.25)
+    box(oakField,42.291,.62,v+a*.894,.222,1.18,.041)
+    box(oakField,42.444,1.189,v+a*.782,.211,.066,.25)
+    box(panelOak,42.449,1.146,v+a*.598,.189,2.232,.196)
+    box(oakField,42.34,1.143,v+a*.575,.058,2.226,.141)
+    box(oakField,42.326,2.006,v+a*.647,.075,.446,.09)
+    box(timber.edge,42.301,1.102,v+a*.52,.032,2.144,.032)
   }
-  plaque('TIL RIDEBANEN',42.53,2.257,-10.715,.926,-P/2)
-  box(brass,42.51,1.11,-10.218,.08,.23,.065)
-  orb(brass,42.432,1.14,-10.218,.061,.061,.052)
+  box(panelOak,42.45,2.221,v,.19,.166,1.398)
+  box(oakField,42.338,2.19,v,.06,.105,1.288)
+  for(const a of [-1,1])box(oakField,42.323,2.263,v+a*.468,.08,.105,.456)
+  buildRidebanenLeaf(geometry,timber,oakField,panelOak,v)
 }
 
-function buildFoldingDesks({box},{brass},{panelOak,honey}){
-  // Four folding desks and the shorter pair across the pilaster.
-  function shelves(v,n,w){
-    for(let j=0;j<n;j++){
-      const z=v+(j+.5)*w/n
-      box(panelOak,41.943,.95,z,.42,.048,w/n-.013)
-      box(honey,41.739,.943,z,.029,.054,w/n-.022)
+function buildRidebanenLeaf({box,obj,orb,face,paint},{brass,walnut},oakField,panelOak,v){
+  // Fogh 241°: a single tall, shaped field with small pale letters
+  // directly on the wood, three hinges at left and the lock at right.
+  box(oakField,42.428,1.084,v,.106,2.108,1.01)
+  box(walnut,42.374,1.088,v,.019,1.796,.679)
+  box(oakField,42.363,1.088,v,.027,1.755,.641)
+  box(panelOak,42.35,1.088,v,.018,1.653,.555)
+  const half=new T.Path()
+  half.moveTo(0,.29)
+  half.bezierCurveTo(.028,.39,.066,.409,.126,.418)
+  half.lineTo(.126,.453)
+  half.bezierCurveTo(.21,.471,.244,.546,.244,.626)
+  half.lineTo(.244,.852);half.lineTo(.21,.852)
+  half.lineTo(.21,1.069);half.lineTo(.244,1.069)
+  half.lineTo(.244,1.356)
+  half.bezierCurveTo(.244,1.439,.198,1.504,.114,1.535)
+  half.lineTo(.114,1.568)
+  half.bezierCurveTo(.043,1.595,.018,1.665,0,1.752)
+  const right=half.getPoints(6)
+  const left=right.slice(1,-1).reverse().map(p=>new T.Vector2(-p.x,p.y))
+  const relief=new T.ExtrudeGeometry(new T.Shape([...right,...left]),
+    {depth:.014,bevelSize:.014,bevelThickness:.012,bevelSegments:2})
+  obj(relief,oakField,42.343,0,v,1,1,1,-P/2)
+  const name=paint(256,40,c=>{
+    c.fillStyle='#fff4dc';c.font='bold 30px Georgia, serif';c.textAlign='center'
+    c.fillText('TIL RIDEBANEN',128,30,246)
+  })
+  face(new T.MeshBasicMaterial({map:name,alphaTest:.25}),42.314,1.319,v,.22,.034,-P/2)
+  for(const y of [.24,1,1.896])box(walnut,42.349,y,v-.499,.057,.154,.032)
+  box(brass,42.357,1.007,v+.45,.047,.205,.05)
+  orb(brass,42.32,.972,v+.45,.033,.026,.027)
+  orb(brass,42.32,1.059,v+.45,.043,.033,.033)
+}
+
+function paintRidebanenSurround(c){
+  c.fillStyle='#f2eee6';c.fillRect(0,0,512,1000)
+  c.save();c.translate(0,625);paintTendril(c,8);c.restore()
+  for(const a of [-1,1]){
+    c.save();c.translate(256+a*194,625);c.scale(-a,1);c.rotate(P/2)
+    paintTendril(c,6)
+    c.restore()
+  }
+  paintRidebanenBasket(c)
+  paintRidebanenOval(c)
+}
+
+function paintRidebanenBasket(c){
+  c.save();c.translate(256,615)
+  c.fillStyle='#c1a06f';c.strokeStyle='#756454';c.lineWidth=2
+  c.beginPath();c.moveTo(-64,-43);c.lineTo(64,-43)
+  c.lineTo(43,0);c.lineTo(-43,0);c.closePath();c.fill();c.stroke()
+  for(let i=-4;i<=4;i++){
+    c.beginPath();c.moveTo(i*12,-42);c.lineTo(i*10,0);c.stroke()
+  }
+  for(const [x,y,r] of [[-96,-44,27],[96,-44,27],[-52,-92,34],[52,-92,34],
+    [0,-123,32],[-42,-54,25],[42,-54,25],[0,-72,34]]){
+    c.save();c.translate(x,y)
+    for(let i=0;i<8;i++){
+      c.rotate(P/4);c.beginPath();c.ellipse(r*.69,0,r*.45,r*.29,0,0,2*P)
+      c.fillStyle=i%2?'#b97d71':'#91a18c';c.fill();c.stroke()
+    }
+    c.beginPath();c.arc(0,0,r*.37,0,2*P);c.fillStyle='#d5aa64';c.fill();c.stroke()
+    c.restore()
+  }
+  c.restore()
+}
+
+function paintRidebanenOval(c){
+  c.save();c.translate(256,237)
+  for(const [y,col] of [[4,'#fffdf7'],[0,'#a39888']]){
+    c.beginPath();c.ellipse(0,y,166,123,0,0,2*P)
+    c.strokeStyle=col;c.lineWidth=3;c.stroke()
+  }
+  c.font='17px Georgia, serif';c.fillStyle='#584639';c.textAlign='center'
+  // Visible in both the Kampmann 267° and Fogh 287° views.
+  const lines=['VIRK I FÆLLIG','MEN FORSKELLIG','DRAG TIL MINDE','MAND ER MAND OG KVINDE KVINDE']
+  lines.forEach((line,i)=>c.fillText(line,0,-58+24*i,308))
+  c.strokeStyle='#796855';c.lineWidth=2
+  c.beginPath();c.moveTo(-76,34);c.quadraticCurveTo(0,99,76,34);c.stroke()
+  for(let i=-5;i<=5;i++){
+    c.beginPath();c.ellipse(i*15,71-i*i*1.25,6,12,i*.16,0,2*P);c.stroke()
+  }
+  c.restore()
+}
+
+function buildFoldingDesks({box,face,shade},{brass},oakField,{honey},field){
+  // Divide the dado at the respond so each hinge has its own panel.
+  field(42.49,-7.345,-P/2,5.37)
+  field(42.49,post,-P/2,.72)
+  field(42.49,-2.84,-P/2,2.2)
+  for(const [start,count,pitch,width] of [[-9.96,4,1.29,1.18],[-3.8,2,.9,.82]]){
+    for(let j=0;j<count;j++){
+      const v=start+(j+.5)*pitch
+      // Slight fall from the hinge. Keep the lip behind world Z=23.15.
+      box(oakField,41.915,.959,v,.518,.044,width,0,0,.05)
+      box(honey,41.665,.943,v,.027,.049,width,0,0,.05)
+      face(shade,42.158,.792,v,width,.588,-P/2)
+      box(brass,42.161,.297,v,.076,.036,.105)
       for(const a of [-1,1]){
-        box(brass,41.975,.736,z+a*.28,.025,.493,.023,0,0,.68)
-        box(brass,42.148,.69,z+a*.28,.023,.47,.036)
+        box(brass,42.156,.968,v+a*width/2,.05,.043,.033)
+        deskStrut(box,brass,v,a*(width/2-.078))
       }
     }
   }
-  shelves(-9.96,4,5.13)
-  shelves(-3.79,2,1.81)
+}
+
+function deskStrut(box,brass,v,offset){
+  // Schlüter 220°: both rods rise from one wall shoe and splay
+  // out to the underside of the front edge, in depth as well as width.
+  const dx=41.699-42.139,dy=.929-.297,dz=offset
+  const yaw=Math.atan2(dx,dz),tilt=Math.atan2(Math.hypot(dx,dz),dy)
+  box(brass,42.139+dx/2,.297+dy/2,v+dz/2,.022,Math.hypot(dx,dy,dz),.022,yaw,tilt)
 }
 
 function buildLightWells(geometry,timber,arcade,floor,field){
@@ -347,16 +444,39 @@ function buildLightWells(geometry,timber,arcade,floor,field){
   buildPairedWindows(geometry,timber,arcade,floor,mid,(u,v,w)=>field(u,v,0,w))
 }
 
-function buildCurvedCounter({box},{fillet,ashlar}){
-  // The grey curved counter turns towards the Buhl / Stauning corner.
-  for(let j=0;j<10;j++){
-    const r=.07+.085*j
-    for(const [y,h,d,m] of [[.127,.18,0,fillet],[.679,.93,0,ashlar],
-      [.505,.059,.009,fillet],[.875,.059,.009,fillet],[1.155,.044,.023,fillet]]){
-      const radius=2.28+d
-      box(m,40.07+radius*Math.sin(r),y,5.91-radius*Math.cos(r),.221,h,.388,-r)
+function buildCurvedCounter({obj,box,iron,shadow}){
+  // From below Buhl (38.38,22.96) to the clock return (37.22,21.49).
+  // Share normals along each pewter band, with sharp edges at the ends.
+  const positions=[],colours=[],indices=[]
+  const arc=Array.from({length:21},(_,i)=>.30884+.71846*i/20)
+  const point=(a,r,h)=>[42.27-r*Math.sin(a),h,5.157-r*Math.cos(a)]
+  function strip(pairs,tint){
+    const first=positions.length/3
+    for(const [a,b] of pairs){
+      const n=positions.length/3
+      positions.push(...a,...b)
+      for(let j=0;j<2;j++)colours.push(tint,tint,tint)
+      if(n>first)indices.push(n-2,n,n-1,n-1,n,n+1)
     }
   }
+  const front=2.663,back=front-.49,top=1.177
+  let base=.03
+  for(const [h,k] of [[.23,.23],[.53,1],[.58,.44],[.81,1],[.86,.44],[1.13,1],[top,.69]]){
+    strip(arc.map(a=>[point(a,front,base),point(a,front,h)]),k)
+    base=h
+  }
+  strip(arc.map(a=>[point(a,front,top),point(a,back,top)]),.8)
+  strip(arc.map(a=>[point(a,back,top),point(a,back,.03)]),.28)
+  for(const a of [arc[0],arc.at(-1)]){
+    const end=[back,front].map(r=>[point(a,r,.03),point(a,r,top)])
+    strip(a===arc[0]?end:end.reverse(),.32)
+  }
+  const metal=new T.MeshStandardMaterial({color:0x858b91,vertexColors:true,metalness:.27,roughness:.46})
+  obj(tintedSurface(positions,colours,indices),metal,0,0,0,1,1,1)
+  // Chair back and low console just visible above the rim.
+  box(iron,...point(.67,1.77,.84),.5,.87,.09,.67)
+  box(iron,...point(.72,2.29,1.21),.34,.07,.15,.72)
+  shadow(40.76,3.26,2.24,2.48)
 }
 
 function hangPrimeMinisterPortraits({box,obj},{walnut},pmFrames,pmPrints){

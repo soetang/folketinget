@@ -177,6 +177,8 @@ function indoorMap(layer,projection){
       M33 -75Q33 -67.7 40 -66.5 M49 -75Q49 -67.7 42 -66.5
       M35.4 -75Q35.4 -70 40 -69 M46.6 -75Q46.6 -70 42 -69" fill="none" stroke="#36685d" stroke-width="1.1"/>
      <path fill="#92623e" stroke="none" d="M45.8 -26H48V-23H45.8Z M46.6 -2H47.34V0H46.6Z"/>
+     <path fill="#62676b" stroke="none" d="M38.38 22.96A2.663 2.663 0 0 0 37.22 21.49L36.97 21.91A2.173 2.173 0 0 1 37.91 23.11Z"/>
+     <path d="M39.39 23.78L39.2 22.71M42.61 23.78L42.8 22.71" stroke="#885925" stroke-width=".16"/>
      <path d="M44.87 19.47h.86v.86h-.86Z" fill="#70655a"/>
      <circle cx="41" cy="15.5" r=".48" fill="#70655a"/>
      <path d="M45.87 -57.33h.86v.86h-.86Z" fill="#70655a"/>
