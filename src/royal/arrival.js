@@ -672,15 +672,19 @@ function lowerPortal(g){
 // Between the two lamps, behind the urn in the descending view (V60).
 function footNiche(g){
  const x=-25.5,spring=5.52
+ // Stop the niche below the gallery marble. Bring only the front
+ // up to the rail base, which extends back to z=-60.62.
+ const soffit=upper-.13
  const wall=new T.Shape()
- wall.moveTo(-.8,upper-spring)
+ wall.moveTo(-.8,soffit-spring)
  wall.lineTo(-.8,0)
  wall.absarc(0,0,.8,P,0,true)
- wall.lineTo(.8,upper-spring)
+ wall.lineTo(.8,soffit-spring)
  wall.closePath()
  const head=new T.ExtrudeGeometry(wall,{depth:.53,bevelEnabled:false})
  g.obj(head,plaster,x,spring,-60.74,1,1,1)
- block(g,putty,x-.8,x+.8,-60.83,-60.74,hall,upper)
+ block(g,putty,x-.8,x+.8,-60.83,-60.74,hall,soffit)
+ block(g,plaster,x-.8,x+.8,-60.6,-60.21,soffit,upper)
  floor(g,g.marble,x-.8,x+.8,-60.74,-60.4,hall)
  for(const s of signs){
   const u=x+s*1.76
@@ -720,9 +724,9 @@ function landingRail(g){
 }
 
 function stairHead(g){
- // Match the gallery opening in shell.js, leaving solid piers at both ends.
+ // The shell lines both jambs up to the partition centre at z=-60.4.
  for(const [a,b] of [[-31.22,-31],[-22.9,-21.2],[-18.8,-18]]){
-  block(g,plaster,a,b,-60.51,-60.21,upper,14.82)
+  block(g,plaster,a,b,-60.4,-60.21,upper,14.82)
  }
  block(g,plaster,-31,-22.9,-60.51,-60.21,upper+5.8,14.82)
  block(g,plaster,-21.2,-18.8,-60.4,-60.21,upper+3.35,14.82)
@@ -738,9 +742,10 @@ function stairHead(g){
  lunette(g,-20,12.22,-60.14,0)
  lunette(g,-14.2,12.345,-62.9,-H)
  for(const x of [-21.24,-18.76])g.box(gilt,x,10.13,-60.18,.067,3.4,.09)
- for(const [y,h,d,m] of [[11.85,.14,.21,chalk],[11.96,.07,.24,gilt],[12.15,.095,.25,chalk]]){
-  g.box(m,-20,y,-60.21,3.2,h,d)
- }
+ // Butt the chalk course to the lintel, keeping its projecting face.
+ block(g,chalk,-21.6,-18.4,-60.21,-60.105,11.78,11.92)
+ g.box(gilt,-20,11.96,-60.21,3.2,.07,.24)
+ g.box(chalk,-20,12.15,-60.21,3.2,.095,.25)
  for(let i=-13;i<=13;i++)g.box(gilt,-20+i*.115,12.07,-60.13,.052,.15,.1)
 }
 function lunette(g,x,y,z,r){

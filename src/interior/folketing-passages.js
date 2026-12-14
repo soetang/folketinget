@@ -62,7 +62,9 @@ function terrazzo({box,paint,face}){
   face(new T.MeshStandardMaterial({map:tile,roughness:.38}),(left+right)/2,deck,-34,right-left,14,0,-P/2)
   for(const x of [left,right])face(border,x,deck+.001,-34,.048,14,0,-P/2)
  }
- aisle(36.16,39,36.86,38.829)
+ // Stop inside the court wall (36.16–36.36) and the oak backing
+ // beyond it. The red bed otherwise shows through the lower walk.
+ aisle(36.26,39,36.86,38.829)
  aisle(43,44.94,43.134,44.795)
  // At the arch the bands return around the foot, not across the landing.
  for(const x of [38.925,43.075])box(0xd5b87e,x,deck-.002,-28,.15,.004,2)
