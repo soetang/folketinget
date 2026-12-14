@@ -163,7 +163,15 @@ test('default start / chamber button before first frame / late assets', () => {
   chamber(step())
 })
 test('scan stable gate, stair divider and landing across render layers',()=>{
-  survey(app.doors)
+  const {divider,landing}=survey(app.doors)
+  assert.equal(divider.length,0,'Stair ends visible on the divider')
+  // Only test the exposed cheeks. Joints inside the newel at the head
+  // are not evidence of visible flicker.
+  for(const [x,side,z] of [[-37.1,1,13.57],[-34.35,-1,17.01]]){
+    const hits=landing.filter(h=>h.normal[0]*side>.99&&
+      h.polygon.every(p=>Math.abs(p[0]-x)<.001)&&h.polygon.some(p=>p[1]>8.271&&p[2]>z&&p[2]<18.701))
+    assert.equal(hits.length,0,`Overlapping landing faces at x=${x}`)
+  }
 })
 test('walking keeps the lens fixed across Ridebanen and the portrait chamber doorway',()=>{
   const {camera} = app.doors

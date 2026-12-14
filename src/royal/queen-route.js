@@ -68,10 +68,14 @@ function flags(g,a,b,c,d,y){
 function flight(g,[x,z,dx,dz,w,y,n,t,r],carpet){
  const at=(u,h,d=0)=>[x+dx*u+dz*d,y+h,z+dz*u-dx*d]
  const angle=Math.atan2(dx,dz)
+ // Bed the return inside the divider. At its head, butt the stone
+ // against the exposed cap instead of running through its top face.
+ const seat=dz<0?.08:0
  for(let i=0;i<n;i++){
   const u=(i+.5)*t,h=(i+1)*r
-  g.box(g.lime,...at(u,h-.145),w,.208,t,angle)
-  g.box(cream,...at(u-.012,h-.024),w,.048,t+.024,angle)
+  const cut=i===n-1?2*seat:seat
+  g.box(g.lime,...at(u,h-.145,cut/2),w-cut,.208,t,angle)
+  g.box(cream,...at(u-.012,h-.024,cut/2),w-cut,.048,t+.024,angle)
   if(carpet){
    g.box(wine,...at(u-.012,h+.009),1.42,.018,t+.026,angle)
    g.box(velvet,...at(i*t-.021,h-r/2),1.42,r,.022,angle)
@@ -160,13 +164,13 @@ function stairFoot(g,pendant){
  block(g,plaster,-31.77,-31.62,6.3,18.88,3.1,8.24)
  block(g,plaster,-34.51,-34.35,8.82,17,4.35,8.31)
  block(g,plaster,-34.35,-31.77,8.82,18.88,8.02,8.22)
- block(g,plaster,-37.1,-34.35,13.2,queenHead,5.72,8.27)
- block(g,plaster,-37.26,-37.1,queenHead,18.88,5.72,8.33)
+ block(g,plaster,-37.1,-34.51,13.2,queenHead,5.72,8.27)
+ block(g,plaster,-37.26,-37.1,queenHead,18.88,5.72,8.27)
  block(g,plaster,-37.1,-31.77,18.88,19,5.72,8.43)
- block(g,g.grey,-34.51,-34.35,queenHead,17,8.28,8.43)
- // Close the exposed edges where the one-sided shell meets the well.
- block(g,shade,-34.35,-34.28,17,18.88,8.02,8.32)
- block(g,shade,-37.1,-31.77,18.7,18.88,8.24,8.424)
+ block(g,g.grey,-34.51,-34.35,queenHead,17,8.31,8.43)
+ // Meet the 160 mm carpet bed at 8.27 and the soffit at 8.22.
+ block(g,shade,-34.35,-34.28,17,18.7,8.22,8.27)
+ block(g,shade,-37.1,-31.77,18.7,18.88,8.22,8.424)
  flags(g,-34.69,-31.77,6.3,8.82,4.65)
  flags(g,-34.35,-31.77,8.82,9.55,4.65)
  flags(g,-34.35,-31.77,11.79,17,5.91)
