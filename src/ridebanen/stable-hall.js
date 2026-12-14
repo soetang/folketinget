@@ -339,3 +339,50 @@ export function buildStableHall(geometry){
   clockWall(g)
   galleryEnd(g)
 }
+
+// The transverse aisle has a smooth central track with small setts on
+// either side. Use the same physical joint pitch as the stable hall.
+export function crossing(g,gate){
+  const {box,paint}=g
+  let seed=127
+  const rnd=()=>(seed=seed*16807%2147483647)/2147483647
+  const map=paint(1600,416,c=>{
+    c.fillStyle='#695f55'
+    c.fillRect(0,0,1600,416)
+    c.save()
+    c.scale(1,.832)
+    setts(c,rnd,0,1600,51,196,.18)
+    c.restore()
+    c.fillStyle='#97938c'
+    c.fillRect(0,112,1600,192)
+    c.fillRect(951,0,192,114)
+    for(const z of [109,304]){
+      c.fillStyle='#575247'
+      c.fillRect(0,z,1600,3)
+      c.fillStyle='#d3cbbb'
+      c.fillRect(0,z+1,1600,1)
+    }
+    for(let i=0;i<1300;i++){
+      c.fillStyle=i%2?'#3831230a':'#ffe6c409'
+      c.beginPath()
+      c.arc(1600*rnd(),416*rnd(),rnd()*15,0,2*P)
+      c.fill()
+    }
+    const shade=c.createLinearGradient(0,0,0,416)
+    for(const [x,a] of [[0,.09],[.32,.01],[.69,.06],[1,.44]])shade.addColorStop(x,'rgba(39,29,25,'+a+')')
+    c.fillStyle=shade
+    c.fillRect(0,0,1600,416)
+    mottling(c,rnd,1600,416,78000)
+  })
+  map.anisotropy=8
+  const surface=new T.MeshStandardMaterial({map,roughness:.89})
+  box(slate,68.8,.076,gate,19.6,.2,2.36)
+  box(slate,71.8,.076,gate-1.86,13.6,.2,1.36)
+  box(slate,71.8,.076,gate+1.86,13.6,.2,1.36)
+  // A millimetre of exposed bed separates the margins and hall setts.
+  const floor=g.texturedTriangles(
+    [59.35,0,-1.179,65,0,-1.179,65,0,1.179,59.35,0,1.179,65,0,-2.539,78.6,0,-2.539,78.6,0,2.54,65,0,2.54],
+    [0,.732,.2935,.732,.2935,.268,0,.268,.2935,1,1,1,1,0,.2935,0],
+    [0,3,1,1,3,2,4,7,5,5,7,6])
+  g.obj(floor,surface,0,.18,gate,1,1,1)
+}

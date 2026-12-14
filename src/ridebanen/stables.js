@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {stable} from './stable-plan.js'
-import {buildStableHall} from './stable-hall.js'
+import {rodBuilder} from '../render/rod.js'
+import {buildStableHall,crossing} from './stable-hall.js'
 import {buildStableBoxes,stallPositions} from './stable-boxes.js'
 import {buildStableCoaches} from './stable-coaches.js'
 
@@ -80,6 +81,29 @@ function visitorSign({paint,box,face}){
   }
 }
 
+function passageFan({box,obj}){
+  // Fitted blind fan under the passage ceiling, facing into the stables.
+  const rod=rodBuilder(obj,6)
+  const radius=1.5,spring=3.63
+  const half=new T.CircleGeometry(1,32,0,Math.PI)
+  obj(half,0x948d80,65.034,spring,gate,radius,1.34,1,Math.PI/2)
+  for(const size of [.23,.64]){
+    const band=new T.RingGeometry(size,size+.017,32,1,0,Math.PI)
+    obj(band,frame,65.065,spring,gate,radius,1.34,1,Math.PI/2)
+  }
+  for(const k of [-1,1]){
+    box(white,65.08,1.908,gate+k*1.61,.14,3.444,.18)
+    box(frame,65.09,3.53,gate+k*1.61,.18,.1,.24)
+  }
+  const rim=new T.RingGeometry(1,1.08,32,1,0,Math.PI)
+  obj(rim,frame,65.06,spring,gate,radius,1.34,1,Math.PI/2)
+  box(frame,65.066,spring,gate,.084,.093,3.32)
+  for(let i=1;i<10;i++){
+    const a=i*Math.PI/10
+    rod(frame,[65.055,spring+.31*Math.sin(a),gate+.345*Math.cos(a)],[65.055,spring+1.34*Math.sin(a),gate+radius*Math.cos(a)],.015)
+  }
+}
+
 function entrance(g,facades){
   const {box}=g
   const stone=facades.stones
@@ -87,7 +111,8 @@ function entrance(g,facades){
   box(white,71.8,3.34,stable.far+.08,13.6,6.32,.2)
   box(white,71.8,5.51,gate,13.6,.24,5.08)
   box(white,64.91,4.47,gate,.22,1.74,5.08)
-  box(stone[8],68.8,.078,gate,19.6,.2,2.36)
+  crossing(g,gate)
+  passageFan(g)
   for(const k of [-1,1]){
     box(white,62,1.9,gate+k*1.56,6,3.44,.08)
     box(frame,62,.32,gate+k*1.49,6.04,.28,.09)
@@ -96,7 +121,6 @@ function entrance(g,facades){
     for(const y of [.42,1.18,3.36])box(frame,59.65,y,gate+k*1.33,1.59,.094,.069)
     // Butt both margins against the arcade paving at x=59.35.
     box(stone[10],62.175,.08,gate+k*1.39,5.65,.2,.42)
-    box(stone[10],71.8,.08,gate+k*1.86,13.6,.2,1.36)
     panelDoor(g,62.76,gate+k*1.49,k)
   }
   box(white,62,3.54,gate,6,.14,3.2)
