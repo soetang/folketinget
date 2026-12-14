@@ -195,7 +195,9 @@ function supports(g,m,p,at,entry,end,z){
     box(plaster,x,4.05,at,.64,.18,(entry||end) ? .37:.64)
   }
   for(const [x,s] of [[65,1],[78.6,-1]]){
-    box(m.base,x+s*.108,2.08,at,.206,3.8,.38)
+    // At the entrance the marble end faces project beyond the wall lining.
+    const lip=entry ? .02:0
+    box(m.base,x+s*.108,2.08,at+lip/2,.206,3.8,.38+lip)
     box(m.dado,x+s*.11,3.85,at,.22,.21,entry||end ? .37:.56)
   }
 }

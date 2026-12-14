@@ -60,17 +60,19 @@ function visitorSign({paint,box,face}){
 function entrance(g,facades){
   const {box}=g
   const stone=facades.stones
-  box(white,71.8,3.34,135.17,13.6,6.32,.18)
+  // Carry the white lining 20 mm proud of the street and arcade shells.
+  box(white,71.8,3.34,stable.far+.08,13.6,6.32,.2)
   box(white,71.8,5.51,gate,13.6,.24,5.08)
-  box(white,64.9,4.48,gate,.2,1.72,5.08)
+  box(white,64.91,4.47,gate,.22,1.74,5.08)
   box(stone[8],68.8,.078,gate,19.6,.2,2.36)
   for(const k of [-1,1]){
     box(white,62,1.9,gate+k*1.56,6,3.44,.08)
-    box(frame,62,.32,gate+k*1.49,6,.28,.09)
+    box(frame,62,.32,gate+k*1.49,6.04,.28,.09)
     box(frame,59.65,1.89,gate+k*1.42,1.61,3.39,.088)
     for(let i=0;i<11;i++)box(0xb4b6b0,58.94+.143*i,1.89,gate+k*1.37,.136,3.34,.023)
     for(const y of [.42,1.18,3.36])box(frame,59.65,y,gate+k*1.33,1.59,.094,.069)
-    box(stone[10],62,.08,gate+k*1.39,6,.2,.42)
+    // Butt both margins against the arcade paving at x=59.35.
+    box(stone[10],62.175,.08,gate+k*1.39,5.65,.2,.42)
     box(stone[10],71.8,.08,gate+k*1.86,13.6,.2,1.36)
     panelDoor(g,62.76,gate+k*1.49,k)
   }
