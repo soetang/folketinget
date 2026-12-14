@@ -72,6 +72,16 @@ function buildGround({surface,obj,paint},mobile){
   float grain=texture2D(sandGrit,vNormalMapUv).g;
   float clumps=texture2D(sandGrit,mat2(.24,.18,-.18,.24)*vNormalMapUv).g;
   diffuseColor.rgb*=max(.25,1.+3.2*(grain-.37)+2.4*(clumps-.37));
+ `).replace('#include <normal_fragment_maps>',`
+  #include <normal_fragment_maps>
+  // Low spots in the footing are darker. Recover the surface gradient
+  // from that same filtered sample so prints soften with distance.
+  vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
+  vec3 u=cross(dy,nonPerturbedNormal),v=cross(nonPerturbedNormal,dx);
+  float area=dot(dx,u);
+  float height=.055*sampledDiffuseColor.r;
+  vec3 slope=(dFdx(height)*u+dFdy(height)*v)*sign(area)/max(abs(area),1e-8);
+  normal=normalize(normal-slope*(1.-smoothstep(8.,24.,length(vViewPosition))));
  `)
 }
   obj(bed,sand,0,.012,0,1,1,1,0,-P/2)
@@ -128,6 +138,11 @@ function paintFooting(c,density){
       }
       if(closed)c.closePath()
       stroke(width*(.12+roll()*.76),'#513f3510')
+      if(j%3===0){
+        c.setLineDash([.38,.21,1.19,.06,.47,.72])
+        stroke(.17,'#efd5ae50');stroke(.08,'#59433389')
+        c.setLineDash([])
+      }
     }
     if(wheels)wheelTracks(line)
     hoofprints(line,width)
@@ -156,7 +171,7 @@ function paintFooting(c,density){
       }
       c.save();c.translate(.035,-.045)
       stroke(.065,'#f1debf92',prints);c.restore()
-      stroke(.096,'#493528b8',prints)
+      stroke(.084,'#493528d4',prints)
     }
   }
   // Mottled damp and dry patches carry across the wheel marks.
@@ -190,6 +205,9 @@ function paintFooting(c,density){
   // standing eye height. Paint after the broad washes, beneath loose clods.
   mottleSand()
   run([[0,164],[3,147],[1,127],[-2,111],[0,98]],1.8,false,true)
+  // Overlapping schooling arcs leave broken ridges in the loose surface.
+  run([[-27,128],[-24,142],[-14,148],[-4,145],[1,135],[-6,124],[-18,121]],2.1,true)
+  run([[-31,142],[-19,146],[-11,143],[2,129],[17,125],[26,130]],1.35)
   scatterClods()
 }
 

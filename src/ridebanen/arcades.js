@@ -475,9 +475,38 @@ function basketArch(parts){
       const drop=Math.max(0,Math.min(1,(y-1.78)/.53,(3.38-y)/.55))
       p.setXY(i,x*(1+.24*spread),y-.18*drop)
     }
+    // Contact shade beneath the turn's transverse ribs, fading into the web.
+    const color=g.attributes.color
+    if(color&&source===parts[2][0]){
+      for(let i=0;i<p.count;i++){
+        const d=pitch/2-Math.abs(p.getX(i)),k=1-.46*Math.exp(-Math.max(0,d-.19)*4)
+        color.setXYZ(i,color.getX(i)*k,color.getY(i)*k,color.getZ(i)*k)
+      }
+    }
     g.computeVertexNormals()
     return [g,m,u]
   })
+}
+
+// The two pitches already hip back. From the near court only the lower
+// arris is visible; pick it out with a folded cover up to the copper break.
+function theatreHip(box){
+  const z=shoulder-.42
+  for(const s of [-1,1]){
+    box(0x555853,63.28+s*4.375,16.62,z+.745,.17,.125,Math.hypot(3.94,1.49,1.49),
+      -s*P/4,-Math.atan2(3.94,Math.SQRT2*1.49))
+  }
+  box(patina,63.28,18.55,z+1.328,7.56,.092,.13)
+  box(ashlar,63.28,14.22,z+.094,9.92,.133,.28)
+  box(chalk,63.28,14.39,z+.019,10.12,.119,.26)
+  // Follow the rising intersection of the radial copper roof and the
+  // flat end wall. The apron laps both the roof and the plaster.
+  const height=x=>11.86+(Math.hypot(x,pitch-.06)-pitch+.37)*1.97/4.8
+  for(let i=0;i<10;i++){
+    const a=i*.86,b=a+.86,dy=height(b)-height(a)
+    box(seam,59+(a+b)/2,(height(a)+height(b))/2+.05,shoulder-.089,
+      Math.hypot(.86,dy)+.012,.192,.105,0,0,Math.atan2(dy,.86))
+  }
 }
 
 // Teatermuseet: the low copper eave sweeps into the end wall of the
@@ -500,6 +529,8 @@ function theatreReturn({obj,box,face,paint},metal){
   course(ashlar,pitch-.21,bed,drip)
   course(seam,pitch-.37,drip,11.86)
   course(metal,pitch-.37,11.86,13.83,true)
+  course(chalk,pitch-.26,11.37,bed)
+  theatreHip(box)
   const angle=.52,yaw=-P/2-angle
   // A narrow three-light sash under a shallow segmental head.
   const glass=new T.MeshStandardMaterial({map:paint(120,200,c=>{

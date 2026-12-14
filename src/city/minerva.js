@@ -11,8 +11,8 @@ export function minerva(clay){
  sleeves(clay)
  aegis(clay)
  form([[131,0,0,12,10],[137,0,0,8.5,8],[141,0,0,5.6,6],[150,0,1,5.7,6]])
- pose(new T.Matrix4().makeRotationFromEuler(new T.Euler(.085,-.115,0,'YXZ')).setPosition(0,154,1),()=>helmet(clay))
- pose(new T.Matrix4().makeRotationY(-.22).setPosition(-26,0,12),()=>owl(clay))
+ pose(new T.Matrix4().makeRotationFromEuler(new T.Euler(.056,-.056,0,'YXZ')).setPosition(0,154,1),()=>helmet(clay))
+ pose(new T.Matrix4().makeRotationY(-.22).scale(new T.Vector3(1.13,1.06,1.09)).setPosition(-26,0,12),()=>owl(clay))
 }
 
 // The pressed folds open over the advancing knee and pool at the ankle.
@@ -31,7 +31,7 @@ function peplos({sheet}){
   },true)
  }
  drape([[0,3,22,14,.18,2.4],[4,3,22,14,.1,2.5],[10,3,20,13,.02,2,4],
-  [16,3,21,15,-.06,2.3,1],[21,3,20,12,-.1,2.3],[32,2,21,15,-.28,2.7,-10],
+  [16,3,21,15,-.06,2.3,1],[22,3,20,13,-.1,2.3,2],[34,2,21,15,-.21,2.7,-5],
   [40,1,21,13,-.24,2.6,-7],[52,0,22,14,-.16,2.2,-4],[70,0,21,14,-.08,2.6],
   [87,0,18,12,0,1.8],[111,0,14,9,0,1]],56,false)
  drape([[56,-1,19,12,-.11,2,24],[56,-1,22.5,17,-.11,2.7,24],
@@ -81,22 +81,22 @@ function helmet({head,form,roll,sheet,oval}){
   const a=j*.104-.53,b=i*PI/4,rim=j%2 ? .74 : 1
   const size=j===0||j===22 ? .05 : rim
   const r=16+4*size*cos(b)
-  return [3.65*size*sin(b),6+r*cos(a),-r*sin(a),rim]
+  return [3.16*size*sin(b),6+r*cos(a),-r*sin(a),rim]
  },true)
 }
 
 function sleeves({sheet,roll,hand,form}){
  for(const s of sides){
   const elbow=s<0?27:24
-  const sections=[[s<0?92:91,elbow,.2,.2],[96,elbow,6,6],[102,elbow,7,9],
-   [105,elbow-1,6.6,8],[108,22,7,8],[114,20,6,7],[127,17,6,7],[133,15,4,5],[136,13,1,2]]
+  const sections=[[s<0?92:91,elbow,.2,.2],[96,elbow,6.6,6],[102,elbow,7.5,9],
+   [105,elbow-1,6.6,8],[108,22,7,8],[114,20,6,7],[126,17.6,7,7],[133,15,5.6,6],[137,11,2,3]]
   sheet(sections.length,16,(i,j)=>{
    const [y,x,w,d]=sections[j],a=i*PI/8,r=cos(7*a+j*.24)
    return [s*x+(w+.6*r)*sin(a),y+(j>0&&j<4?3*sin(a)*s:0),(d+.8*r)*cos(a),.94+r*.1]
   },true)
  }
- roll([[-26,101,2,4.3],[-30,108,6,5.4],[-33,118,10,4.4],[-33,128,16,2.9],[-32,132,17,3]],1,10)
- roll([[24,102,2,4],[25,98,4,5.3],[26,91,7,5],[27,82,11,3.1],[29,78,14,3],[31,75,16,3]],1,10)
+ roll([[-26,101,2,4.3],[-30,109,6,5.8],[-32,119,10,5.1],[-33,129,16,3.3],[-32,132,17,3]],1,10)
+ roll([[24,102,2,4],[25,98,4,5.3],[26,91,7,5],[27,84,11,3.4],[29,79,14,3],[31,76,16,3]],1,10)
  hand(-32,132,17,.15,.12,.98)
  hand(31,74,16,-.6,.63,.94)
  roll([[-19,0,12,.86],[-32,132,17,.89],[-33.5,149,18,.9]],.92,8)

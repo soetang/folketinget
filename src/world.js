@@ -218,7 +218,7 @@ function addHerd(source){
 const foliage=createLimes(geometry,{block})
 buildHedges(geometry,block,foliage)
 buildPavilions(geometry,facades,{block,turnX,turnZ})
-buildSlotspladsen(geometry,{block,lime:foliage.lime})
+buildSlotspladsen(geometry,{block,lime:foliage.lime,casting:castings.court})
 buildWestCourt(geometry,facades,{block,bronze:castings.court})
 buildMarmorbroen(geometry,facades,{C,out,block})
 buildMainEntrance(geometry,facades,{out,block})

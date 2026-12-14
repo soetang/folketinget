@@ -10,6 +10,9 @@ const pi=Math.PI,sides=[-1,1]
 const edge=-37.1,inside=-34.35,foot=13.36
 const steps=13,going=.28,rise=.18,run=steps*going,level=steps*rise
 const turn=foot+run
+const westWall=-44.5,depth=1.872,apron=3.08
+const shortRun=.96,shortRise=.45,sill=2*level+shortRise
+export const stairCeiling=sill+3.61
 
 // The shell supplies the thresholds and outer 30 cm. Leave a real opening
 // inside the rail; close its section independently of the arrival scene.
@@ -152,18 +155,39 @@ function stair(ctx,frame){
  newel(gallery,18.78-foot,0,0)
  newel(upper,run,2*level,0)
  rope(ctx.g,width-.116)
- // The high return is built into the end wall, above the through route.
- upper.box(ivory,run+1.54,2*level-.198,-.936,3.08,.396,1.872)
- upper.box(umber,run+1.54,2*level-.382,-.055,3.08,.067,.11)
- const top=frame(ctx,inside-run,turn,pi)
- rail(top.turn(3.08,1),lathe,1.72,2*level)
- rail(top,lathe,3.08,2*level)
- newel(top,3.08,2*level,0)
+ highLanding(frame(ctx,inside-run,turn,pi),lathe)
+ upperDoor(frame(ctx,westWall,turn+depth/2,pi/2))
  rail(upper,lathe,run,level,level,-1.55)
  upper.box(stone,run/2,1.5*level-.206,-1.731,Math.hypot(run,level),.3,.277,Math.atan2(rise,going))
  newel(upper,0,level,-1.55)
  newel(upper,run,2*level,-1.55)
  rose(upper,run+1.23,-.893,2*level-.396)
+}
+
+// 94618606: a short stepped connection at the outer corner of the well.
+// Carry the return over the Alexander arch, then up to the chest wall.
+// Only the open edge gets a guard. Nothing here blocks the walk below.
+function highLanding(f,lathe){
+ const {box}=f,y=2*level,end=inside-run-westWall-.12
+ const lip=apron+shortRun
+ box(ivory,end/2,y-.198,-depth/2,end,.396,depth)
+ box(umber,end/2,y-.382,-.055,end,.067,.11)
+ box(shade,end/2,y-.124,-.026,end,.092,.057)
+ box(wine,apron/2,y+.012,-.82,apron,.024,.968)
+ for(let i=0;i<3;i++){
+  const a=apron+i*shortRun/3,h=y+(i+1)*shortRise/3
+  const b=i===2?end:a+shortRun/3
+  box(ivory,(a+b)/2,(h+y)/2,-depth/2,b-a,h-y,depth)
+  box(cream,(a+b)/2-.016,h-.022,-depth/2,b-a+.032,.044,depth+.008)
+  box(wine,(a+b)/2,h+.012,-.82,b-a,.024,.968)
+  box(velvet,a-.018,h-.076,-.82,.038,shortRise/3+.024,.968)
+  box(bronze,a-.044,h-.126,-.82,.021,.021,1.005)
+ }
+ rail(f,lathe,apron,y)
+ newel(f,apron,y,0)
+ rail(f.turn(apron,0),lathe,shortRun,y,shortRise)
+ newel(f,lip,sill,0)
+ rail(f.turn(lip,0),lathe,end-lip,sill)
 }
 
 function surround(f,r,low=false){
@@ -201,6 +225,32 @@ function closedDoor(f,u){
   f.box(stone,u+i*.296,3.052,.24,.286,i?.351:.49,.269)
  f.box(bronze,u-.613,1.24,.343,.066,.235,.04)
  f.oval(gilt,u-.613,1.254,.4,.055,.053,.064)
+}
+
+// A fitted closed pair in a deep stone casing, borrowing the lower
+// landing's joinery. The plan does not establish a destination or finish.
+function upperDoor(f){
+ const {box,oval}=f
+ box(umber,0,sill+1.29,.155,1.49,2.58,.06)
+ for(const s of sides){
+  const u=s*.352
+  box(ivory,u,sill+1.28,.196,.69,2.54,.054)
+  for(const [h,height] of [[.46,.67],[1.69,1.44]]){
+   moulding(f,u,sill+h,.229,.56,height,shade,.046)
+   moulding(f,u,sill+h,.251,.49,height-.07,cream,.033)
+  }
+  box(walnut,s*.741,sill+1.29,.254,.082,2.58,.268)
+  for(let i=0;i<7;i++)
+   box(stone,s*.874,sill+(i+.5)*.37,.296,i%2?.227:.29,.359,.36)
+  box(cream,s*.753,sill+1.29,.422,.079,2.58,.067)
+  box(bronze,s*.089,sill+1.11,.243,.058,.24,.036)
+  oval(gilt,s*.089,sill+1.13,.293,.051,.05,.058)
+ }
+ box(cream,0,sill+2.606,.302,1.99,.083,.382)
+ for(let i=-3;i<=3;i++)
+  box(stone,i*.281,sill+2.769,.303,.272,i?.25:.39,i?.346:.411)
+ box(cream,0,sill+2.937,.331,2.06,.087,.43)
+ box(bronze,0,sill+.017,.326,1.416,.034,.402)
 }
 
 function chest(f){
@@ -282,9 +332,9 @@ export function buildQueensStair(ctx,frame){
  landingFloor(ground)
  runner(ctx)
  stair(ctx,frame)
- rose(ground,-38.6,10.1,6.6)
+ rose(ground,-38.6,10.1,stairCeiling)
  surround(frame(ctx,-38.6,7),1.53)
  surround(frame(ctx,-38.6,19,pi),1.53,true)
  surround(frame(ctx,-31.6,11.65,-pi/2),1.28)
- chestWall(frame(ctx,-44.5,13,pi/2))
+ chestWall(frame(ctx,westWall,13,pi/2))
 }

@@ -307,8 +307,11 @@ function shapeBody(v){
   v.y+=34*rise
   if(z< -45)v.z-=Math.min(24,(-45-z)*.44)
   if(z< -108&&y>112){
-    v.y=161+(y-130)*.84
-    v.z=Math.max(v.z,-173)
+    // Keep the source tail inside the swept locks, not a second high tip.
+    const tip=T.MathUtils.smoothstep(-z,111,161)
+    v.y=160-9*tip+(y-136)*.52
+    v.z=Math.max(v.z,-166)
+    v.x*=.86-.43*tip
   }
   if(z< -90&&y<105)v.z=Math.max(v.z,-112)
   v.z-=16*T.MathUtils.smoothstep(z,25,90)*T.MathUtils.smoothstep(y,128,172)
@@ -385,13 +388,13 @@ function castFigures({obj,orb,box,cyl},{bronze,relief,recess,highlight},ring){
   }
   function cord(m,r,...points){
     let path=new T.CatmullRomCurve3(points.map(([x,y,z])=>new T.Vector3(x,y,z)))
-    joinPart(m,new T.TubeGeometry(path,points.length*3,r,7,false))
+    joinPart(m,new T.TubeGeometry(path,points.length*2+1,r,7,false))
   }
   // Horizontal sections, bottom to top: height, fore/aft, half width,
   // half depth, lateral offset. Measurements in the horse's native units.
   function form(m,rows){
     const curves=[0,1,2,3,4].map(k=>rows.map(r=>r[k]??0))
-    let vertices=[],indices=[],n=18
+    let vertices=[],indices=[],n=16
     for(let i=0;i<=3*(rows.length-1);i++){
       let j=Math.floor(i/3),t=i/3-j
       let [y,z,w,d,x]=curves.map(a=>{
@@ -430,39 +433,52 @@ function castFigures({obj,orb,box,cyl},{bronze,relief,recess,highlight},ring){
       [67,stride(-103,-120),7.3,8.5,x],[87,stride(-88,-116),11,14,x],
       [101,stride(-82,-110),15,21,x],[126,-102,16,23,x],[149,-103,13,21,x*.92],[162,-98,3,7,x*.61]])
     for(const z of [front,back]){
-      const y=z===back&&lead?8:0
-      form(recess,[[y,z+2,6.8,8.6,x],[y+1,z+2,7,8.7,x],[y+7,z,6,6.8,x],[y+9,z-1,5,5.8,x]])
-      form(relief,[[y+7,z,6.1,7,x],[y+8,z-.4,6.4,6.9,x],[y+10,z-1,5,5.6,x]])
+      // Flex the lifted hind foot at the coronet (R-monument1).
+      if(z===back&&lead){
+        form(recess,[[2,z+5,2,2,x],[5,z+2,5.9,5,x],[10,z,6.6,6,x],[16,z-1,5,5.8,x]])
+        form(relief,[[14,z-1,5.3,6,x],[16,z-1,6.4,6.4,x],[19,z-1,5,5.2,x]])
+        continue
+      }
+      form(recess,[[0,z+2,6.8,8.6,x],[1,z+2,7,8.7,x],[7,z,6,6.8,x],[9,z-1,5,5.8,x]])
+      form(relief,[[7,z,6.1,7,x],[8,z-.4,6.4,6.9,x],[10,z-1,5,5.6,x]])
     }
   }
   function maneAndTail(){
     // R-monument1/2: a nearly level brush, with the dip confined to the tip.
     for(let j=0;j<12;j++){
       const a=j*2*P/12,x=Math.sin(a),y=Math.cos(a)
-      cord(j%4?relief:bronze,.058,[.08*x,7.56+.08*y,59.15],[.15*x,7.64+.16*y,58.65],
-        [.17*x,7.6+.19*y,58.08],[.062*x,7.45+.065*y,57.53+.08*Math.sin(3*a)])
+      cord(j%4?relief:bronze,.058,[.06*x,7.46+.067*y,59.27],[.132*x,7.524+.148*y,58.79],
+        [.154*x,7.475+.165*y,58.48],[.108*x,7.394+.118*y,58.194],
+        [.028*x,7.292+.032*y,58.003+.069*Math.sin(3*a)])
     }
     for(let j=0;j<16;j++){
-      const t=j/15,z=62.04+1.24*t,y=7.89+.65*Math.sin(t*1.68)
-      const w=.31-.11*t
-      cord(j%3?bronze:relief,.045,[.12,y-.14,z],[.02,y+.025,z],[-w*.57,y-.045,z-.08],[-w,y-.24,z-.16],[-w*1.1,y-.39-.055*Math.sin(j),z-.29])
+      // Root each swept lock in the neck; overlap the next at the crest.
+      const t=j/15,z=62.04+1.24*t,y=7.758+.751*Math.sin(t*1.62)
+      const w=.31-.11*t,r=.051+.006*Math.cos(j*2.7)
+      cord(j%3?bronze:relief,r,[.127,y-.159,z+.044],[.015,y,z],
+        [-w*.58,y-.057,z-.081],[-w,y-.202,z-.14],[-w*1.06,y-.315-.043*Math.sin(j),z-.24])
     }
   }
   function uniformAndHead(){
     // Fitted tunic, belt, high collar and officer's cap.
-    const coat=new T.LatheGeometry([[0,7.66],[.51,7.7],[.49,7.89],[.369,8.13],[.46,8.69],[.48,8.83],[.34,8.91],[.2,8.94],[0,8.94]].map(([r,y])=>new T.Vector2(r,y)),24)
+    const coat=new T.LatheGeometry([[0,7.66],[.51,7.7],[.49,7.89],[.369,8.13],[.424,8.46],[.474,8.68],[.463,8.8],[.34,8.905],[.2,8.94],[0,8.94]].map(([r,y])=>new T.Vector2(r,y)),24)
     obj(coat,bronze,0,0,60.96,1,1,.76)
     orb(relief,0,8.14,60.96,.405,.1,.31)
     box(highlight,0,8.14,61.27,.14,.1,.037)
     cyl(relief,0,8.97,60.96,.235,.18,.21)
-    orb(bronze,0,9.24,60.99,.23,.318,.248)
-    orb(bronze,0,9.13,61.095,.185,.191,.162)
+    // Squared jaw below the visor and receding temples under the cap.
+    form(bronze,[[231,-20,2,3],[233,-21,6,7],[237,-24,9,10],
+      [242,-26,10.8,11.8],[246,-26,10,11],[250,-26,10,11.6],[254,-27,8,9]])
+    orb(bronze,0,9.105,61.103,.155,.14,.145)
     orb(bronze,0,9.224,61.234,.045,.089,.061)
     // Broad, sloping brim and folded crown.
-    orb(recess,0,9.35,61.02,.315,.056,.454,0,.097)
-    form(bronze,[[248,-26,14,18],[254,-27,14,16],[262,-27,11,11],[267,-25,3,5]])
-    for(let i=-2;i<=2;i++)cord(relief,.025,[.11*i,9.38,61.28-.035*i*i],
-      [.08*i,9.57,61.16-.019*i*i],[.025*i,9.7,61.04])
+    orb(recess,0,9.35,61.02,.301,.045,.468,0,.087)
+    form(bronze,[[248,-26,12,15],[251,-27,15,17],[254,-27,14,16],[262,-27,9,10],[264,-27,3,4]])
+    for(let i=0;i<12;i++){
+      const a=i*P/6,x=Math.sin(a),z=Math.cos(a)
+      cord(relief,.028,[.29*x,9.384+.023*Math.sin(3*a),60.963+.325*z],
+        [.26*x,9.477,60.965+.301*z],[.165*x,9.615,60.962+.187*z],[.047*x,9.65,60.968+.054*z])
+    }
   }
   function riderSide(s){
     orb(bronze,s*.222,9.21,60.976,.045,.081,.05)
@@ -493,7 +509,11 @@ function castFigures({obj,orb,box,cyl},{bronze,relief,recess,highlight},ring){
     // the seam while the left takes both reins.
     tailor(bronze,s,[[6.88,60.8,.07,.29,.62],[7.07,60.83,.14,.41,.61],
       [7.56,60.87,.17,.36,.53],[8.02,60.94,.11,.26,.35],[8.16,60.95,.06,.17,.29]])
-    cord(relief,.026,[s*.41,8.03,60.85],[s*.65,7.52,60.72],[s*.72,6.98,60.58])
+    // Turned lapel and a flared skirt with a separate rear corner.
+    cord(relief,.034,[s*.171,8.941,61.083],[s*.289,8.767,61.199],
+      [s*.204,8.69,61.27],[s*.247,8.645,61.242],[s*.066,8.338,61.267])
+    for(const f of [-1,1])cord(relief,.038,[s*.368,8.03,60.937+f*.08],
+      [s*.619,7.52,60.858+f*.189],[s*.71,7.122,60.84+f*.276],[s*.663,6.918,60.803+f*.205])
     if(s<0){
       tailor(bronze,s,[[7.61,60.79,.11,.12,.66],[7.77,60.76,.14,.16,.63],
         [8.14,60.79,.16,.2,.53],[8.36,60.96,.16,.17,.51]])
@@ -501,7 +521,8 @@ function castFigures({obj,orb,box,cyl},{bronze,relief,recess,highlight},ring){
       orb(bronze,-.665,7.46,60.81,.116,.174,.128)
       for(let i=0;i<4;i++)orb(bronze,-.73,7.38,60.73+.052*i,.052,.098,.032)
     }else{
-      orb(bronze,.405,8.09,61.365,.143,.147,.405,-.44,.15)
+      tailor(bronze,s,[[7.945,61.618,.069,.119,.294],[8.013,61.49,.129,.232,.365],
+        [8.132,61.336,.146,.299,.432],[8.256,61.159,.137,.216,.486],[8.33,61.07,.098,.12,.513]])
       orb(relief,.283,8.02,61.614,.144,.145,.081,-.44,-.21)
       orb(bronze,.2,7.97,61.73,.131,.15,.155)
       for(let i=0;i<4;i++)orb(bronze,.21+.011*i,7.89+.039*i,61.84,.077,.027,.049)
@@ -511,6 +532,8 @@ function castFigures({obj,orb,box,cyl},{bronze,relief,recess,highlight},ring){
     // Cheek straps, bit rings, double reins, throat lash.
     for(const a of [0,1])cord(recess,.021,[.2,7.97,61.76],[s*.44,7.83-a*.09,62.21],
       [s*.46,7.61-a*.16,62.83],[s*.32,7.46-a*.18,63.44],[s*.245,7.44-a*.075,63.85])
+    cord(bronze,.037,[s*.193,7.466,63.985],[s*.24,7.648,63.851],
+      [s*.267,7.822,63.653],[s*.226,7.878,63.501])
     cord(relief,.032,[s*.24,7.44,63.85],[s*.288,7.83,63.453],[s*.287,8.25,63.199],[s*.205,8.43,63.094],[0,8.476,63.094])
     cord(relief,.023,[s*.282,8.23,63.207],[s*.26,7.931,63.114],[s*.166,7.72,63.086],[0,7.62,63.125])
     obj(ring,highlight,s*.247,7.445,63.85,.08,.08,.08,P/2)

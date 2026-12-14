@@ -1,3 +1,4 @@
+import {drinkingPose} from './drinking.js'
 import * as T from 'three'
 
 const P=Math.PI
@@ -211,11 +212,11 @@ export function populateHerd(source,geometry,actors,walkState,{C,out,movingObsta
  nap.wrapS=nap.wrapT=T.RepeatWrapping
  const coat=new T.MeshStandardMaterial({map:nap,vertexColors:true,roughness:.65})
  const colours=[
-  [0xeee9df,0xa69b8a,0x756d66],[0xb6b8b9,0x494647,0x504b48],[0x985032,0x251e1c,0x342219],
+  [0xeee9df,0xa69b8a,0x756d66],[0x86422a,0x261d1a,0x37221c],[0x985032,0x251e1c,0x342219],
   [0xe5ddd1,0x938776,0x645d56],[0xd0ceca,0x655f59,0x514b47],[0x7d3b23,0x211c1c,0x342021]
  ]
  function markings(index){
-  const [body,mane,point]=colours[index],bay=index%3===2
+  const [body,mane,point]=colours[index],bay=index===1||index%3===2
   const attr=new T.BufferAttribute(new Float32Array(frames[0].length),3)
   const dark=new T.Color(point),white=new T.Color(0xf8f2e7),skin=new T.Color(0x61534e)
   const pointStrength=bay?.97:.66
@@ -289,6 +290,7 @@ export function populateHerd(source,geometry,actors,walkState,{C,out,movingObsta
   g.setIndex(triangles);g.setAttribute('position',new T.BufferAttribute(frame,3))
   g.computeVertexNormals();return g.attributes.normal.array
  })
+ const drinkAtTub=drinkingPose(frames,horn)
  const shadowMat=shade.clone();shadowMat.vertexColors=true
  herd.forEach(([x,z,a,k,drink],i)=>{
   const geom=new T.BufferGeometry(),p=new T.BufferAttribute(new Float32Array(frames[0].length),3)
@@ -319,20 +321,8 @@ export function populateHerd(source,geometry,actors,walkState,{C,out,movingObsta
   let obstruction=[0,0,.8,1.3];movingObstacles.push(obstruction)
 
   function poseVertices(t,m,n,f){
-   for(let j=0;j<m.length;j+=3){
-    let u=m[j]+(n[j]-m[j])*f,y=m[j+1]+(n[j+1]-m[j+1])*f,b=m[j+2]+(n[j+2]-m[j+2])*f
-    if(drink){
-     if(b>22&&y>82){
-      const angle=(.66+.31*Math.cos(t*1.13+i*3))*T.MathUtils.smoothstep(b+.46*(y-124),22,84)*T.MathUtils.smoothstep(y,82,104)
-      const h=y-124,d=b-38
-      y=124+h*Math.cos(angle)-d*Math.sin(angle)
-      b=38+d*Math.cos(angle)+h*Math.sin(angle)
-     }
-     if(y<75&&b<0)b+=29*(1-y/75)
-     if(b< -115)u+=12*Math.sin(t*2.7)*(Math.abs(b)-115)/70
-    }
-    p.setXYZ(j/3,u,y,b)
-   }
+   if(drink)drinkAtTub(p.array,t,i,horse.scale.x)
+   else for(let j=0;j<m.length;j++)p.array[j]=m[j]+(n[j]-m[j])*f
    p.needsUpdate=true
   }
 

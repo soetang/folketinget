@@ -21,7 +21,7 @@ export function createLimes(geometry,{block}){
   // Two differently lit halves, a heart-shaped base and a pointed tip.
   function leaf(c,x,y,angle,size,tone){
     c.save();c.translate(x,y);c.rotate(angle);c.scale(size,size*(.48+rnd()*.6))
-    const hue=76+22*rnd(),sat=32+21*rnd()
+    const hue=77+23*rnd(),sat=25+18*rnd()
     for(let s of [-1,1]){
       c.fillStyle=`hsl(${hue} ${sat}% ${tone+s*3}%)`
       c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-.18,s*.47,.45,s*.53,1,0);c.fill()
@@ -65,7 +65,7 @@ export function createLimes(geometry,{block}){
     const rings=formal?
       [[1,0],[1,.56],[.98,.93],[.91,1],[.6,1],[.26,1],[-.12,1],[-.49,1],[-.87,.99],[-.97,.94],[-1,.54],[-1,0]]:
       clipped?
-      [[1,0],[.92,.68],[.65,.91],[.27,1],[-.21,1],[-.6,.96],[-.86,.75],[-1,0]]:
+      [[1,0],[.97,.78],[.82,.97],[.27,1],[-.21,1],[-.74,.99],[-.94,.83],[-1,0]]:
       [[1,0],[.65,.58],[.18,.92],[-.29,1],[-.72,.71],[-1,0]]
     const sides=formal?32:clipped?12:8
     const core=new T.SphereGeometry(1,sides,rings.length-1)
@@ -91,8 +91,8 @@ export function createLimes(geometry,{block}){
       const a=tau*(col%sides)/sides,dx=-Math.cos(a),dz=Math.sin(a)
       // Sample by position, including the duplicate UV seam and poles.
       const ripple=Math.sin(9*r*dx+5*y-17*r*dz),fold=Math.cos(5*r*dz+7*y+3*r*dx)
-      const radius=r*(1+(.064*ripple+.083*fold)*(clipped?1:1.55))
-      const spread=t=>clipped?Math.sign(t)*Math.abs(t)**.72:t
+      const radius=r*(1+(.064*ripple+.083*fold)*(clipped?.53:1.55))
+      const spread=t=>clipped?Math.sign(t)*Math.abs(t)**.55:t
       const p=new V(radius*spread(dx),y+r*(.059*ripple-.043*fold),radius*spread(dz))
       const n=new V(r*dx+.15*ripple,y*(clipped?Math.abs(y):1)+.21*fold,r*dz-.13*fold).normalize()
       if(formal){
@@ -107,13 +107,17 @@ export function createLimes(geometry,{block}){
       }
       position.setXYZ(i,p.x,p.y,p.z);normal.setXYZ(i,n.x,n.y,n.z)
       uv.setXY(i,col/sides*4,(1-row/(rings.length-1))*2)
-      const light=.71+.39*y+.16*fold+.12*ripple
+      const light=.82+.29*y+.13*fold+.1*ripple
       colors.push(light*(.9+.08*y),light,light*(1.09-.12*y))
       if(!r||col===sides||rnd()<(clipped?.3:.42))return
       addShoot(p,n,dx,dz,light)
     }
 
     for(let i=0;i<position.count;i++)shapeVertex(i)
+    // Looking up between the trunks exposes the bottom of the clipped
+    // canopy. Map its two caps in plan instead of stretching every leaf
+    // towards the pole of a sphere. The side skirts keep their own UVs.
+    mapCaps(core,colors,sides,rings.length)
     core.setAttribute('color',new T.Float32BufferAttribute(colors,3))
     const fringe=new T.BufferGeometry()
     for(const [name,data] of Object.entries({position:points,normal:normals,color:tints,uv:coords}))
@@ -123,6 +127,30 @@ export function createLimes(geometry,{block}){
       obj(core,dense,x,y,z,w,h,d,yaw,tilt)
       obj(fringe,shoots,x,y,z,w,h,d,yaw,tilt)
     }
+  }
+  function mapCaps(core,colors,sides,rows){
+    const {position,normal,uv}=core.attributes
+    const xyz=Array.from(position.array),n=Array.from(normal.array),st=Array.from(uv.array)
+    const stride=sides+1,duplicates=new Map()
+    const index=core.index.array
+    for(let i=0;i<index.length;i+=3){
+      const row=Math.floor(Math.min(index[i],index[i+1],index[i+2])/stride)
+      if(row>0&&row<rows-2)continue
+      for(let j=i;j<i+3;j++){
+        const k=index[j]
+        if(!duplicates.has(k)){
+          duplicates.set(k,xyz.length/3)
+          xyz.push(position.getX(k),position.getY(k),position.getZ(k))
+          n.push(normal.getX(k),normal.getY(k),normal.getZ(k))
+          st.push(.83*position.getX(k),.83*position.getZ(k))
+          colors.push(colors[k*3],colors[k*3+1],colors[k*3+2])
+        }
+        index[j]=duplicates.get(k)
+      }
+    }
+    core.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+    core.setAttribute('normal',new T.Float32BufferAttribute(n,3))
+    core.setAttribute('uv',new T.Float32BufferAttribute(st,2))
   }
   const clipped=bough(true),free=bough(false)
   const resume=seedL,pleached=bough(true,true)

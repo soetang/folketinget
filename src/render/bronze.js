@@ -40,26 +40,28 @@ function casting(tone,pits,vertexColors=false){
       vec4 grainNoise=texture(pits,p*.83)-.5;
       vec4 pores=texture(pits,p*3.1)-.5;
       float rain=texture(pits,p*vec3(.69,.038,.69)+cloud.xyz*.021).r-.5;
-      float wear=cloud.r*.56+scaleNoise.g*.42+grainNoise.b*.29+pores.a*.23+rain*.34;
-      float exposure=n.y*.19+wear+.48;
+      // Broad exposed planes on Christian IX are pale and fairly even;
+      // keep the dark metal under the jaw and in downward-facing folds.
+      float wear=cloud.r*.38+scaleNoise.g*.26+grainNoise.b*.15+pores.a*.12+rain*.26;
+      float exposure=n.y*.235+wear+.538;
       float oxide=smoothstep(.15,.55,exposure);
       float bloom=smoothstep(.43,.88,exposure+.17*cloud.g);
       float rim=smoothstep(.66,.99,n.y)*smoothstep(.05,.4,scaleNoise.r+grainNoise.g*.45);
-      vec3 base=mix(vec3(.091,.047,.021),vec3(.044,.193,.158),oxide);
-      base=mix(base,vec3(.268,.548,.455),bloom);
+      vec3 base=mix(vec3(.091,.047,.021),vec3(.072,.175,.146),oxide);
+      base=mix(base,vec3(.318,.505,.439),bloom);
       base=mix(base,vec3(.39,.228,.085),rim);
       #ifdef USE_COLOR
-        // The four court bronzes have a continuous pale patina. Leave
-        // the worn metal visible deep in the folds, not across the cheeks.
-        vec3 verdigris=mix(vec3(.104,.252,.225),vec3(.29,.488,.445),bloom);
-        base=mix(base,verdigris,.78);
+        // The court and Frederik carry local tints. Fine vertical runoff
+        // breaks up exposed planes without mottling every facial feature.
+        vec3 verdigris=mix(vec3(.085,.18,.165),vec3(.306,.47,.436),bloom);
+        base=mix(base,verdigris,.82)*(.96+.32*rain+.14*cloud.b);
         oxide=.84+.16*oxide;
         rim*=.2;
       #endif
-      diffuseColor.rgb*=base*(.91+.32*grainNoise.r+.27*pores.r+.18*rain);
+      diffuseColor.rgb*=base*(.95+.22*grainNoise.r+.17*pores.r+.16*rain);
       roughnessFactor=clamp(.39+.32*oxide+.19*pores.g-.24*rim,.26,.87);
       metalnessFactor=.61-.44*oxide+.26*rim;
-      normal=normalize(normal+mat3(viewMatrix)*(pores.rgb*.155+grainNoise.xyz*.077));
+      normal=normalize(normal+mat3(viewMatrix)*(pores.rgb*.092+grainNoise.xyz*.051));
     `)
   }
   return m

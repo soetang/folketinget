@@ -1,3 +1,4 @@
+import {paintProcession} from './museum-procession.js'
 import {texturedTriangles} from '../render/mesh-surface.js'
 import * as T from 'three'
 
@@ -22,20 +23,93 @@ export function buildThorvaldsensMuseum(geometry,{block}){
   buildQuadriga(geometry)
 }
 
-// One folded, opaque mesh per elevation. The painted masonry, Sonne frieze,
-// glazing bars and panel mouldings share UVs. Recess each window and door;
-// the returns are shaded strips of the bordering paint, not floating planes.
-function museumWallBuilder({obj,paint}){
+// One grid for the two storeys. Each light has its own near-flat normal;
+// the dark surround and bars remain in the same opaque draw as the panes.
+function museumGlass({obj,paint,sky,batch}){
+  const grid=paint(240,240,c=>{
+    c.fillStyle='#242524';c.fillRect(0,0,240,240)
+    for(let i=0;i<5;i++)for(let j=0;j<5;j++){
+      const n=(7*i+11*j+i*j)%5
+      c.fillStyle=['#354048','#41484a','#3a454e','#474d4d','#39414b'][n]
+      c.fillRect(i*48+2,j*48+2,44,44)
+    }
+    const shade=c.createLinearGradient(0,0,0,240)
+    shade.addColorStop(0,'#1c1817d0');shade.addColorStop(.24,'#1c181700')
+    shade.addColorStop(.88,'#1c181700');shade.addColorStop(1,'#0c0b0990')
+    c.fillStyle=shade;c.fillRect(0,0,240,240)
+    c.lineWidth=13;c.strokeStyle='#282521';c.strokeRect(0,0,240,240)
+  })
+  grid.anisotropy=4
+  const upper=new T.MeshStandardMaterial({map:grid,envMap:sky,envMapIntensity:1.26,
+    metalness:.29,roughness:.165})
+  upper.envMapRotation.copy(batch.scene.backgroundRotation)
+  const lower=upper.clone()
+  lower.color.setHex(0xb6aea7)
+  lower.envMapIntensity=.69
+  const pos=[],uv=[],idx=[],normal=[]
+  for(let i=0;i<5;i++)for(let j=0;j<5;j++){
+    const a=pos.length/3,k=i*1.81+j*5.79
+    const n=new T.Vector3(.025*Math.sin(k),.035*Math.cos(3*k),1).normalize()
+    for(const [x,y] of [[i,j],[i+1,j],[i+1,j+1],[i,j+1]]){
+      pos.push(x/5-.5,y/5,0);uv.push(x/5,y/5);normal.push(n.x,n.y,n.z)
+    }
+    idx.push(a,a+1,a+2,a,a+2,a+3)
+  }
+  const geo=texturedTriangles(pos,uv,idx)
+  geo.setAttribute('normal',new T.Float32BufferAttribute(normal,3))
+  return (x,z,t,[u,y,w,h,d])=>{
+    const c=Math.cos(t),s=Math.sin(t)
+    obj(geo,y>8?upper:lower,x+u*c-d*s,y,z-u*s-d*c,w,h,1,t)
+  }
+}
+
+// Mottled limewash at two scales. Draw once into the existing map so
+// the plaster and paint age together, without per-frame noise or a new map.
+function plasterGrain(){
+  const tile=document.createElement('canvas')
+  tile.width=tile.height=192
+  const c=tile.getContext('2d'),image=c.createImageData(192,192)
+  let seed=8147
+  for(let i=0;i<image.data.length;i+=4){
+    seed=seed*16807%2147483647
+    const value=seed%2?252:26
+    image.data.set([value,value,value,seed%25],i)
+  }
+  c.putImageData(image,0,0)
+  return (ctx,w,h)=>{
+    ctx.save()
+    ctx.resetTransform()
+    for(const size of [768,192]){
+      ctx.globalAlpha=size===768?.29:.46
+      for(let x=0;x<w;x+=size)for(let y=0;y<h;y+=size)ctx.drawImage(tile,x,y,size,size)
+    }
+    ctx.restore()
+  }
+}
+
+// Cut the pane faces out of the folded wall before inserting reflective glass.
+function museumWallBuilder(geometry){
+  const {obj,paint}=geometry
+  const insert=museumGlass(geometry)
+  let grain
   return function wall(x,z,yaw,w,h,pixels,draw,step=0){
     const open=[]
-    const map=paint(pixels,448,c=>{
-      c.setTransform(pixels/w,0,0,-448/h,pixels/2,448)
+    const height=step>0?704:448
+    const map=paint(pixels,height,c=>{
+      c.setTransform(pixels/w,0,0,-height/h,pixels/2,height)
       paintElevation(c,w,h,open,draw,step>0)
+      if(step||z===back){
+        grain??=plasterGrain()
+        grain(c,pixels,height)
+      }
     })
     map.anisotropy=8
     const geo=foldedWall(w,h,open,step)
     const finish=new T.MeshStandardMaterial({map,vertexColors:true,roughness:.88})
-    function put(x,z,t){obj(geo,finish,x,0,z,1,1,1,t)}
+    function put(x,z,t){
+      obj(geo,finish,x,0,z,1,1,1,t)
+      for(const opening of open)if(opening[5])insert(x,z,t,opening)
+    }
     put(x,z,yaw)
     return put
   }
@@ -50,10 +124,13 @@ function paintElevation(c,w,h,open,draw,palaceSide){
   }
   function disk(col,u,y,r){c.fillStyle=col;c.beginPath();c.arc(u,y,r,0,2*P);c.fill()}
   // F-view0/7: quieter paint on the shaded Prins Jørgens Gård frontage.
-  const ivory=palaceSide?'#d4c5ae':'#ebddc7',clay=palaceSide?'#aa794a':'#b47b42',red='#793f35'
+  const ivory=palaceSide?'#dfd4c3':'#ebddc7',clay=palaceSide?'#a8784f':'#b47b42',red='#793f35'
   rect(clay,0,0,w,h)
 
   function frame(u,b,t,a){
+    const wash=c.createLinearGradient(0,t,0,t-.65)
+    wash.addColorStop(0,'#361c1470');wash.addColorStop(1,'#361c1400')
+    rect(wash,u,t-.65,2*a,.65)
     for(const [color,d] of [[red,.35],[ivory,.27],['#c8af97',.043]]){
       line(color,d,u-a-.12,b,u-a,t-.62,u-a-.16,t-.62,u-a-.16,t,
         u+a+.16,t,u+a+.16,t-.62,u+a,t-.62,u+a+.12,b)
@@ -103,40 +180,21 @@ function paintElevation(c,w,h,open,draw,palaceSide){
     rect('#eeddbd',0,4.27,w,.045)
     for(let j=-w/2;j<w/2;j+=1.02)rect('#40372d',j,0,.026,.76)
     for(const b of [6.68,8.07,11.62,12.77])rect(ivory,0,b,w,.074)
+    for(const y of [8.14,12.92]){
+      const shadow=c.createLinearGradient(0,y-.62,0,y)
+      shadow.addColorStop(0,'#361b1000');shadow.addColorStop(1,'#361b1077')
+      rect(shadow,0,y-.62,w,.62)
+    }
+    rect('#463732',0,.75,w,.055)
+    rect('#766d54',0,1.228,w,.048)
   }
 
-  // Painted relief figures, rowing boats on the canal and sculpture carts
-  // on the palace side. Vary their stride without consuming the scene RNG.
-  function frieze(u,k,canal,cart=k%3===0){
+  function frieze(u,k,canal){
     if(canal){
       line('#995534',.24,u-2.27,1.98,u-1.6,1.51,u+1.7,1.51,u+2.25,1.88)
       line('#c49057',.1,u-2,1.92,u+2,1.92)
-    }else if(cart){
-      sculptureCart(u,k)
     }
-    for(let j=-2;j<=2;j++){
-      if(!canal&&cart&&Math.abs(j)<2)continue
-      figure(u,k,j,canal)
-    }
-    // Soften the contrast of the loads and coats before framing the panel.
-    if(palaceSide)rect('#59493e30',u,1.24,4.24,2.87)
-  }
-
-  function sculptureCart(u,k){
-    const load=2.84+.09*Math.sin(k*2)
-    rect('#976a43',u,1.94,1.87,.69)
-    for(const y of [2.02,2.35,2.58])rect('#c29660',u,y,1.87,.046)
-    for(const a of [-.61,.61]){
-      disk('#332c28',u+a,1.66,.35);disk('#9f7e54',u+a,1.66,.25)
-      for(let i=0;i<4;i++){
-        const x=.25*Math.sin(i*P/4),y=.25*Math.cos(i*P/4)
-        line('#513d2e',.035,u+a-x,1.66-y,u+a+x,1.66+y)
-      }
-      disk('#39322a',u+a,1.66,.08)
-    }
-    line('#a99a80',.43,u-.61,2.84,u+.18,load,u+.62,2.68)
-    line('#d9caab',.16,u-.61,2.94,u+.18,load+.1,u+.62,2.78)
-    disk('#dfd5ba',u+.76,3.02,.24)
+    for(let j=-2;j<=2;j++)figure(u,k,j,canal)
   }
 
   function figure(u,k,j,canal){
@@ -159,15 +217,15 @@ function paintElevation(c,w,h,open,draw,palaceSide){
     if(canal)line('#bf935f',.061,a-.25,t-.5,a+.61,1.34)
   }
 
-  // Court side: packed cargo at the chapel corner, then alternating
-  // groups of porters and loads, ending at a recessed door.
+  // The stack is beside the first group, not on its cart.
   function cargo(u){
-    for(const [x,y,width,height] of [[-.83,1.26,.98,1.27],[.22,1.26,1.04,1.27],
-      [-.26,2.55,1.51,.85],[1.08,1.26,.55,2.39]]){
-      rect('#996e50',u+x,y,width,height)
-      rect('#ba926a',u+x,y+.05,width-.07,height-.09)
-      rect('#735442',u+x+.23*width,y,.047,height)
+    for(const [x,y,width,height] of [[-.66,1.26,.94,1.21],[.25,1.26,.87,1.21],
+      [-.23,2.48,1.78,.74],[.99,1.26,.53,2.46]]){
+      rect('#695044',u+x,y,width,height)
+      rect(x>.9?'#7b4941':'#a47b50',u+x,y+.05,width-.07,height-.09)
+      rect('#674c3d',u+x+.23*width,y,.047,height)
     }
+    line('#654939',.112,u-1.42,1.27,u-.98,2.82)
   }
 
   function laneDoor(u){
@@ -199,13 +257,14 @@ function paintElevation(c,w,h,open,draw,palaceSide){
       rect(clay,u,4.29,3.36,3.65)
       frame(u,1.23,7.91,1.57)
       rect('#6b6660',u,4.26,2.06,.53)
-      glass(u,4.78,2.06,2.48)
-      open.push([u,4.78,2.06,2.48,.24])
+      rect('#4e4236',u,4.78,2.06,2.48)
+      open.push([u,4.78,2.06,2.48,.24,true])
     }
     rect(clay,u,8.45,3.17,4.21)
     frame(u,8.36,12.54,1.52)
-    glass(u,9.36,1.94,2.31)
-    open.push([u,9.36,1.94,2.31,.24])
+    if(court)glass(u,9.36,1.94,2.31)
+    else rect('#483c33',u,9.36,1.94,2.31)
+    open.push([u,9.36,1.94,2.31,.24,!court])
   }
 
   function crown(u,width){
@@ -217,7 +276,8 @@ function paintElevation(c,w,h,open,draw,palaceSide){
     for(let i=-width/2+.18;i<width/2;i+=.58)disk('#b8a382',u+i,14.2,.113)
   }
 
-  draw({rect,line,disk,frame,glass,portal,base,frieze,cargo,pair,crown,open,ivory,clay})
+  draw({rect,line,disk,frame,glass,portal,base,frieze,cargo,pair,crown,open,ivory,clay,
+    procession:(u,i)=>paintProcession(c,{rect,line,disk},u,i)})
 }
 
 function foldedWall(w,h,open,step){
@@ -234,9 +294,9 @@ function foldedWall(w,h,open,step){
   }
 
   wallCourses(w,h,open,step,flat)
-  for(const [u,b,a,r,d] of open){
+  for(const [u,b,a,r,d,glazed] of open){
     const l=u-a/2,f=u+a/2,t=b+r
-    flat(l,f,b,t,-d)
+    if(!glazed)flat(l,f,b,t,-d)
     quad([l,b,0],[l,b,-d],[l,t,-d],[l,t,0],.52)
     quad([f,b,-d],[f,b,0],[f,t,0],[f,t,-d],.52)
     quad([l,b,0],[f,b,0],[f,b,-d],[l,b,-d],1.2)
@@ -265,16 +325,18 @@ function buildSideGalleries(wall,box){
   const pitch=4.78,first=back+3.46
   for(const s of [-1,1]){
     const x=X+s*half
-    wall(x,17,s*P/2,65,F,2048,({base,frieze,cargo,pair,rect,crown,ivory,clay})=>{
+    const canal=s<0
+    wall(x,17,s*P/2,65,F,canal?2048:3072,({base,frieze,procession,cargo,pair,rect,crown,ivory,clay})=>{
       base()
       for(let i=0;i<11;i++){
         const u=s*(17-first-i*pitch)
         const door=s>0&&i===10
-        if(!door)frieze(u,i,s<0,i%2===0)
+        if(canal)frieze(u,i,true)
+        else if(!door)procession(u,i)
         pair(u,false,door)
       }
-      if(s>0)cargo(31.03)
-      for(const u of [24.9,29.3])frieze(-s*u,1,s<0)
+      if(s>0)cargo(31.19)
+      for(const [u,k] of [[24.9,2],[29.3,5]])frieze(-s*u,k,canal)
       for(let i=0;i<2;i++)rect(clay,-s*(22.68+i*9.15),1.2,1.26,12.13)
       for(let i=0;i<=6;i++)rect(ivory,-s*(23.3+i*1.315),4.34,.04,7.19)
       crown(-s*27.25,10.5)
@@ -292,20 +354,27 @@ function buildSideGalleries(wall,box){
 }
 
 function buildRearFacade(wall,box){
-  wall(X,back,P,35.5,H,1024,({base,rect,ivory,frieze,glass,frame,open})=>{
+  wall(X,back,P,35.5,H,1024,({base,rect,ivory,frieze,frame,open})=>{
     base()
-    for(let j=-3;j<=3;j++)frieze(j*4.8,j+3,false)
-    for(let j=-8;j<=8;j++)rect(ivory,j*2.08,8.18,.047,4.54)
+    // The chapel return has two rows of fine ruled panels and a dark plinth.
+    rect('#473d36',0,.77,35.5,.45)
+    for(const j of [-3,-2,-1,1,2,3])frieze(j*4.8,j+3,false)
+    for(let j=-8;j<=8;j++){
+      rect(ivory,j*2.08,8.18,.047,4.54)
+      rect(ivory,j*2.08,4.32,.047,3.75)
+      rect(ivory,j*2.08+1.04,11.62,.038,1.15)
+    }
     for(const u of [-9.55,9.55]){
-      frame(u,1,7.96,1.61);glass(u,4.34,2.09,2.98)
-      open.push([u,4.34,2.09,2.98,.24])
+      frame(u,1,7.96,1.61);rect('#463c32',u,4.34,2.09,2.98)
+      open.push([u,4.34,2.09,2.98,.24,true])
     }
     frame(0,1,9.74,2.25)
     rect('#4d4942',0,.56,3.59,8.56)
     for(let i=0;i<21;i++)rect('#302e2c',0,5.18+i*.16,3.26,.092)
     open.push([0,.56,3.59,8.56,.31])
   })
-  for(const [y,h,d,m] of [[12.92,.17,.37,cut],[13.17,.23,.56,stone],[13.46,.38,.9,lead]])box(m,X,y,back,35.5+d,h,d)
+  for(const [y,h,d,m] of [[8.14,.12,.19,chalk],[8.29,.16,.29,cut],[12.92,.17,.37,cut],
+    [13.17,.23,.56,stone],[13.46,.38,.9,lead]])box(m,X,y,back,35.5+d,h,d)
 }
 
 function buildFrontHall(wall,box){

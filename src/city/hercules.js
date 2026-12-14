@@ -6,7 +6,7 @@ export function hercules(clay){
   stance(clay)
   torso(clay)
   arms(clay)
-  const turn = new T.Matrix4().makeRotationFromEuler(new T.Euler(-.065,.61,-.045,'YXZ'))
+  const turn = new T.Matrix4().makeRotationFromEuler(new T.Euler(-.038,.72,-.03,'YXZ'))
   clay.pose(turn.setPosition(-1.6,167,0),()=>{
     clay.head(0,0,0)
     curls(clay)
@@ -55,9 +55,9 @@ function torso({sheet,roll}){
 }
 
 function arms({roll,hand,sheet}){
-  roll([[-28,80,10,3.2],[-29,86,9,3.9],[-27,96,6,4.9,5.5],[-25,105,3,5.9,6.2],
+  roll([[-28,80,10,3.2],[-28,86,9,4.1],[-26.5,96,6,5.3,5.5],[-25,105,3,5.9,6.2],
     [-24,111,1,5.1,5.4],[-23,114,0,5,5.6],[-23,122,1,6.2,7.5],[-22,129,0,6,7],
-    [-22,136,-.5,7.4,8.6],[-21,141,-1,6.9,7.6],[-19,145,-1,4.9,5.4],[-17,146,-1,2]],1,11)
+    [-21,136,-.5,6.7,8.6],[-20,141,-1,6.5,7.6],[-18,144,-1,5.6,5.4],[-15,146,-1,3.8]],1,11)
   hand(-28,80,11,.5,-.17,1.18)
   roll([[5,134,17,3],[10,131,16,4.5],[18,125,14,6,6.8],[25,120,9,6.6,7],
     [26,123,5,6.2,7.5],[24,132,1,7,8],[22,140,0,8.1,9],[20,145,-1,7.5,8],
@@ -65,9 +65,9 @@ function arms({roll,hand,sheet}){
   hand(5,134,18,-.21,-.37,1.21)
   // Knotted, irregular bronze silhouette along the outer edge.
   sheet(13,10,(i,j)=>{
-    const t = j/12, a = tau*i/10+.19*j, knot = Math.cos(3*a+j*2)
-    const r = (4.9-2.1*t+.55*knot)*(j===12?.07:j===0?.68:1)
-    return [-30+3.2*t+r*Math.sin(a),89*t,12-t+r*Math.cos(a),.89+.14*knot]
+    const t = j/12, a = tau*i/10+.035*j, knot = Math.cos(3*a+j*1.3)
+    const r = (5.24-2.47*t+.67*knot)*(j===12?.07:j===0?.68:1)
+    return [-32+5.25*t+r*Math.sin(a),89*t,12-t+r*Math.cos(a),.89+.14*knot]
   },true)
 }
 

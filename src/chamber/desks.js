@@ -1,6 +1,39 @@
 import * as T from 'three'
+import {texturedRelief} from '../render/mesh-surface.js'
+import {memberChair} from './member-chair.js'
 
 const P=Math.PI
+
+// A mitred bead, its dark quirk and the sloping shoulder of the field.
+// Duplicate vertices at the arrises so the centre stays flat under raking
+// light. Shared by the curved banks, plain returns and exposed aisle ends.
+function deskField(){
+ const relief=texturedRelief(1,.96)
+ const corners=[[-1,-1],[1,-1],[1,1],[-1,1]]
+ function rim([inset,depth,light]){
+  for(const [u,v] of corners){
+   const x=u*(.5-inset),y=v*(.5-inset)
+   relief.vertex(x,y,depth,x*.54,y*.32,light)
+  }
+ }
+ const profile=[[0,0,.39],[.018,.011,1.13],[.031,.011,.92],
+  [.044,.003,.34],[.083,.015,.87]]
+ for(let i=1;i<profile.length;i++){
+  const base=relief.count
+  rim(profile[i-1])
+  rim(profile[i])
+  for(let j=0;j<4;j++){
+   const a=base+j,b=base+(j+1)%4
+   relief.indices.push(a,b,a+4,a+4,b,b+4)
+  }
+ }
+ const n=relief.count
+ rim(profile.at(-1))
+ relief.indices.push(n,n+1,n+2,n,n+2,n+3)
+ const g=relief.finish()
+ g.name='Desk field'
+ return g
+}
 
 export function buildDesks(geometry,timber,{seats,seatProfile,memberScale}){
 const {obj,box,face,paint,shadow,iron}=geometry
@@ -11,10 +44,10 @@ const {chamberFinish}=timber
 // Darken the writing surface in the shadow of the rail and terminals.
 const deskRun=(()=>{
  const section=[
-  [0,.16,.28],[.074,.16,.42],[.088,.14,.56],[.088,.115,.22],
-  [.76,.115,.23],[.82,.115,.11],[.82,.272,.24],[.835,.288,.51],
+  [0,-.106,.18],[.074,-.106,.29],[.088,-.122,.41],[.088,-.145,.16],
+  [.76,-.145,.12],[.82,-.145,.07],[.82,.272,.24],[.835,.288,.51],
   [.934,.288,.48],[.94,.298,.69],[.955,.298,.49],[.958,.289,.31],
-  [.974,.289,.37],[.98,.305,.68],[1.009,.305,.78],[1.018,.295,1.31],
+  [.974,.289,.37],[.98,.301,.62],[.992,.305,.78],[1.008,.303,.97],[1.016,.296,1.34],[1.018,.286,1.19],
   [1.018,.21,1.06],[1.018,-.064,.84],[1.018,-.12,.52],[1.018,-.167,.16],
   [1.018,-.268,.08],[1.157,-.268,.29],[1.16,-.26,.66],[1.178,-.26,.7],[1.188,-.269,1.1],
   [1.188,-.297,1.03],[1.18,-.306,.72],[1.16,-.306,.45],[1.155,-.299,.32],
@@ -151,11 +184,6 @@ const crest=seatProfile(new T.Shape()
 const back=seatProfile(new T.Shape()
  .moveTo(-.25,.55).lineTo(-.237,1.125)
  .quadraticCurveTo(0,1.235,.237,1.125).lineTo(.25,.55).closePath(),.064,.018)
-const cushion=seatProfile(new T.Shape()
- .moveTo(-.226,-.221).lineTo(.226,-.221).quadraticCurveTo(.266,-.221,.266,-.181)
- .lineTo(.266,.181).quadraticCurveTo(.266,.221,.226,.221)
- .lineTo(-.226,.221).quadraticCurveTo(-.266,.221,-.266,.181)
- .lineTo(-.266,-.181).quadraticCurveTo(-.266,-.221,-.226,-.221),.092,.024)
 // Side profile: the negative end curls down over the front leg.
 const arm=seatProfile(new T.Shape()
  .moveTo(-.28,.722).quadraticCurveTo(-.304,.81,-.19,.802)
@@ -186,20 +214,18 @@ function royalChairs(){
 }
 royalChairs()
 
+const chair=memberChair(chamberFinish),panel=deskField()
+const {cushion}=chair
+
 function memberDesk(i,[x,z,t,occupied,w,pitch,j,n]){
  const sin=Math.sin(t),cos=Math.cos(t),k=memberScale
  const at=(u,y,v)=>[x+k*(u*cos+v*sin),k*y,z+k*(v*cos-u*sin)]
  const part=(m,u,y,v,w,h,d,rx=0)=>box(m,...at(u,y,v),k*w,k*h,k*d,t,rx)
- obj(cushion,chamberFinish.leather,...at(0,.51,0),k,k,k,t,-P/2)
- obj(back,chamberFinish.leather,...at(0,0,.235),k,k,k,t)
- obj(crest,chamberFinish.edge,...at(0,0,.235),k,k,k,t)
+ obj(cushion,chair.hide,...at(0,.51,0),k,k,k,t,-P/2)
+ obj(chair.back,chair.hide,...at(0,0,.235),k,k,k,t)
+ obj(chair.frame,chair.wood,...at(0,0,0),k,k,k,t)
  part(chamberFinish.walnut,0,.419,0,.594,.051,.502)
- part(chamberFinish.edge,0,.561,.244,.572,.063,.078)
- for(let s of [-1,1]){
-  part(chamberFinish.edge,s*.274,.588,.237,.046,1.176,.062)
-  part(chamberFinish.edge,s*.277,.378,-.212,.047,.756,.051)
-  obj(arm,chamberFinish.edge,...at(s*.277,0,0),k,k,k,t-P/2)
- }
+
  shadow(x,z,1.6*k,1.45*k)
  const slope=Math.tan(pitch/2)
  const end=s=>j+s<0||j+s>=n
@@ -216,18 +242,17 @@ function memberDesk(i,[x,z,t,occupied,w,pitch,j,n]){
   // Raised fields below the front rail; the moulded returns close the sweep
   // at each aisle, including the shortened last row.
   const field=w-.44*slope-.093
-  part(walnut,0,.49,-.875,field,.60,.014)
-  part(oak,0,.49,-.884,field-.031,.566,.017)
+  obj(panel,chair.wood,...at(0,.49,-.870),k*field,k*.60,k,t+P)
   // Shallow drawer beneath the rolled edge, with a bright centre pull.
-  part(walnut,0,.886,-.371,.086,.057,.006)
+  obj(panel,chair.wood,...at(0,.886,-.373),k*(w-.065),k*.088,k*.42,t)
+  part(walnut,0,.886,-.365,.086,.057,.006)
   part(brass,0,.871,-.362,.071,.011,.016)
   for(const s of [-1,1])if(end(s)){
    const u=s*w/2
    part(oak,u,.544,-.66,.044,.98,.628)
    part(walnut,u,.052,-.66,.066,.104,.649)
    part(edge,u,.116,-.66,.059,.024,.641)
-   part(walnut,u+s*.023,.551,-.66,.012,.732,.534)
-   part(oak,u+s*.028,.551,-.66,.011,.694,.496)
+   obj(panel,chair.wood,...at(u+s*.021,.551,-.66),k*.534,k*.732,k*.8,t+s*P/2)
    part(walnut,u,.975,-.66,.058,.032,.64)
    part(edge,u,1.035,-.66,.068,.04,.649)
    part(oak,u,1.115,-.943,.043,.144,.048)

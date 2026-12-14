@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {stairCeiling} from './queens-stair.js'
 import {abildgaardFloor} from './abildgaard.js'
 import {royalRooms,royalDoors,royalFloor} from './plan.js'
 
@@ -274,7 +275,9 @@ function shellRoom(geometry,materials,room){
  const plaster=sheet(geometry,materials.plaster),wood=sheet(geometry,materials.wood)
  const floor=sheet(geometry,materials.floor)
  const centre=floorPoint([(x0+x1)/2,0,(z0+z1)/2])
- const base={...room,centre,grid:plaster.grid,plaster:plaster.polygon,wood:wood.polygon,floor:floor.polygon}
+ // Only the stair enclosure rises above the upper threshold.
+ const h=room.id==='queen'?stairCeiling:room.h
+ const base={...room,h,centre,grid:plaster.grid,plaster:plaster.polygon,wood:wood.polygon,floor:floor.polygon}
  const width=x1-x0,depth=z1-z0
  side(wallRun(base,x0,z0,1,0,width))
  side(wallRun(base,x1,z0,0,1,depth))
