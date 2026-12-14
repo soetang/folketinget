@@ -482,11 +482,14 @@ function wells(dir,Z){
  if(dir>0)return
  courtReturn(Z)
  northPassages(geometry,timber,{honey,quarter},wash,Z)
- box(alabaster,44.043,2.911,Z(7),.02,5.81,14)
+ // Close the widened aisle under the return flight, which still
+ // follows the upper gallery wall rather than the lower partition.
+ box(alabaster,44.3,5.711,Z(7),1.3,.042,14)
+ box(alabaster,44.943,2.848,Z(7),.02,5.684,14)
  for(let j=0;j<4;j++){
   const z=Z(1.75+3.5*j)
   if(j<2)bay(36.36,z,-1,P/2,j)
-  bay(44.033,z,1,-P/2,j)
+  bay(44.933,z,1,-P/2,j)
  }
  for(const side of [-1,1])cornice(side,Z,-side*P/2)
 }

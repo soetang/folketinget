@@ -482,7 +482,7 @@ test('Spørgetime / table, both sides, microphone and restoration of the aisle',
   assert(app.valid(41,-73),'table still in ordinary chamber')
 })
 
-for(const side of [37.6,43.56]){
+for(const side of [37.6,43.56,44.39]){
   test(`Hovedtrappen / turn behind the lamp and return via ${side}`,()=>{
     app.visit(10)
     const path=[[41,-28.15],[side,-28.15],[side,-30.3],[side,-40.29]]
@@ -490,7 +490,7 @@ for(const side of [37.6,43.56]){
       walk([x,z,'ground',3.63],{precise:true})
     assert(!app.valid(41,-35),'crossed through the stair')
     assert(!app.valid(36.16,-29),'stepped off the raised passage')
-    assert(!app.valid(44.05,-31),'entered the visitor stair through the wall')
+    assert(!app.valid(44.95,-31),'entered the visitor stair through the wall')
     walk([41,-23,'ground',2.43])
   })
 }

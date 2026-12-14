@@ -252,7 +252,14 @@ function buildStairHall(geometry,timber,rooms,{glass,visitorStone,visitorBay,vis
   function shell(x,z,w,h,side=false){
    box(cream,x,h/2,z,w,h,.28,side?P/2:0)
   }
-  box(cream,44.11,9.4,-31.25,.12,18.8,10.5)
+  // Offset only the low wall below the returning visitor flight.
+  // Stop short of the turn at -41, where the full landing is needed.
+  box(cream,45.01,2.85,-33.5,.12,5.7,15)
+  box(cream,44.11,12.25,-31.25,.12,13.1,10.5)
+  box(cream,44.56,2.85,-41.06,1.02,5.7,.12)
+  box(cream,44.11,2.85,-42.285,.12,5.7,2.33)
+  box(cream,44.56,5.72,-26.5,1.02,.04,1)
+  box(cream,45.01,5.72,-34,.12,.04,14)
   shell(49.55,-36.725,13.45,12.5,true)
   shell(46.85,-43.45,5.4,12.5)
   shell(52.35,-28,4,18.8,true)
@@ -264,7 +271,7 @@ function buildStairHall(geometry,timber,rooms,{glass,visitorStone,visitorBay,vis
   for(let a of [-1,1])box(oak,48+a*1.35,1.77,-25.78,.18,3.54,.56)
   box(oak,48,3.63,-25.78,2.88,.18,.56)
   box(cream,46.85,12.62,-39.975,5.4,.24,6.95)
-  box(cream,44.11,6.25,-39.975,.12,12.5,6.95)
+  box(cream,44.11,9.1,-39.975,.12,6.8,6.95)
   box(cream,49.55,15.65,-33.25,.28,6.3,6.5)
   box(cream,46.85,15.65,-36.36,5.4,6.3,.28)
   box(cream,48.25,18.92,-31.25,8.2,.24,10.5)
@@ -293,8 +300,8 @@ function buildStairHall(geometry,timber,rooms,{glass,visitorStone,visitorBay,vis
  function stairWindows(){
   // Recessed west casements stop below the change in soffit height.
   // A high central fanlight terminates the view up the first flight.
-  for(const z of [-28.06,-32.19,-36.34,-40.63])
-   opening(44.17,1.56,z,P/2,1.23,1.94)
+  for(const z of [-28.06,-31.86,-35.66,-39.46])
+   opening(45.07,1.56,z,P/2,1.23,1.94)
   for(const [z,y,r,h] of [[-28.06,7.1,1.25,2.15],[-32.32,6.72,1.18,1.96],
    [-40.16,8.92,1.03,1.94],[-28.06,14.58,1.3,1.98],[-33.27,13.76,1.54,2.24]])
    opening(44.17,y,z,P/2,r,h)
@@ -329,9 +336,11 @@ function buildStairHall(geometry,timber,rooms,{glass,visitorStone,visitorBay,vis
   dado(49.415,13.13,-26.14,P,5.61)
   dado(52.21,13.13,-28.07,-P/2,3.86)
   dado(44.17,13.13,-28.02,P/2,3.74)
-  dado(44.17,.03,-34.68,P/2,17.1)
+  dado(45.07,.03,-33.565,P/2,14.87)
+  dado(44.62,.03,-41.12,P,.9)
+  dado(44.17,.03,-42.175,P/2,2.11)
   // Stop both panels at the outside edge of the walnut architrave.
-  dado(45.3625,.03,-26.14,P,2.385)
+  dado(45.8125,.03,-26.14,P,1.485)
   dado(50.865,.03,-26.14,P,2.84)
   dado(52.21,.03,-28,-P/2,3.72)
   dado(50.92,.03,-29.86,0,2.81)

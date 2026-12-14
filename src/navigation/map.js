@@ -286,7 +286,7 @@ function parliamentaryMap(layer,projection){
     // The corridor from the assembly foyer turns twice before the lift lobby.
     drawing=`
      <path fill="#efdcc2" d="M36.4 -10H44.56V-7H45.6V8H43.7V22H41.6V23.3H38V22H35.8V20H31V23.1H18.7V14H31V17.6H35.8V8H36.4Z"/>
-     <path fill="#efdcc2" d="M36.16 -27V-41H44V-27Z"/>\n     <path d="M39 -8V4H43V-8"/>
+     <path fill="#efdcc2" d="M36.16 -27V-41H44.95V-27Z"/>\n     <path d="M39 -8V4H43V-8"/>
      <path fill="#d1e6dd" d="M32.4 23.3H47V38.7H32.4Z"/>
      <path fill="#efdcc2" d="M37.2 28.5H42.1V33.9H37.2Z"/>
      <path d="M34 -11.5V-22H31V-45H45V-41H34.6V-31.5H36.16V-27H43V-25.5H54.5V-11.5Z"/>

@@ -12,11 +12,11 @@ export function stairPassageOpen(x,z){
 export function folketingPassageOpen(x,z){
  if(z< -40.35||z> -27)return false
  if(z> -27.9)return Math.abs(x-41)<1.42
- if(z>=-28.55)return x>37.1&&x<43.64
+ if(z>=-28.55)return x>37.1&&x<44.5
  return besideFlight(x,z)
 }
 function besideFlight(x,z){
  if(z>=-29.09&&Math.abs(x-41)<1.33)return true
  if(x>37.1&&x<38.4)return true
- return x>(z< -30?43.35:43.47)&&x<43.64
+ return x>(z< -30?43.35:43.47)&&x<44.5
 }

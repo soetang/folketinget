@@ -3,7 +3,7 @@ import * as T from 'three'
 import {landstingFlights} from '../navigation/landsting-flight.js'
 
 // Frames 32–33 / 38–39: the two galleries have a common floor, but the
-// east wall backs onto the separate gallery stair. Its shell starts at 44.05.
+// east wall backs onto the separate gallery stair. Its shell starts at 44.95.
 const deck=1.23,brick=0x8e4434,ivory=0xf6efdf,oak=0x68351f
 const iron=0x2d2925,P=Math.PI
 
@@ -15,7 +15,7 @@ export function northPassages(g,timber,wood,wash,Z){
  underFlight(g,timber,Z)
  // Return the walls behind the arch posts. Leave the entire two metres
  // between the posts and the main flight clear for the two turns.
- for(const [a,b] of [[36.16,38.66],[43.34,44.035]]){
+ for(const [a,b] of [[36.16,38.66],[43.34,44.935]]){
   const x=(a+b)/2
   box(ivory,x,2.93,-26.962,b-a,5.84,.097)
   box(quarter,x,2.006,-27.043,b-a,1.55,.09)
@@ -23,13 +23,13 @@ export function northPassages(g,timber,wood,wash,Z){
  }
  // Frame 33 looking back: a frosted notice above a shallow writing
  // shelf, tucked behind the east respond rather than in the turning path.
- box(oak,43.688,2.77,-27.115,.568,.784,.074)
- box(0xe4e1d5,43.688,2.778,-27.155,.505,.697,.016)
- box(0x413b32,43.688,2.338,-27.232,.605,.045,.346)
- box(0xd9d3be,43.892,2.255,-27.399,.121,.189,.054)
- for(let row=0;row<4;row++)box(iron,43.892,2.238+row*.023,-27.428,.067,.012,.008)
+ box(oak,44.588,2.77,-27.115,.568,.784,.074)
+ box(0xe4e1d5,44.588,2.778,-27.155,.505,.697,.016)
+ box(0x413b32,44.588,2.338,-27.232,.605,.045,.346)
+ box(0xd9d3be,44.792,2.255,-27.399,.121,.189,.054)
+ for(let row=0;row<4;row++)box(iron,44.792,2.238+row*.023,-27.428,.067,.012,.008)
  // Both closed returns back the existing lower Fællessal lobby.
- for(const [a,b] of [[36.26,38.99],[43.01,44.035]]){
+ for(const [a,b] of [[36.26,38.99],[43.01,44.935]]){
   const x=(a+b)/2
   box(quarter,x,2.04,-40.853,b-a,1.62,.096)
   box(honey,x,2.877,-40.838,b-a,.091,.143)
@@ -37,7 +37,7 @@ export function northPassages(g,timber,wood,wash,Z){
  }
  // The lamps stand on the broad fields, not against the opening's
  // marble responds. The first fitting is a full bay beyond the pier.
- for(const s of [3.5,7,10.5])lamp(43.994,Z(s),-1)
+ for(const s of [3.5,7,10.5])lamp(44.894,Z(s),-1)
  for(const s of [3.5,7])lamp(36.589,Z(s),1)
 }
 
@@ -70,7 +70,7 @@ function terrazzo({box,paint,face}){
   for(const x of [left,right])face(border,x,deck+.001,-34,.048,14,0,-P/2)
  }
  aisle(36.16,39,36.86,38.829)
- aisle(43,44.04,43.134,43.895)
+ aisle(43,44.94,43.134,44.795)
  // At the arch the bands return around the foot, not across the landing.
  for(const x of [38.925,43.075])box(0xd5b87e,x,deck-.002,-28,.15,.004,2)
 }

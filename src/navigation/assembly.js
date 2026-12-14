@@ -17,7 +17,7 @@ export function groundFloor(x,z){
 }
 function folketingFloor(x,z){
   if(z<=-24.44&&z>=-27&&Math.abs(x-41)<1.43)return stairHeight(z)
-  if(z< -27&&z>=-41&&x>=36.16&&x<=44.5)return 3.63
+  if(z< -27&&z>=-41&&x>=36.16&&x<=44.95)return 3.63
   return assemblyHeight(x,z)
 }
 function assemblyHeight(x,z){
