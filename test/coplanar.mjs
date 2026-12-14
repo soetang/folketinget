@@ -32,8 +32,8 @@ function staticSurface(mesh){
   return mesh.isMesh&&!mesh.isSkinnedMesh&&m.visible&&!m.transparent&&m.depthWrite&&!m.polygonOffset
 }
 
-function collect(scene,region){
-  const faces=[],matrix=new Matrix4(),box=new Box3()
+function collect(scene,region,faces){
+  const matrix=new Matrix4(),box=new Box3()
   scene.updateMatrixWorld(true)
   scene.traverse(mesh=>{
     if(!staticSurface(mesh))return
@@ -48,7 +48,6 @@ function collect(scene,region){
       triangles(mesh,matrix,`${mesh.id}:${i}`,region,faces)
     }
   })
-  return faces
 }
 
 function tree(faces){
@@ -126,7 +125,9 @@ function query(node,box,visit){
 }
 
 export function scan(scene,region){
-  const faces=collect(scene,region),root=tree(faces),hits=[]
+  const faces=[],hits=[]
+  for(const layer of Array.isArray(scene)?scene:[scene])collect(layer,region,faces)
+  const root=tree(faces)
   for(const f of faces){
     const box=f.box.clone().expandByScalar(epsilon)
     query(root,box,g=>compare(f,g,region,hits))

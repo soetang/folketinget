@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict'
 import { prepareRoom, cullRoom, revealForBake } from '../src/visibility.js'
 import {groundFloor} from '../src/navigation/assembly.js'
+import './coplanar-check.mjs'
+import {survey} from './flicker-regions.mjs'
 import { boot } from './host.mjs'
 
 let app, target, total = 0, passed = 0, frames = 0
@@ -159,6 +161,9 @@ test('default start / chamber button before first frame / late assets', () => {
   chamber(step())
   app.finish()
   chamber(step())
+})
+test('scan stable gate, stair divider and landing across render layers',()=>{
+  survey(app.doors)
 })
 test('walking keeps the lens fixed across Ridebanen and the portrait chamber doorway',()=>{
   const {camera} = app.doors
