@@ -26,31 +26,44 @@ function granite(paint){
  return new T.MeshStandardMaterial({map,vertexColors:true,roughness:.82})
 }
 
-function section(mesh,z,y,h,d,shade){
- // A short roundover catches the daylight. Unwrap along the tread so
- // the granite flecks keep their scale as they turn down the riser.
- const profile=[[0,-h,.48],[0,-h+.024,.73],[0,-.013,.92],
-  [.003,-.005,1.08],[.011,0,1.26],[.026,0,1],[d-.046,0,.92],[d,0,.54]]
- const across=[[-.76,.49],[-.68,.78],[-.43,1],[.43,1],[.68,.78],[.76,.49]]
- for(const [j,[t,v,light]] of profile.entries()){
-  for(const [i,[x,gain]] of across.entries()){
-   const k=mesh.count,l=k-across.length
-   mesh.vertex(x,y+v,z-t,x*1.6,(z-t-v)*1.6,shade*gain*light)
-   if(i&&j)mesh.indices.push(l-1,l,k,l-1,k,k-1)
+// Each course is a solid slab with the same eased edge on both returns.
+// Unwrap in metres, not box proportions: the longest riser is over 21 m.
+function slab(mesh,x,y,z,w,h,d,shade){
+ const corners=[[-1,1],[1,1],[1,-1],[-1,-1]]
+ const profile=[[0,-Math.min(y,h+.016),.39],[0,-h+.002,.5],[0,-h*.75,.73],[0,-.013,.92],
+  [.003,-.005,1.08],[.011,0,1.26],[.026,0,1]]
+ for(let side=0;side<4;side++){
+  const [a,b]=corners[side],[c,e]=corners[(side+1)%4]
+  for(const [j,[t,v,light]] of profile.entries()){
+   const k=mesh.count
+   for(const [sx,sz] of [[a,b],[c,e]]){
+    const u=x+sx*(w/2-t),q=z+sz*(d/2-t)-Math.max(0,-v-h)
+    mesh.vertex(u,y+v,q,(u+(a===c?a*v:0))*1.6,(q+(b===e?b*v:0))*1.6,shade*light)
+   }
+   if(j)mesh.indices.push(k-2,k-1,k+1,k-2,k+1,k)
   }
+ }
+ const i=mesh.count
+ for(const [a,b] of corners){
+  const u=x+a*(w/2-.026),v=z+b*(d/2-.026)
+  mesh.vertex(u,y,v,u*1.6,v*1.6,shade)
+ }
+ mesh.indices.push(i,i+1,i+2,i,i+2,i+3)
+}
+
+export function galleryStone({obj,paint}){
+ const mesh=texturedRelief(.99,.97),stone=granite(paint)
+ return {
+  course:(...args)=>slab(mesh,...args),
+  finish:()=>obj(mesh.finish(),stone,0,0,0,1,1,1)
  }
 }
 
-export function wicketFlight({obj,box,paint},x,turn,landing){
- const mesh=texturedRelief(.99,.97),stone=granite(paint)
+export function wicketFlight(course,x,turn,landing){
  const h=(landing-sill)/count,d=(foot-turn)/count
  for(let i=0;i<count;i++){
   const shade=.56+.41*Math.abs(i-3)/3
-  section(mesh,foot-i*d,sill+(i+1)*h,h,d,shade)
+  course(x,sill+(i+1)*h,foot-(i+.5)*d,1.52,h,d,shade)
  }
- obj(mesh.finish(),stone,x,0,0,1,1,1)
- const flag=stone.clone()
- flag.vertexColors=false
- box(0x514b44,x,.013,41.43,1.52,.026,.42)
- for(let i=-1;i<=1;i++)box(flag,x+i*.506,.03,41.43,.501,.01,.418)
+ for(let i=-1;i<=1;i++)course(x+i*.506,sill,41.43,.506,sill,.42,.98)
 }

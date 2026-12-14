@@ -1,4 +1,4 @@
-import {wicketHeight,wicketFlight} from './wicket-flight.js'
+import {galleryStone,wicketHeight,wicketFlight} from './wicket-flight.js'
 import * as T from 'three'
 import {finishSurface} from './vaults.js'
 
@@ -17,28 +17,27 @@ export function galleryHeight(x,z){
   return rise*Math.max(0,Math.min(steps,approach+.5,descent+.5))
 }
 
-function stairFlights(g,{linkBed,dressedBox}){
-  const {box,shadow}=g
-  // Use world-space joints on the long runs and the landing flags.
-  const flags=dressedBox(linkBed.map,0x8e8984)
+function stairFlights(g){
+  const {course,finish}=galleryStone(g)
   const flight=(x,w)=>{
     for(let i=0;i<steps;i++){
       const h=(steps-i)*rise
-      box(flags,x,h/2,turn+(i+.5)*going,w,h,going)
+      course(x,h,turn+(i+.5)*going,w,rise,going,.67+.055*i)
     }
   }
   for(let i=0;i<steps;i++){
     const edge=toe+i*going,h=(i+1)*rise
-    box(flags,73,h-rise/2,(38.9+edge)/2,2*(side-73-i*.26),rise,38.9-edge)
+    course(73,h,(38.9+edge)/2,2*(side-73-i*.26),rise,38.9-edge,1-i*.045)
   }
   // Extend the top flags into the three mouths, between the pier feet.
   for(const x of [65.8,73,80.2]){
     const end=x===73?back:turn
-    box(flags,x,landing/2,(38.9+end)/2,4.48,landing,end-38.9)
-    shadow(x,39.14,5,4,landing+.012)
+    course(x,landing,(38.9+end)/2,4.48,landing,end-38.9,.76)
+    g.shadow(x,39.14,5,4,landing+.012)
   }
   flight(65.8,4.48)
-  wicketFlight(g,wicket,turn,landing)
+  wicketFlight(course,wicket,turn,landing)
+  finish()
 }
 
 // A round or segmental cut-out. Continue the spandrel up to the high
@@ -245,7 +244,7 @@ function pendants({box,cyl,iron}){
 export function buildCourtGallery(geometry,facades,block,red){
   const wash=facades.limewash(0x897b6b,.96)
   const vault=facades.limewash(0x897b6b,.96,true)
-  stairFlights(geometry,facades)
+  stairFlights(geometry)
   archivePassage(geometry,facades,block,wash,red)
   middleBay(geometry,facades,block,wash,vault)
   lowArcade(geometry,facades,block,wash,vault)

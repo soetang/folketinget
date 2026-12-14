@@ -64,6 +64,12 @@ host.app = {
   },
   furniture: {...host.furniture,hall},
   visit, valid, stops, movingObstacles,
+  foyerWalkers(time) {
+    return actors.movingRoots.get(ground).filter(root=>actors.bodyPose.has(root)).map(root=>{
+      actors.bodyPose.get(root)(time,false)
+      return root.position.clone().add(ground.position)
+    })
+  },
   linkHit(origin,direction,limit) {
     const ray = new T.Raycaster(new T.Vector3(...origin),new T.Vector3(...direction).normalize(),0,limit)
     const facade = out.children.filter(o => o.isInstancedMesh && !o.material.transparent)

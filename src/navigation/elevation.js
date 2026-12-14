@@ -16,6 +16,7 @@ export const apronRise=.10, stairRise=.15
 export const wideSteps={start:-5.28,going:.28,count:4,width:5.7}
 export const stoneApron={start:-2.56,going:.32,count:8,width:5.62}
 export const tileStart=wideSteps.start+wideSteps.going*wideSteps.count
+export const approachRest=dir=>-18.5+dir*(8.5+(tileStart+stoneApron.start)/2)
 export const approaches=[wideSteps,stoneApron]
 export const stairFlights=[...approaches,...landstingFlights]
 export const stairFoot=landstingFlights[0].start

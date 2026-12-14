@@ -69,7 +69,7 @@ function banquetCarpet({face,paint,obj},parquet,arches,noise){
   const row=T.MathUtils.clamp(Math.round((z+4.2)/2.78),0,3)
   const dx=(Math.abs(x)-3.96)/1.8,dz=(z+4.2-row*2.78)/1.32
   const open=1-.61*Math.exp(-(dx**4+dz**4))
-  const fill=.23+.5*Math.exp(-d/7)
+  const fill=.17+.56*Math.exp(-d/6)
   return [open*(fill+.66*pool),open*(fill*1.1+1.05*pool),open*(fill*1.28+1.74*pool)]
  })
  obj(carpet,new T.MeshStandardMaterial({map:weave,roughness:1,vertexColors:true}),0,.038,-3,1,1,1,0,-P/2)
@@ -79,19 +79,28 @@ function paintBouquet(shape,oval,ivory,ink,leaf,rose){
  for(let [x,y,a] of [[253,289,-.9],[531,233,.54],[493,313,.9],[313,393,-.65],[456,124,.2]]){
   oval(leaf,x,y,36,101,a);oval('#97a272',x+13,y,12,88,a)
  }
- shape('#b0bfc399',245,343,507,310,466,774,279,788)
- shape(leaf,295,270,331,262,453,779,423,781)
- shape('#8db477',468,192,486,188,336,770,309,776)
- shape('#de7673',270,366,293,360,337,783,301,778)
- for(let i=0;i<17;i++){
-  let a=i*2.4,r=126-i*6
-  oval([rose,'#ee8661','#cd594b','#f4ac69','#a73f38'][i%5],326+r*Math.cos(a),186+.66*r*Math.sin(a),54,81,a*.7)
+ // Separate flower heads across the upper field, with stems visible
+ // through the glass. The lower still life is an interpretation.
+ shape('#b0bfc377',245,343,507,310,466,774,279,788)
+ for(const [x,y,r] of [[192,221,59],[267,172,78],[372,164,72],[444,218,58],[315,247,62]]){
+  const foot=368+(x-320)*.38
+  shape(leaf,x-8,y,x+8,y,foot+7,773,foot-7,773)
+  shape('#a6ba80',x,y,x+6,y,foot+5,773)
+  oval('#7c363a',x,y,r,r*.79)
+  for(let i=0;i<11;i++){
+   const a=i*2.4,d=r*(.73-.056*i)
+   const u=x+d*Math.cos(a),v=y+.83*d*Math.sin(a)
+   oval([rose,'#ee8661','#cd594b','#f4ac69','#a73f38'][i%5],u,v,r*.29,r*.46,a)
+   oval('#ffd18c88',u-4,v-5,r*.07,r*.34,a)
+  }
  }
- shape('#eca65c',220,201,323,223,451,155,396,270,298,291)
- oval(ink,360,341,130,13,-.11)
- oval(ivory,360,335,126,5,-.11)
+ oval(ink,371,341,130,13,-.11)
+ oval(ivory,371,335,126,5,-.11)
+ shape('#cfdeeb40',248,344,497,322,462,759,285,774)
  shape(ivory,247,340,265,366,284,737)
  shape(ivory,480,338,497,325,459,755)
+ oval('#ae987e',373,766,94,15,-.06)
+ oval(ivory,371,761,82,6,-.06)
 }
 
 // Faceted still life after the wall hanging in the window-end photograph.
@@ -125,6 +134,13 @@ function floralHanging(paint,noise){
   shape(ivory,562,236,579,252,595,492)
   shape(ivory,663,227,685,218,651,450)
   oval('#945b36',624,495,39,14);oval(ivory,612,488,20,6)
+  for(const [x,y,r] of [[178,875,46],[263,894,39],[717,844,32],[770,871,24]]){
+   oval('#58384a',x+23,y+17,r*1.52,r*.34,.13)
+   oval(rose,x,y,r,r*.78)
+   oval('#ed9c51',x-8,y-7,r*.73,r*.56,-.44)
+   oval(ivory,x-14,y-14,r*.19,r*.08,-.44)
+   oval(leaf,x+12,y-r*.87,r*.49,r*.13,-.53)
+  }
   for(let i=0;i<46000;i++){
    c.fillStyle=noise()<.5?'#fff5d71a':'#36243719'
    c.fillRect(noise()*864,noise()*1024,2,4)
@@ -262,18 +278,18 @@ function windowWall({box,obj,face,orb,paint,sphere},arches,wellPlaster,arc,hub){
  const barrel=windowReturn(head(1.49/.94,2.1,4.59,.78),.78,0,.24,2.23)
  const jamb=windowReturn(new T.BoxGeometry(),-.5,.5,.24,2.23)
  const reveal=head(1.05/.94,1.05,4.59,.11),sash=0xa7a6a1
- const daylight=new T.MeshBasicMaterial({color:new T.Color().setScalar(1.65),map:paint(1536,768,c=>{
+ const daylight=new T.MeshBasicMaterial({color:new T.Color().setScalar(1.26),map:paint(1536,768,c=>{
   const sky=c.createLinearGradient(0,0,0,768)
   sky.addColorStop(0,'#e1efff');sky.addColorStop(.71,'#fffefa');sky.addColorStop(1,'#e4f0ff')
   c.fillStyle=sky;c.fillRect(0,0,1536,768)
   // Suggest the distant blue roof and masonry visible below the transom in R1.
   for(let i=0;i<9;i++){
    const y=[544,507,494,561,607,601,609,583,552][i],x=i*172
-   c.fillStyle='#bed0de';c.fillRect(x,y,172,80)
+   c.fillStyle='#98afc4';c.fillRect(x,y,172,80)
    c.fillStyle='#e2e8eb';c.fillRect(x,y+47,172,230)
    for(let k=0;k<6;k++){
     c.fillStyle='#d3e2ec';c.fillRect(x+5+k*28,y+23,15,20)
-    c.fillStyle='#afc4d5';c.fillRect(x+7+k*28,y+25,11,16)
+    c.fillStyle='#879eb2';c.fillRect(x+7+k*28,y+25,11,16)
     for(let j=0;j<4;j++)c.fillRect(x+6+k*28,y+56+39*j,13,28)
    }
   }
@@ -491,7 +507,7 @@ function wallElevations({box,obj,face,orb,paint,sphere,plane},{brass},{roughHalf
 
   function sideFrieze(){
    for(const [y,h,d] of [[4.83,.071,.192],[4.955,.126,.148],[5.089,.079,.221],[5.793,.115,.186],[5.897,.084,.257]])
-    b(chalk,0,y,.024,L,h,d)
+    b(d<.19?undercut:chalk,0,y,.024,L,h,d)
    for(let i=-7;i<=7;i++){
     if(x<0&&i===0)continue
     panel(i*1.036,5.444,.961,.52)
@@ -529,7 +545,7 @@ function wallElevations({box,obj,face,orb,paint,sphere,plane},{brass},{roughHalf
     // The window cornice owns both corners. Shorten the side beds
     // by their projection, keeping the opposite end at the lobby.
     const cut=side?d:0
-    b(chalk,-Math.sign(x)*cut/2,y,d/2,L-cut,h,d)
+    b([8.29,8.85,9.407].includes(y)?relief:chalk,-Math.sign(x)*cut/2,y,d/2,L-cut,h,d)
    }
   }
 
@@ -544,16 +560,19 @@ function wallElevations({box,obj,face,orb,paint,sphere,plane},{brass},{roughHalf
 function cofferedCeiling(box){
  // Plaster beams spring from the pier heads, bounding nine stepped coffers.
  for(const s of [-1,1]){
-  for(const [h,w] of [[.14,.892],[.265,.705],[.422,.595],[.459,.461]]){
-   box(chalk,s*2.35,9.6-h/2,-3,w,h,14.58)
-   box(chalk,0,9.6-h/2,-3+s*2.65,14.3,h,.86*w)
+  for(const [h,w,tone] of [[.14,.892,undercut],[.265,.705,recess],[.422,.595,relief],[.459,.461,chalk]]){
+   box(tone,s*2.35,9.6-h/2,-3,w,h,14.58)
+   // End each bed at the longitudinal beams to avoid coplanar soffits.
+   const inside=2.35-w/2,outside=2.35+w/2,z=-3+s*2.65
+   box(tone,0,9.6-h/2,z,2*inside,h,.86*w)
+   for(const end of [-1,1])box(tone,end*(7.15+outside)/2,9.6-h/2,z,7.15-outside,h,.86*w)
   }
  }
  for(const x of [-4.62,0,4.62])for(const z of [-8,-3,2]){
   const w=x===0?3.29:3.05,d=z===-3?3.89:3.37
   for(const s of [-1,1]){
-   box(relief,x+s*w/2,9.534,z,.081,.132,d)
-   box(relief,x,9.534,z+s*d/2,w+.073,.132,.081)
+   box(recess,x+s*w/2,9.534,z,.081,.132,d-.081)
+   box(recess,x,9.534,z+s*d/2,w+.081,.132,.081)
   }
  }
 }
@@ -641,7 +660,7 @@ function banquetTables({obj,box,paint,shadow}){
    const ripple=Math.sin(i*1.4+t*.6)+.52*Math.cos(i*.72-t)
    const pleat=corner*(.061+.027*Math.cos(corner*2*P))
    const d=r+t*(.011*ripple+pleat)
-   return [x+nx*d,y+t*(.008*ripple-.123*corner),z+nz*d,0xe5e2de,light*(1+t*.13*ripple)]
+   return [x+nx*d,y+t*(.008*ripple-.123*corner),z+nz*d,0xe5e2de,light*(1+t*(.13*ripple-.15-.14*corner))]
   },'cloth')
  }
  const cloth=tablecloth()

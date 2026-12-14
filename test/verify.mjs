@@ -1,6 +1,7 @@
 // Exercise the actual simulation and controls in a minimal DOM without WebGL.
 import assert from 'node:assert/strict'
 import { prepareRoom, cullRoom, revealForBake } from '../src/visibility.js'
+import {groundFloor} from '../src/navigation/assembly.js'
 import { boot } from './host.mjs'
 
 let app, target, total = 0, passed = 0, frames = 0
@@ -815,6 +816,17 @@ test('reading desk alias / conversation and reading room links',()=>{
     selection(id)
     const label=name+(id===26?' (nu mødelokale, formentlig 1-133)':'')
     assert($('chart').querySelector('svg').getAttribute('aria-label').includes(label))
+  }
+})
+
+test('foyer walkers remain over clear level ground through both turns',()=>{
+  app.visit(9)
+  assert.equal(app.foyerWalkers(0).length,4)
+  for(let i=0;i<=320;i++){
+    for(const {x,y,z} of app.foyerWalkers(i/10)){
+      assert(app.valid(x,z),'walker crossed a barrier at '+[x,z])
+      for(const dz of [-.32,0,.32])near(y,groundFloor(x,z+dz),.005,'stride left the floor')
+    }
   }
 })
 

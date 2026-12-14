@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {groundFloor} from '../navigation/assembly.js'
+import {approachRest} from '../navigation/elevation.js'
 
 const {sin,cos,abs,max,min}=Math, P=Math.PI, tau=2*P
 const dark=0x252327
@@ -448,7 +450,7 @@ function walkerPose({root,mesh,hip,chest,head,limbs,look},contact,actorView,x,z,
     const cycle=range?v%(4*range):0
     const distance=abs(cycle-2*range),offset=range-distance
     const turn=range?min(1,distance/.32,cycle/.32,(4*range-cycle)/.32):0
-    root.position.set(x+dx*offset,0,z+dz*offset)
+    root.position.set(x+dx*offset,root.position.y,z+dz*offset)
     const ease=turn*turn*(3-2*turn)
     const heading=cycle<2*range?0:P
     const direction=cycle<range||cycle>=2*range&&cycle<3*range?-1:1
@@ -525,6 +527,9 @@ export function populateScenes(geometry,rooms,{out,hall,pmPreview,ground,lifts,v
     const contact=new T.Mesh(plane,shade)
     contact.rotation.x=-P/2;contact.scale.set(1.05,1.42,1);contact.position.y=.014
     root.add(mesh,contact);root.scale.setScalar(look.scale);scene.add(root)
+    // Each ground route stays on a single level. Carry the contact
+    // shadow with the rig, including when it turns at either end.
+    if(scene===ground)root.position.y=groundFloor(x,z)-ground.position.y
     if(speaker)chamberSpeaker=root
     const animate=speaker?speakerPose(rig,x,z):walkerPose(rig,contact,actorView,x,z,t,range)
     animate(0,false)
@@ -564,8 +569,8 @@ function placePeople(person,{out,raisedWalk,hall,interior,ground}){
   person(hall,1.74,-3,0,0,true)
   for(const a of [-1,1]){
     person(interior,7*a,a<0?-3.12:-4.12,1.57,5)
-    person(ground,45+a*4,-22.8,1.57,2)
-    person(ground,49+a*1.1,5,0,9)
+    person(ground,41,approachRest(a),P/2,1.94)
+    person(ground,41+a*3.3,1,0,6.6)
     // Cross the apron behind the approach lanes, inside the arc of granite balls.
     person(out,18*a,-98+2*a,1.47*a,12)
     person(out,9*a,-88,a<0?0:P,4)

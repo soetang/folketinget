@@ -1,4 +1,4 @@
-import {apronRise,stoneApron,tileStart,wideSteps} from '../navigation/elevation.js'
+import {apronRise,approachRest,stoneApron,tileStart,wideSteps} from '../navigation/elevation.js'
 import {vaultGeometry} from './groin-vault.js'
 import {buildLobbyStair} from './lobby-stair.js'
 import * as T from 'three'
@@ -62,7 +62,7 @@ function crossing({obj,box,tex,tintedVaultGeometry}){
  // joints clear of the brass sockets and carry the cut through the dado.
  const h=wideSteps.count*apronRise,span=stoneApron.start-tileStart
  for(const dir of [-1,1]){
-  const mid=-18.5+dir*(8.5+tileStart+span/2)
+  const mid=approachRest(dir)
   box(0x776b57,41,h/2+.022,mid,wideSteps.width,h,span)
   for(let i=0;i<12;i++)for(let j=0;j<4;j++){
    const w=wideSteps.width/12,x=41+(i-6)*w,z=mid+(j-2)*span/4
