@@ -359,8 +359,18 @@ function rosette(g,x,z){
  g.cyl(ivory,x,floor+9.711,z,.076,.087,.19,12)
 }
 
+// Curving white stucco in the spandrels between the painted fields
+// and the side roses. Turn the same casting around all four corners.
+function cornerSpray(){
+ const points=[[0,0],[.58,.04],[.92,.17],[.97,.41],[.75,.48],
+  [.68,.32],[.79,.25],[.92,.39],[.84,.69],[.45,.84],[.27,.71],
+  [.31,.57],[.45,.61],[.39,.71]]
+ const curve=new T.CatmullRomCurve3(points.map(([x,z])=>new T.Vector3(x,0,z)))
+ return new T.TubeGeometry(curve,48,.048,6)
+}
+
 function plafond(g,m){
- const chandelier=venetian(g)
+ const chandelier=venetian(g),spray=cornerSpray()
  for(let i=-1;i<=1;i++){
   const z=Z+i*12.32
   for(const s of [-1,1]){
@@ -371,7 +381,11 @@ function plafond(g,m){
     g.box(t,X+s*(2.52+inset),floor+9.99-h/2,z,w,h,8.52+2*inset+w)
     g.box(t,X,floor+9.99-h/2,z+s*(4.26+inset),5.04+2*inset-w,h,w)
    }
-   for(const k of [-1,1])rosette(g,X+s*4.32,z+3.4*k)
+   for(const k of [-1,1]){
+    rosette(g,X+s*4.32,z+3.4*k)
+    const angle=Math.atan2(s,k)-half/2
+    g.obj(spray,ivory,X+s*3.13,floor+9.96,z+k*4.25,1,1,1,angle)
+   }
   }
   for(const s of [-1,1]){
    g.box(m.gilding,X+2.505*s,floor+9.871,z,.045,.086,8.56)

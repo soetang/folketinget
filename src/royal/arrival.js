@@ -242,11 +242,14 @@ function entryFlight(g){
  pendant(g,door,5.52,-28.6,7.88)
 }
 function passage(g){
- floor(g,g.road,-54.5,-34.5,-28.1,-20.9,street)
+ const setts=length=>g.surface('cobblestone_floor_01',length/2.5,3,0xa7b8d0)
+ floor(g,setts(20),-54.5,-34.5,-28.1,-20.9,street)
  // Grade the last bay to the inner sill. The change in level is fitted
  // to the two model courtyards, rather than a surveyed gradient.
  const angle=Math.atan2(.108-street,3.5)
- g.box(g.road,-32.75+Math.sin(angle)*.065,(street+.108)/2-Math.cos(angle)*.065,
+ // Keep the setts the same length across the short sloping return.
+ const ramp=setts(3.5/Math.cos(angle))
+ g.box(ramp,-32.75+Math.sin(angle)*.065,(street+.108)/2-Math.cos(angle)*.065,
   -24.5,3.5/Math.cos(angle),.13,7.2,0,0,angle)
  floor(g,plaster,-54.5,-31,-28.1,-20.9,8.05)
  block(g,plaster,-54.5,-52.25,-28.1,-26,street,7.97)
@@ -283,6 +286,17 @@ function passage(g){
  innerGate(g)
  entryFlight(g)
 }
+function gatheredCloth(oval){
+ // The gathered skirt falls in unequal folds, with a knee exposed
+ // on the other side. Carry the cloth around the back of the support.
+ for(let i=0;i<6;i++){
+  const h=.68+.086*Math.cos(i*.91)
+  oval(-.26+i*.104,5.25+.04*i-h,-.37,.081,h,.127,-.23+i*.092)
+ }
+ for(let i=0;i<4;i++)oval(-.31+i*.113,4.76+.088*i,.34,.085,.59-.07*i,.123,.36)
+ for(let i=0;i<3;i++)oval(.29,5.17+i*.074,.04,.13,.087,.45,-.18)
+}
+
 // The support is carved as one leaning mass, with compressed shoulders,
 // crossed forearms, a projecting knee and the cloth gathered to one hip.
 function giant(g,x,z,s){
@@ -306,8 +320,7 @@ function giant(g,x,z,s){
   oval(.46,5.83,.48*k,.13,.31,.14,-.38)
   oval(.5,6.07,.35*k,.11,.17,.13)
  }
- for(let i=0;i<6;i++)oval(-.26+i*.104,4.55+.05*i,-.37,.106,.76,.14,-.15+i*.073)
- for(let i=0;i<3;i++)oval(.29,5.17+i*.074,.04,.13,.087,.45,-.18)
+ gatheredCloth(oval)
  oval(.45,6.07,0,.26,.29,.244,.44)
  oval(.63,5.98,0,.132,.2,.17)
  oval(.757,5.96,0,.06,.085,.044)
@@ -926,8 +939,7 @@ export function buildRoyalArrival(geometry,timber){
   day:new T.MeshBasicMaterial({color:0xe9f2f4}),
   marble:geometry.surface('marble_01',2,1,0xfff9ef),
   grey:geometry.surface('marble_01',1,1,0xc0afa0),
-  lime:geometry.surface('marble_01',1,1,0xe3d5c1),
-  road:geometry.surface('cobblestone_floor_01',8,3,0x938883)}
+  lime:geometry.surface('marble_01',1,1,0xe3d5c1)}
  // The shared marble map is ochre. Cool its tint only in the gate and hall.
  const grey=geometry.surface('marble_01',1,1,0xa5bedf)
  const lime=geometry.surface('marble_01',1,1,0xe3f6ff)

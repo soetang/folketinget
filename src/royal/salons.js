@@ -434,11 +434,25 @@ function crystalDrops(w,u,d,h,r){
  }
 }
 
+// Visitor view 16, lower right: a gilded band between concentric
+// plaster rolls, above the rectangular frieze and the four pendants.
+function ovalCeiling({g,gold,ball},x,z,h){
+ const rim=new T.TorusGeometry(1,.012,6,80)
+ for(const [r,m] of [[3.48,ivory],[3.61,gold],[3.93,gold],[4.07,ivory]]){
+  g.obj(rim,m,x,F+h-.046,z,r,r*1.14,4.6,0,P/2)
+ }
+ for(let j=0;j<48;j++){
+  const a=j*P/24
+  g.obj(ball,gold,x+3.77*Math.sin(a),F+h-.037,z+4.298*Math.cos(a),.089,.066,.123,a)
+ }
+}
+
 function christian({a,south,north,west,east,centre,x,h}){
  const {g,pics,gold}=a
  for(const u of [-3.6,0,3.6])bay(south,u,navy)
  g.face(pics[13],x,F+.014,-71.55,7.92,8.48,0,-P/2)
  overdoor(west);overdoor(east)
+ ovalCeiling(a,x,-71.55,h)
  const panorama=g.paint(512,384,c=>{
   let seed=97
   c.scale(2,1.5)

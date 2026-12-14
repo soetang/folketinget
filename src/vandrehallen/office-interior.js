@@ -125,7 +125,8 @@ function desk(run,{oak,edge,walnut,brass}){
 function dispatchDesk(g,timber,x,z){
   const {box}=g,{oak,edge,walnut}=timber
   box(oak,x,.787,z,3.54,.086,1.54)
-  for(const a of [-1,0,1])box(walnut,x+1.42*a,.39,z,.51,.72,1.43)
+  for(const a of [-1,0])box(walnut,x+1.42*a,.39,z,.51,.72,1.43)
+  ledgerEnd(g,timber,x+1.42,z)
   box(walnut,x,1.335,z,2.83,1.01,.04)
   box(edge,x,1.867,z,2.9,.054,.59)
   for(const a of sides){
@@ -145,6 +146,19 @@ function dispatchDesk(g,timber,x,z){
     run(paper,-.017,.902,.472,.327,.056,.253)
     run(paper,.012,.942,.49,.294,.024,.267)
     dispatchLamp(g,timber,x+a*.75,z,a)
+  }
+}
+
+// Plate 19: an open book shelf below the right-hand desktop edge.
+// Recess it into the existing pedestal footprint, clear of the aisle.
+function ledgerEnd({box},{walnut,oak},x,z){
+  box(walnut,x,.39,z-.21,.51,.72,1.01)
+  for(const s of sides)box(oak,x+s*.232,.39,z+.505,.046,.72,.42)
+  box(oak,x,.174,z+.505,.418,.044,.42)
+  for(let i=0;i<4;i++){
+    const u=x-.153+i*.1,h=[.415,.458,.37,.487][i]
+    box(i%2?walnut:cloth,u,.196+h/2,z+.49,.089,h,.36)
+    box(paper,u,.196+h/2,z+.672,.068,h-.025,.008)
   }
 }
 
@@ -241,7 +255,14 @@ function portrait({paint,face,box},{brass,walnut}){
     panel(0xefe9dc,1.73*a,2.73,.014,.044,3.22,.028)
     panel(0xefe9dc,0,2.73+1.588*a,.014,3.416,.044,.028)
   }
-  box(walnut,15.34,2.32,-10.3,.114,2.21,1.8)
-  box(brass,15.406,2.32,-10.3,.036,2.148,1.74)
-  face(new T.MeshStandardMaterial({map:canvas}),15.43,2.32,-10.3,1.614,2.018,P/2)
+  // The framed portrait spans just over half the sofa in plate 15.
+  // Leave the canvas recessed behind both the gilt lip and dark outer rail.
+  panel(walnut,0,2.12,.046,1.32,1.68,.09)
+  for(const s of sides){
+    panel(brass,s*.584,2.12,.104,.032,1.54,.034)
+    panel(brass,0,2.12+s*.754,.104,1.136,.032,.034)
+    panel(walnut,s*.634,2.12,.093,.052,1.68,.093)
+    panel(walnut,0,2.12+s*.814,.093,1.216,.052,.093)
+  }
+  face(new T.MeshStandardMaterial({map:canvas}),15.376,2.12,-10.3,1.14,1.48,P/2)
 }

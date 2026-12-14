@@ -404,7 +404,27 @@ function green(k){
  pendant(k,-38.05,-14.4,1.35,0)
 }
 
-function diningEnd(w){
+// The axial glass returns the lights down the table, unlike the
+// smaller mirrors in the window piers. Keep the impression subdued.
+function tableReflection(c){
+ wash(c,'#635b52','#dacbb2')
+ for(const s of sides){
+  for(let i=0;i<5;i++){
+   const x=100+s*(95-i*13)
+   c.fillStyle='#e1ddce';c.fillRect(x-4,9+i*17,8,171-i*24)
+  }
+ }
+ for(const [y,r] of [[148,21],[114,43],[46,83]]){
+  line(c,'#7b6e5e',3,'M100 0V'+y)
+  oval(c,'#a79170',100,y,r,r*.18)
+  for(let i=-9;i<=9;i++){
+   const t=i/10
+   oval(c,'#fff6de',100+r*t,y+r*(.26-.2*t*t),r*.039,r*(.31-.17*t*t))
+  }
+ }
+ shape(c,'#fff4db36','M0 108L126 0H178L0 166M120 200L200 133V155L152 200')
+}
+function diningEnd(w,reflection){
  darkPanels(w,-53.49,-44.81)
  for(const u of [-51.72,-46.58]){
   closed(w,u,w.wood,14)
@@ -413,7 +433,12 @@ function diningEnd(w){
   w.image(9,u,4.315,.517,2.72,.91)
   for(const s of sides)w.box(bronze,u,4.315+s*.467,.51,2.78,.045,.086)
  }
- w.frame(13,-49.15,3.59,2.15,4.52,chalk)
+ w.box(chalk,-49.15,3.59,.155,2.32,4.69,.06)
+ w.mesh(reflection.plane,reflection.glass,-49.15,3.59,.189,2.15,4.52)
+ for(const s of sides){
+  w.box(gilt,-49.15+s*1.092,3.59,.199,.034,4.58,.045)
+  w.box(gilt,-49.15,3.59+s*2.275,.199,2.15,.03,.045)
+ }
  casework(w,-49.15,2.01,1.11,w.wood,14)
  for(const s of sides)candelabrum(w,-49.15+s*.77,1.15,.52)
 }
@@ -445,7 +470,9 @@ function diningWalls(k){
  relief(inside,3,3.58,1.63,4.54)
  casework(inside,-7.3,3.06,1.11,inside.wood,14)
  casework(windows,-7.9,2.43,.83,windows.wood,14)
- diningEnd(wall(k,-20.4,0));diningEnd(wall(k,4.6,pi))
+ const map=k.g.paint(200,400,c=>{c.scale(1,2);tableReflection(c)})
+ const reflection={plane:new T.PlaneGeometry(),glass:new T.MeshStandardMaterial({map,roughness:.27})}
+ diningEnd(wall(k,-20.4,0),reflection);diningEnd(wall(k,4.6,pi),reflection)
 }
 // Long axis follows the outer facade. The rails sit below the apron, between
 // the trestle feet. The single collision envelope includes all 52 seats.
@@ -498,6 +525,15 @@ function timepiece(w,u){
  w.image(10,u,1,.734,.445,1.45)
  w.solid(u,.947,.813)
 }
+function plasterRose(g,x,z,petal){
+ // Relief on the ceiling around the existing chandelier suspension.
+ for(let i=0;i<24;i++){
+  const a=i*pi/12,r=i%2?1.31:1.41
+  g.obj(petal,chalk,x+r*Math.sin(a),floor+6.535,z+r*Math.cos(a),.105,.091,.296,a)
+ }
+ g.cyl(chalk,x,floor+6.565,z,1.64,.064,1.73,48)
+}
+
 function abildgaard(k){
  const stairs=wall(k,7,pi),greenSide=wall(k,-8.4,0)
  const surround=archedSurrounds(k.g)
@@ -525,7 +561,11 @@ function abildgaard(k){
  casework(side,4.33,1.81,1.04,chalk,10)
  for(const u of [-7.43,-2.16,2.45,6.16])seat(side,u,chalk,claret)
  for(const u of [-43.23,-42.56,-41.89])seat(stairs,u,chalk,claret)
- for(const u of [-4.26,2.86])pendant(k,-38.05,u,1.16,2)
+ const petal=new T.SphereGeometry(1,8,5)
+ for(const u of [-4.26,2.86]){
+  pendant(k,-38.05,u,1.16,2)
+  plasterRose(k.g,-38.05,u,petal)
+ }
 }
 
 // Faceted drops around graduated brass hoops: long fringe over the table,

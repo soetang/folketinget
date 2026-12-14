@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {abildgaardFloor} from './abildgaard.js'
 import {royalRooms,royalDoors,royalFloor} from './plan.js'
 
 const ivory=0xefe6d5,shade=0xb6a58e,leaf=0xd6a552,glint=0xffdb85,bronze=0x936528
@@ -245,6 +246,6 @@ export function buildRoyalShell(geometry,timber){
  const plaster=new T.MeshStandardMaterial({vertexColors:true,roughness:.89})
  const wood=new T.MeshStandardMaterial({vertexColors:true,map:timber.chamberFinish.oak.map,roughness:.42})
  const marble=geometry.surface('marble_01',1,1,0xfff9ef)
- const finishes={return:marble,queen:geometry.mat(0x80212a)}
+ const finishes={abildgaard:abildgaardFloor(geometry),return:marble,queen:geometry.mat(0x80212a)}
  for(const room of royalRooms)shellRoom(geometry,{floor:finishes[room.id]??floor,plaster,wood},room)
 }

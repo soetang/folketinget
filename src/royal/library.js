@@ -382,9 +382,9 @@ function chandelier(ctx,x,z,h,scale,passage=false){
  f.column(ctx.glow,0,y-.82*scale,0,.04,.32*scale,.19*scale)
 }
 
-function bookBay(f,u,w,y,h,first){
+function bookBay(f,u,w,y,h,first,recess=0){
  const {art,box,face}=f
- face(art(0),u,y,.46,w,h)
+ face(art(0),u,y,.46-recess,w,h)
  for(const s of sides){
   // Each stile runs back to the wall. Adjacent bays share the same stile.
   if(first||s===1){
@@ -393,7 +393,8 @@ function bookBay(f,u,w,y,h,first){
   }
   box(gilt,u+s*(w/2-.114),y+h/2-.079,.499,.22,.07,.065,s*pi/4)
  }
- for(let i=-1;i<=1;i++)box(f.timber,u,y+i*h/4,.484,w-.1,.037,.055)
+ // Return the shelf all the way to the bindings in the deeper passage cases.
+ for(let i=-1;i<=1;i++)box(f.timber,u,y+i*h/4,.484-recess/2,w-.1,.037,.055+recess)
 }
 
 // The sides of the cases form the panelled reveals at windows and doors.
@@ -456,7 +457,7 @@ function bookRun(f,u,w,n,gallery){
   const x=u-w/2+(j+.5)*w/n
   border(f,x,.51,.641,w/n-.16,.72,bronze,.019)
   face(art(15),x,1.125,.634,w/n-.14,.18)
-  bookBay(f,x,w/n,2.245,1.97,j===0)
+  bookBay(f,x,w/n,2.245,1.97,j===0,gallery?0:.066)
   if(gallery)bookBay(f,x,w/n,4.24,1.52,j===0)
  }
  for(const s of sides){
@@ -842,7 +843,14 @@ function flora(ctx){
   entry.solid(s*1.15,.78,.2,1.04)
   leaf.box(ink,u,1.659,0,1.04,3.298,.122)
   for(const [y,h] of [[.454,.804],[2.075,2.338]]){
-   leaf.face(ctx.art(3),u,y,.065,.925,h)
+   // The Alexander leaves have small roundels in a long field of
+   // scrolling inlay, not a single rosette stretched to door height.
+   const count=h>1?3:1,pitch=(h-.112)/count
+   for(let j=0;j<count;j++){
+    const level=y+(j-(count-1)/2)*pitch
+    leaf.face(ctx.art(2),u,level,.065,.824,pitch)
+    leaf.face(ctx.art(3),u,level,.069,.316,.316)
+   }
    border(leaf,u,y,.076,.951,h,ivory,.034)
    border(leaf,u,y,.083,.997,h+.046,gilt,.021)
    border(leaf,u,y,.073,.832,h-.112,gilt,.013)

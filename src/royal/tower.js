@@ -232,6 +232,15 @@ function light(p,x,y,z){
  p.gem(p.glow,x,y+.29,z,.048,.095)
 }
 
+// One rising scroll per outer candle. The last bend is vertical under
+// the socket; scale only the rise to alternate the tips around the bowl.
+function torchArm(){
+ const path=new T.CatmullRomCurve3([
+  [0,0,.105],[0,.144,.203],[0,.096,.331],[0,.132,.39],[0,.236,.39]
+ ].map(point=>new T.Vector3(...point)))
+ return new T.TubeGeometry(path,10,.018,5)
+}
+
 function torch(p){
  const {box,cyl,gem,block}=p
  block(0,.52,.52,.52)
@@ -239,17 +248,16 @@ function torch(p){
  cyl(brass,0,.38,.52,.25,.4,.13)
  cyl(coal,0,1.8,.52,.125,2.52,.092)
  for(const y of [.23,.52,.63,1.86,2.96,3.04])cyl(gold,0,y,.52,.15,.046)
- cyl(brass,0,3.19,.52,.14,.27,.39)
- cyl(gold,0,3.34,.52,.42,.055)
+ cyl(brass,0,3.19,.52,.14,.27,.235)
+ cyl(gold,0,3.34,.52,.255,.055)
  for(let i=0;i<8;i++){
-  const x=.35*Math.sin(i*pi/4),z=.52+.35*Math.cos(i*pi/4)
-  gem(gold,x,3.21,z,.045,.16,.045,-x)
+  const a=(i+.5)*pi/4,x=.39*Math.sin(a),z=.52+.39*Math.cos(a)
   const rise=i%2?.13:0
-  gem(leaf,x,3.42+rise/2,z,.028,.14+rise/2,.028)
+  p.g.obj(p.arm,gold,...p.at(0,3.304,.52),1,1+rise/.236,1,p.a+a)
   light(p,x,3.54+rise,z)
   if(i%2===0){
-   gem(brass,x*.68,3.5,.52+(z-.52)*.68,.03,.18,.03)
-   light(p,x*.68,3.67,.52+(z-.52)*.68)
+   gem(brass,x*.45,3.5,.52+(z-.52)*.45,.03,.18,.03)
+   light(p,x*.45,3.67,.52+(z-.52)*.45)
   }
  }
 }
@@ -724,7 +732,7 @@ export function buildStateRooms(geometry,timber,block){
  const ctx={g:geometry,timber:timber.oak,block,panel:atlas.panel,bead:new T.SphereGeometry(1,6,4),
   glow:new T.MeshStandardMaterial({emissive:0xffe6bc,emissiveIntensity:2}),
   glass:new T.MeshStandardMaterial({color:0xbfcfdb,emissive:0xbecedd,emissiveIntensity:.75})}
- oval(ctx)
+ oval({...ctx,arm:torchArm()})
  tower(ctx)
  gallery(ctx)
  atlas.submit()
