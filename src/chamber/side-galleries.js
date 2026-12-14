@@ -200,8 +200,11 @@ export function buildSideGalleries(geometry,timber){
    }
   }
   const deep=pressBackdrop(paint,bays)
-  face(new T.MeshBasicMaterial({map:deep}),...loc(0,2.85,-.37),16,1.82,a)
-  pressRoom({rail,loc,a},geometry,chamberFinish)
+  // F-e62 and the Skejten turn: visible returns behind the second rank.
+  // Keep the new lining within the existing lower room and upper deck.
+  const recess=1.32
+  face(new T.MeshBasicMaterial({map:deep}),...loc(0,2.85,-recess),16,1.82,a)
+  pressRoom({rail,loc,a},geometry,chamberFinish,recess)
   // Recessed desk fronts and the lower carved gallery rail. The flanking
   // posts below it stand farther back, in shadow behind the leading edge.
   for(const [lo,hi,n] of bays){
@@ -269,7 +272,7 @@ function pressBackdrop(paint,bays){
   // The oblique Skejten view shows warm pools on pale plaster behind
   // the second desk. Keep them on the lining, out of the hall lighting.
   function lining(lo,w,n){
-   fade(lo,0,w,1.19,'#776e64','#c0b292')
+   fade(lo,0,w,1.19,'#978b7a','#ded1b5')
    if(n===2)fade(lo,0,w,.65,'#efc58180','#60372655',true)
    if(lo>0){
     for(const x of [lo+1.29,lo+w-.53]){
@@ -282,7 +285,9 @@ function pressBackdrop(paint,bays){
     fill('#594134',lo+1.91,.146,1.54,.99)
     for(const x of [lo+1.96,lo+2.7])fade(x,.191,.69,.94,'#785847','#98765a')
    }
-   fade(lo,.65,w,.54,'#613c2c','#382420')
+   // Return the dado below the rear writing surface, leaving light
+   // plaster visible above the lamps even from the cross aisle.
+   fade(lo,.91,w,.28,'#613c2c','#382420')
    fade(lo,0,w,.23,'#201710bf','#20171000')
   }
   fill('#231917',-8,0,16,4)
@@ -596,15 +601,16 @@ function cornerInserts({box,loc,a,side},{walnut,edge}){
 // A May 2018 view shows an opening. Other views show
 // closed shutters instead. This partial opening is a bounded room set:
 // only the dais end receives daylight; no through route is inferred.
-function pressRoom(wall,geometry,finish){
+function pressRoom(wall,geometry,finish,recess){
  const {rail}=wall,{walnut,oak,edge}=finish
  rail(walnut,0,1.904,-.781,16,.07,2.634)
  rail(0x39271f,0,.94,-2.14,16,1.88,.12)
- rail(0x302018,0,2.86,-.41,16,1.88,.066)
- rail(0x302018,0,3.94,-.19,16,.4,.48)
+ rail(0x302018,0,2.86,-recess-.04,16,1.88,.066)
+ rail(0x302018,0,3.94,(.05-recess)/2,16,.4,recess+.05)
  for(const u of [-7.5,-1.76,1.76,7.5]){
   const w=Math.abs(u)>7?1:.9
-  rail(walnut,u,1.86,-.167,w,3.72,.408)
+  rail(walnut,u,.97,-.167,w,1.94,.408)
+  rail(walnut,u,2.84,(.037-recess)/2,w,1.8,recess+.037)
   rail(oak,u,.933,-1.328,w,1.866,1.914)
  }
  for(const u of [-3.45,4.14]){

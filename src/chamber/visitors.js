@@ -163,10 +163,7 @@ for(let a of [-1,1])for(let row=0;row<3;row++)for(const [i,u] of galleryPlaces.e
 box(cream,0,12.97,13,26,.32,3)
 box(cream,0,12.41,10.87,26,.96,.46)
 box(white,0,11.95,10.69,26,.19,.57)
-for(let a of [-1,1]){
-box(cream,a*12.23,9.78,12.54,.46,6.32,4.96)
-box(cream,a*12.51,9.71,10.97,1.04,6.53,.61)
-}
+endReturns(geometry,timber)
 // Warm wall arms on the four plaster pilasters behind the stepped backs.
 for(const x of [-9.6,-3.2,3.2,9.6]){
  orb(walnut,x,9.79,14.446,.113,.19,.038)
@@ -176,4 +173,26 @@ for(const x of [-9.6,-3.2,3.2,9.6]){
  cyl(brass,x,10.139,14.19,.048,.042,.018)
 }
 flush()
+}
+
+function endReturns({box,obj},{cream,white}){
+ // The rear photograph shows a double moulding following the end
+ // steps. Return it across the blind lining, behind the front pier.
+ for(const a of [-1,1]){
+  box(cream,a*12.23,9.78,12.53,.46,6.32,4.98)
+  box(cream,a*12.745,9.71,10.97,.57,6.53,.61)
+ }
+ for(const [m,y,h,d] of [[cream,8.28,.092,.032],[white,8.356,.04,.05]]){
+  // Sweep each band in one piece through the two changes of pitch.
+  const profile=new T.Shape()
+  profile.moveTo(10.04+d,0)
+  profile.lineTo(11.42,0);profile.lineTo(12.99,.68);profile.lineTo(14.46,.68)
+  profile.lineTo(14.46,.68+h);profile.lineTo(12.99,.68+h)
+  profile.lineTo(11.42,h);profile.lineTo(10.04+d,h);profile.closePath()
+  const trim=new T.ExtrudeGeometry(profile,{depth:d,bevelEnabled:false})
+  for(const a of [-1,1]){
+   obj(trim,m,a>0?12:-12+d,y-h/2,0,1,1,1,-P/2)
+   box(m,a*11.05,y,10.04+d/2,1.9,h,d)
+  }
+ }
 }

@@ -45,8 +45,11 @@ function buildTieredDeck({box},{walnut,edge}){
 }
 
 // F-aac9: pale turned upper rail over the oak lower gallery.
-function buildFrontRail({box,cyl,obj},{cream,white,brass},balconyCarving){
- const bronze=0x392d26
+function buildFrontRail({box,cyl,obj},{cream,white},balconyCarving){
+ // Rear balcony photograph: pale guard with a small inward curl at each pier.
+ const curl=new T.TubeGeometry(new T.CatmullRomCurve3([
+  [0,0],[.083,.022],[.113,.104],[.068,.176],[-.012,.171],[-.04,.113],[.005,.082]
+ ].map(([x,y])=>new T.Vector3(x,y,0))),18,.013,6,false)
  // The end posts die into the outer shafts, leaving the two little loggias.
  box(cream,0,6.94,9.96,19.2,.32,.115)
  for(const [y,h,d,m] of [[6.8,.075,.12,white],[6.88,.055,.12,cream],[7.075,.07,.12,white],[7.113,.03,.118,cream],[7.488,.058,.113,cream],[7.536,.043,.15,white],[7.564,.016,.144,cream]])
@@ -54,8 +57,9 @@ function buildFrontRail({box,cyl,obj},{cream,white,brass},balconyCarving){
  box(white,0,6.973,9.886,19.2,.068,.047)
  // Keep the 95 cm guard behind the cap, clear of the front walk.
  for(const x of [-6.4,0,6.4]){
-  box(brass,x,8.04,10.02,5.4,.024,.024)
-  for(const u of [-2.62,0,2.62])cyl(bronze,x+u,7.8,10.02,.012,.48)
+  box(white,x,8.04,10.02,5.4,.024,.024)
+  for(const u of [-2.62,0,2.62])cyl(white,x+u,7.8,10.02,.012,.48)
+  for(const s of [-1,1])obj(curl,white,x+s*2.569,8.04,10.02,1,1,1,s<0?P:0)
   for(const u of [-2.6,0,2.6])box(cream,x+u,7.29,9.96,.2,.358,.11)
   for(const s of [-1,1])for(let j=0;j<11;j++)
    obj(balconyCarving.spindle,white,x+s*(.21+j*.218),7.123,9.96,.104,.342,.102)

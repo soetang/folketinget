@@ -192,12 +192,12 @@ function sideDoors({obj,box,iron},{cream,shadeOak,sawn,honey,gilt,brass}){
 function ceiling({paint,box,face},{white,cream}){
  // Model the deep ribs. Draw the shallower plaster relief once per pattern.
  function stucco(style){
-  return new T.MeshStandardMaterial({emissive:0x858ea0,roughness:.93,map:paint(512,384,c=>{
+  return new T.MeshStandardMaterial({emissive:0x676f80,roughness:.93,map:paint(512,384,c=>{
    c.fillStyle='#eee6dd';c.fillRect(0,0,512,384)
    c.translate(256,192)
    // Broad shadow, fillet, white lip.
    function cast(w){
-    for(const [offset,width,color] of [[3,w+3,'#b4a69e'],[0,w,'#fffdf9'],[-1,w*.42,'#e0d4c9']]){
+    for(const [offset,width,color] of [[4,w+4,'#a8988d'],[0,w,'#fffdf9'],[-1,w*.42,'#d7c8bb']]){
      c.shadowColor='#644f4355';c.shadowOffsetY=offset;c.lineWidth=width;c.strokeStyle=color;c.stroke()
     }
    }
@@ -212,6 +212,9 @@ function ceiling({paint,box,face},{white,cream}){
       oval(-21,0,17,4,0,3)
      }
      oval(0,0,6,6,0,4)
+     // Keep the oval centres plain. Cluster the small buds at the
+     // shoulder of the corner fan, outside the raised oval (hall0).
+     for(const t of [-1,1])oval(12,t*12,8,5,t*.63,3)
      c.restore()
     }
    }
@@ -321,15 +324,30 @@ function endWalls({paint,box,face},{sawn,shadeOak,white,cream}){
    // sit above a sloping crowd, not a row of equally spaced portraits.
    rect('#c6b492',0,0,2048,20)
    rect('#5b4135',0,21,2048,8)
-   for(const x of [423,1010,1657]){
+   for(const x of [435,1006,1632]){
     rect('#873e29',x,48,263,247)
     rect('#d6ad75',x+31,72,201,204)
     for(let j=1;j<5;j++)rect('#97734d',x+31+40*j,72,6,204)
     for(let j=1;j<6;j++)rect('#916649',x+31,72+34*j,201,6)
    }
-   rect('#615343',739,77,182,222)
+   // Hall1: green panel with a medallion and a pendant in the
+   // interval before the principal window. Recess the side lights.
+   rect('#525445',739,77,182,222)
+   for(const x of [718,921]){
+    rect('#876344',x,73,21,222)
+    rect('#c49661',x,73,5,222)
+   }
+   rect('#4e3827',982,0,4,162)
+   for(const x of [933,1035]){
+    oval('#533526',x,165,24,10)
+    oval('#b99058',x,163,19,6)
+   }
+   oval('#583627',984,166,32,15)
+   oval('#d5ac6d',984,166,19,7)
+   oval('#714631',984,184,6,9)
    rect('#55372e',742,236,176,64)
    oval('#ab8557',830,197,18,14)
+   oval('#70513a',830,197,13,10)
    rect('#60372e',0,30,276,150)
    for(let i=0;i<6;i++)oval('#914c37',22+i*40,54,33,20+i*4)
    rect('#473027',1350,81,698,96)
@@ -346,7 +364,12 @@ function endWalls({paint,box,face},{sawn,shadeOak,white,cream}){
    const suit=['#242326','#423937','#343435','#282a30'][Math.floor(r()*4)]
    const hair=r()<.45?'#bcb09a':'#473329'
    oval(suit,0,46,29,39);oval(suit,1,77,24,43)
-   rect('#e2d6b8',-7,12,16,12);rect('#251e20',-1,18,6,26)
+   // Separate the overlapping coats with lit shoulders and lapels.
+   oval('#776356',17,39,9,17)
+   oval(suit,14,43,11,18)
+   c.fillStyle='#eee1c8'
+   c.beginPath();c.moveTo(-12,11);c.lineTo(10,16);c.lineTo(5,42);c.closePath();c.fill()
+   rect('#251e20',0,20,4,16)
    oval('#875538',0,0,12,17);oval('#d79968',3,-1,10,15)
    oval('#ecc08c',6,-4,6,8);oval(hair,-2,-12,11,6);oval(hair,-9,-5,4,10)
    rect('#4e3829',4,-4,4,2);rect('#eaba88',8,-1,6,4)
@@ -362,8 +385,9 @@ function endWalls({paint,box,face},{sawn,shadeOak,white,cream}){
   function paintBalconies(){
    for(const [x,w,count] of [[0,312,6],[1350,698,16]]){
     for(let j=0;j<count;j++)sitter(x+22+j*w/count,116+r()*15,.55)
-    rect('#75513b',x,148,w,52)
-    for(let j=0;j<w/17;j++)rect('#a7784d',x+17*j,150,6,48)
+    const pale=x===0
+    rect(pale?'#baa88b':'#75513b',x,148,w,52)
+    for(let j=0;j<w/17;j++)rect(pale?'#e1cfaf':'#a7784d',x+17*j,150,6,48)
     rect('#c79965',x,145,w,5)
     rect('#442c24',x,200,w,9)
    }
@@ -395,12 +419,19 @@ function endWalls({paint,box,face},{sawn,shadeOak,white,cream}){
   paintAudience()
   rostrum()
 
-  for(const x of [91,654,1003,1085,1905])sitter(x,305+r()*60,1.5+r()*.4)
+  // Stagger the standing silhouettes above the seated crowd.
+  for(const [x,y,size] of [[91,327,1.94],[654,355,1.38],[948,285,1.56],
+      [1032,279,1.76],[1118,319,1.47],[1905,306,2.1]])sitter(x,y,size)
+  const wash=c.createLinearGradient(0,0,2048,0)
+  wash.addColorStop(0,'#e0edff57');wash.addColorStop(.42,'#bfc9df0c')
+  wash.addColorStop(.85,'#f693371f');wash.addColorStop(1,'#fedb9729')
+  rect(wash,0,0,2048,512)
   const glaze=c.createLinearGradient(0,0,0,512)
-  glaze.addColorStop(0,'#ba9e7a38');glaze.addColorStop(.55,'#4828163b');glaze.addColorStop(1,'#29171266')
+  glaze.addColorStop(0,'#ba9e7a38');glaze.addColorStop(.55,'#48281622');glaze.addColorStop(1,'#29171241')
   rect(glaze,0,0,2048,512)
   for(let i=0;i<65000;i++)rect(r()<.5?'#ffde9620':'#311b1525',r()*2048,r()*512,1+r()*3,1+r()*4)
  })})
+ picture.map.anisotropy=8
  // One unbroken painted wall behind the columns, not three pictures.
  face(picture,10.812,2.994,0,12.69,4.76,-P/2)
  // Rebate the board under the cap, leaving its back behind the lip.

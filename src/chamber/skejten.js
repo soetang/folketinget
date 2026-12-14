@@ -68,6 +68,10 @@ function studio(c,seed){
   brush(['#fbe48686','#22494791','#78c280a1'],300,0,574,1152,180,13,-1.23)
  }
  function grain(){
+  // Break the broad flats where the pasture meets the inlet and
+  // under the trees. Keep this final scumble out of the silhouette RNG.
+  brush(['#6275a556','#c8bc9975','#44395642'],410,0,379,1152,97,22,-.12)
+  brush(['#b9bf765c','#48557867','#89c7ae70'],610,0,496,1152,238,23,-.52)
   brush(['#fff9dc21','#19254c1c'],1150,0,0,1152,736,18,-.46)
   brush(['#fffbe328','#24224321'],3600,0,0,1152,736,6,.24)
  }
