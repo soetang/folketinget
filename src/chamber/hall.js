@@ -128,6 +128,8 @@ function wallBay(panel,chamberFinish,side,j,x){
  panel(chamberFinish.white,x-.91,9.4,.05,.22,6.4,.18)
  for(let y of [6.38,12.36])panel(chamberFinish.cream,x-.91,y,.18,.43,.33,.23)
  }
+ // The Skejten linings replace the posts and plinth caps under the rear boxes.
+ if(side===2&&Math.abs(x)<12)return
  if(side&&j%3===0){
   panel(chamberFinish.wood,x,3,.25,.48,6,.54)
   for(let y of [.5,5.48,5.78])panel(chamberFinish.edge,x,y,.3,.74,.22,.68)
@@ -136,11 +138,20 @@ function wallBay(panel,chamberFinish,side,j,x){
 
 function galleryRail(panel,chamberFinish,w,side){
  panel(chamberFinish.walnut,0,4,.34,w,2,.1)
- panel(chamberFinish.oak,0,3.54,.65,w,1.3,.24)
- for(let y of [2.91,4.22])panel(chamberFinish.edge,0,y,.68,w,.16,.4)
- if(side===2)return
+ panel(chamberFinish.edge,0,4.22,.68,w,.16,.4)
+ // Stop the projecting apron at the inside edges of the outer rear piers.
+ // The continuous upper bead and recessed backing clear the picture frames.
+ if(side===2){
+  for(const s of [-1,1])apron(s*11.05,3.9)
+  return
+ }
+ apron(0,w)
  for(let x=-w/2;x<w/2;x+=.31)panel(chamberFinish.brass,x,3.55,.8,.034,1.2,.06)
  for(let x=-w/2;x<w/2;x+=4)panel(chamberFinish.wood,x,4.55,.63,.54,3,.55)
+ function apron(x,length){
+  panel(chamberFinish.oak,x,3.54,.65,length,1.3,.24)
+  panel(chamberFinish.edge,x,2.91,.68,length,.16,.4)
+ }
 }
 
 function galleryGlass({paint,rand}){

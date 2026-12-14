@@ -4,17 +4,22 @@
 import * as T from 'three'
 
 export function buildSkejten({paint,box,face},chamberFinish){
- for(const [x,study] of [[-6,royalPasture],[6,pressPasture]]){
+ // R-audience3: centre each field between the shafts. The two consoles
+ // leave 4.52 m for the picture and both 161.5 mm frame profiles.
+ const width=4.18,height=2.67,y=2.4
+ for(const [x,study] of [[-6.4,royalPasture],[6.4,pressPasture]]){
   const painting=paint(1152,736,study)
   painting.anisotropy=8
-  box(chamberFinish.walnut,x,1.51,10.47,3.83,2.54,.18)
-  face(new T.MeshStandardMaterial({map:painting,roughness:.92}),x,1.51,10.37,3.55,2.27,Math.PI)
+  // Oak lining from the door stile to the outer pier, with a low sill.
+  box(chamberFinish.oak,x,2.01,10.605,5.4,4.02,.45)
+  box(chamberFinish.edge,x,.84,10.35,5.4,.12,.12)
+  face(new T.MeshStandardMaterial({map:painting,roughness:.92}),x,y,10.37,width,height,Math.PI)
   // Butt the stiles between full-width rails. The raised middle bead
   // laps the edges of the brass liner and the outer wood by 8 and 10 mm.
   for(const s of [-1,1])for(const [d,w,m] of [[.023,.053,chamberFinish.brass],[.085,.087,chamberFinish.edge],[.14,.043,chamberFinish.wood]]){
    const lip=m===chamberFinish.edge?.012:0
-   box(m,x+s*(1.775+d),1.51,10.35-lip/2,w,2.27+2*d-w,.099+lip)
-   box(m,x,1.51+s*(1.135+d),10.35-lip/2,3.55+2*d+w,w,.099+lip)
+   box(m,x+s*(width/2+d),y,10.35-lip/2,w,height+2*d-w,.099+lip)
+   box(m,x,y+s*(height/2+d),10.35-lip/2,width+2*d+w,w,.099+lip)
   }
  }
 }
