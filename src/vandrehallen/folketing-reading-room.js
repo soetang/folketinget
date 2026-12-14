@@ -60,10 +60,9 @@ function passage(geometry,timber,{parquet},oak,light,weave){
   panel(-34.3,8.8,2.6,-P/2)
   panel(-34.3,13.525,2.85,-P/2)
   sash(geometry,white,light,-34.3,11.1,-P/2)
-  frame(box,white,-41.15,14.95,0,.8)
+  lobbyCasing(geometry,timber)
   frame(box,white,clockAxis,7.682,0,.937,.029)
   frame(box,oak,clockAxis,7.3,P,.93)
-  box(painted,-41.15,3.88,14.95,1.76,2.02,.28)
   box(timber.brass,clockAxis,.044,7.5,1.87,.02,.22)
   for(const s of [-1,1])box(oak,clockAxis+s*.94,1.35,8.23,.092,2.62,.93)
   glazedPair(box,timber,oak,-42.29,11.73,P/2)
@@ -83,6 +82,30 @@ function passage(geometry,timber,{parquet},oak,light,weave){
     box(white,x,4.665,z,w,.17,.472,r)
     box(violet,x,4.78,z,w,.06,.28,r)
   }
+}
+
+function lobbyCasing({box,face,paint},{white,brass}){
+  frame(box,white,-41.15,14.95,0,.8)
+  // E 354°: the lilac finish continues above the white lobby casing.
+  // Stop at the stair wall behind and carry the cornice between returns.
+  box(violet,-41.145,3.725,14.88,1.77,1.71,.14)
+  box(painted,-41.765,3.725,15.02,.53,1.71,.14)
+  box(white,-41.145,4.665,14.95,1.77,.17,.472)
+  for(const a of [-1,1]){
+    const x=-41.15+a*.826
+    box(white,x,1.35,14.751,.048,2.7,.036)
+    box(white,x,1.35,15.149,.048,2.7,.036)
+  }
+  for(const v of [14.741,15.159])box(white,-41.15,2.728,v,1.7,.056,.034)
+  for(const y of [.37,1.39,2.39])box(brass,-41.972,y,14.729,.019,.106,.028)
+  // Small green marker on the short perpendicular return.
+  const exit=paint(128,80,c=>{
+    c.fillStyle='#26765d';c.fillRect(0,0,128,80)
+    c.fillStyle=c.strokeStyle='#fcfff8';c.fillRect(16,16,29,48)
+    c.lineWidth=6;c.beginPath();c.moveTo(106,40);c.lineTo(59,40)
+    c.moveTo(76,23);c.lineTo(59,40);c.lineTo(76,57);c.stroke()
+  })
+  face(new T.MeshStandardMaterial({map:exit}),-42.355,2.72,14.493,.253,.158,P/2)
 }
 
 // Google E 132°: a small round-topped case above the white frame.
@@ -422,8 +445,18 @@ function readingShell(geometry,timber,head,light){
     box(white,room+a*3.925,2.402,23.35,3.55,4.804,.604)
     dado(box,white,room+a*3.925,23.652,3.52,0)
     dado(box,white,room+a*3.925,23.048,3.52,P)
+    // Holgaard J: the base and cap turn into the plain plaster reveal.
+    for(const [y,h,d] of [[.1,.145,.033],[.96,.07,.045]])
+      box(white,room+a*(2.16-d/2),y,23.35,d+.02,h,.604)
   }
-  obj(head(2.15,2.15,.022,.614,2.61),white,room,2.2,23.043,1,1,1)
+  const arch=head(2.15,2.15,.022,.614,2.61)
+  const {normal}=arch.attributes,tones=[]
+  for(let i=0;i<normal.count;i++){
+    const t=1+.38*normal.getY(i)
+    tones.push(t,t,t)
+  }
+  arch.setAttribute('color',new T.Float32BufferAttribute(tones,3))
+  obj(arch,new T.MeshStandardMaterial({color:white,vertexColors:true}),room,2.2,23.043,1,1,1)
   glazedPair(box,timber,timber.oak,-50.42,15.136,0)
   const page={y:2.77,width:1.986,height:2.957}
   buildReadingPrints(geometry,timber,[

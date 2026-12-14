@@ -115,10 +115,11 @@ function thresholdBust({box,cyl,obj,surface,shadow},{white}){
   const stone=surface('marble_01',.46,1.8,0x948f96)
   box(stone,u,.77,v,.36,1.48,.36)
   shadow(u,v,.82,.83)
+  shadow(u,v,.39,.39,1.511)
   cyl(white,u,1.529,v,.11,.038,.102)
   cyl(white,u,1.576,v,.077,.056,.06)
   const s=sculpture((rgb,n,i,t)=>{
-    const k=t*(.84+.12*n.getY(i)+.08*n.getZ(i))
+    const k=t*(.65+.21*n.getY(i)+.08*n.getZ(i)-.12*n.getX(i))
     rgb.push(k,k*.966,k*.88)
   })
   // Centimetres above the turned foot. No sitter attribution.

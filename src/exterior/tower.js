@@ -164,9 +164,9 @@ function courtyardFacade(geometry,facades){
     function surroundField(){
       // Deep soffit, rebated fascia, a rounded roll and the fine outside fillet.
       profile([[0,-.22,.045],[0,.115,.18],[.055,.217,.43],[.128,.217,.46],
-        [.136,.198,.18],[.153,.198,.13],[.166,.259,.4],[.314,.259,.42],
+        [.136,.198,.12],[.153,.198,.09],[.166,.259,.48],[.314,.259,.49],
         [.322,.282,.28],[.345,.282,.35],[.355,.234,.1],[.384,.234,.12],
-        [.392,.347,.25],[.411,.393,.35],[.444,.415,.42],[.486,.413,.41],
+        [.392,.347,.25],[.411,.393,.41],[.444,.415,.56],[.486,.413,.51],
         [.521,.387,.32],[.538,.337,.15],[.543,.283,.08],[.567,.283,.13],
         [.577,.346,.37],[.61,.346,.31],[.61,.254,.16]],surround)
       const field=surround(.609,.27,1).map(([x,y])=>new T.Vector2(x,y))
@@ -183,7 +183,7 @@ function courtyardFacade(geometry,facades){
         return [-Math.sin(angle),Math.cos(angle)]
       })
       // Bury both ends and both flanks, even over the curved boss.
-      profile([[-1,-2,.09],[-.64,.66,.28],[.13,1,.46],[.82,.54,.33],[1,-2,.11]],
+      profile([[-1,-2,.09],[-.64,.66,.28],[.13,1,.61],[.82,.54,.36],[1,-2,.11]],
         (k,h,c)=>{
           const row=path.map(([x,y],i)=>[x+r*k*normals[i][0],y+r*k*normals[i][1],v+h*r,c])
           const end=(i,d)=>[row[i][0]+d*normals[i][1],row[i][1]-d*normals[i][0],v-r*2.1,c*.6]
@@ -252,7 +252,7 @@ function courtyardFacade(geometry,facades){
       obj(maskKey,grey,0,6.59,Z+.514,1.283,1.264,.597)
       for(const [y,h,w,v,m] of [[6.01,.077,1.044,.847,ash],[6.771,.061,1.202,.868,lead],
         [6.827,.054,1.24,.912,buff],[7.185,.084,1.404,.99,ash]])ledge(m,y,h,w,v)
-      bead(ash,0,6.389,.813,.4,.363,.156)
+      bead(buff,0,6.389,.813,.4,.363,.156)
       for(const k of signs){
         curl(k*.464,6.63,.838,k,.125)
         relief([[k*.45,6.566],[k*.45,6.302],[k*.355,6.14],[k*.215,6.082]],.831,.066)

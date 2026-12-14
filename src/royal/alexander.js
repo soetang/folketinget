@@ -3,7 +3,12 @@ import {oval,line,wallFrame} from './decoration.js'
 import {royalFloor as floor} from './plan.js'
 
 const ivory=0xefe6d4,gilt=0xc89b51,bronze=0x866237,ink=0x292321
-const half=Math.PI/2,sides=[-1,1],axis=-38.6,pierZ=24.21
+const half=Math.PI/2,sides=[-1,1],axis=-38.6
+
+// Paired supports on 94618601, scaled across the hall. The fixed display
+// link leaves a shorter run for the window-side doors and central glass.
+export const pierZ=24.21,pierOffset=2.49,pierWidth=1.84,pierDepth=1.02
+export const glassZ=36.79
 
 // Small studies of the stone inlay, plaster bosses and mounted procession.
 // Coordinates run from 0 to 256 within each tile.
@@ -84,7 +89,14 @@ function ornaments(g){
   }
   c.fillStyle='#372920'
   c.fillRect(256,256,256,256)
-  for(const x of [300,384,468])flower(c,x,384,39,'#eee0c8','#ae864a')
+  c.translate(256,256)
+  c.scale(1,4)
+  for(let i=0;i<5;i++){
+   const x=26+i*51
+   oval(c,'#b49567',x,32,24,24)
+   oval(c,'#553c2b',x,32,21,21)
+   flower(c,x,32,20,'#eee0c8','#ae864a')
+  }
  })
  map.anisotropy=4
  const material=new T.MeshStandardMaterial({map,roughness:.65})
@@ -95,24 +107,23 @@ function ornaments(g){
  })
 }
 
-// Paired faces on each existing square support. Keep the plinth inside
-// the 1.46 m footprint and carry the procession over the three spans.
 function pier(g,x,stone){
- const box=(m,y,w,h)=>g.box(m,x,floor+y,pierZ,w,h,w)
- box(ink,.07,1.46,.14)
- box(bronze,1.154,1.46,.043)
- box(ink,1.222,1.43,.094)
- box(stone,1.32,1.39,.102)
- box(ivory,1.399,1.31,.056)
- box(stone,4.016,1.28,.13)
- box(bronze,4.101,1.39,.049)
- box(gilt,4.159,1.45,.069)
+ const box=(m,y,w,h,t)=>g.box(m,x,floor+y,pierZ,w,h,t)
+ box(ink,.07,pierWidth,.14,pierDepth)
+ box(bronze,1.154,1.82,.043,1)
+ box(ink,1.222,1.81,.094,.99)
+ box(stone,1.32,1.78,.102,.96)
+ box(ivory,1.399,1.72,.056,.9)
+ box(stone,4.016,1.72,.13,.9)
+ box(bronze,4.101,1.78,.049,.96)
+ box(gilt,4.159,1.84,.069,1.02)
  for(const s of sides){
-  const z=pierZ+s*.616
-  g.box(ink,x,floor+2.69,z,.082,2.54,.034)
+  const u=x+s*.436
+  g.box(stone,u,floor+2.69,pierZ,.78,2.56,.81)
+  g.box(stone,u,floor+6.16,pierZ,.78,.99,.81)
   for(const t of sides){
-   g.box(stone,x+t*.33,floor+2.69,z,.564,2.56,.049)
-   g.box(ink,x+t*.334,floor+.633,pierZ+s*.741,.638,.967,.022)
+   g.box(ivory,u,floor+1.48,pierZ+t*.41,.795,.098,.065)
+   g.box(bronze,u,floor+3.926,pierZ+t*.41,.795,.058,.065)
   }
  }
 }
@@ -127,23 +138,21 @@ function crossBeam(g,art,stone){
  for(const s of sides){
   const r=s===1?0:Math.PI
   for(let j=-3;j<=3;j++)art[2]([axis+j*1.89,floor+4.93,pierZ+s*.68],1.89,1.065,r)
-  const x=axis+s*2.81
-  pier(g,x,stone)
-  for(const t of sides){
-   g.box(stone,x+t*.32,floor+6.16,pierZ,.5,.99,1.31)
-   for(const a of sides)art[0]([x+t*.334,floor+.633,pierZ+a*.76],.61,.91,a===1?0:Math.PI)
-  }
+  pier(g,axis+s*pierOffset,stone)
+  for(const [d,w] of [[.55,.235],[.906,.073]])
+   g.box(0x653724,axis,floor+.005,pierZ+s*d,13.43,.01,w)
  }
- beam(ivory,6.592,.174,1.53)
+ beam(ink,5.739,.146,1.52)
+ beam(stone,6.17,.72,.72)
+ beam(ink,6.531,.12,1.53)
+ beam(ivory,6.635,.091,1.53)
 }
 
-// Door pairs are closed decorative fields in the free intervals between
-// the stools. The wider portal at z=32 keeps its full 2.10 m clear width.
 function sideWall(g,art,s){
  const r=-s*half,{at}=wallFrame(axis+s*7,32,r)
  const point=(z,y,d)=>at(s*(z-32),y,d)
  const box=(m,z,y,d,w,h,t)=>g.box(m,...point(z,y,d),w,h,t,r)
- for(const z of [26.14,36.95]){
+ for(const z of [glassZ-2.25,glassZ+2.25]){
   box(ink,z,1.98,.239,1.66,3.96,.171)
   for(const k of sides){
    art[0](point(z+k*.355,1.424,.334),.69,2.78,r)
@@ -161,7 +170,7 @@ function sideWall(g,art,s){
   box(gilt,32+k*1.082,1.966,.323,.044,3.932,.04)
   box(bronze,32+k*1.272,2.034,.336,.062,4.068,.042)
  }
- box(ink,32,3.696,.272,2.51,.683,.098)
+ box(ink,32,3.696,.272,2.51,.672,.098)
  art[3](point(32,3.638,.334),2.315,.443,r)
  box(gilt,32,3.396,.342,2.48,.058,.056)
  box(bronze,32,3.976,.329,2.61,.118,.128)

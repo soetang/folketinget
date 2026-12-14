@@ -70,7 +70,9 @@ function stoneBust(){
         const a=2*Math.PI*j/n,x=Math.sin(a)*w,v=Math.cos(a)
         const offset=detail(Math.abs(x),y)*Math.max(0,v)
         points.push(x,y,(front+back+(front-back)*v)/2+offset)
-        const k=1.05+Math.min(0,offset)*.17
+        // Shade the turned foot, under the chin and across the far cheek.
+        const neck=y>=31&&y<41&&w>=10
+        const k=(neck?.56:y<10?.63:.79)+.14*Math.sin(a)+Math.min(0,offset)*.16
         colors.push(k,k,k)
         if(previous!==undefined){
           const next=(j+1)%n
@@ -169,6 +171,7 @@ export function buildGalleryWall(geometry,timber,rooms,{panelOak,niche,fan,relie
     const v=chamber.v-.16
     for(const [y,h,w] of [[.098,.136,.55],[.193,.054,.494],[.756,1.072,.449],[1.325,.066,.493]])
       box(marble,u,y,v,w,h,w)
+    shadow(u,v,.48,.41,1.359)
     obj(portrait,plaster,u,1.358,v,.01,.01,.01,turn)
   }
 

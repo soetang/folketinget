@@ -320,7 +320,7 @@ function timberPaving(paint,grain){
   const image=c.createImageData(nTex,nTex),p=image.data
   for(let j=0;j<16;j++)for(let i=0;i<8;i++){
    const cx=grain()*76-6,cy=grain()*58-13,freq=1.36+grain()*.92
-   const body=109+25*(grain()+grain()-1),hue=grain()*10-5
+   const body=105+18*(grain()+grain()-1),hue=grain()*10-5
    for(let v=0;v<32;v++)for(let u=0;u<64;u++){
     const k=(j*32+v)*nTex+(i*64+u+(j%2)*32)%nTex
     const a=Math.min(u,63-u),b=Math.min(v,31-v)
@@ -328,9 +328,12 @@ function timberPaving(paint,grain){
     const x=u-cx,y=v-cy,r=Math.sqrt(x*x+y*y*1.14)
     const ring=Math.sin(freq*r+.77*Math.sin(.28*x+.16*y)+.43*grain())
     const pore=grain()<.012?1:0
-    const t=edge<1?32+grain()*41:body+ring*11+32*(grain()-.5)-pore*45+(edge<2?12:0)
+    // Keep the same random draws for the stonework downstream. Worn
+    // corners widen the dark joint, with a thin lip on the block side.
+    const fleck=grain(),timber=body+ring*15+38*(fleck-.5)-pore*53
+    const t=edge<1?32+fleck*30:edge<1.6?timber*.62:timber+(edge<2.2?9:0)
     p[4*k]=t+hue;p[4*k+1]=t;p[4*k+2]=t+1-hue;p[4*k+3]=255
-    relief[k]=Math.min(1,Math.max(0,edge*.51))+.115*ring-.38*pore+.16*grain()
+    relief[k]=Math.min(1,Math.max(0,(edge-.6)*.56))+.16*ring-.47*pore+.21*grain()
    }
   }
   c.putImageData(image,0,0)
@@ -350,7 +353,7 @@ function timberPaving(paint,grain){
  for(const map of [grainMap,grainNormal]){
   map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(3.5,26);map.anisotropy=8
  }
- return new T.MeshStandardMaterial({map:grainMap,normalMap:grainNormal,roughness:.52,vertexColors:true})
+ return new T.MeshStandardMaterial({map:grainMap,normalMap:grainNormal,roughness:.79,vertexColors:true})
 }
 
 function layCarriageway({obj,paint},grain){
@@ -376,7 +379,7 @@ function layCarriageway({obj,paint},grain){
     float offset=position.x+travel*ray.x;
     float opening=smoothstep(.35,.91,along)*(1.-smoothstep(3.6,7.,-travel*ray.y));
     float lobe=exp(-.30*offset*offset-.15*position.x*position.x);
-    vColor.rgb+=vec3(1.34,1.46,1.59)*opening*lobe/(1.+.006*travel*travel);
+    vColor.rgb+=vec3(.58,.62,.65)*opening*lobe/(1.+.006*travel*travel);
   `)
  }
  obj(paving,road,0,.022,(front+rear)/2,1,1,1,0,-P/2)
@@ -975,14 +978,46 @@ function carveCourtLeaf({obj,box,sky,surface}){
 
 // Single glazed oak doors, with limestone dressings and circular reliefs.
 function addAisleDoors({box,orb,obj},{sand,base,edge,panes,oak}){
- const roundel=new T.CylinderGeometry(.76,.76,.147,36),rim=new T.TorusGeometry(.736,.046,8,40)
+ const roundel=new T.CylinderGeometry(.76,.76,.147,36),rim=new T.TorusGeometry(.753,.029,8,40)
+ // The two-figure roundel is a study for the bay beside the stair.
+ // Model the low relief in the door plane, with the limbs over the drapery.
+ function figures(z,sand,edge,base){
+  const oval=(m,u,y,w,h,a=0,x=5.164)=>orb(m,-x,3.99+y,z-u,.077,h,w,0,a)
+  const fold=(m,u,y,v,t,r,x)=>{
+   oval(m,(u+v)/2,(y+t)/2,r,Math.hypot(v-u,t-y)/2+r*.45,Math.atan2(u-v,t-y),x)
+  }
+  box(sand,-5.168,3.487,z,.112,.036,.932)
+  // Seated figure: mantle falling from the shoulder to the seat.
+  oval(base,-.305,-.244,.132,.231)
+  fold(sand,-.4,.221,-.46,-.416,.059)
+  oval(sand,-.284,.078,.152,.23,-.27)
+  oval(edge,-.257,.345,.084,.112)
+  fold(edge,-.345,.2,-.422,.077,.055,5.121)
+  fold(sand,-.198,.138,-.115,.034,.051)
+  fold(edge,-.115,.034,-.063,.231,.044,5.12)
+  fold(edge,-.324,-.065,-.034,-.155,.083,5.12)
+  fold(sand,-.034,-.155,.107,-.439,.056)
+  oval(edge,.129,-.45,.081,.034)
+  // Standing figure with one arm raised and the other extended.
+  oval(sand,.296,.476,.084,.109)
+  oval(sand,.276,.237,.109,.19,.16)
+  fold(sand,.247,.347,.083,.423,.047)
+  fold(edge,.083,.423,.025,.584,.038)
+  fold(edge,.349,.32,.298,.205,.048,5.114)
+  fold(edge,.298,.205,-.056,.269,.039,5.114)
+  fold(sand,.28,.106,.424,-.349,.116)
+  fold(base,.348,.096,.475,-.28,.05,5.12)
+  fold(edge,.232,.061,.356,-.341,.046,5.115)
+  fold(sand,.346,-.291,.454,-.444,.043)
+  oval(edge,.407,-.454,.083,.029)
+ }
  // Recessed door dressings share the aisle shade, not the outdoor jambs.
  const aisleStone=[sand,edge,base].map(m=>{
   const stone=m.clone()
   stone.color.multiply(bounce(wall,-59)).multiplyScalar(2)
   return stone
  })
- function door(s,z){
+ function door(s,z,twoFigures=false){
   const [sand,edge,base]=aisleStone
   const B=(m,y,u,f,h,w,d)=>box(m,s*(wall-f),y,z+u,d,h,w)
   B(soot,1.345,0,.046,2.4,1.38,.116)
@@ -1000,9 +1035,13 @@ function addAisleDoors({box,orb,obj},{sand,base,edge,panes,oak}){
   B(edge,2.57,0,.221,.062,1.23,.094)
   B(bronze,1.197,.505,.17,.233,.068,.041)
   orb(brass,s*5.13,1.236,z+.505,.058,.053,.054)
-  // Shallow portrait medallion and a draped shoulder in the round recess.
+  // Keep the portrait studies where the subject is not established.
   obj(roundel,base,s*5.263,3.99,z,1,1,1,0,0,P/2)
   obj(rim,edge,s*5.192,3.99,z,1,1,1,P/2)
+  if(twoFigures){
+   figures(z,sand,edge,base)
+   return
+  }
   orb(sand,s*5.18,4.118,z,.125,.253,.194)
   orb(edge,s*5.158,4.155,z+.107,.084,.162,.126)
   orb(sand,s*5.155,4.102,z+.22,.046,.039,.056)
@@ -1011,7 +1050,7 @@ function addAisleDoors({box,orb,obj},{sand,base,edge,panes,oak}){
   for(let j=0;j<7;j++)orb(edge,s*5.137,4.213+.11*Math.cos(j*.46),z-.145*Math.sin(j*.46),.055,.052,.065)
  }
  for(const s of sides)door(s,(stations[0]+stations[1])/2)
- door(-1,(stations[1]+stations[2])/2)
+ door(-1,(stations[1]+stations[2])/2,true)
  door(1,memorialZ)
 }
 
@@ -1085,14 +1124,21 @@ function addPassageLanterns({paint,box,orb,obj,cyl}){
 // R-court4-03/04/05, P-02: the two lanterns stand forward of the sentries.
 // Estimated from the 15 m tower face; the passage lights in R-court4-01 are separate.
 function addSentryPosts({paint,shadow,cyl,box,orb,obj,iron,face,sky},{ashMaps},block){
-  const red=0xb12e22,inside=0x792318,white=0xf5eee1,patina=0x58967e
-  const ash=new T.MeshStandardMaterial({map:ashMaps[1],color:0x57534a,roughness:.92})
+  const red=0x9c342d,inside=0x70231d,white=0xf5eee1,patina=0x58967e
+  const enamel=new T.MeshStandardMaterial({color:red,roughness:.57,envMap:sky,envMapIntensity:.35})
+  const cast=new T.MeshStandardMaterial({color:0x353a3d,roughness:.43,metalness:.38,envMap:sky,envMapIntensity:.62})
+  const ash=new T.MeshStandardMaterial({map:ashMaps[1],color:0x807b72,roughness:.92})
   const glass=new T.MeshStandardMaterial({color:0xb6c1b6,roughness:.19,envMap:sky,envMapIntensity:.7,
     transparent:true,opacity:.43,depthWrite:false})
   const turned=(rows,n=16)=>new T.LatheGeometry(rows.map(([r,y])=>new T.Vector2(r,y)),n)
-  const plinth=turned([[.275,.29],[.275,.38],[.253,.42],[.242,1.51],[.23,1.57],[.186,1.63],[0,1.63]])
-  const stem=turned([[0,1.62],[.18,1.62],[.19,1.68],[.14,1.71],[.09,1.75],[.043,1.87],
-    [.075,1.92],[.096,2.04],[.053,2.18],[.055,2.37],[.099,2.43],[.19,2.47],[.222,2.53],[0,2.53]])
+  // Rolled foot and rounded stone shoulder under the cast iron collars.
+  const plinth=turned([[.275,.29],[.275,.353],[.271,.364],[.257,.368],[.25,.382],
+    [.242,1.493],[.237,1.538],[.224,1.578],[.204,1.61],[.18,1.63],[0,1.63]],24)
+  const stem=turned([[0,1.62],[.18,1.62],[.19,1.65],[.182,1.676],[.13,1.688],[.092,1.748],
+    [.063,1.783],[.091,1.794],[.091,1.815],[.055,1.827],[.047,1.917],[.082,1.993],
+    [.073,2.052],[.054,2.086],[.093,2.096],[.093,2.121],[.059,2.134],[.093,2.174],
+    [.088,2.232],[.052,2.328],[.078,2.339],[.078,2.359],[.053,2.37],[.088,2.414],
+    [.152,2.462],[.206,2.483],[.222,2.51],[.222,2.53],[0,2.53]])
   const cap=turned([[0,2.98],[.265,2.98],[.28,3.015],[.233,3.05],[.201,3.112],
     [.124,3.151],[.117,3.233],[.076,3.27],[.076,3.33],[.121,3.354],[.067,3.385],[0,3.41]])
   const hood=new T.Shape()
@@ -1141,16 +1187,23 @@ function addSentryPosts({paint,shadow,cyl,box,orb,obj,iron,face,sky},{ashMaps},b
     // Five timber facets leave the sixth open to the court.
     for(let i=1;i<6;i++){
       const a=t+i*P/3
-      box(i===3?inside:red,x+.31*Math.sin(a),1.16,z+.31*Math.cos(a),.38,2.14,.043,a)
+      box(i===3?inside:enamel,x+.31*Math.sin(a),1.16,z+.31*Math.cos(a),.38,2.14,.043,a)
+    }
+    for(let i=0;i<6;i++){
+      const edge=t+(i+.5)*P/3
+      box(enamel,x+.38*Math.sin(edge),1.15,z+.38*Math.cos(edge),.017,2.12,.014,edge)
     }
     box(inside,x-dx*.155,1.045,z-dz*.155,.366,.069,.29,t)
     box(red,x-dx*.154,1.082,z-dz*.154,.386,.034,.315,t)
-    obj(scallop,red,x+dx*.292,0,z+dz*.292,1,1,1,t)
+    obj(scallop,enamel,x+dx*.292,0,z+dz*.292,1,1,1,t)
+    // Dark drip below the projecting eave; the two bands step out
+    // from the boards, leaving the scalloped entrance open.
     hex(white,2.231,.043,.388)
-    hex(red,2.28,.055,.389)
+    hex(enamel,2.28,.055,.389)
     hex(white,2.325,.035,.396)
-    hex(red,2.355,.032,.428)
-    hex(red,2.62,.5,.421,.052)
+    hex(inside,2.349,.016,.397,.426)
+    hex(enamel,2.364,.014,.428)
+    hex(enamel,2.62,.5,.421,.052)
     face(cipher,x+dx*.209,2.62,z+dz*.209,.4,.59,t,-Math.atan(.369*Math.cos(P/6)/.5))
     hex(white,2.904,.069,.071,.042)
     orb(white,x,2.972,z,.065,.063,.065)
@@ -1161,13 +1214,15 @@ function addSentryPosts({paint,shadow,cyl,box,orb,obj,iron,face,sky},{ashMaps},b
     block(u,v,.74,.74);shadow(u,v,1.75,1.75)
     box(ash,u,.15,v,.74,.3,.74)
     obj(plinth,ash,u,0,v,1,1,1)
-    obj(stem,iron,u,0,v,1,1,1)
+    obj(stem,cast,u,0,v,1,1,1)
     cyl(glass,u,2.75,v,.205,.44,.227,12)
     orb(white,u,2.728,v,.075,.117,.075)
     for(let j=0;j<6;j++){
       const a=j*P/3,dx=Math.sin(a),dz=Math.cos(a)
-      orb(iron,u+.105*dx,1.745,v+.105*dz,.033,.104,.032,a,-.53)
-      orb(iron,u+.101*dx,2.391,v+.101*dz,.038,.112,.037,a,.7)
+      orb(cast,u+.105*dx,1.745,v+.105*dz,.033,.104,.032,a,-.53)
+      orb(cast,u+.066*dx,1.991,v+.066*dz,.022,.079,.025,a,.14)
+      orb(cast,u+.067*dx,2.213,v+.067*dz,.022,.091,.026,a,-.21)
+      orb(cast,u+.101*dx,2.391,v+.101*dz,.038,.112,.037,a,.7)
       box(iron,u+.218*dx,2.751,v+.218*dz,.016,.453,.018,a,.05)
     }
     cyl(iron,u,2.958,v,.248,.055)

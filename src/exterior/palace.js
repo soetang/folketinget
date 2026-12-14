@@ -273,12 +273,17 @@ const finishes=facadeFinishes(geometry)
 const footprints=[]
 const {stones,granite,sandstone,mould,chalk,panes,scroll,archRing,maskStone,masks,maskKey,splitStone,bayGlass}=finishes
 
-function bayPane(lo,front,round){
+function bayPane(lo,z,round){
   const k=Math.floor(rand()*4) // one draw per opening, including cellar lights
-  if(front&&lo===9.1){
+  // More sky in the low sashes facing the open square than in the court.
+  if(z===-78.5&&lo===2.1)return bayGlass[1+k%2]
+  if(z===41&&lo===9.1){
     if(!round)return bayGlass[3]
     return k<2?bayGlass[4]:bayGlass[k-2]
   }
+  return ordinaryPane(lo,k)
+}
+function ordinaryPane(lo,k){
   if(lo<2)return bayGlass[0]
   return bayGlass[k===3?(lo<8?0:1):k]
 }
@@ -361,7 +366,7 @@ function bay(x,z,w,t,grand,{door,end,lower}={}){
     if(hood)hi-=.28
     const h=hi-lo,r=b/2,top=hi-(round?r:0),sy=(top+lo)/2
     B(0x302a27,0,(hi+lo)/2,.019,b+.34,h+.21,.06)
-    B(bayPane(lo,z===41,round),0,(hi+lo)/2,.067,b,h,.095)
+    B(bayPane(lo,z,round),0,(hi+lo)/2,.067,b,h,.095)
     sash()
     if(round)roundHead(top,hi,r)
     else B(granite,0,hi+.13,.34,b+.63,.24,.45)
@@ -521,7 +526,7 @@ function endBay(x,z,w,t,grand,{low,left},B,course){
   function windowOpening([lo,hi,b,n,rise]){
     const r=b/2,top=hi-rise,h=top-lo,y=lo+h/2,fan=grand&&lo===9.1
     B(0x302a27,0,(lo+hi)/2,.019,b+.34,hi-lo+.18,.06)
-    B(bayPane(lo,z===41,fan),0,(lo+hi)/2,.067,b,hi-lo,.095)
+    B(bayPane(lo,z,fan),0,(lo+hi)/2,.067,b,hi-lo,.095)
     for(const a of [-1,1]){
       B(granite,a*(r+.125),y,.24,.25,h+.1,.51)
       B(mould,a*(r+.22),y,.48,.074,h,.11)
@@ -823,7 +828,7 @@ function eastBay(x,z,w,t){
   function windowOpening(i,[lo,hi,b,n]){
     const cellar=i===0,arched=i===2
     const r=b/2,top=arched?hi-rise:hi,h=top-lo,y=lo+h/2
-    const glass=bayPane(lo,false,false),bar=cellar?stones[6]:chalk
+    const glass=bayPane(lo,z,false),bar=cellar?stones[6]:chalk
     B(shade,0,(hi+lo)/2,.019,b+.34,hi-lo+.18,.06)
     B(glass,0,y,.067,b,h,.095)
     sash()

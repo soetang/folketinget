@@ -85,7 +85,7 @@ export function buildSlotspladsenFront(geometry,facades,{out}){
     function roundWindowHead(x,top,hi,r,v){
       const cap=new T.Shape()
       cap.absarc(0,0,r,0,P,false);cap.closePath()
-      relief(cap,bayGlass[0],x,top,v+.072,.16)
+      relief(cap,bayGlass[1],x,top,v+.072,.16)
       arch(chalk,x,top,v+.2,r-.07,r-.07,.08,.14)
       arch(granite,x,top,v+.24,r,r,.28,.44)
       for(let j=-1;j<=1;j++){
@@ -98,7 +98,7 @@ export function buildSlotspladsenFront(geometry,facades,{out}){
     function windowBay(x,lo,hi,w,round=false){
       const r=w/2,top=hi-(round?r:0),h=top-lo,y=lo+h/2,v=.49
       B(soot,x,y,v-.08,w+.28,h+.18,.22)
-      B(bayGlass[lo<8?0:1],x,y,v+.04,w,h,.064)
+      B(bayGlass[1],x,y,v+.04,w,h,.064)
       for(let s of sides){
         B(ash,x+s*(r+.14),y,v,.28,h+.16,.48)
         B(mould,x+s*(r+.24),y,v+.25,.065,h+.08,.09)

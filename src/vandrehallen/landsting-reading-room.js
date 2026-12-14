@@ -200,21 +200,76 @@ function portraitGroups({box,face,paint},{brass}){
   }
 }
 
+// The six on the long wall in the January 2026 hearing. The two
+// rearward turns expose the ear and collar rather than the whole face.
+function sideStudy(c,index,dab){
+  const [ground,coat,hair,tilt,turn,scale]=[
+    ['#414030','#161611','#605440',.13,-1,.88],
+    ['#453629','#2d2820','#bea779',.07,.62,1],
+    ['#dbb873','#413932','#64543f',.03,1,.95],
+    ['#58442b','#221e17','#b69862',.17,-1,1],
+    ['#49361f','#1b1913','#534635',-.21,1,.99],
+    ['#393528','#28251e','#373122',-.26,.63,.94]
+  ][index]
+  c.fillStyle=ground;c.fillRect(0,0,192,240)
+  const wash=c.createLinearGradient(0,0,180,210)
+  wash.addColorStop(0,'#1c130a66');wash.addColorStop(.46,'#ffde8a29');wash.addColorStop(1,'#140c0777')
+  c.fillStyle=wash;c.fillRect(0,0,192,240)
+  c.translate(94,index===3?92:82);c.scale(scale,scale)
+  dab(-11,144,61,103,coat,index===2?-.44:-.18)
+  dab(-31,152,42,76,'#100e0b66',.2)
+  dab(4,51,29,12,'#e1cca0',.38)
+  dab(-5,67,38,12,coat,.44)
+  if(index>=3)dab(29,66,12,6,'#110e0b',-.21)
+  c.rotate(tilt)
+  dab(-5,-2,32,43,hair)
+  dab(-14,-4,23,37,'#271d1299')
+  dab(5,-30,20,10,index===4?'#a57940':hair,-.6)
+  dab(14,6,20,35,'#82542e')
+  dab(19,-13,13,16,'#c49354')
+  sideProfile(dab,index,hair,turn)
+  dab(-10,-31,17,4,'#ebc98552',-.69)
+}
+
+function sideProfile(dab,index,hair,turn){
+  const eye=28*turn
+  if(turn>0){
+    dab(eye+9,7,5,12,'#d19e59',-.31)
+    dab(eye,-1,7,4,'#352415',-.13)
+    dab(eye,13,9,7,'#ad7541')
+    dab(26,26,8,2,'#43281c')
+    if(turn<1)dab(3,-1,6,3,'#493122')
+    if(index!==2)dab(25,21,12,5,hair,-.25)
+    if(index===4)dab(18,34,15,12,'#8e7750')
+  }else{
+    dab(3,3,22,32,hair)
+    dab(6,-6,20,30,'#211b155c')
+    dab(34,9,4,9,'#946436',-.33)
+  }
+  dab(turn<0?19:-3,9,6,10,'#b17f4b')
+}
 function oilStudy(c,i){
+  const dab=(x,y,w,h,tint,a=0)=>{
+    c.fillStyle=tint;c.beginPath();c.ellipse(x,y,w,h,a,0,2*P);c.fill()
+  }
+  if(i>=4&&i<10)sideStudy(c,i-4,dab)
+  else endStudy(c,i,dab)
+  for(let j=0;j<650;j++){
+    c.fillStyle=j%2?'#fce4a617':'#0a040a24'
+    c.fillRect(j*109%320-160,j*j*13%337-139,2,6)
+  }
+}
+
+function endStudy(c,i,dab){
   const [turn,tilt,scale]=[
     [-.67,.02,.92],[-.83,-.18,.79],[-.45,.17,.65],[-1,.11,1],
-    [1,.06,.88],[.74,.11,.96],[1,-.04,.94],
-    [1,.14,.93],[1,-.11,.98],[.68,-.24,.92],
     [-.86,-.13,.77],[-.49,.14,.9]
-  ][i]
+  ][i<4?i:i-6]
   const ground=c.createRadialGradient(84,84,8,90,120,145)
   ground.addColorStop(0,['#928360','#70664e','#605038','#8a7753'][i%4])
   ground.addColorStop(1,'#302920')
   c.fillStyle=ground;c.fillRect(0,0,192,240)
   c.translate(96,86);c.scale(Math.sign(turn)*scale,scale);c.rotate(tilt)
-  const dab=(x,y,w,h,tint,a=0)=>{
-    c.fillStyle=tint;c.beginPath();c.ellipse(x,y,w,h,a,0,2*P);c.fill()
-  }
   dab(-10,138,69,101,'#1f1d1b',-.13)
   dab(10,58,27,19,'#ded0a9',.43)
   dab(33,69,12,9,'#292321')
@@ -231,12 +286,8 @@ function oilStudy(c,i){
   dab(-13,-3,19,32,'#493827')
   dab(-10,-20,19,21,grey,.89)
   dab(-6,8,6,10,'#b4794e')
-  if([0,5,8,9,11].includes(i))dab(24,22,12,5,grey,-.32)
-  if([3,5,11].includes(i))dab(15,37,17,18,grey)
-  for(let j=0;j<650;j++){
-    c.fillStyle=j%2?'#fce4a617':'#0a040a24'
-    c.fillRect(j*109%320-160,j*j*13%337-139,2,6)
-  }
+  if([0,11].includes(i))dab(24,22,12,5,grey,-.32)
+  if([3,11].includes(i))dab(15,37,17,18,grey)
 }
 
 // Staggered leaves around a glowing core. Both end views show a pendant;

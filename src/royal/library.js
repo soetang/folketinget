@@ -1,3 +1,4 @@
+import {pierZ,pierOffset,pierWidth,pierDepth,glassZ} from './alexander.js'
 import {buildPorcelainCases} from './flora.js'
 import {buildQueensStair} from './queens-stair.js'
 import {oval as ellipse,line,wallFrame} from './decoration.js'
@@ -578,28 +579,101 @@ function candelabra(f,u){
  }
 }
 
-function cabinet(f,u){
+// Two contrasting black cabinets in the view from the library.
+function vaseCabinet(f,u){
  const {box,face,column,solid,art}=f
  solid(u,.64,1.58,.82)
- for(const s of sides)for(const d of [.35,.94]){
+ for(const s of [-1,0,1])for(const d of [.35,.94]){
   column(ink,u+s*.665,.44,d,.073,.88,.054)
-  for(const y of [.08,.66,.78])column(ink,u+s*.665,y,d,.098,.093)
+  for(const y of [.08,.32,.55,.78])column(ink,u+s*.665,y,d,.098,.093)
  }
  box(ink,u,1.54,.63,1.54,1.43,.731)
- for(const s of sides)face(art(3),u+s*.36,1.54,1,.65,1.23)
+ for(const s of sides){
+  const x=u+s*.36
+  border(f,x,1.54,1,.65,1.23,0x443028,.057)
+  f.oval(0x51392b,x,1.54,1,.25,.414,.047)
+  f.oval(ink,x,1.54,1.04,.205,.361,.031)
+  face(art(3),x,1.54,1.074,.271,.345)
+ }
  box(ink,u,2.28,.63,1.66,.08,.83)
- column(peacock,u,2.51,.62,.135,.38,.222)
+ column(ivory,u,2.51,.62,.135,.38,.222)
  column(ivory,u,2.79,.62,.222,.18,.11)
- column(peacock,u,2.92,.62,.148,.08,.053)
+ for(const y of [2.4,2.68,2.74,2.89])column(peacock,u,y,.62,y<2.5||y>2.8?.154:.225,.041)
+ column(ink,u,2.94,.62,.056,.073)
+}
+
+function crownedCabinet(f,u){
+ const {box,face,solid,art,oval}=f
+ solid(u,.64,1.58,.82)
+ box(ink,u,1.444,.63,1.52,2.36,.737)
+ for(const y of [.29,.91,2.613])box(ink,u,y,.63,1.614,.108,.83)
+ for(const s of sides){
+  const x=u+s*.357
+  oval(ink,u+s*.61,.145,.83,.135,.155,.14)
+  for(const y of [.469,.712])border(f,x,y,1.019,.667,.207,bronze,.019)
+  border(f,x,1.733,1.014,.66,1.432,bronze,.024)
+  oval(ivory,x,2.026,1.034,.23,.297,.022)
+  box(ivory,x,1.603,1.034,.46,.88,.034)
+  for(const y of [1.435,1.843,2.104])face(art(2),x,y,1.061,.406,.385)
+  box(ink,u+s*.327,2.773,.63,.784,.219,.708,-s*.309)
+  oval(ink,u+s*.577,2.699,.63,.175,.16,.36)
+ }
+ oval(ink,u,2.877,.63,.28,.218,.36)
+ face(art(15),u,2.846,1.002,.316,.231)
+ oval(bronze,u,3.126,.63,.056,.082,.056)
+}
+
+function lattice(g){
+ const map=g.paint(64,512,c=>{
+  c.fillStyle='#efe5ca'
+  c.fillRect(0,0,64,512)
+  for(let y=0;y<512;y+=32){
+   line(c,'#a47938',3,0,y,32,y-16,64,y,32,y+16,0,y)
+   oval(c,32,y,4,5,'#cc9f4d')
+  }
+  for(const y of [64,256,448]){
+   oval(c,32,y,26,52,'#ae843c')
+   oval(c,32,y,23,48,'#f3e7c9')
+   c.save()
+   c.translate(10,y-42)
+   c.scale(44/256,84/256)
+   scrolls(c)
+   c.restore()
+  }
+ })
+ map.anisotropy=4
+ return new T.MeshStandardMaterial({map})
 }
 
 function silk(f,u,w){
- f.box(coral,u,2.463,.16,w,2.72,.05)
+ f.box(0x932620,u,2.463,.16,w,2.72,.05)
  border(f,u,2.46,.209,w,2.72,ivory,.095)
- for(const s of sides)f.face(f.art(15),u+s*(w/2-.2),2.46,.215,.21,2.5)
+ for(const s of sides){
+  const x=u+s*(w/2-.2)
+  f.box(ivory,x,2.46,.207,.245,2.6,.049)
+  f.face(f.lattice,x,2.46,.237,.207,2.49)
+ }
 }
 
-function princess(ctx){
+function princessPortal(f){
+ // Fold the decorated leaf against the library-side jamb. Local +u
+ // points towards the library; the clear edge remains at u=2.70.
+ const leaf=f.turn(2.78,-1)
+ leaf.solid(.784,0,1.02,.15)
+ leaf.box(ink,.784,1.664,0,1.02,3.294,.112)
+ for(const [y,h] of [[.466,.81],[2.102,2.29]]){
+  border(leaf,.784,y,.064,.964,h,ivory,.042)
+  border(leaf,.784,y,.077,.855,h-.093,gilt,.023)
+  const n=y<1?1:3
+  for(let i=0;i<n;i++)leaf.face(f.art(3),.784,y+(i-(n-1)/2)*.69,.062,.76,.64)
+ }
+ for(const d of [.184,.369,.81,.94])f.box(0x582e20,1.65,.006,d,2.1,.012,.077)
+ f.face(f.art(10),1.65,4.102,.241,2.21,.507)
+ border(f,1.65,4.102,.254,2.29,.57,gilt,.041)
+}
+
+function princess(room){
+ const ctx={...room,lattice:lattice(room.g)}
  const outer=frame(ctx,-26.3,33.65,west),inner=frame(ctx,-31.6,33.65,east)
  const end=frame(ctx,-28.95,40.5,pi)
  windowBay(end,0,1.56,3.57,wine)
@@ -610,23 +684,31 @@ function princess(ctx){
  }
  for(const u of [-4.43,0,4.43])windowBay(outer,u,1.64,3.07,wine)
  for(const u of [-2.215,2.215])silk(outer,u,1.93)
- cabinet(outer,2.215)
- seat(outer,-2.45,coral)
+ vaseCabinet(outer,-2.215)
+ seat(outer,2.45,coral)
  silk(inner,4.17,2.25)
  silk(inner,-4.76,3.05)
- cabinet(inner,4.17)
+ crownedCabinet(inner,4.17)
  inner.face(ctx.art(14),-1.42,2.47,.19,2.27,2.59)
  border(inner,-1.42,2.47,.25,2.39,2.72,gilt,.105)
  for(const u of [-5.26,-4.37,-2.91,.013])seat(inner,u,coral)
  inner.box(ctx.timber,-1.42,.91,.53,1.85,.108,.65)
  for(const s of sides)inner.column(gilt,-1.42+s*.77,.43,.715,.042,.86)
  inner.solid(-1.42,.53,1.85,.65)
- inner.face(ctx.art(10),1.65,4.16,.183,2.21,.58)
+ princessPortal(inner)
  frame(ctx,-28.95,26.8).face(ctx.art(10),0,4.16,.183,2.21,.58)
  vault(ctx)
 }
 
 function vault(ctx){
+ for(let i=-2;i<=2;i++){
+  const z=33.65+i*2.613
+  ctx.g.face(ctx.art(15),-28.95,floor+5.454,z,2.17,2.47,0,east)
+  for(const s of sides)for(const a of [pi/5,2*pi/5]){
+   ctx.g.face(ctx.art(15),-28.95+s*(1.09+1.316*Math.cos(a)),floor+4.08+1.316*Math.sin(a),z,
+    2.45,.712,-s*east,a)
+  }
+ }
  for(const s of sides){
   const f=frame(ctx,-28.95,33.65)
   f.box(gilt,s*2.376,3.91,0,.18,.12,13.3)
@@ -666,17 +748,26 @@ function mosaic(f,u,w,mirror=false){
 }
 
 function pier(ctx,x){
- const z=24.21
- for(let i=0;i<4;i++){
-  const f=frame(ctx,x,z,i*east)
-  f.face(ctx.art(3),0,.63,.733,1.29,.94)
+ const base=frame(ctx,x,pierZ)
+ base.box(ink,0,.589,0,1.79,1.178,.974)
+ base.solid(0,0,pierWidth,pierDepth)
+ for(const s of sides){
+  const front=frame(ctx,x,pierZ,s===1?0:pi)
+  for(const t of sides)front.face(ctx.art(3),t*.438,.63,.495,.802,.905)
+  frame(ctx,x,pierZ,s*east).face(ctx.art(3),0,.63,.901,.81,.905)
  }
- const {box,solid}=frame(ctx,x,z)
- box(ink,0,.589,0,1.45,1.178,1.45)
- box(ctx.art(11),0,2.73,0,1.2,3.1,1.2)
- for(const y of [1.24,4.17])box(gilt,0,y,0,1.37,.123,1.37)
- box(ctx.art(11),0,5.47,0,1.18,2.78,1.18)
- solid(0,0,1.46,1.46)
+}
+
+function lookingGlass(wall,u){
+ mosaic(wall,u,2.54,true)
+ for(const y of [2.18,3.04])wall.box(gilt,u,y,.245,2.13,.027,.039)
+ wall.solid(u,.568,1.56,.66)
+ wall.box(ink,u,.924,.568,1.56,.09,.66)
+ wall.box(gilt,u,.837,.568,1.53,.1,.61)
+ for(const s of sides)wall.column(gilt,u+s*.664,.4,.809,.034,.8,.059)
+ wall.box(ink,u,1.157,.62,.666,.378,.251)
+ wall.oval(gilt,u,1.27,.738,.201,.201,.048)
+ wall.oval(ivory,u,1.27,.782,.146,.146,.018)
 }
 
 function alexander(ctx){
@@ -689,15 +780,16 @@ function alexander(ctx){
   mosaic(end,s*6.28,1.01)
   mosaic(start,s*3,2.31,true)
   mosaic(start,s*5.45,2.48)
-  pier(ctx,-38.6+s*2.81)
+  pier(ctx,-38.6+s*pierOffset)
   for(const u of [2.91,3.66,5.1,5.86])seat(start,s*u,wine,.645,false)
   const wall=frame(ctx,-38.6+s*7,32,-s*east)
   const centered=frame(ctx,-38.6+s*7,29.75,-s*east)
   processionalWall(centered,21.14,8)
-  for(const [z,w,mirror] of [[21.21,3.96,true],[25.03,3.59,false],[28.51,3.32,true],[35.21,3.52,false],[38.64,3.27,true]])
-   mosaic(wall,(z-32)*s,w,mirror)
-  for(const z of [21.1,21.9,28.2,29,34.9,35.7,38.2,39])seat(wall,(z-32)*s,wine,.66,false)
-  for(const z of [25.1,34.5]){
+  for(const [z,w] of [[21.21,3.96],[25.03,3.59],[28.75,3.8],[34.39,2.26],[39.34,2.29]])
+   mosaic(wall,(z-32)*s,w)
+  lookingGlass(wall,(glassZ-32)*s)
+  for(const z of [21.1,21.9,27.8,28.6,29.4,30.2])seat(wall,(z-32)*s,wine,.66,false)
+  for(const z of [25.1,35.63,37.95]){
    const u=(z-32)*s
    wall.box(gilt,u,2.2,.35,.095,.64,.149)
    for(const k of [-1,0,1])wall.box(ctx.glow,u+k*.145,2.55,.47,.087,.289,.1)

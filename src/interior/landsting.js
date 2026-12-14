@@ -190,7 +190,7 @@ function wallStudy(paint,glass){
 
 // A raised scroll and its undercut in a single painted pass per moulding.
 function scrollwork(c){
- for(const side of [-1,1])for(const [dy,color,width] of [[5,'#ada598',8],[0,'#fffdf7',7],[-4,'#d4cfc2',2]]){
+ for(const side of [-1,1])for(const [dy,color,width] of [[6,'#998e80',10],[0,'#fffdf7',7],[-4,'#d4cfc2',2]]){
   c.save();c.translate(80,48+dy);c.scale(side,1)
   c.lineWidth=width;c.strokeStyle=color;c.lineCap='round';c.beginPath()
   c.moveTo(0,27);c.bezierCurveTo(21,22,32,-40,63,-22)
@@ -215,14 +215,21 @@ function galleryMouldings(paint){
   }
   for(const sx of [-1,1])for(const sy of [-1,1]){
    c.save();c.translate(128,320);c.scale(sx,sy)
-   for(const tone of ['#bcb6ac','#fffdf7']){
-    c.lineWidth=5;c.strokeStyle=tone;c.beginPath()
+   for(const tone of ['#a49b8f','#fffdf7']){
+    c.lineWidth=7;c.strokeStyle=tone;c.beginPath()
     c.moveTo(0,303);c.bezierCurveTo(208,308,22,141,108,58)
-    c.quadraticCurveTo(120,50,123,0);c.stroke();c.translate(-4,-3)
+    c.quadraticCurveTo(120,50,123,0)
+    // Q-land-sakena: the raised stems curl back into the corner fields.
+    c.moveTo(98,72);c.bezierCurveTo(40,108,32,31,76,45)
+    c.bezierCurveTo(94,52,68,76,65,57)
+    c.moveTo(83,211);c.bezierCurveTo(80,242,22,247,36,207)
+    c.bezierCurveTo(43,190,68,212,51,217)
+    c.stroke();c.translate(-5,-4)
    }
    c.restore()
   }
  })})
+ galleryDoor.map.anisotropy=4
  return {plasterScroll,galleryDoor}
 }
 
@@ -366,8 +373,19 @@ function wallElevations({box,obj,face,orb,paint,sphere,plane},{brass},{roughHalf
    b(chalk,u,5.333,.222,w-.136,.391,.046)
    b(pearl,u,6.89,.084,w-.065,2.14,.19)
    for(let i=-3;i<=3;i++)b(chalk,u+i*(w-.24)/6,6.86,.188,.052,1.94,.075)
-   for(let i=-2;i<=2;i++)
-    obj(sphere,chalk,x+(u+i*.125)*co+.222*si,7.928-.107*Math.cos(i*.77),z-(u+i*.125)*si+.222*co,.073,.193,.085,r,0,i*.32)
+   garland(u,w)
+  }
+
+  function garland(u,w){
+   // The window piers carry a wider, drooping garland below the cap.
+   const count=windows?5:2
+   for(let i=-count;i<=count;i++){
+    const t=i/count,a=u+t*(windows?w*.39:.25)
+    const y=7.928-(windows?.27:.107)*Math.cos(t*1.54)
+    if(windows)obj(sphere,0x645f56,x+a*co+.23*si,y-.079,z-a*si+.23*co,.077,.156,.064,r,0,t*.64)
+    const d=windows?.26:.222
+    obj(sphere,chalk,x+a*co+d*si,y,z-a*si+d*co,.073,.193,.085,r,0,t*.64)
+   }
   }
 
   function lobbyEntrance(){
@@ -432,7 +450,7 @@ function wallElevations({box,obj,face,orb,paint,sphere,plane},{brass},{roughHalf
      orb(chalk,x-.078,h,z+u,.063,.078,.051)
    }
    // Stepped gallery front behind the turned railing, with six reading shades.
-   b(undercut,end,3.112,-.73,4.14,1.336,.168)
+   b(0x958e83,end,3.112,-.73,4.14,1.336,.168)
    b(pearl,end,3.342,-.34,4.14,.051,.66)
    b(pearl,end,3.78,-.684,4.14,.074,.306)
    for(let j=0;j<6;j++){

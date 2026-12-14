@@ -186,15 +186,15 @@ function makeLimewash(paint){
 
 function paintTendril(c,count){
   c.fillStyle='#e4d7bf';c.fillRect(0,0,count*64,62)
-  c.strokeStyle='#756454';c.lineWidth=1.3
+  // Altinget 49019/49065: a hooked leaf inside each volute, with a
+  // beaded lower rule. Each half-scroll stops at the tile boundary.
+  c.fillStyle='#776353';c.fillRect(0,57,count*64,1)
+  for(let x=0;x<count*64;x+=8)c.fillRect(x,59,5,2)
+  c.strokeStyle='#665348';c.lineWidth=1.1
   for(let j=0;j<count;j++){
     c.save();c.translate(j*64+32,30)
     for(let k=0;k<2;k++){
-      c.beginPath();c.moveTo(0,-7);c.bezierCurveTo(32,-46,47,18,19,12)
-      c.bezierCurveTo(11,10,14,-4,22,1);c.stroke()
-      for(const [x,y,a] of [[7,-22,-.7],[19,-13,.8],[5,11,-.85]]){
-        c.beginPath();c.ellipse(x,y,8,2.4,a,0,2*P);c.fillStyle='#89917c';c.fill();c.stroke()
-      }
+      paintVolute(c)
       c.rotate(P)
     }
     for(let k=0;k<6;k++){
@@ -202,6 +202,21 @@ function paintTendril(c,count){
       c.fillStyle='#bb8478';c.fill();c.stroke()
     }
     c.restore()
+  }
+}
+
+function paintVolute(c){
+  c.beginPath();c.moveTo(0,-7);c.bezierCurveTo(19,-41,42,7,23,11)
+  c.bezierCurveTo(10,14,12,-6,22,-1);c.bezierCurveTo(27,3,21,7,20,3);c.stroke()
+  c.beginPath();c.moveTo(0,-11);c.bezierCurveTo(6,-18,1,-28,-7,-25)
+  c.bezierCurveTo(-15,-21,-5,-16,-6,-22);c.stroke()
+  c.beginPath();c.moveTo(10,-10);c.bezierCurveTo(16,-17,24,-13,27,-4)
+  c.bezierCurveTo(22,-12,16,-4,10,-10)
+  c.fillStyle='#c08779';c.fill();c.stroke()
+  c.beginPath();c.moveTo(31,-22);c.bezierCurveTo(21,-31,17,-20,31,-12)
+  c.bezierCurveTo(28,-19,35,-17,31,-22);c.fill();c.stroke()
+  for(const [x,y,a] of [[10,-21,-.55],[19,16,-.52],[7,13,-.85]]){
+    c.beginPath();c.ellipse(x,y,8,2.4,a,0,2*P);c.fillStyle='#89917c';c.fill();c.stroke()
   }
 }
 
@@ -519,7 +534,13 @@ function buildLightWells(geometry,timber,arcade,floor,field){
   const {paint,face}=geometry
   const proverb=paint(512,96,c=>{
     c.fillStyle='#e6d9bf';c.fillRect(0,0,512,96)
-    c.strokeStyle='#967860';c.lineWidth=3;c.strokeRect(4,4,504,88)
+    c.strokeStyle='#795b49';c.lineWidth=2
+    for(const y of [10,86]){
+      for(let x=0;x<512;x+=32){
+        c.beginPath();c.moveTo(x,y);c.bezierCurveTo(x+15,y-20,x+17,y+20,x+32,y)
+        c.bezierCurveTo(x+17,y-20,x+15,y+20,x,y);c.stroke()
+      }
+    }
     c.textAlign='center';c.font='28px Georgia, serif';c.fillStyle='#594634'
     c.fillText('GERNING VIL HAVE TID, MEN',256,40)
     c.fillText('TID VIL OGSAA HAVE GERNING',256,73)

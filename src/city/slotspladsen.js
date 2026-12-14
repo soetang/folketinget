@@ -284,6 +284,15 @@ export function buildSlotspladsen(geometry,{block,lime}){
         quad(apron,apron.flatMap(([x,z])=>crossing?[x/4.55,-z/4.24]:[-z/2.86,-x/3.48]),crossing?1.13:.88)
       }
       const setts=surface('cobblestone_floor_01',1,1,0xc0cef1)
+      // Keep the varied stone bond, but soften the blue and ochre flecks
+      // on the open square without retinting the shared cobble texture.
+      setts.normalScale.setScalar(.78)
+      setts.onBeforeCompile=shader=>{
+        shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+          #include <map_fragment>
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.21,.72,.07))),.38);
+        `)
+      }
       setts.roughness=.91
       sheet(setts,0)
     }

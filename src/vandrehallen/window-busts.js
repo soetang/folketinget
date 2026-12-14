@@ -10,11 +10,12 @@ export function buildWindowBust({box,obj,shadow,tex,paint},u,v,a,landsting){
   for(const [y,h,w] of [[.132,.204,.407],[.26,.052,.37],[.883,1.194,.335],[1.505,.05,.27]])
     box(stone,u,y,v,w,h,w)
   shadow(u,v,.85,.66)
+  shadow(u,v,.29,.29,1.531)
 
   // Centimetres above the square slab. Keep the turned socle and its
   // projecting rings in the casting rather than stacking loose cylinders.
   const s=sculpture((rgb,n,i,t)=>{
-    const light=t*(.72+.19*n.getY(i)+.08*n.getZ(i)-.09*n.getX(i))
+    const light=t*(.63+.26*n.getY(i)+.07*n.getZ(i)-.16*n.getX(i))
     rgb.push(light,light*.99,light*.97)
   })
   s.form([[0,0,0,11,11],[1,0,0,11.4,11.4],[2.5,0,0,11,11],[3,0,0,9,9],

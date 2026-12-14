@@ -123,6 +123,9 @@ function cabinWood(geometry){
   const panelWood=new T.MeshStandardMaterial({map:veneer(geometry,1280,false),roughness:.44,envMap:sky,envMapIntensity:.22})
   const apronWood=panelWood.clone()
   apronWood.map=veneer(geometry,332,true)
+  // F-press1 and Q-pict-paternoster: the oak inside the shaft reads
+  // darker than the apron exposed to the landing.
+  panelWood.color.setScalar(.71)
   // Chamfer just the lower corners of the apron. The black guides show through there.
   const apron=new T.BoxGeometry(1,1,1,1,3,1)
   const ap=apron.attributes.position

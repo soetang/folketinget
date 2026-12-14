@@ -7,9 +7,12 @@ const sideAxis=13,landing=1.65
 // Prins Jørgens Gård, looking east. The eight and ten regular bays
 // flank a double bay. Its masonry is centred at -25, the portal is not.
 export function prinsWall({rand,iron},{ashMaps,granite,mould,sandstone,chalk,bayGlass,panes}){
-  const blocks=[0xddd2bb,0xeee2cd,0xe6d7bd].map((color,i)=>
+  const blocks=[0xd2c4ac,0xeee2cd,0xe6d7bd].map((color,i)=>
     new T.MeshStandardMaterial({map:ashMaps[i],color,roughness:.92}))
-  const joint=.007,corner=57/14
+  // The foot of the pale wall has a darker, less even splash course.
+  const weathered=blocks[0].clone()
+  weathered.color.setHex(0xb4a995)
+  const joint=.011,corner=57/14
   const bays=[{z:-78.5+corner/2,width:corner}]
   add(-78.5+corner,-61,3)
   add(-61,-29,8,-8)
@@ -87,7 +90,9 @@ export function prinsWall({rand,iron},{ashMaps,granite,mould,sandstone,chalk,bay
     }
 
     function lay(stone,a,b,y){
-      if(b-a>joint)B(stone,(a+b)/2,y,.093,b-a-joint,h-joint,.24)
+      if(b-a<=joint)return
+      const damp=y<.85&&(y<.4||stone===blocks[0])
+      B(damp?weathered:stone,(a+b)/2,y,.093,b-a-joint,h-joint,.24)
     }
   }
 

@@ -4,7 +4,7 @@ import {buildVestibule,vestibuleOpen,vestibuleHeight} from './vestibule.js'
 import {rodBuilder} from '../render/rod.js'
 
 const P=Math.PI,H=P/2,street=.65,hall=2.73,upper=8.43
-const door=-42.5,axis=-58.6
+const door=-42.5,axis=-58.6,kerb=.12
 // Drawing 94618601: two short returns flank the longer court-side flight.
 // Fit the rise to the two existing floors and keep the lower gate at -29.2.
 const foot=-57.6,corner=-54.3,left=-27.8,right=-21.8
@@ -42,10 +42,15 @@ export function arrivalOpen(x,z){
 function climb(distance,run,count){
  return Math.max(0,Math.min(distance/run,count))
 }
+function passageHeight(x,z){
+ const edge=z>=-23||(z<=-26&&Math.abs(x-door)>=2)
+ const road=street-(street-.108)*climb(x+34.5,3.5,1)
+ return edge&&x>=-52.25&&x<=-31.34?road+kerb:road
+}
 export function arrivalHeight(x,z){
  if(x>=-5.61)return 1.26
  if(vestibuleOpen(x,z))return vestibuleHeight(x,z)
- if(z>=-27.5&&x> -34.5)return street-(street-.108)*climb(x+34.5,3.5,1)
+ if(z>=-27.5&&(z>=-26.4||Math.abs(x-door)>=2))return passageHeight(x,z)
  if(x< -31.4)return street+climb(-26.4-z,.3,13)*.16
  if(x<=left)return hall+rise*climb(z-foot,.33,10)
  if(x<right)return first+rise*(x-left)/.3
@@ -150,7 +155,7 @@ function gatePost(g,x,z){
  g.cyl(m,x,4.14,z,.51,3.54,.46)
  for(const y of [2.41,2.51,5.78])g.cyl(m,x,y,z,.56,.095,.56)
  capital(g,x,6.08,z,1.01)
- g.shadow(x,z,2.6,2.6,.662)
+ g.shadow(x,z,1.4,1.4,street+kerb+.006)
 }
 function innerGate(g){
  // The open wicket shares its jambs with the carved outer leaf. The
@@ -226,11 +231,15 @@ function passage(g){
   block(g,plaster,a,b,-28.1,-27.9,0,7.97)
   block(g,g.grey,a,b,-27.92,-27.8,0,2.31)
   const end=Math.min(-34.5,b)
-  g.box(g.grey,(a+end)/2,.674,-26,end-a,.048,.25)
+  block(g,g.grey,a,end,-27.9,-26,street,street+kerb)
  }
  block(g,g.grey,-52.25,-31.34,-21.2,-21.08,0,2.31)
- g.box(g.grey,-43.375,.674,-23,17.75,.048,.25)
- for(const z of [-26,-23])g.box(g.grey,-32.92,.427,z,3.18,.048,.25,0,0,angle)
+ // V12: continuous raised margins follow the grade, clear of the stair mouth.
+ block(g,g.grey,-52.25,-34.5,-23,-21.1,street,street+kerb)
+ const run=3.16,mid=-34.5+run/2
+ for(const z of [-26.95,-22.05]){
+  g.box(g.grey,mid,street+run/2*Math.tan(angle)+kerb/2,z,run/Math.cos(angle),kerb*Math.cos(angle),1.9,0,0,angle)
+ }
  for(const x of piers){
   for(const z of [-26.7,-22.3])gatePost(g,x,z)
   arc(g,plaster,x,6.19,-24.5,2.21,1.56,.27,.66,H)
@@ -351,6 +360,30 @@ function portrait(c){
 const ink=0x343135,red=0x861c25
 // The three fanlights mark the shop, till and cloakroom (visitor guide,
 // Jan 2025, pp. 14–22). Keep the recesses within the modelled hall.
+// Ground plan 602: the shop strip behind the arches is about 3/4 of
+// a pier pitch. V16 and Binu 21 show daylight beyond the open leaves.
+function shopRoom(g){
+ const back=-51.8,front=-49.8
+ block(g,plaster,back-.2,back,-39.6,-30.52,hall,8.02)
+ for(const z of [-39.5,-30.62])block(g,plaster,back,front,z-.1,z+.1,hall,8.02)
+ floor(g,putty,back,front,-39.4,-30.72,hall+.005)
+ floor(g,plaster,back,front,-39.4,-30.72,8.14)
+ const fan=new T.CircleGeometry(1.16,24,0,P)
+ for(const z of [-38,-32.8]){
+  windowBay(g,back+.07,z)
+  g.obj(fan,g.day,back+.09,6.4,z,1,.36,1,H)
+ }
+ for(const y of [3.36,3.8,4.24,4.68]){
+  g.box(chalk,-50.6,y,-39.2,1.56,.045,.4)
+  for(let i=-2;i<=2;i++)g.box(i%2?shadow:ochre,-50.6+i*.29,y+.15,-39.18,.19,.25,.23)
+ }
+ // Stock runs between windows, leaving the view through both arches.
+ for(let i=0;i<5;i++){
+  const y=3.05+i*.46
+  g.box(chalk,back+.23,y,-35.4,.46,.045,2.48)
+  for(let j=-3;j<=3;j++)g.box(j%2?bronze:gilt,back+.27,y+.17,-35.4+j*.34,.2,.29,.26)
+ }
+}
 function shopFront(g){
  const x=-47.96
  for(const [a,b] of [[-47,-45.4],[-42.6,-39.4],[-36.6,-34.2],[-31.4,-30.72]]){
@@ -369,12 +402,15 @@ function shopFront(g){
   }
   for(const s of signs){
    const edge=z+s*1.35
-   g.box(putty,x-.65,4.23,edge,1.3,3,.08)
+   // Openwork upper leaf; the rails must not fill the glazing.
+   g.box(putty,x-.65,3.07,edge,1.3,.68,.08)
+   for(const u of [-1.245,-.055])g.box(putty,x+u,4.56,edge,.11,2.34,.08)
+   g.box(putty,x-.65,5.63,edge,1.1,.2,.08)
    frame(g,chalk,x-.65,4.45,edge-s*.04,1.08,2.13,.052,.04)
    for(let j=-2;j<=2;j++)g.box(chalk,x-.65,4.45+j*.36,edge-s*.04,1.08,.04,.05)
   }
  }
- windowBay(g,-49.73,-38)
+ shopRoom(g)
 }
 function cloakroom(g){
  g.box(shadow,-49.5,3.81,-44,.53,2.16,2.54)
@@ -433,10 +469,6 @@ function ticketDesk(g){
   for(let i=-2;i<=2;i++)g.box(bronze,-44.95+i*.138,y+.089,-38,.099,.15,.11)
  }
  showcase(g,-48.64,-32.8,2.32,H)
- for(const y of [4,4.48,4.96]){
-  g.box(chalk,-49.54,y,-32.8,.4,.045,2.67)
-  for(let i=-3;i<=3;i++)g.box(i%2?bronze:gilt,-49.5,y+.17,-32.8+i*.34,.2,.29,.26)
- }
 }
 function plaque(g,x,y,z,w,h,r,text){
  const map=g.paint(512,160,c=>{
@@ -501,7 +533,7 @@ function gateway(g,x){
 function guardRoom(g){
  checks(g,-50,-35,-62,-30.6)
  floor(g,chalk,-50,-35,-62,-30.5,8.14)
- block(g,plaster,-50,-49.8,-62,-30.5,hall,8.03)
+ block(g,plaster,-50,-49.8,-62,-39.4,hall,8.03)
  block(g,plaster,-50,-35,-62,-61.8,hall,8.03)
  for(const [a,b] of [[-50,-43.8],[-41.2,-35]])block(g,plaster,a,b,-30.72,-30.5,hall,8.03)
  block(g,plaster,-43.8,-41.2,-30.72,-30.5,6,8.03)
@@ -561,7 +593,11 @@ function stair(g){
  }
  // Butt the braid at the turns: no coincident carpet faces.
  carpet(g,-30.915,hall,axis,2,.81,-H)
- carpet(g,-29.51,hall,axis,2,2,P)
+ // V25/V60: the stair runner crosses the visitor line, continuing to
+ // the historical threshold. Keep the centre plain where the braids meet.
+ g.box(0x8c182a,-29.51,hall+.006,axis,2,.012,2)
+ carpet(g,-29.51,hall,-59.995,2,.79,P)
+ carpet(g,-25.155,hall,axis,2,6.71,-H)
  for(const [x,y,u,length] of [[-29.51,first,-28.155,.71],[-19.9,second,-21.35,.9]]){
   carpet(g,x,y,-52.875,2,2.85)
   carpet(g,u,y,-52.45,2,length,-H)
@@ -583,7 +619,7 @@ function wallLamp(g,x,y,z){
 }
 function lowerPortal(g){
  // The leaves sit back in the passage. Keep the full reveal clear to the marble floor.
- for(const [a,b] of [[-31.22,-30.4],[-28,right]])block(g,plaster,a,b,-60.4,-60.21,hall,upper)
+ for(const [a,b] of [[-31.22,-30.4],[-28,-26.3],[-24.7,right]])block(g,plaster,a,b,-60.4,-60.21,hall,upper)
  block(g,plaster,-30.4,-28,-60.4,-60.21,6.08,upper)
  const x=-29.2
  for(const s of signs){
@@ -593,6 +629,36 @@ function lowerPortal(g){
  g.box(putty,x,6.19,-60.11,2.84,.22,.2)
  g.box(gilt,x,6.325,-60.09,2.94,.05,.24)
  g.box(chalk,x,6.42,-60.06,3.12,.14,.3)
+}
+// Between the two lamps, behind the urn in the descending view (V60).
+function footNiche(g){
+ const x=-25.5,spring=5.52
+ const wall=new T.Shape()
+ wall.moveTo(-.8,upper-spring)
+ wall.lineTo(-.8,0)
+ wall.absarc(0,0,.8,P,0,true)
+ wall.lineTo(.8,upper-spring)
+ wall.closePath()
+ const head=new T.ExtrudeGeometry(wall,{depth:.53,bevelEnabled:false})
+ g.obj(head,plaster,x,spring,-60.74,1,1,1)
+ block(g,putty,x-.8,x+.8,-60.83,-60.74,hall,upper)
+ floor(g,g.marble,x-.8,x+.8,-60.74,-60.4,hall)
+ for(const s of signs){
+  const u=x+s*1.76
+  block(g,plaster,x+s*.8-.04,x+s*.8+.04,-60.74,-60.21,hall,spring)
+  g.box(chalk,x+s*.8,(hall+spring)/2,-60.16,.11,spring-hall,.12)
+  g.box(ochre,u,5.59,-60.17,1.22,4.86,.11)
+  wallLamp(g,u,5.33,-59.98)
+ }
+ arc(g,chalk,x,spring,-60.16,.8,.8,.11,.12)
+ // Binu 20: a second closed pair ends the transverse runner under the return.
+ for(const s of signs){
+  const z=axis+s*.49
+  g.box(chalk,right-.04,4.31,z,.08,3.16,.97)
+  for(const [y,h] of [[3.31,.86],[4.92,1.63]])frame(g,putty,right-.09,y,z,.75,h,.046,.045,H)
+  g.orb(g.brass,right-.14,3.91,axis+s*.09,.05,.07,.05)
+ }
+ frame(g,putty,right-.1,4.34,axis,2.08,3.29,.12,.17,H)
 }
 function landingRail(g){
  // Pierced white arcade, with a solid tablet at each third (601 and V59).
@@ -733,9 +799,7 @@ function stairWell(g){
   g.box(m,-18,y,-55.53,b,h,9.7)
   g.box(m,-31.2,y,-53.6,b,h,6)
  }
- g.box(ochre,-25.5,5.59,-60.17,3.24,4.86,.11)
- frame(g,chalk,-25.5,5.59,-60.08,3.04,4.64,.065,.09)
- wallLamp(g,-25.5,5.33,-59.98)
+ footNiche(g)
 }
 
 function vase(g){

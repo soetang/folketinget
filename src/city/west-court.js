@@ -98,7 +98,8 @@ function westEntrance(geometry,facades,block){
 // Open a quarter turn inward from the outer jambs. The former meeting
 // stiles sit just outside the seam, with both panelled faces towards the walk.
 function openLeaves({orb,iron,cyl},B){
-  const paint=0x232527,shadow=0x101214,brass=0xb49857
+  const paint=0x373c40,shadow=0x14191c,brass=0xb49857
+  const raised=new T.MeshStandardMaterial({color:0x40464a,roughness:.48,emissive:0x181b1e})
   const h=4.8-threshold
   for(const s of [-1,1]){
     const leaf=(m,v,y,relief,w,height,d)=>B(m,s*(1.34-relief),y,v,d,height,w)
@@ -106,9 +107,9 @@ function openLeaves({orb,iron,cyl},B){
     for(const u of [.325,.968])for(const [y,height] of [
       [1.12,.47],[2.075,1.09],[3.32,1.07],[4.355,.5]
     ]){
-      leaf(iron,u,y,.052,.493,height,.052)
+      leaf(raised,u,y,.052,.493,height,.052)
       leaf(shadow,u,y,.084,.431,height-.066,.023)
-      leaf(paint,u,y,.097,.366,height-.14,.024)
+      leaf(raised,u,y,.097,.366,height-.14,.024)
     }
     leaf(iron,.057,2.72,.078,.078,4.11,.07)
     leaf(brass,.092,1.91,.128,.052,.23,.031)
@@ -155,7 +156,13 @@ function westFanlight({obj,iron},{panes,granite,mould,archRing},B,stone){
     B(mould,2.292*Math.cos(a),spring+2.292*Math.sin(a),1.35,.112,.012,.107,a)
     B(granite,(r+2.35)/2*Math.cos(a),spring+(r+2.35)/2*Math.sin(a),1.22,r-2.35,.011,.01,a)
   }
-  obj(new T.CircleGeometry(1.65,48,0,P),panes[2],-55.026,spring,entryZ,1,1,1,-P/2)
+  // Recessed glass reflects the open court behind the dark ironwork.
+  // Local fill keeps the radial pattern legible under the deep archivolt.
+  const glass=panes[2].clone()
+  glass.color.setHex(0x687883)
+  glass.emissive.setHex(0x384651)
+  glass.roughness=.29
+  obj(new T.CircleGeometry(1.65,48,0,P),glass,-55.026,spring,entryZ,1,1,1,-P/2)
   for(const r of [.32,1.05,1.565])obj(archRing,iron,-55.115,spring,entryZ,r,r,.93,-P/2)
   for(let i=1;i<12;i++){
     const a=P*i/12

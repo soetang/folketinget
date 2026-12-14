@@ -55,7 +55,7 @@ function layTerrazzo({paint,box,obj,face},{marble},windows){
     let seed=341
     const next=()=>(seed=seed*16807%2147483647)/2147483647
     for(let i=0;i<96000;i++){
-      c.fillStyle=i%3?'#fff9e64d':'#473e3652'
+      c.fillStyle=i%3?'#fff9e65e':'#473e367a'
       c.fillRect(next()*768,next()*768,next()*3,1+next()*2)
     }
   })
@@ -88,7 +88,7 @@ function layTerrazzo({paint,box,obj,face},{marble},windows){
     }
   })
   borderMap.wrapS=T.RepeatWrapping;borderMap.repeat.x=14;borderMap.anisotropy=8
-  const mosaic=new T.MeshStandardMaterial({map:borderMap,roughness:.42})
+  const mosaic=new T.MeshStandardMaterial({map:borderMap,roughness:.51})
   layMosaicBands({obj,face},mosaic,windows.revealFront)
   return {slab,mosaic,paving}
 }
