@@ -1,5 +1,8 @@
 import * as T from 'three'
+import {rodBuilder} from '../render/rod.js'
 import {westAxis} from '../city/west-approach.js'
+
+const sideAxis=13,landing=1.65
 
 // Prins Jørgens Gård, looking east. The eight and ten regular bays
 // flank a double bay. Its masonry is centred at -25, the portal is not.
@@ -32,12 +35,13 @@ export function prinsWall({rand,iron},{ashMaps,granite,mould,sandstone,chalk,bay
       courses(B,left,-2.45+joint/2,0,9.8,24)
       courses(B,2.45-joint/2,right,0,9.8,24)
     }else{
-      const door=axis===3||axis===9
-      masonry(B,width,door)
+      const door=axis===3||axis===8,raised=axis===9
+      masonry(B,width,door,raised)
       sash(B,4.4,7.37,1.7,6)
       sill(B)
       lintel(B)
       if(door)cellarDoor(B)
+      else if(raised)sideDoor(B)
       else grate(B)
     }
 
@@ -63,7 +67,7 @@ export function prinsWall({rand,iron},{ashMaps,granite,mould,sandstone,chalk,bay
 
   // Cut the courses at the two reveals. At eye height the stone face
   // stays inside the 30 cm margin between the backing and the walk.
-  function courses(B,left,right,base,top,rows){
+  function courses(B,left,right,base,top,rows,cut=0){
     const h=(top-base)/rows
     for(let i=0;i<rows;i++){
       const n=Math.max(1,Math.round((right-left)/1.07+(i%2?.32:-.32)))
@@ -71,13 +75,22 @@ export function prinsWall({rand,iron},{ashMaps,granite,mould,sandstone,chalk,bay
       for(let j=1;j<=n;j++){
         const b=j===n?right:left+(right-left)*(j+rand()*.42-.21)/n
         const stone=blocks[Math.floor(rand()*blocks.length)]
-        B(stone,(a+b)/2,base+(i+.5)*h,.093,b-a-joint,h-joint,.24)
+        // Clip the bond at the raised jambs without changing the stone stream.
+        const y=base+(i+.5)*h
+        if(cut){
+          lay(stone,a,Math.min(b,-cut),y)
+          lay(stone,Math.max(a,cut),b,y)
+        }else lay(stone,a,b,y)
         a=b
       }
     }
+
+    function lay(stone,a,b,y){
+      if(b-a>joint)B(stone,(a+b)/2,y,.093,b-a-joint,h-joint,.24)
+    }
   }
 
-  function masonry(B,width,door){
+  function masonry(B,width,door,raised){
     const half=width/2,r=door?.82:.8
     for(const s of [-1,1]){
       const a=s*(half+r)/2,w=half-r
@@ -88,13 +101,38 @@ export function prinsWall({rand,iron},{ashMaps,granite,mould,sandstone,chalk,bay
     }
     if(!door){
       B(granite,0,.3,.09,2*r,.6,.28)
-      courses(B,-r,r,2,2.8,2)
+      if(raised)courses(B,-r,r,.6,landing,2)
+      else courses(B,-r,r,2,2.8,2)
       B(mould,0,.13,.11,2*r,.26,.29)
     }
-    courses(B,-half,half,2.8,4.4,4)
+    courses(B,-half,half,2.8,4.4,4,raised?r:0)
     courses(B,-half,half,7.37,9.8,6)
-    B(sandstone,0,2.75,.14,width,.15,.23)
-    B(granite,0,2.86,.15,width,.072,.28)
+    if(raised){
+      for(const s of [-1,1])belt(s*(half+r)/2,half-r)
+    }else belt(0,width)
+
+    function belt(u,w){
+      B(sandstone,u,2.75,.14,w,.15,.23)
+      B(granite,u,2.86,.15,w,.072,.28)
+    }
+  }
+
+  // The ninth bay has a flat head just under the sash, not a cellar pediment.
+  function sideDoor(B){
+    const height=3.92-landing,y=landing+height/2
+    B(iron,0,y,.041,1.34,height,.09)
+    B(0x323331,0,y,.093,1.21,height-.08,.05)
+    for(const s of [-1,1]){
+      B(sandstone,s*.733,y,.127,.166,height,.25)
+      B(mould,s*.641,y,.154,.04,height,.096)
+    }
+    for(const [h,b] of [[.62,1.78],[1.3,2.53]]){
+      B(iron,0,b+h/2,.12,1.04,h,.038)
+      B(0x323331,0,b+h/2,.143,.94,h-.1,.027)
+    }
+    B(iron,.515,2.68,.16,.057,.21,.098)
+    B(granite,0,4.065,.124,1.61,.29,.26)
+    B(mould,0,3.951,.166,1.49,.07,.224)
   }
 
   function sash(B,base,top,width,rows){
@@ -157,4 +195,54 @@ export function prinsWall({rand,iron},{ashMaps,granite,mould,sandstone,chalk,bay
     }
     B(sandstone,0,2.676,.162,1.84,.134,.223)
   }
+}
+
+// The stair turns along the wall toward the gallery. The landing meets
+// the recessed leaf; the flight clears the wall's low projecting courses.
+export function buildPrinsFixtures(geometry,facades,block){
+  const {box,iron,obj}=geometry,{granite,stones}=facades
+  const rod=rodBuilder(obj,8)
+  const x=-55.52,head=sideAxis+1,run=.33,rise=landing/10
+  const toe=head+9*run
+  block(x,(sideAxis-1+toe)/2,1.8,toe-sideAxis+1)
+  const course=(landing-.13)/4
+  for(let i=0;i<4;i++)box(stones[8+i],x,(i+.5)*course,sideAxis,1.73,course,1.95)
+  box(granite,x+.04,landing-.065,sideAxis,1.88,.13,2)
+  for(let i=0;i<9;i++){
+    const z=head+(i+.5)*run,h=landing-(i+1)*rise
+    box(stones[8+i%4],x,h/2-.032,z-.025,1.62,h-.064,run)
+    box(granite,x,h-.032,z,1.69,.064,run)
+  }
+  for(const s of [-1,1]){
+    const post=i=>{
+      const y=landing-i*rise,z=head+i*run-.075,u=x+s*.712
+      rod(iron,[u,y-.022,z],[u,y+.85,z],.022)
+      return [u,y+.85,z]
+    }
+    const a=post(0),b=post(9)
+    rod(iron,a,b,.027)
+  }
+  ironStands(geometry,block)
+}
+
+// Narrow pairs on separate feet, with a heavier end post by the apron.
+// The gaps between stands are narrower than a walker's shoulders.
+function ironStands({obj,cyl,iron},block){
+  const x=-64.05,start=-13.4,first=-12.05,pitch=.78,count=13
+  const bend=new T.TorusGeometry(.14,.021,6,8,Math.PI)
+  for(let i=0;i<count;i++){
+    const z=first+i*pitch
+    obj(bend,iron,x,.69,z,1,1,1,-Math.PI/2)
+    for(const s of [-1,1]){
+      cyl(iron,x,.041,z+s*.14,.065,.082,.049,8)
+      cyl(iron,x,.375,z+s*.14,.021,.63,.021,8)
+    }
+  }
+  const last=first+(count-1)*pitch
+  block(x,(first+last)/2,.13,last-first+.41)
+  block(x,start,.26,.26)
+  cyl(iron,x,.075,start,.13,.15,.112,10)
+  cyl(iron,x,.586,start,.093,.88,.066,10)
+  cyl(iron,x,1.048,start,.105,.056,.105,10)
+  cyl(iron,x,1.114,start,.078,.084,.027,10)
 }

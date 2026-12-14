@@ -1,4 +1,5 @@
 import {buildWestApproach,westAxis as entryZ,threshold} from './west-approach.js'
+import {buildPrinsFixtures} from '../exterior/prins-wall.js'
 import {buildCourtBronzes} from './court-bronzes.js'
 import {rodBuilder} from '../render/rod.js'
 import * as T from 'three'
@@ -6,7 +7,7 @@ import {buildSlotskirke} from './slotskirke.js'
 import {buildThorvaldsensMuseum} from './thorvaldsens-museum.js'
 
 const P=Math.PI
-const port=-73.5,soot=0x323331
+const port=-73.5,stairLamp=4.195,soot=0x323331
 
 // West court. Palace wall x=-54.5; map calibration (x-8)/1.07, (z-19)/1.03.
 export function buildWestCourt(geometry,facades,{block,bronze}){
@@ -14,14 +15,16 @@ export function buildWestCourt(geometry,facades,{block,bronze}){
   const render=new T.MeshStandardMaterial({color:0xd9d3c9,roughness:.96})
   westEntrance(geometry,facades,block)
   buildWestApproach(geometry,facades,block)
+  buildPrinsFixtures(geometry,facades,block)
   buildSlotskirke(geometry,facades,{block,render})
   buildChapelLink(geometry,facades,block,render)
   paveCourt(geometry)
   buildThorvaldsensMuseum(geometry,{block})
   buildSouthGallery(geometry,facades,block)
-  buildSouthEntrance(geometry,facades,block)
+  const rod=rodBuilder(geometry.obj,10)
+  buildSouthEntrance(geometry,facades,block,rod)
   buildCourtBronzes(geometry,facades,{block,bronze,entryZ})
-  buildCourtFurnishings(geometry,facades,block)
+  buildCourtFurnishings(geometry,facades,block,rod)
 }
 
 // The seven lines over Dronningeporten use Roman V throughout. The three
@@ -256,27 +259,39 @@ function buildChapelLink(geometry,facades,block,render){
   }
 
   function elevation(side){
+    const court=side>0
     const B=(m,u,y,v,w,h,d,a=0)=>box(m,cx+u,y,cz+side*(6.25+v),w,h,d,0,0,a)
     for(const s of [-1,1]){
       masonry(B,s,side)
-      for(let i=0;i<5;i++)bay(B,s*(4.32+i*3.23),i===4)
+      for(let i=0;i<5;i++)bay(B,s*(4.32+i*3.23),i===4,court)
     }
     if(side<0)for(let i=0;i<29;i++){
       const a=(i+.5)*P/29
       B(i===14?granite:cut,(r+.22)*Math.cos(a),spring+(r+.22)*Math.sin(a),.106,i===14?.69:.45,.292,.249,a)
     }
-    sash(B,0,10.65,1.74,1.26,3)
+    attic(B,0,court)
     for(const [y,h,d,m] of [[11.91,.12,.27,joint],[12.04,.16,.51,sandstone],[12.18,.13,.71,lead],
       [12.59,.73,.26,copper],[13.02,.14,.46,lead]])B(m,0,y,.1,38,h,d)
     for(let i=-16;i<=16;i++)B(lead,i*1.14,12.6,.24,.027,.72,.053)
   }
 
-  function sash(B,u,y,w,h,rows){
+  function attic(B,u,court){
+    sash(B,u,court?10.2:10.65,1.74,court?1.4:1.26,3,court)
+  }
+
+  function railThickness(row,transom,rows){
+    return row===0||row===transom||row===rows?.077:.026
+  }
+
+  function sash(B,u,y,w,h,rows,court){
+    const half=court?2:3,transom=court?4:5
     const bar=y<3?0x9c988e:chalk
     B(joint,u,y,.045,w+.21,h+.24,.12)
     B(panes[Math.round(Math.abs(u))%3],u,y,.118,w,h,.043)
-    for(let j=-3;j<=3;j++)B(bar,u+j*w/6,y,.166,j%3?.027:.076,h+.04,.063)
-    for(let j=0;j<=rows;j++)B(bar,u,y-h/2+h*j/rows,.169,w,j===0||j===rows||rows===8&&j===5?.077:.026,.069)
+    for(let j=-half;j<=half;j++)B(bar,u+j*w/(2*half),y,.166,j%half?.027:.076,h+.04,.063)
+    for(let j=0;j<=rows;j++){
+      B(bar,u,y-h/2+h*j/rows,.169,w,railThickness(j,transom,rows),.069)
+    }
     B(sandstone,u,y-h/2-.078,.17,w+.33,.14,.4)
   }
 
@@ -297,7 +312,7 @@ function buildChapelLink(geometry,facades,block,render){
     }
   }
 
-  function bay(B,u,door){
+  function bay(B,u,door,court){
     if(door){
       B(iron,u,1.25,.094,1.86,2.5,.14)
       for(const k of [-1,1]){
@@ -306,18 +321,20 @@ function buildChapelLink(geometry,facades,block,render){
         B(granite,u+k*.57,2.93,.19,1.24,.13,.43,-k*.216)
       }
       B(cut,u,2.65,.18,2.55,.24,.46)
-    }else sash(B,u,1.47,1.76,1.19,3)
-    sash(B,u,6.25,1.76,3.21,8)
+    }else sash(B,u,court?1.46:1.47,1.76,court?1.02:1.19,3,court)
+    // The court lights sit lower. Move the jambs, brackets and lintel with the sash.
+    const bottom=court?4.44:4.645,top=court?7.3:7.855,mid=(top+bottom)/2
+    sash(B,u,mid,1.76,top-bottom,court?6:8,court)
     for(const k of [-1,1]){
-      B(cut,u+k*.99,6.25,.11,.14,3.47,.22)
-      B(cut,u+k*.89,4.37,.155,.23,.32,.29)
-      B(sandstone,u+k*.98,7.77,.165,.22,.46,.32)
+      B(cut,u+k*.99,mid,.11,.14,top-bottom+.26,.22)
+      B(cut,u+k*.89,bottom-.275,.155,.23,.32,.29)
+      B(sandstone,u+k*.98,top-.085,.165,.22,.46,.32)
     }
-    B(joint,u,4.51,.18,2.41,.12,.42)
-    B(cut,u,8.02,.16,2.27,.28,.32)
-    B(sandstone,u,8.14,.18,2.48,.093,.43)
-    B(granite,u,8,.204,.35,.37,.31)
-    sash(B,u,10.65,1.74,1.26,3)
+    B(joint,u,bottom-.135,.18,2.41,.12,.42)
+    B(cut,u,top+.165,.16,2.27,.28,.32)
+    B(sandstone,u,top+.285,.18,2.48,.093,.43)
+    B(granite,u,top+.145,.204,.35,.37,.31)
+    attic(B,u,court)
   }
 
   function buildRoof(){
@@ -424,16 +441,33 @@ function buildSouthGallery({box,copper},{stones,mould,sandstone,panes,chalk},blo
   }
 }
 
-function buildSouthEntrance(geometry,facades,block){
+// Højesteret: five courses wrap the foot; the upper flight fits between the
+// inner column bases. Each rail post lands the same distance behind a nosing.
+function southSteps({box,iron},{mould,sandstone},block,rod){
+  const rise=.178,run=.31,toe=10.75
+  for(let i=0;i<14;i++){
+    const depth=16-toe-i*run,width=i<5?14.4-i*.46:4.39
+    box(mould,port,(i+.5)*rise,16-depth/2,width,rise,depth)
+  }
+  block(port,13.375,14.4,5.25)
+  for(const s of [-1,1]){
+    const x=port+s*2
+    const postZ=i=>toe+i*run+.11,grip=i=>[x,(i+1)*rise+.8,postZ(i)]
+    for(const i of [4,7,10,13])rod(iron,[x,(i+1)*rise,postZ(i)],grip(i),.023)
+    rod(iron,grip(4),grip(13),.032)
+    rod(iron,grip(13),[x,14*rise+.8,15.1],.032)
+    // Stone cheeks return behind the projecting lantern plinths.
+    box(mould,port+s*4.21,1.245,14.56,4.03,.71,2.88)
+    box(sandstone,port+s*2.87,1.86,14.1,1.35,.52,.8)
+    box(sandstone,port+s*stairLamp,2.45,14,1.3,1.7,1)
+  }
+}
+
+function buildSouthEntrance(geometry,facades,block,rod){
   const {box,orb,cyl,obj,gold}=geometry
   const {stones,mould,sandstone,panes,scroll,masks,maskStone,archRing}=facades
   const granite=stones[0]
-  // Fourteen treads and a level landing at the door.
-  for(let i=0;i<14;i++){
-    const depth=5.25-i*.29,h=.178*(i+1)
-    box(mould,port,h/2,16-depth/2,14.4-i*.38,h,depth)
-  }
-  block(port,13.375,14.4,5.25)
+  southSteps(geometry,facades,block,rod)
   box(soot,port,5.72,15.73,4.55,6.48,.46)
   for(const s of [-1,1])doorAndColumns(s)
   fanlightAndPediment()
@@ -448,7 +482,7 @@ function buildSouthEntrance(geometry,facades,block){
     orb(gold,port+s*.23,3.72,15.11,.066,.089,.092)
     for(let offset of [2.91,5.51]){
       const a=port+s*offset
-      box(sandstone,a,1.62,15.22,1.43,3.24,1.55)
+      box(sandstone,a,2.42,15.25,1.43,1.64,1.5)
       cyl(sandstone,a,6.99,15.21,.52,7.42,.43)
       for(let [y,r,h] of [[3.26,.71,.18],[3.46,.63,.21],[10.49,.55,.19],[10.72,.69,.34]])
         cyl(granite,a,y,15.21,r,h)
@@ -475,10 +509,9 @@ function buildSouthEntrance(geometry,facades,block){
   }
 }
 
-function buildCourtFurnishings(geometry,facades,block){
-  const {obj,cyl,orb,shadow,square,iron,green}=geometry
-  const {mould}=facades
-  const rod=rodBuilder(obj,10)
+function buildCourtFurnishings(geometry,facades,block,rod){
+  const {obj,cyl,orb,shadow,box,iron,green}=geometry
+  const {mould,granite,scroll}=facades
   buildLanterns()
   for(let j=0;j<4;j++){
     const x=-90.7+j*2.39
@@ -489,29 +522,44 @@ function buildCourtFurnishings(geometry,facades,block){
   function buildLanterns(){
     const glass=new T.MeshStandardMaterial({color:0xddd8bc,emissive:0x413c2c,roughness:.24})
     function lantern(x,y,z){
-      cyl(iron,x,y,z,.17,.15,.235,6)
-      cyl(glass,x,y+.38,z,.18,.61,.318,6)
+      cyl(iron,x,y,z,.105,.12,.15,6)
+      cyl(glass,x,y+.31,z,.14,.5,.25,6)
       for(let j=0;j<6;j++){
-        const a=j*P/3,pt=(r,h)=>[x+r*Math.cos(a),y+h,z+r*Math.sin(a)]
-        rod(iron,pt(.2,.06),pt(.337,.71),.022)
+        const a=j*P/3,pt=(r,h)=>[x+r*Math.sin(a),y+h,z+r*Math.cos(a)]
+        rod(iron,pt(.14,.05),pt(.258,.57),.019)
       }
-      cyl(iron,x,y+.73,z,.385,.082,.39,6)
-      cyl(green,x,y+.9,z,.381,.27,.078,6)
-      orb(iron,x,y+1.09,z,.066,.104,.066)
+      cyl(iron,x,y+.59,z,.305,.07,.31,6)
+      cyl(green,x,y+.73,z,.303,.22,.065,6)
+      orb(iron,x,y+.91,z,.059,.09,.059)
     }
 
-    for(const [x,z] of [[-84,-57],[-63,-57],[-87.6,-44],[-87.6,-27],[-87.6,-8],[-87.6,9],[-87.6,26]]){
-      block(x,z,.67,.67);shadow(x,z,2,2,.047)
-      square(mould,x,.59,z,.73,1.15,.59)
-      cyl(iron,x,2.38,z,.104,2.55,.058)
-      for(let y of [1.21,1.34,3.42])cyl(iron,x,y,z,.155,.095,.134)
-      lantern(x,3.62,z)
+    function standard(x,z,offset){
+      block(x,z,.58,.58);shadow(x,z,2,2,.047)
+      cyl(granite,x,.55,z,.29,1.1,.26)
+      cyl(iron,x,2.01,z,.092,1.84,.054)
+      for(const y of [1.14,2.81])rod(iron,[x,y-.045,z],[x,y+.045,z],.125)
+      if(offset){
+        rod(iron,[x,2.9,z],[x+.09,3.15,z],.05)
+        rod(iron,[x+.07,3.15,z],[x+offset,3.15,z],.05)
+      }else{
+        rod(iron,[x,2.9,z],[x,3.15,z],.05)
+        for(const s of [-1,1])obj(scroll,iron,x+s*.125,2.9,z,.73,.73,.73)
+      }
+      lantern(x+offset,3.15,z)
     }
-    for(let s of [-1,1]){
-      const x=port+s*4.19
-      for(let k of [-1,1])for(let j of [-1,1])
-        rod(iron,[x+k*.28,2.53,14.94+j*.28],[x-k*.17,5.04,14.94-j*.17],.038)
-      lantern(x,5.04,14.94)
+
+    for(const x of [-82.4,-64.6])standard(x,-56.7,0)
+    for(const z of [-42,-24.5,-7,9.5,26.5])standard(-87.1,z,.34)
+    for(const s of [-1,1]){
+      const x=port+s*stairLamp
+      for(const y of [3.34,5])box(iron,x,y,14,.49,.08,.49)
+      for(const k of [-1,1])for(const j of [-1,1]){
+        const foot=[x+k*.19,3.36,14+j*.19]
+        rod(iron,foot,[x+k*.19,4.98,14+j*.19],.029)
+        rod(iron,foot,[x-k*.19,4.98,14+j*.19],.018)
+        rod(iron,foot,[x+k*.19,4.98,14-j*.19],.018)
+      }
+      lantern(x,5.04,14)
     }
   }
 }

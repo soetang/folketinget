@@ -926,6 +926,16 @@ for (const side of [-1,1]) {
     walk(foot)
   })
 }
+trip('Prins Jørgens Gård / between the stands and plinth, around the side stair', [
+  [-65,-12.75],[-62.8,-12.75],[-62.8,-1],[-56,9],[-57,11],[-57,17.8],[-55.3,17.8],
+].map(outside),()=>{
+  for (const [x,z] of [[-64,-13.4],[-64,-7],[-55.5,13],[-55.5,16.8]]) {
+    assert(!app.valid(x,z),'walked through ironwork or side steps')
+  }
+  const landing = app.linkHit([-55.5,3,13],[0,-1,0],3)
+  assert(landing,'missing side landing')
+  near(landing[1],1.65,.02,'side landing height')
+})
 trip('Slotspladsen / chapel approach and return',
   [[0,-94],[-15,-92],[-72,-92],[-76.22,-102.66],[-89,-102.66]].map(outside))
 test('chapel quay / crossing, rail and public walking boundary',()=>{
