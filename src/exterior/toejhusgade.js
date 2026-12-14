@@ -6,7 +6,7 @@ import * as T from 'three'
 const P=Math.PI,west=79.46,east=92,turn=47.21,table=112
 const coping=0xb4a592,shade=0x5c534b,slate=0x383c41
 
-const wicket=68,opening=1.38
+const wicket=68,opening=1.38,crossStart=42.82,crossEnd=46.34
 
 export function onToejhusgade(x,z){
   return z>41.55&&z<=table&&x>west+.58&&x<east-.78
@@ -35,30 +35,46 @@ function finishes({paint,tex},{dressedBox,linkBed}){
   })
   bond.wrapS=bond.wrapT=T.RepeatWrapping
   bond.repeat.set(1/4.5,1/2.5)
-  // S10: runoff collects just above the projecting foot of the ashlar.
-  const stain=paint(512,256,c=>{
-    c.fillStyle='#b9b1a3';c.fillRect(0,0,512,256)
-    for(let i=0;i<2300;i++){
-      const x=rnd()*512,h=8+185*rnd()**4*(.54+.46*Math.cos(x*P/64))
-      c.fillStyle=i%4?'#302c2512':'#fffce622'
-      c.fillRect(x,256-h,1+6*rnd(),h)
-    }
-    for(let i=0;i<18000;i++){
-      c.fillStyle=i%2?'#332f242a':'#ffffee32'
-      c.fillRect(512*rnd(),256*rnd(),2,2)
-    }
-  })
-  stain.wrapS=T.RepeatWrapping;stain.repeat.x=1/3.2
-  stain.repeat.y=1/1.53;stain.offset.y=-.75/1.53
-  stain.anisotropy=8
+  const stain=plinthWear(paint,rnd)
   return {
     tile:roofTiles(paint,rnd),
     stained:dressedBox(stain,0xffffff),
-    brick:dressedBox(bond,0xffffff),base:dressedBox(linkBed.map,0x9e9386),
+    brick:dressedBox(bond,0xeeeae4),foot:dressedBox(bond,0xcac5be),
+    base:dressedBox(linkBed.map,0x9e9386),
     wash:dressedBox(tex('limewash',.35,.35),0xcebfaa),
+    grey:dressedBox(tex('limewash',.24,.24),0xb9b4a9),
     white:dressedBox(tex('limewash',.35,.35),0xded7c9),
-    short:sash(paint,3),tall:sash(paint,7)
+    short:sash(paint,3),tall:sash(paint,7),
+    reflected:[sash(paint,3,true),sash(paint,7,true)]
   }
+}
+
+// S0, S6 and S10: broken patches at the bed and longer streaks by pipes.
+// One world-space strip covers both stable ranges without a repeating comb.
+function plinthWear(paint,rnd){
+  const w=2048,h=128
+  const map=paint(w,h,c=>{
+    c.fillStyle='#b4ada1';c.fillRect(0,0,w,h)
+    function patch(z,height){
+      const x=(z-41)*w/108
+      for(let j=0;j<52;j++){
+        const d=rnd()-.5,rise=height*(1-1.6*Math.abs(d))*(.36+.64*rnd())
+        c.fillStyle=j%4?'#302e271a':'#d7cdb91a'
+        c.fillRect(x+16*d,h-rise-rnd()*9,1+rnd()*2,rise)
+      }
+    }
+    for(let i=0;i<148;i++)patch(41+108*rnd(),9+85*rnd()**3)
+    for(const [a,b] of [[41,95],[95,148.2]])for(const bay of [3,7,11])
+      patch(a+(b-a)*bay/13-.53,118)
+    for(let i=0;i<35000;i++){
+      c.fillStyle=i%2?'#332f242a':'#ffffee32'
+      c.fillRect(w*rnd(),h*rnd(),1,1+rnd()*3)
+    }
+  })
+  map.repeat.set(1/108,1/1.53)
+  map.offset.set(-41/108,-.75/1.53)
+  map.anisotropy=8
+  return map
 }
 
 function roofTiles(paint,rnd){
@@ -76,19 +92,27 @@ function roofTiles(paint,rnd){
   return new T.MeshStandardMaterial({map,roughness:.88})
 }
 
-function sash(paint,rows){
-  const map=paint(144,rows*35+12,c=>{
-    c.fillStyle='#ece7db';c.fillRect(0,0,144,rows*35+12)
+function sash(paint,rows,bright=false){
+  const h=rows*35+12
+  const map=paint(144,h,c=>{
+    // A broad reflection behind the entire sash, not one sky per pane.
+    const sky=c.createLinearGradient(0,0,0,h)
+    const tones=bright?['#b3c2c8','#82949e','#565e62','#444c4e']:['#76858e','#495961','#32393e','#262b31']
+    const edge=bright?.55:.31
+    sky.addColorStop(0,tones[0]);sky.addColorStop(edge,tones[1])
+    sky.addColorStop(edge+.11,tones[2]);sky.addColorStop(1,tones[3])
+    c.fillStyle=sky;c.fillRect(0,0,144,h)
     for(let i=0;i<4;i++)for(let j=0;j<rows;j++){
       const x=5+33*i+Math.floor(i/2)*3,y=4+35*j+(j>=2?4:0)
-      c.fillStyle='#423b32';c.fillRect(x,y,30,32)
-      c.fillStyle=['#354146','#495454','#53616a'][(2*i+j)%3]
-      c.fillRect(x+2,y+2,28,30)
-      const sky=c.createLinearGradient(0,y+2,0,y+32)
-      sky.addColorStop(0,j<2?'#c5dae279':'#b8cbd44a')
-      sky.addColorStop(1,'#a5bac300')
-      c.fillStyle=sky;c.fillRect(x+2,y+2,28,30)
+      c.fillStyle=(i+2*j)%3?'#1a212736':'#e1e3d921'
+      c.fillRect(x,y,30,32)
+      c.fillStyle='#27252185';c.fillRect(x,y,30,3)
+      c.strokeStyle='#e3ded3';c.lineWidth=3
+      c.strokeRect(x-1.5,y-1.5,33,35)
     }
+    c.fillStyle='#e3ded3'
+    c.fillRect(69,0,6,h);c.fillRect(0,71,144,7)
+    c.lineWidth=10;c.strokeRect(0,0,144,h)
   })
   map.anisotropy=4
   return new T.MeshStandardMaterial({map,roughness:.5})
@@ -97,8 +121,10 @@ function sash(paint,rows){
 function windows({box,face},m,x,s){
   return (z,y,w,h,trim=coping)=>{
     box(shade,x+s*.045,y,z,.11,h+.15,w+.16)
-    face(h<1.6?m.short:m.tall,x+s*.111,y,z,w,h,s*P/2)
-    for(const a of [-1,1])box(trim,x+s*.083,y,z+a*(w+.15)/2,.18,h+.26,.12)
+    const cloudy=Math.sin(z*1.73+y*2.9)<(y>7?.26:-.42)
+    const pane=cloudy?m.reflected[Number(h>=1.6)]:h<1.6?m.short:m.tall
+    face(pane,x+s*.111,y,z,w,h,s*P/2)
+    for(const a of [-1,1])box(trim,x+s*.107,y,z+a*(w+.15)/2,.24,h+.26,.12)
     if(s>0){
       box(shade,x+.16,y-h/2-.116,z,.4,.11,w+.49)
       box(coping,x+.17,y-h/2-.04,z,.43,.056,w+.52)
@@ -132,14 +158,14 @@ function stableFront(g,m,block){
   const {box}=g
   // Build out from the low riding range at x=74.26, then the hall at 68.
   box(m.wash,76.86,9.12,44.105,5.2,5.22,6.21)
-  crossingReturn(g,m)
+  crossingReturn(g,m,block)
   box(m.wash,76.86,5.865,(turn+95)/2,5.2,11.73,95-turn)
   box(m.wash,71.15,5.8,80.9,6.32,11.6,28.2)
   box(m.wash,73.7,7.19,121.6,11.52,14.38,53.2)
   block(72.36,(turn+95)/2,14.2,95-turn)
   stableBays(g,m,block)
   // Return the plinth past the wash at the covered crossing.
-  for(const [a,b] of [[turn-.04,wicket-opening],[wicket+opening,148.2]]){
+  for(const [a,b] of [[41.39,crossStart],[crossEnd,wicket-opening],[wicket+opening,148.2]]){
     const z=(a+b)/2,d=b-a
     box(m.base,west,.37,z,.36,.74,d)
     box(m.base,west,1.5,z,.35,1.56,d)
@@ -157,16 +183,16 @@ function stableFront(g,m,block){
   box(slate,72.5,16.46,121.6,9.45,4.24,53.14)
 }
 
-// Turn the stable wall into the stepped passage. Keep the existing
-// transverse walk under a deep lintel rather than a floating upper floor.
-function crossingReturn({box},m){
-  const end=41.83,head=3.48
-  box(m.wash,78.71,head/2,(41+end)/2,1.5,head,end-41)
-  box(m.base,west,1.16,41.415,.36,2.32,.83)
-  box(coping,west,2.34,41.415,.49,.13,.83)
+// S0/S6: carry the stable base right up to the stair jamb. Keep the
+// transverse route to Ridebanen under a lower, narrower return.
+function crossingReturn({box},m,block){
+  const head=2.63,mid=(crossStart+crossEnd)/2
+  for(const [a,b] of [[41,crossStart],[crossEnd,turn]]){
+    box(m.wash,78.71,head/2,(a+b)/2,1.5,head,b-a)
+    block(78.845,(a+b)/2,1.77,b-a)
+  }
   box(m.wash,78.71,(head+6.51)/2,44.105,1.5,6.51-head,6.21)
-  for(let i=0;i<5;i++)box(m.wash,west,3.8+i*.604,44.105,.18,.58,6.21)
-  box(shade,west-.63,head,(turn+end)/2,1.45,.085,turn-end)
+  box(shade,west-.63,head,mid,1.45,.085,crossEnd-crossStart)
 }
 
 function stableBays(g,m,block){
@@ -347,7 +373,7 @@ function archiveReturn({box,cyl,iron,green},m){
 function museum(g,m){
   const {box}=g
   museumFront(g,m)
-  box(m.wash,106,5.49,66.25,28,10.98,19.5)
+  box(m.grey,106,5.49,66.25,28,10.98,19.5)
   box(m.base,91.98,.98,66.25,.28,1.96,19.5)
   // The stringcourse on the museum side stops at the paired arches (03).
   for(const [a,b] of [[56.5,59.61],[63.01,69.49],[72.89,76]])
@@ -355,6 +381,7 @@ function museum(g,m){
   for(const z of [61.31,71.19]){
     arch(g,91.84,z,1.28,3.64,1.54,shade,coping)
     for(const a of [-1,1])arch(g,91.78,z+a*.69,1.32,3.1,.56,slate,coping)
+    pairedHead(g,z)
     arch(g,east,z,7.49,9.05,.53,slate,shade)
   }
   box(coping,91.93,11,66.25,.5,.27,20)
@@ -362,27 +389,45 @@ function museum(g,m){
   gable(g,m.white,99,56.51,14,12.2,7.6,0)
   // The Tøjhuset ridge is perpendicular to the street.
   roof(g,m.tile,106,66.25,19.5,28,11,6.6,P/2)
-  gable(g,m.wash,91.99,66.25,19.5,11,6.6,-P/2)
-  box(m.brick,92.56,2.72,78.9,1.12,5.44,5.8)
+  gable(g,m.grey,91.99,66.25,19.5,11,6.6,-P/2)
   box(g.green,92.56,5.47,78.9,1.32,.19,5.8)
   connectingGate(g,m)
+}
+
+// S5/S7 resolve a round light above the pair and a projecting key.
+function pairedHead({box,obj,orb},z){
+  obj(new T.CylinderGeometry(.43,.43,.06,24),slate,91.76,4.15,z,1,1,1,0,0,P/2)
+  obj(new T.TorusGeometry(.45,.066,6,24),coping,91.68,4.15,z,1,1,1,P/2)
+  box(coping,91.7,5.48,z,.32,.56,.27)
+  for(const s of [-1,1])orb(shade,91.49,5.29,z+s*.082,.116,.107,.079)
+  orb(coping,91.43,5.19,z,.135,.118,.098)
 }
 
 // Tøjhusgade 02: black chevron boarding beneath the copper coping.
 // Extrusion face UVs are in metres, so the arch clips the upper boards.
 function connectingGate(g,m){
+  const wall=new T.Shape()
+  wall.moveTo(-2.9,0);wall.lineTo(-1.25,0)
+  wall.absarc(0,2.97,1.25,P,0,true)
+  wall.lineTo(1.25,0);wall.lineTo(2.9,0)
+  wall.lineTo(2.9,5.44);wall.lineTo(-2.9,5.44);wall.closePath()
+  const shell=new T.ExtrudeGeometry(wall,{depth:1.12,bevelEnabled:false,curveSegments:18})
+  const brick=new T.MeshStandardMaterial({map:m.brick.map,color:0xdfdbd2,roughness:.94})
+  g.obj(shell,brick,east+1.12,0,78.9,1,1,1,-P/2)
   const map=g.paint(256,128,c=>{
-    c.fillStyle='#252425';c.fillRect(0,0,256,128)
+    c.fillStyle='#393639';c.fillRect(0,0,256,128)
     for(let i=-4;i<=4;i++){
       const y=i*32
       c.beginPath();c.moveTo(0,y);c.lineTo(128,y+128);c.lineTo(256,y)
       c.lineWidth=5;c.strokeStyle='#111113';c.stroke()
-      c.lineWidth=1;c.strokeStyle='#514d4b';c.stroke()
+      c.lineWidth=1;c.strokeStyle='#857d74';c.stroke()
     }
   })
   map.wrapS=map.wrapT=T.RepeatWrapping
   map.repeat.set(.8,1.6);map.offset.x=.5;map.anisotropy=4
-  arch(g,east,78.9,0,2.97,1.25,new T.MeshStandardMaterial({map,roughness:.79}),shade)
+  arch(g,east+.51,78.9,0,2.97,1.25,new T.MeshStandardMaterial({map,roughness:.79}),shade)
+  g.box(g.iron,east+.4,2.97,78.9,.18,.16,2.5)
+  g.box(g.iron,east+.42,1.5,78.9,.11,3,.064)
   // Alternating projecting brick courses return at the first corner.
   for(let i=0;i<19;i++){
     const width=i%2?.46:.68
@@ -414,33 +459,67 @@ function tiledSlopes(geometry){
   geometry.setAttribute('uv',uv)
 }
 
+// S4/S8/S10: the lower belt stops at the recessed entrance. Keep the
+// narrow threshold, shaded returns and glazed light under the stone head.
+function brickEntrance({box,face,iron},m,z){
+  const stone=0x897e70
+  for(const s of [-1,1]){
+    box(stone,east+.12,2.26,z+s*.91,.49,4.52,.17)
+    box(shade,east+.34,2.19,z+s*.8,.18,4.38,.083)
+  }
+  box(shade,east+.2,4.46,z,.56,.14,1.93)
+  box(stone,east-.09,4.61,z,.35,.19,2.09)
+  box(iron,east+.41,2.19,z,.046,4.38,1.78)
+  face(m.short,east+.37,3.8,z,1.54,1.05,-P/2)
+  box(stone,east+.06,3.19,z,.74,.15,1.81)
+  box(shade,east+.29,3.05,z,.22,.13,1.58)
+  box(0x423930,east+.35,1.59,z,.06,2.8,1.51)
+  for(const s of [-1,1])box(0x332d29,east+.304,1.58,z+s*.356,.04,2.56,.638)
+  box(stone,east+.114,.115,z,.69,.23,1.8)
+}
+
+// The brick wall is split in plan rather than hiding a door against
+// solid masonry. The back of the recess is 44 cm behind the building line.
+function brickRange({box},m,start,end,door){
+  const mid=(start+end)/2,d=end-start
+  box(m.brick,99.5,7.71,mid,15,6.38,d)
+  box(m.foot,99.72,2.26,mid,14.56,4.52,d)
+  for(const [a,b] of [[start,door-.95],[door+.95,end]]){
+    const z=(a+b)/2
+    box(m.foot,east+.22,1.48,z,.44,.52,b-a)
+    box(m.brick,east+.22,3.13,z,.44,2.78,b-a)
+    box(0x83796b,east,1.87,z,.47,.28,b-a)
+    box(shade,east-.04,1.71,z,.44,.06,b-a)
+  }
+  for(const [y,h,t,mat] of [[6.88,.21,.47,shade],[10.61,.14,.66,shade],
+    [10.78,.2,.91,0x443f3c],[10.91,.094,1.08,slate]])
+    box(mat,east,y,mid,t,h,d+.08)
+}
+
 function staldmester(g,m){
   const {box}=g
-  const start=81.8,end=191.8,mid=(start+end)/2
-  // Leave the cellar lights open through the front course of brick.
-  box(m.brick,99.5,6.06,mid,15,9.68,end-start)
-  box(m.brick,99.65,.61,mid,14.7,1.22,end-start)
-  const pitch=(end-start)/33
+  const start=81.8,end=191.8
+  const pitch=(end-start)/33,door=7
+  brickRange(g,m,start,end,start+(door+.5)*pitch)
   const glass=windows(g,m,east,-1)
   for(let j=0;j<33;j++){
     const z=start+(j+.5)*pitch
     glass(z,8.52,1.27,2.67,shade)
-    if(j===7){
-      box(m.brick,east+.15,.61,z,.3,1.22,pitch)
-      box(g.iron,east-.13,2.26,z,.31,4.52,1.9)
-    }
-    else{
+    if(j===door){
+      brickEntrance(g,m,z)
+      const span=pitch/2-.95
+      for(const s of [-1,1])box(m.foot,east+.22,.61,z+s*(.95+span/2),.44,1.22,span)
+    }else{
       glass(z,3.72,1.27,2.83,shade)
       cellar(g,m,z,pitch)
     }
     if(j%5===1)box(shade,east-.21,5.45,z+1.6,.109,10.9,.108)
     if(j%3===1){
       box(m.brick,99.5,15.3,z,1.17,3.68,1.24)
+      box(shade,99.5,16.22,z,1.24,.083,1.32)
       box(shade,99.5,17.1,z,1.35,.19,1.42)
     }
   }
-  for(const [y,h,mat] of [[1.87,.28,coping],[6.88,.21,shade],[10.82,.38,shade]])
-    box(mat,east,y,mid,.47,h,end-start+.08)
   // S4: the end nearest the low copper-capped wall slopes back
   // towards the first chimney, leaving the pale gable visible beyond.
   const a=[-7.7,0,0],b=[7.7,0,0],c=[0,4.52,5],d=end-start
@@ -454,18 +533,18 @@ function staldmester(g,m){
 }
 
 function cellar({box,iron},m,z,pitch){
-  const jamb=(pitch-1.6)/2
+  const stone=0x897f71,jamb=(pitch-1.6)/2
   for(const s of [-1,1]){
-    box(m.brick,east+.15,.61,z+s*(.8+jamb/2),.3,1.22,jamb)
+    box(m.foot,east+.22,.61,z+s*(.8+jamb/2),.44,1.22,jamb)
     const pane=z+s*.36
     box(slate,east+.258,.65,pane,.048,.73,.68)
     for(const t of [-1,1])box(iron,east+.21,.65,pane+t*.109,.046,.73,.03)
     box(iron,east+.21,.65,pane,.046,.033,.68)
-    box(coping,east+.107,.65,z+s*.754,.355,.78,.111)
+    box(stone,east+.107,.65,z+s*.754,.355,.78,.111)
   }
-  box(coping,east+.102,.65,z,.36,.78,.088)
-  box(coping,east+.1,1.11,z,.37,.22,1.6)
-  box(coping,east+.08,.15,z,.41,.3,1.6)
+  box(stone,east+.102,.65,z,.36,.78,.088)
+  box(stone,east+.1,1.11,z,.37,.22,1.6)
+  box(stone,east+.08,.15,z,.41,.3,1.6)
 }
 
 function paving({paint,box,face,tex},f){
@@ -490,15 +569,18 @@ function paving({paint,box,face,tex},f){
   asphalt.wrapT=T.RepeatWrapping;asphalt.repeat.y=10;asphalt.anisotropy=8
   const road=new T.MeshStandardMaterial({map:asphalt,roughness:.95})
   face(road,86.21,.012,116,7.56,152,0,-P/2)
-  const flag=f.dressedBox(tex('limewash',.61,.61),0xc7b8a7)
-  const setts=f.dressedBox(tex('granite_tilediff',2.2,1.65),0xffffff)
+  // S0/S5: two muted runs of flags, narrow joints of small setts and
+  // a broader brown stone margin against the stable plinth.
+  const flag=f.dressedBox(tex('limewash',.61,.61),0xa19788)
+  const setts=f.dressedBox(tex('granite_tilediff',2.2,1.65),0xffead5)
+  setts.color.multiplyScalar(2.35)
   box(setts,80.9,.004,94.82,2.88,.028,106.36)
   box(setts,91,.004,116.5,2,.028,151)
   for(const [x,a,b] of [[81.43,41.64,148],[91.02,41,192]]){
     const n=Math.ceil((b-a)/1.15),d=(b-a)/n
     for(let j=0;j<n;j++){
       const z=a+d*(j+.5)
-      for(const s of [-1,1])box(flag,x+s*.37,.016,z,.636,.038,d-.014)
+      for(const s of [-1,1])box(flag,x+s*.37,.016,z,.65,.038,d-.021)
       box(flag,x<85?82.34:90.08,.02,z,.18,.04,d-.011)
     }
   }

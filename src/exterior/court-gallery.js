@@ -1,3 +1,4 @@
+import {wicketHeight,wicketFlight} from './wicket-flight.js'
 import * as T from 'three'
 import {finishSurface} from './vaults.js'
 
@@ -10,12 +11,14 @@ const wicket=80.98,half=.76,back=42.32
 export function galleryHeight(x,z){
   const u=Math.abs(x-73)
   if(z>41.55&&Math.abs(u-7.2)>2.24)return 0
+  if(z>=turn&&Math.abs(x-wicket)<=half)return wicketHeight(z,turn,landing)
   const approach=Math.min((z-toe)/going,(side-73-u)/.26)
   const descent=u<2.24&&z<back?steps:(exit-z)/going
   return rise*Math.max(0,Math.min(steps,approach+.5,descent+.5))
 }
 
-function stairFlights({box,shadow},{linkBed,dressedBox}){
+function stairFlights(g,{linkBed,dressedBox}){
+  const {box,shadow}=g
   // Use world-space joints on the long runs and the landing flags.
   const flags=dressedBox(linkBed.map,0x8e8984)
   const flight=(x,w)=>{
@@ -35,7 +38,7 @@ function stairFlights({box,shadow},{linkBed,dressedBox}){
     shadow(x,39.14,5,4,landing+.012)
   }
   flight(65.8,4.48)
-  flight(wicket,2*half)
+  wicketFlight(g,wicket,turn,landing)
 }
 
 // A round or segmental cut-out. Continue the spandrel up to the high
@@ -62,7 +65,10 @@ function soffit({obj},m,x,y,z,r,rise,top,depth){
 
 // Keep a single red plinth under the pale street elevation. The two
 // deep bottom courses in F-detail3s give way to shallower header stones.
-function streetPlinth({box,iron},f,red){
+function streetPlinth({box,iron},f){
+  // S0: dull rose and grey stones with mottled faces on the street side.
+  const red=[0xa48779,0xb1988d,0x806e67,0x99827b].map((color,i)=>
+    new T.MeshStandardMaterial({map:f.ashMaps[i],color,roughness:.94}))
   const courses=[0,.84,1.63,2.1,2.58]
   const stone=(m,a,b,y,h)=>box(m,(a+b)/2,y,41.105,b-a,h,.51)
   for(const [a,b] of [[77.96,wicket-half],[wicket+half,85.16],[89.64,90.52],[91.56,92]]){
@@ -94,15 +100,20 @@ function streetPlinth({box,iron},f,red){
 function archivePassage(g,f,block,wash,red){
   const {box}=g
   const head=2.19
+  const lining=[0x887368,0x806956,0x91786d].map((color,i)=>
+    new T.MeshStandardMaterial({color,map:f.ashMaps[i],roughness:.94}))
   const reveal=f.limewash(0x514540,.97,true)
   for(const s of [-1,1]){
     const edge=80.2+s*2.24,jamb=wicket+s*half
     const x=(edge+jamb)/2,w=Math.abs(edge-jamb)
     block(x,40.8,w,2.06)
-    box(red[2],x,head/2,40.48,w,head,1.06)
+    box(red[2],x,head/2,40.4,w,head,.9)
     // Shade the inside returns and carry the beds down the short flight.
-    for(let i=0;i<4;i++)
-      box(0x463c38,jamb+s*.009,(i+.5)*head/4,40.64,.026,head/4-.019,1.36)
+    const beds=[0,.84,1.63,2.1,head]
+    for(let i=0;i<4;i++){
+      const lo=beds[i],hi=beds[i+1]
+      box(lining[i%3],jamb+s*.008,(lo+hi)/2,40.67,.042,hi-lo-.012,1.416)
+    }
     box(wash,x,(3.3+head)/2,40.405,w,3.3-head,.91)
     const n=Math.ceil(w/1.05),run=w/n
     for(let i=0;i<4;i++)for(let j=0;j<n;j++)
@@ -121,7 +132,7 @@ function archivePassage(g,f,block,wash,red){
   }
   box(red[2],wicket,3.285,39.9,.45,.11,.14)
   box(red[2],wicket,2.7,40.9,2*half,.24,.31)
-  streetPlinth(g,f,red)
+  streetPlinth(g,f)
 }
 
 function lowArcade(g,f,block,wash,vault){

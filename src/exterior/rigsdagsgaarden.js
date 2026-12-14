@@ -825,6 +825,7 @@ function buildArcade(geometry,facades,block){
   const dressings=[0xf2efe6,0xeeeae1]
   const dressedReturn=returnBlock()
   const lining=limewash(0xbab2a6,.95,true)
+  const streetVault=limewash(0x908477,.95,true) // S9: shaded barrel above the street lamp
   finishLining()
   // F-rig24: the lower fan joints turn horizontal before reaching
   // the pier axes. The central joint pair runs up to the sill key.
@@ -850,7 +851,7 @@ function buildArcade(geometry,facades,block){
   buildWestGallery(geometry,facades,ash,pale,hood)
   for(let i=0;i<5;i++){
     const x=58.6+i*pitch
-    obj(vault,lining,x,spring,39,1,1,depth)
+    obj(vault,i===4?streetVault:lining,x,spring,39,1,1,depth)
     box(joint,x,11.86,39.93,pitch,2.72,depth)
     for(const s of [-1,1])buildJamb(x,i,s)
     for(const s of [-1,1])buildBayFace(x,i,s)
