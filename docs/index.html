@@ -48,6 +48,20 @@ button:hover { background: #ffffff24 }
 button:focus-visible, a:focus-visible { outline: 3px solid #ffda84; outline-offset: 1px; box-shadow: 0 0 0 2px #17232d }
 nav .active { background: #fffaf0; color: #221f1c }
 #full { width: 46px; height: 46px }
+#about {
+  position: fixed; top: var(--map-top); left: var(--inset); z-index: 2;
+  background: var(--glass); border: var(--edge); min-height: 44px;
+}
+#about:hover { background: #14202b }
+body.hide #about, #atlas:not([hidden]) ~ #about { display: none }
+#model-info {
+  width: min(420px, 92vw); border: var(--edge); border-radius: 18px;
+  background: #142230; color: inherit; padding: 24px; user-select: text;
+}
+#model-info::backdrop { background: #08152288 }
+#model-info h2 { margin: 0; font: 26px Georgia, serif }
+#model-info p { font: 16px/1.5 Arial, sans-serif }
+#model-info button { margin-left: auto; background: #fffaf0; color: #142230; min-width: 76px }
 #full:hover { background: #263d50 }
 footer, #enter {
   left: 50%; transform: translateX(-50%); bottom: 24px;
@@ -246,6 +260,14 @@ body.hide :is(header, aside, footer, #pad, #portraitPrompt), [hidden], #atlas:no
   <p>Trappen ved paternosteren og vejen bag logens stole er en fortolkning.</p>
   <div id="destinations" role="group" aria-label="Vælg destination"></div>
 </section>
+<button id="about" aria-haspopup="dialog" aria-controls="model-info">
+  <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 7v.5M10 11h2v6m-2 0h4"/></svg>Om modellen
+</button>
+<dialog id="model-info" aria-labelledby="model-title" aria-describedby="model-description">
+  <h2 id="model-title">Om modellen</h2>
+  <p id="model-description">En uofficiel, digital fortolkning af Christiansborg baseret på offentligt tilgængelige kilder. Modellen tager sig kunstneriske friheder og gengiver ikke nødvendigvis de faktiske forhold.</p>
+  <form method="dialog"><button>Luk</button></form>
+</dialog>
 <footer><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span> Gå / rul<i></i><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6V10"/></svg> Træk for at se dig omkring<i></i><kbd>Shift</kbd> Løb<i></i><span><kbd>H</kbd> &nbsp;Skjul knapper</span></footer>
 <div id="boxSeats" role="group" aria-label="Skift plads i Kongelogen" hidden>
   <button id="boxPrev" aria-label="Plads til venstre">‹</button>

@@ -1,5 +1,7 @@
 # En gåtur på Christiansborg
 
+En uofficiel, digital fortolkning af Christiansborg baseret på offentligt tilgængelige kilder. Modellen tager sig kunstneriske friheder og gengiver ikke nødvendigvis de faktiske forhold.
+
 [Start på Ridebanen](https://soetang.github.io/folketinget/) · [Gå direkte til Folketingssalen](https://soetang.github.io/folketinget/#folketingssalen)
 
 Træk med fingeren eller musen for at se dig omkring. Træk i cirklen nederst til venstre på telefonen, eller brug W/A/S/D på computeren. Vælg **Kort** for at hoppe til et andet sted. Følg skiltene ved elevatoren, grundloven og tilhørerpladserne.

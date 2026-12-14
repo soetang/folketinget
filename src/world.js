@@ -664,6 +664,11 @@ if(show){
 }
 $('maptoggle').onclick=()=>setMapOpen($('atlas').hidden)
 $('dismiss').onclick=()=>setMapOpen(false)
+$('about').onclick=()=>{
+ clearControls()
+ $('model-info').showModal()
+}
+$('model-info').onkeydown=e=>e.stopPropagation()
 addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return
 if(e.code==='Escape')setMapOpen(false)
 if(e.code==='KeyM')$('maptoggle').click()
