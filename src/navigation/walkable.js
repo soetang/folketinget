@@ -1,3 +1,4 @@
+import {stairBlocksLobby} from './box-route.js'
 import {apronToe,stairRun} from './elevation.js'
 import {tingStairOpen} from '../exterior/ting-stair.js'
 import {onToejhusgade} from '../exterior/toejhusgade.js'
@@ -247,6 +248,7 @@ export function walkableAreas({
   return readingRoom(u,v)
  }
  function liftLandingOpen(u,v){
+  if(stairBlocksLobby(41-v,u-18.5))return false
   if(v>=18.35&&u>=-43.09)return false
   return u< -40.59&&v<22.74
  }

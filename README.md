@@ -12,6 +12,8 @@ Vælg [Gå til talerstolen](https://soetang.github.io/folketinget/#talerstolen) 
 
 [Spørgetime](https://soetang.github.io/folketinget/#spoergetime) viser et flytbart skråbord med mikrofon midt foran formandspladsen, som ved [spørgetimen med statsministeren den 9. december 2025](https://www.ft.dk/samling/20251/salen/M25/index.htm). Vælg **Folketingssalen** for at gå tilbage til opstillingen med fri midtergang. Begge opstillinger er fortolkninger.
 
+[Kongelogen](https://soetang.github.io/folketinget/#kongelogen) starter ved trappen ved paternosteren. Gå op, vend på reposen og fortsæt ad gangen til de to røde sidetrapper. Tryk **E** eller **Sæt dig** ved den ønskede række. Skift plads med pilene, og rejs dig for at komme tilbage til samme trappe. Forbindelsen bag logen er en fortolkning af de historiske planer.
+
 Vælg [Galleriet](https://soetang.github.io/folketinget/#galleriet) på kortet for at se fem digitale landskaber. Tryk på **Virtuelt galleri** eller **F**, og bladr med **Forrige** og **Næste** eller **←/→**.
 
 Fra [Forhallen](https://soetang.github.io/folketinget/#forhallen) kan du gå ligeud gennem den åbne glasdør mellem de to nicher. Drej til højre for at tage [Hovedtrappen](https://soetang.github.io/folketinget/#hovedtrappen) mod Folketingssalen eller til venstre for at gå op mod Landstingssalen. Glasdøren, figurerne i nicherne og de brede nederste trin er fortolket efter [tavle 1](https://user-9y8ca5x.cld.bz/RigsdagenPaaChristiansborg-1926/18/) og [tavle 2](https://user-9y8ca5x.cld.bz/RigsdagenPaaChristiansborg-1926/19/) i *Rigsdagen paa Christiansborg* fra 1926. Begge trappeløb har to mellemreposer i modellen. Trinantal, mål og lampernes placering er skønnet.

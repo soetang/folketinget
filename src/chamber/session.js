@@ -45,7 +45,7 @@ export function chamberSession(geometry,timber,{hall,daylight,focusView,clearCon
   if(table.visible&&x>=-1.33&&x<=-.74&&Math.abs(z)<.41)return 'Spørgetime'
   if(onSpeakerRoute(x,z)&&x<2.17&&z< -2.8)return 'Talerstolen'
  }
- function update(position,inside,button,look){
+ function update(position,inside,look){
   const x=position.x-41,z=position.z+73
   const title=inside&&microphone(x,z)
   if(!title){
@@ -53,14 +53,14 @@ export function chamberSession(geometry,timber,{hall,daylight,focusView,clearCon
    return
   }
   speech.update()
-  button.hidden=false
-  button.textContent=speech.active?'E  ·  Afslut tale':'E  ·  Hold tale'
-  return ()=>{
+  const label=speech.active?'E  ·  Afslut tale':'E  ·  Hold tale'
+  function activate(){
    if(speech.active)return speech.stop()
    look(title==='Spørgetime'?-Math.PI/2:Math.PI,-.21)
    clearControls()
    speech.start(title)
   }
+  return {label,activate}
  }
  return {reset,update,table,get editing(){return speech.editing}}
 }

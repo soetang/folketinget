@@ -252,6 +252,12 @@ function render(p){
  // The gallery and the visitor stairs overlap the upper hall in plan.
  const {x,z}=p
  if(walkState.mode==='royal')return drawRoyal(x,z)
+ // The box door looks back over the reading rooms. Both floors
+ // share the opening, including when facing away from the chamber.
+ if(walkState.mode==='box'){
+  publicGallery.visible=true
+  return drawMainFloors(x,z,false)
+ }
  const chamber=atChamber(walkState,x,z)
  publicGallery.visible=!!walkState.visitorLayer||chamber
  if(chamber&&facesChamberInterior(z))return drawLayer(hall,true)

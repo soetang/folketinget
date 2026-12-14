@@ -1,3 +1,4 @@
+import {boxPlan,boxMap} from '../chamber/box-seats.js'
 import {stairFlights} from './elevation.js'
 import {royalPlans,royalMap} from './royal-map.js'
 import {westAxis} from '../city/west-approach.js'
@@ -17,6 +18,7 @@ const {portalZ}=rooms
 // on the enlarged visitor plan.
 const walkPlans={
  ...royalPlans,
+ box:boxPlan,
  grounds:{
   label:'Slottet og gårdportene',projection:[.852,1.341,-1.272,.821,542,269],
   placeAt:groundsPlace
@@ -47,6 +49,7 @@ const walkPlans={
 }
 function walkLayer(){
  if(walkState.mode==='royal')return walkState.upper?'royal':'arrival'
+ if(walkState.mode==='box')return 'box'
  if(walkState.mode==='red')return 'red'
  if(walkState.visitorLayer)return 'visitor'
  if(walkState.mode==='outside')return 'grounds'
@@ -160,7 +163,11 @@ function drawWalkMap(x,z,layer=walkLayer()){
  dot.style.top=`clamp(8px, ${100*(b*x+d*z+f)/h}%, calc(100% - 8px))`
 }
 function indoorMap(layer,projection){
+   if(layer==='box')return boxMap()
    if(Object.hasOwn(royalPlans,layer))return royalMap(layer,projection)
+   return parliamentaryMap(layer,projection)
+}
+function parliamentaryMap(layer,projection){
    const [a,b,c,d,e,f]=projection
    const visitor=layer==='visitor'
    let drawing,labels

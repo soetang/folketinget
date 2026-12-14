@@ -163,8 +163,9 @@ function lobby(geometry,timber,oak,weave){
   for(const [u,v,w,d] of [[-44.75,19.15,4.5,8.4],[-41.25,16.8375,2.5,3.775]]){
     box(grey,u,.014,v,w,.028,d)
     face(carpet,u,.031,v,w,d,0,-P/2)
-    box(white,u,4.665,v,w,.21,d)
   }
+  box(white,-44.75,4.665,19.15,4.5,.21,8.4)
+  box(white,-42,4.665,16.8375,1,.21,3.775)
   // Recess the glazed leaves between the white casings.
   box(grey,-46.455,2.31,14.95,1.09,4.62,.276)
   box(grey,-43.295,2.31,14.95,1.59,4.62,.276)
@@ -234,42 +235,88 @@ function liftOpening(box,{white}){
   wall(shadow,0,2.5,9.98,10.06,-2.175,2.175)
 }
 
-// An abbreviated flight to a windowed half-landing. No onward door.
-// The timber noses and rail finish behind the plane of the bank.
-function stairReturn({box,orb,cyl,obj},timber,oak){
-  const {white,walnut,brass,glow}=timber
-  const mid=16.95
-  box(white,-38.56,2.29,15.275,3.16,4.58,.27)
-  box(white,-38.56,2.29,18.6075,3.16,4.58,.235)
-  box(white,-36.91,2.29,mid,.14,4.58,3.46)
-  box(white,-38.49,4.665,mid,3.02,.21,3.46)
+// Return stair beside the lift, fitted to the intermediate plan. The
+// lower lobby passes under six treads of the returning run.
+function stairReturn(geometry,timber,oak){
+  const {box,obj}=geometry,{white}=timber
   const arch=new T.Shape()
-  arch.moveTo(-1.54,2.14)
-  arch.absarc(0,2.14,1.54,P,0,true)
-  arch.lineTo(1.54,4.56);arch.lineTo(-1.54,4.56)
-  obj(new T.ExtrudeGeometry(arch,{depth:.23,bevelEnabled:false,curveSegments:18}),
-    white,-40.139,0,mid,1,1,1,P/2)
-  for(let i=0;i<8;i++){
-    const u=-39.86+i*.28,h=.03+(i+1)*.164
-    box(oak,u,h/2,mid,.28,h,3.08)
-    box(walnut,u-.132,h-.014,mid,.067,.036,3.08)
-    if(i%2===0)cyl(brass,u,h+.43,mid,.025,.89)
-  }
-  box(oak,-37.38,.671,mid,.8,1.342,3.08)
-  const slope=Math.atan(.164/.28)
-  for(const v of [15.5,mid,18.4]){
-    box(walnut,-38.87,1.628,v,2.57,.077,.085,0,0,slope)
-    box(walnut,-37.39,2.277,v,.81,.077,.085)
-  }
-  for(const a of [-1,1]){
-    box(white,-38.86,.753,mid+1.507*a,2.53,.168,.075,0,0,slope)
-    box(glow,-37.001,2.985,mid+.397*a,.035,2.33,.725)
-    orb(glow,-39.28,2.66,mid+1.45*a,.108,.13,.087)
-    box(brass,-39.28,2.615,mid+1.45*a,.225,.129,.19)
-  }
-  for(let i=0;i<3;i++)box(white,-37.03,2.39+i*.59,mid,.072,.036,1.59)
+  arch.moveTo(-.74,2.25)
+  arch.absarc(0,2.25,.74,P,0,true)
+  arch.lineTo(.74,7.92);arch.lineTo(-.74,7.92)
+  obj(new T.ExtrudeGeometry(arch,{depth:.18,bevelEnabled:false,curveSegments:18}),
+    white,-41.5,0,17.72,1,1,1,P/2)
+  box(white,-39.875,3.96,16.95,3.25,7.92,.12)
+  box(white,-39.24,3.96,18.6075,4.52,7.92,.235)
+  box(white,-39.24,5.4,15.275,4.52,5.04,.27)
+  box(white,-38.56,1.44,15.275,3.16,2.88,.27)
+  box(white,-40.75,2.795,15.18,1.5,.17,.46)
+  box(white,-40.75,3.95,15.045,1.5,2.14,.19)
+  box(oak,-41.525,4.90,16.15,.05,.14,1.48)
+  box(white,-40.07,1.44,16.15,.14,2.88,1.48)
+  box(white,-40.75,2.84,16.15,1.5,.08,1.48)
+  box(white,-36.91,3.96,16.95,.14,7.92,3.55)
+  box(white,-39.24,7.98,16.95,4.52,.12,3.55)
+  box(oak,-37.615,1.2625,16.95,1.27,2.525,3.08)
+  for(const s of [-1,1])stairFlight(geometry,timber,oak,s)
+  courtLanding(geometry,timber)
+  galleryPassage(geometry,timber,oak)
 }
 
+// Fourteen rises with thirteen quarter-metre goings on either side
+// of the spine. The turn is a single level platform across both runs.
+function stairFlight({box,cyl},{white,walnut,brass},oak,s){
+  const rise=4.99/28,v=16.95+s*.77
+  for(let i=0;i<13;i++){
+    const u=-41.375+i*.25,y=2.525-s*(13-i)*rise
+    const base=s<0&&i<6?2.88:0
+    box(oak,u,(base+y)/2,v,.25,y-base,1.48)
+    box(walnut,u-s*.119,y-.016,v,.05,.034,1.48)
+  }
+  if(s>0)box(walnut,-38.24,2.509,v,.05,.034,1.48)
+  const slope=Math.atan(rise/.25)*s
+  for(const a of [-1,1]){
+    const rail=v+a*.642,h=3.425-s*rise*7
+    box(walnut,-39.875,h,rail,Math.hypot(3.25,13*rise),.072,.075,0,0,slope)
+    box(white,-39.875,h-.85,v+a*.71,Math.hypot(3.25,13*rise),.27,.065,0,0,slope)
+    for(let i=0;i<=12;i+=3){
+      const u=-41.375+i*.25,y=h+s*(i-6)*rise
+      cyl(brass,u,y-.094,rail,.017,.155)
+      box(brass,u,y-.16,rail+a*.052,.035,.035,.11)
+    }
+  }
+}
+
+function courtLanding({box,orb},{white,brass,glow}){
+  for(const a of [-1,1]){
+    box(glow,-37.001,4.85,16.95+a*.47,.035,3.18,.88)
+    box(white,-37.04,4.85,16.95+a*.938,.13,3.37,.078)
+    box(white,-37.042,4.85,16.95+a*.47,.081,3.18,.028)
+    box(brass,-38.9,5.65,16.95+a*1.52,.16,.34,.06)
+    box(brass,-38.9,5.58,16.95+a*1.425,.045,.045,.18)
+    orb(glow,-38.9,5.72,16.95+a*1.36,.1,.15,.1)
+  }
+  box(white,-37.04,4.85,16.95,.12,3.18,.075)
+  for(let i=0;i<=6;i++)box(white,-37.062,3.26+i*.53,16.95,.084,i===3?.09:.036,1.84)
+  box(white,-37.1,3.22,16.95,.24,.085,2.06)
+}
+
+// Meet the box suite flush at hall u=-47 (world Z=-65.5).
+function galleryPassage({box,orb,cyl},{white,brass,glow,walnut},oak){
+  box(oak,-44.25,4.995,16.2,5.5,.05,2.44)
+  box(white,-44.25,7.98,16.2,5.5,.12,2.44)
+  box(white,-41.38,6.47,15.06,.24,2.9,.16)
+  for(const a of [-1,1]){
+    const v=16.2+a*1.16
+    box(walnut,-44.25,5.10,v,5.5,.16,.12)
+    box(painted,-44.25,6.47,v,5.5,2.58,.12)
+    box(white,-44.25,7.84,v,5.5,.16,.12)
+  }
+  for(const u of [-42.8,-45.6]){
+    cyl(brass,u,7.88,16.2,.135,.08)
+    orb(glow,u,7.77,16.2,.21,.128,.21)
+    cyl(brass,u,7.735,16.2,.211,.024)
+  }
+}
 function readingThreshold(box,{white,brass},oak){
   frame(box,white,-47,17.25,P/2,.83)
   box(oak,-47,.04,17.25,.285,.019,1.66)

@@ -1,3 +1,5 @@
+import {boxSeats} from './chamber/box-seats.js'
+import {boxFloor,boxOpen,entry as atBoxStair,leavingStair} from './navigation/box-route.js'
 import {chamberSession,speakerRise} from './chamber/session.js'
 import {createRoyalWing,royalStops,atRoyalGate,royalHeight} from './royal/wing.js'
 import {castingFinishes} from './render/bronze.js'
@@ -190,7 +192,7 @@ const walkState={
   get yaw(){return yaw},
   get walk(){return walk},
   get visitorLayer(){return visitorLayer},
-  get seatView(){return seatView},
+  get seatView(){return seatView||loge.seated},
   get tm(){return tm}
 }
 
@@ -326,7 +328,7 @@ function rideLift(p){
 }
 
 function updateLifts(dt,dx,dz){
- const p=C.position,btn=$('enter')
+ const p=C.position
  advanceLiftCars()
  actionHandler=null
  if(waiting)boardWhenReady(p,dt)
@@ -334,8 +336,7 @@ function updateLifts(dt,dx,dz){
  if(riding)label=rideLift(p)
  else if(waiting)label='Venter på elevatoren…'
  else label=offerLift(p,dx,dz)
- btn.hidden=!label
- btn.textContent=label
+ return label
 }
 
 buildSideWing(geometry,{ground})
@@ -345,6 +346,7 @@ const visitor=buildGalleryStair(geometry,timber,rooms,{glass,visitorStone,visito
 const redHall=buildRedHall(geometry,rooms)
 const actors=populateScenes(geometry,rooms,{out,hall,pmPreview,ground,lifts,visitor,redHall})
 const {walkers}=actors
+const loge=boxSeats({$,look:faceAudience,clearControls,focusView})
 const session=chamberSession(geometry,timber,{
  hall,daylight,focusView,clearControls
 })
@@ -404,9 +406,7 @@ function seatControl(p){
  if(visitorLayer!=='gallery')return
  const row=Math.floor((p.z+73-11.02)/1.25+.5)
  if(!seatView&&(Math.abs(p.x-41)>.87||row<0||row>2))return
- const b=$('enter')
- b.textContent=seatView?'E  ·  Rejs dig':'E  ·  Sæt dig'
- b.hidden=false
+ const label=seatView?'E  ·  Rejs dig':'E  ·  Sæt dig'
  actionHandler=()=>{
   if(seatView){
    p.x=41+Math.sign(p.x-41)*.45
@@ -421,6 +421,7 @@ function seatControl(p){
   }
   clearControls()
  }
+ return label
 }
 // The legal strips overlap across the sill: a step can cross from either
 // side without changing the walker position, heading or held controls.
@@ -439,14 +440,19 @@ function groupRoomClear(x,gap){
  return x<3.85||x>9.11||gap>4.23
 }
 function valid(x,z,from){
+ if(mode==='box')return !loge.seated&&(boxOpen(x,z)||leavingStair(x,z))
  if(mode==='royal')return royal.valid(upper,x,z)
  if(mode==='red')return redValid(x,z)
  if(visitorLayer)return !seatView&&visitorValid(visitorLayer,x,z)
+ return mainRouteOpen(x,z,from)
+}
+function mainRouteOpen(x,z,from){
  if(riding||waiting)return false
  if(mode==='outside')return atRoyalGate(x,z)||outsideValid(x,z,from)
  return insideValid(x,z)
 }
 function insideValid(x,z){
+ if(upper&&atBoxStair(x,z))return true
  if(stair)return Math.abs(x-41)<1.42
  return upper?upperValid(x,z):groundValid(x,z)
 }
@@ -486,7 +492,19 @@ function royalLanding({x,z}){
  if(!upper&&outsideRoyalWing(x,z)){mode='outside';return}
  if(Math.abs(x+20)<1.6&&Math.abs(z+60.4)<.69)upper=z<=-60.4
 }
+function boxTransition({x,z}){
+ if(mode==='box'){
+  if(leavingStair(x,z))mode='inside'
+  return true
+ }
+ if(mode==='inside'&&upper&&atBoxStair(x,z)){
+  mode='box'
+  return true
+ }
+ return false
+}
 function moveLayer(p){
+ if(boxTransition(p))return
  if(mode==='royal')return royalLanding(p)
  if(mode==='red'){
   if(p.z<redDoorZ){mode='visitor';visitorLayer='return'}
@@ -526,6 +544,7 @@ function updateGrandStair(x,z){
 }
 
 function height(p){
+ if(mode==='box')return boxFloor(p.x,p.z)
  if(mode==='royal')return royalHeight(upper,p.x,p.z)
  if(mode==='red')return redFloor
  if(visitorLayer)return visitorFloor(visitorLayer,p)
@@ -562,6 +581,7 @@ function chooseStop(i,setup){
 }
 function followLink(){
  const hash=globalThis.location?.hash.slice(1).toLowerCase()
+ if(hash==='kongelogen')return visit(25,hash)
  if(hash==='spoergetime'||hash==='talerstolen')return visit(5,hash)
  const i=stopIds.indexOf(stopAliases[hash]??hash)
  visit(i<0?0:i)
@@ -579,13 +599,16 @@ function stopLayer(i){
 }
 
 function startingPoint(i,setup){
+ if(setup==='kongelogen')return ['',23.3,-61.8,P,-.045]
  if(setup==='spoergetime')return ['',40.02,-73,-P/2,-.25]
  if(setup==='talerstolen')return ['',44.02,-73.25,0,-.17]
  return stops[i]
 }
+$('boxStart').onclick=()=>chooseStop(25,'kongelogen')
 $('questionTime').onclick=()=>chooseStop(5,'spoergetime')
 $('takeFloor').onclick=()=>chooseStop(5,'talerstolen')
 function visit(i,setup){
+ loge.clear()
  session.reset(setup==='spoergetime')
  portraitViewer.close()
  landscapes.close()
@@ -700,7 +723,18 @@ function glideAlongSide(p,dx,dz,length){
  if(valid(x,z,p)){p.x=x;p.z=z}
 }
 
+// Centre the walker gradually through the narrowing red stair entrances.
+// The .52 m gap between rail and chairs leaves .04 m for steering.
+function alignAisle(p,dx){
+ if(mode!=='box'||loge.seated||dx<=0||p.x<25.48||p.x>26.12)return
+ const offset=(p.z< -70?-71.87:-68.13)-p.z
+ if(Math.abs(offset)>.19)return
+ const z=p.z+T.MathUtils.clamp(offset,-dx*.48,dx*.48)
+ if(boxOpen(p.x,z))p.z=z
+}
+
 function tryStep(p,dx,dz){
+ alignAisle(p,dx)
  const x=p.x,z=p.z
  if(dx&&valid(x+dx,z,p))p.x+=dx
  if(dz&&valid(p.x,z+dz,p))p.z+=dz
@@ -732,16 +766,34 @@ function faceAudience(angle,tilt){
  pitch=tilt
 }
 
+function eyeHeight(p){
+ if(loge.seated)return loge.eye
+ return height(p)+(seatView?1.24+.10*seatView.row:1.67)+.018*Math.sin(walk*3.4)
+}
+
+// Resolve the action before touching the DOM. A stationary walker at a
+// microphone or chair should not hide and rebuild the prompt each frame.
+function updateAction(p,dt,dx,dz){
+ const lift=updateLifts(dt,dx,dz)
+ const seat=seatControl(p)
+ const speech=session.update(p,mode==='inside'&&upper,faceAudience)
+ const offer=mode==='box'?loge.offer(p):speech
+ if(offer)actionHandler=offer.activate
+ showAction(offer?.label||seat||lift||'')
+}
+function showAction(label){
+ const button=$('enter')
+ if(button.hidden!==!label)button.hidden=!label
+ if(button.textContent!==label)button.textContent=label
+}
+
 function moveFromInput(dt){
  const {dx,dz}=controls.sample(dt)
  const p=C.position,bx=p.x,bz=p.z
  walkBy(p,dx,dz)
- updateLifts(dt,dx,dz)
- seatControl(p)
- const speak=session.update(p,mode==='inside'&&upper,$('enter'),faceAudience)
- if(speak)actionHandler=speak
+ updateAction(p,dt,dx,dz)
  walk+=Math.hypot(p.x-bx,p.z-bz)
- p.y=height(p)+(seatView?1.24+.10*seatView.row:1.67)+.018*Math.sin(walk*3.4)
+ p.y=eyeHeight(p)
  canvas.dataset.position=[p.x,p.z].map(v=>v.toFixed(2)).join(',')
  C.rotation.set(pitch,yaw,0,'YXZ')
 }

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {buildBoxLanding} from './box-landing.js'
 import {buildRoyalBays} from './royal-box.js'
 
 const P=Math.PI
@@ -149,10 +150,10 @@ export function buildSideGalleries(geometry,timber){
   for(const s of [-1,1]){
    rail(cream,s*2.56,6.25,-.73,.16,3.96,1.76)
    rail(white,s*2.548,6.25,.148,.177,3.94,.054)
-   rail(white,s*1.58,6.46,-1.568,.085,3.41,.074)
-   rail(white,s*1.925,5.183,-1.558,.63,.055,.092)
+   for(const u of [1.42,2.32])rail(white,s*u,5.985,-1.568,.085,2.53,.074)
+   rail(white,s*1.87,7.31,-1.558,1.02,.12,.092)
    rail(runner,s*2.035,4.45,-.985,.87,.18,1.27)
-   rail(runner,s*2.035,4.63,-1.185,.87,.18,.87)
+   rail(runner,s*2.035,4.63,-1.18,.87,.18,.86)
    // Brass stanchions and a continuous sloping oak handrail.
    for(const [v,h] of [[.25,.84],[-.55,1.10],[-1.35,1.18]]){
     const y=5.20+(.25-v)*.325
@@ -540,7 +541,10 @@ function buildSideDeck(wall,geometry,finish,back){
   ...wall,loc:(u,y,v)=>loc(u,y,v-depth),
   rail:(m,u,y,v,w,h,d)=>rail(m,u,y,v-depth,w,h,d)
  }
- lining.rail(cream,0,8.05,-.06,16,7.9,.12)
+ if(royal){
+  royalLining(lining.rail,cream)
+  buildBoxLanding(geometry,finish)
+ }else lining.rail(cream,0,8.05,-.06,16,7.9,.12)
  rail(cream,0,11.95,-depth/2,16,.11,depth)
  for(const s of [-1,1]){
   rail(cream,s*7.95,8.04,.04-depth/2,.1,7.91,depth+.08)
@@ -559,6 +563,15 @@ function buildSideDeck(wall,geometry,finish,back){
  steppedRanks(rail,royal,depth,walnut)
  for(let row=0;row<3;row++)sideRank(wall,geometry,finish,back,row)
  return lining
+}
+
+// Two .80 m reveals through the full lining, with the original sill
+// level carried to the upper red tread on each side.
+function royalLining(rail,cream){
+ rail(cream,0,4.41,-.06,16,.62,.12)
+ rail(cream,0,9.625,-.06,16,4.75,.12)
+ rail(cream,0,5.985,-.06,2.94,2.53,.12)
+ for(const s of [-1,1])rail(cream,s*5.135,5.985,-.06,5.73,2.53,.12)
 }
 
 function steppedRanks(rail,royal,depth,walnut){

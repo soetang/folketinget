@@ -29,10 +29,15 @@ function upperTimber(x,z) {
 }
 
 function onCarpet(state, x, z) {
+  if (state.mode==='box') return z< -60.4
   if (state.mode==='royal') return royalCarpet(state.upper,x,z)
   if (state.mode==='red') return redCarpet(x,z)
   if (state.mode!=='inside' || state.stair || state.riding) return false
-  if (state.upper) return upperCarpet(x,z)
+  return mainCarpet(state.upper,x,z)
+}
+
+function mainCarpet(upper,x,z) {
+  if (upper) return upperCarpet(x,z)
   return Math.abs(x-49)<1.84 && z> -10.62 && z< -7.88
 }
 
@@ -276,6 +281,7 @@ export function createAudio(walkState,{C,height}){
 
   function onSteps(x, z, outside) {
     if (outside) return x>56.5 && x<63.5 && height(C.position)>0
+    if (walkState.mode==='box') return z> -60.4
     if (walkState.stair) {
       const run = stairRun(z)
       return stairFlights.some(({start,going,count})=>run>=start && run<start+going*count)

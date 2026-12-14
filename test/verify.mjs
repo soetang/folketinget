@@ -378,6 +378,37 @@ test('chamber aisle / dais and desks / lobby / re-entry', () => {
   chamber(walk([41,-64.1,'upper',8.43,5]))
 })
 
+test('Kongelogen / climb, use both aisles, sit in both ranks and descend',()=>{
+  app.follow('#kongelogen')
+  at(step(),'upper',8.43)
+  const to=(x,z,floor)=>walk([x,z,null,floor],{precise:true})
+  const stairs=[[23.28,-60.16,8.43],[23.28,-56.2,10.925],[24.82,-56.2,10.925],[24.82,-60.35,13.42],[24.8,-65.55,13.42]]
+  for(const p of stairs)to(...p)
+  for(const z of [-68.13,-71.87]){
+    to(24.8,z,13.42)
+    for(const [x,y] of [[27.05,13.12],[27.96,12.76]]){
+      const aisle=to(x,z,y)
+      assert.equal(aisle.mode,'box')
+      assert(aisle.hall&&aisle.action)
+      tap('KeyE')
+      const seated=step()
+      near(seated.y,y+1.32,.01,'seated eye')
+      for(let j=0;j<3;j++){
+        $(z< -70?'boxNext':'boxPrev').click()
+        step()
+      }
+      near(Math.abs(state().z-seated.z),2.28,.01,'seat spacing')
+      $('enter').click()
+      const back=step()
+      near(back.z,aisle.z,.01,'same aisle')
+      near(back.x,aisle.x,.01,'same rank')
+    }
+    to(24.8,z,13.42)
+  }
+  for(const p of stairs.reverse())to(...p)
+  assert.equal(to(23.28,-61.8,8.43).mode,'inside')
+})
+
 test('Talerstolen / walk up, speak, leave the microphone and descend',()=>{
   app.visit(20)
   step()
@@ -924,7 +955,7 @@ test('1926 offices / both chair rooms beyond the reading desk',()=>{
 test('Læseværelserne / clock passage and return to Folketingssalen',()=>{
   app.visit(5)
   chamber(step())
-  const passage=[[41,-57.1],[29,-57.1],[29,-59.65],[23.75,-59.65],[23.75,-64]]
+  const passage=[[41,-57.1],[29,-57.1],[29,-59.65],[24.82,-59.65],[24.82,-60.6],[23.75,-60.6],[23.75,-64]]
   const lobby=([x,z])=>walk([x,z,'upper',8.43,'lobby'])
   for(const point of passage)lobby(point)
   const room=walk([23.75,-67,'upper',8.43,25])
@@ -1032,7 +1063,7 @@ trip('paternoster / via Fællessalen to the clock passage and back', [...foyer,
   [28.5,-63.1,'ground',2.43],[20.1,-63.1,'ground',2.43,13]],()=>{
   for(const x of [26.05,37])assert(!app.valid(x,-59.65),'walked through the return stair')
   ride(true)
-  const hall=[[20.1,-62.56],[23.75,-62.56],[23.75,-59.65],[29,-59.65],[29,-57.1],[41,-57.1]]
+  const hall=[[20.1,-62.56],[24.82,-62.56],[24.82,-59.65],[29,-59.65],[29,-57.1],[41,-57.1]]
   for(const [x,z] of hall.slice(1))walk([x,z,'upper',8.43])
   for(const [x,z] of hall.slice(0,-1).reverse())walk([x,z,'upper',8.43])
   ride(false)
