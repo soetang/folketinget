@@ -9,6 +9,8 @@
 <link rel="preload" href="bundle.js" as="script">
 <style>
 * { box-sizing: border-box }
+/* A downward look gesture can begin on the overlay, outside the canvas. */
+html { overscroll-behavior-y: none }
 body {
   margin: 0;
   overflow: hidden;
