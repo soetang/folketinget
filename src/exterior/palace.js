@@ -986,7 +986,7 @@ function courtRange(k){
   // other three sides without filling the two entrance halls.
   box(stone,k*31,16.54,-64.25,47,16.92,28.5)
   box(stone,k*31,4.04,-78,47,8.08,1)
-  box(stone,k*31,4.04,-50.5,47,8.08,1)
+  if(k>0)box(stone,31,4.04,-50.5,47,8.08,1)
   box(stone,k*54,4.04,-64.25,1,8.08,26.5)
   for(const [a,b] of [[-77.5,-60.6],[-57.4,-51]])
     box(stone,k*7.54,4.04,(a+b)/2,.08,8.08,b-a)
@@ -1024,7 +1024,18 @@ function westRangeBacking(){
   box(stone,-42.75,16.54,-20.5,23.5,16.92,59)
   for(const [a,b] of [[-50,westAxis-1.45],[westAxis+1.45,9]])box(stone,-31.04,4.04,(a+b)/2,.08,8.08,b-a)
   box(stone,-31.04,6.39,westAxis,.08,3.38,2.9)
-  for(const z of [-49.96,8.96])box(stone,-42.29,4.04,z,22.42,8.08,.08)
+  box(stone,-42.29,4.04,8.96,22.42,8.08,.08)
+
+  // Drabantsalen crosses z=-50. Turn the backing around the outside
+  // instead of closing both ranges across the hall in front of the mirror.
+  box(stone,-54,4.04,-50.5,1,8.08,1)
+  box(stone,-7.54,4.04,-50.625,.08,8.08,.75)
+  // The stair well reaches z=-50.325. Keep just the exposed half of the
+  // old 47 m wall and its original granite UVs behind the court masonry.
+  const court=cube.clone()
+  const {normal,uv}=court.attributes
+  for(let i=0;i<uv.count;i++)if(normal.getZ(i)>0)uv.setX(i,.5+.5*uv.getX(i))
+  obj(court,stone,-19.25,4.04,-50.125,23.5,8.08,.25)
   box(stone,-54,4.04,-38,1,8.08,24)
   box(stone,-54,4.04,-7,1,8.08,32)
   box(stone,-54,6.54,-24.5,1,3.08,3)

@@ -389,6 +389,16 @@ const royalEntry=[
  [-20,-62.9,'royal',8.43],[0,-62.9,'royal',8.43],[0,-57,'royal',8.43],
  [0,-71,'royal',8.43,29]
 ]
+test('Dronningeporten / exterior backing clears Drabantsalen and the stair turn',()=>{
+  // The exterior is still drawn from the approach. Check the same sightline
+  // with the outdoor layer present all the way through to the mirror.
+  for(const [z,y] of [[-24.5,2.32],[-32.99,4.4],[-33.01,4.4],[-47,4.4]]){
+    const d=[0,4.74-y,-55.72-z]
+    assert.equal(app.linkHit([-42.5,y,z],d,Math.hypot(...d)),undefined,`mirror blocked from ${z}`)
+  }
+  assert.equal(app.linkHit([-29.2,4.4,-52.6],[0,0,1],2),undefined,'stone inside Kongetrappen')
+  assert.equal(app.linkHit([-16.4,4.4,-59],[1,0,0],10.7),undefined,'blocked Kongeporten landing')
+})
 trip('Dronningeporten / across Kongetrappen and Tårngalleriet to Tronsalen',royalEntry)
 trip('Kongeporten / across Indre Slotsgård and through the royal wicket',[
  [0,-52,'outside'],[0,-23.84,'outside'],[-27,-23.84,'outside'],[-30.5,-23.84,'outside',.108],
