@@ -21,7 +21,6 @@ globalThis.reviewView=([stop,x,z,heading,tilt])=>{
 async function capture(page,dir,views){
   const results=[]
   for(const [name,pose] of Object.entries(views)){
-    assert.match(name,/^[a-z0-9-]+$/)
     const {image,...state}=await page.evaluate(v=>globalThis.reviewView(v),pose)
     assert(!state.lost&&!state.error&&image.startsWith('data:image/png;base64,'),name)
     await writeFile(join(dir,name+'.png'),Buffer.from(image.split(',')[1],'base64'))
@@ -43,6 +42,9 @@ async function report(dir,results){
 }
 
 async function main(){
+  for(const views of Object.values(families)){
+    for(const name of Object.keys(views))assert.match(name,/^[a-z0-9-]+$/i)
+  }
   const family=process.argv[2]
   if(!family)return console.log('Available review sets:',Object.keys(families).join(', '))
   assert(Object.hasOwn(families,family),'Unknown review set: '+family)
