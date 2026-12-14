@@ -486,7 +486,8 @@ function returnCases(ctx,sash,rear){
   wall.solid((a+b)/2,.12-depth/2,b-a,depth)
  }
  wall.box(ivory,door,4.52,.12-depth/2,2.6,1.36,depth)
- wall.box(gilt,door,3.87,.143,2.6,.06,.062)
+ // Let the gilt lip project 2 mm below the ivory soffit on the return.
+ wall.box(gilt,door,3.868,.143,2.6,.06,.062)
  wall.box(ivory,u,.515,.215,2.14,1.03,.19)
  border(wall,u,.52,.321,1.96,.72,bronze,.019)
  cases(wall,-court+.465,u-1.07,3)

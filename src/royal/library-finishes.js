@@ -131,7 +131,9 @@ export function libraryWindows(g){
   }
   for(const i of [-1,0,1])f.box(0xfff8e9,u+i*w/4,3.14,.176,i?.036:.085,3.8,.065)
   for(let i=1;i<=8;i++)f.box(0xfff8e9,u,1.24+i*.432,.179,w,.039,.043)
-  for(const y of [3.38,5.04])f.box(0xefe6d4,u,y,.34,w,.12,.44)
+  f.box(0xefe6d4,u,3.38,.34,w,.12,.44)
+  // Recess both edges of the sash head 2 mm inside the gilt capitals.
+  f.box(0xefe6d4,u,5.04,.34,w,.116,.44)
   f.object(blind,cloth,u,5.015,.29,w-.17,1,1)
  }
 }

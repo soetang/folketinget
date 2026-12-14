@@ -6,6 +6,7 @@ import {buildReadingPrints} from './reading-prints.js'
 const P=Math.PI
 const violet=0x665e6a,painted=0xebe6dd
 const room=-52.7
+export const clockAxis=-38.6
 
 // Hall coordinates. Keep the end of the communal table in the middle
 // sash bay and leave a path from the arch along its first row of stools.
@@ -45,8 +46,14 @@ function passage(geometry,timber,{parquet},oak,light,weave){
   face(parquet,-38.4,.03,11.225,8.2,7.45,0,-P/2)
   face(weave,-38.4,.036,11.225,7.22,6.54,0,-P/2)
   box(white,-38.4,4.84,11.225,8.2,.18,7.45)
-  for(const [x,w] of [[-41.05,2.9],[-35.55,2.5]])panel(x,7.5,w,0)
-  box(violet,-38.6,3.885,7.58,2,2.03,.18)
+  // Both returns meet the two-metre rough opening. The clock-side
+  // plaster ends at v=7.52; finish flush with the room at v=7.64.
+  for(const [lo,hi] of [[-42.5,clockAxis-1],[clockAxis+1,-34.3]]){
+    panel((lo+hi)/2,7.5,hi-lo,0)
+  }
+  box(violet,clockAxis,3.725,7.58,2,1.71,.12)
+  box(white,clockAxis,4.665,7.5,2,.17,.472)
+  passageIndicator(geometry,clockAxis)
   panel(-42.5,11.225,7.45,P/2)
   panel(-42.265,14.95,.47,P)
   panel(-37.28,14.95,5.96,P)
@@ -54,11 +61,11 @@ function passage(geometry,timber,{parquet},oak,light,weave){
   panel(-34.3,13.525,2.85,-P/2)
   sash(geometry,white,light,-34.3,11.1,-P/2)
   frame(box,white,-41.15,14.95,0,.8)
-  frame(box,white,-38.6,7.682,0,.937,.029)
-  frame(box,oak,-38.6,7.3,P,.93)
+  frame(box,white,clockAxis,7.682,0,.937,.029)
+  frame(box,oak,clockAxis,7.3,P,.93)
   box(painted,-41.15,3.88,14.95,1.76,2.02,.28)
-  box(timber.brass,-38.6,.044,7.5,1.87,.02,.22)
-  for(const s of [-1,1])box(oak,-38.6+s*.94,1.35,8.23,.092,2.62,.93)
+  box(timber.brass,clockAxis,.044,7.5,1.87,.02,.22)
+  for(const s of [-1,1])box(oak,clockAxis+s*.94,1.35,8.23,.092,2.62,.93)
   glazedPair(box,timber,oak,-42.29,11.73,P/2)
   settle(geometry,oak,-41.8,9.17,P/2,2.34)
   for(const x of [-38.54,-36.26])settle(geometry,oak,x,14.18,P,2.13)
@@ -76,6 +83,26 @@ function passage(geometry,timber,{parquet},oak,light,weave){
     box(white,x,4.665,z,w,.17,.472,r)
     box(violet,x,4.78,z,w,.06,.28,r)
   }
+}
+
+// Google E 132°: a small round-topped case above the white frame.
+// The two letters read left to right from here too, without a dial.
+function passageIndicator({box,face,obj,paint},u){
+  const dark=0x493a36
+  const cap=new T.Shape()
+  cap.absarc(0,0,.205,0,P,false)
+  cap.closePath()
+  obj(new T.ExtrudeGeometry(cap,{depth:.081,bevelEnabled:false,curveSegments:10}),
+    dark,u,3.15,7.64,1,1,1)
+  box(dark,u,3.05,7.69,.42,.2,.1)
+  box(0x65514a,u,3.15,7.7,.454,.029,.127)
+  for(const s of [-1,1])box(dark,u+s*.138,2.93,7.69,.052,.04,.1)
+  const map=paint(256,96,c=>{
+    c.fillStyle='#392d29';c.fillRect(0,0,256,96)
+    c.fillStyle='#ffefd2';c.textAlign='center';c.font='64px Georgia, serif'
+    c.fillText('A',64,70);c.fillText('M',192,70)
+  })
+  face(new T.MeshStandardMaterial({map}),u,3.05,7.743,.4,.15)
 }
 
 function frame(box,m,u,v,r,half,rebate=0){

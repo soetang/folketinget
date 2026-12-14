@@ -150,6 +150,30 @@ checkHallDoor(35.4,-57.1,-1)
 console.log('Vandrehallen: 18 reciprocal doorway rays')
 assert.equal(failures.length, 0, failures.join('\n'))
 
+// The inner doorway sits off centre in the portrait wall. Look past the
+// open leaves from both sides, including behind the right-hand portrait.
+function checkClockDoor(){
+  const meshes=solids(app.doors.interior)
+  for(const dx of [-1,1]){
+    const x=33.5-dx*2
+    app.face(-dx*Math.PI/2)
+    camera.position.set(x,10.1,-57.1)
+    const frame=app.step()
+    assert(frame.upper && frame.interior && app.valid(x,-57.1))
+    for(const z of [-58.4,-57.1,-55.8]){
+      for(const y of [8.55,9.5,10.1,10.97,11.74,13.07]){
+        camera.position.set(x,y,z)
+        const [hit]=cast(new T.Vector3(dx,0,0),meshes,2.5)
+        if(z===-57.1 && y<11.1)assert(!hit,'obstructed clock doorway')
+        else assert(hit && Math.abs(hit.point.x-33.5)<.4,
+          `open clock surround at ${x},${y},${z}`)
+      }
+    }
+  }
+}
+checkClockDoor()
+console.log('Clock passage: 36 reciprocal jamb, lintel and opening rays')
+
 // Oblique views expose the end of the schedule-board wall. If the panel,
 // rail and plaster share an end face, the visible finish changes with each step.
 function checkScheduleCorner(){

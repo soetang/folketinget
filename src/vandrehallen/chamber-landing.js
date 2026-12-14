@@ -5,7 +5,7 @@
 import * as T from 'three'
 import {sculpture} from '../render/sculpture.js'
 import {buildLandingArches,buildPairedWindows} from './cross-arm.js'
-import {buildFolketingReadingRoom} from './folketing-reading-room.js'
+import {buildFolketingReadingRoom,clockAxis} from './folketing-reading-room.js'
 import {buildLandingRelief} from './landing-relief.js'
 import {wallParts} from './wall-parts.js'
 
@@ -191,8 +191,6 @@ function outerLeaf({box,cyl},{oak,walnut,brass,cream},x,a){
 
 // SV-01 327° / 16°: lit board on the stair side, round-headed passage,
 // patterned intrados and clock over the second (rectangular) opening.
-const clockAxis=-38.6
-
 function clockPassage(geometry,timber,{wall},{floor,arcade,scroll}){
   const {obj,box,face}=geometry
   const {head,lime,ashlar,panelOak}=arcade,u=clockAxis
@@ -216,9 +214,27 @@ function clockPassage(geometry,timber,{wall},{floor,arcade,scroll}){
   // returns down to the spring line on either side of the opening.
   box(lime,u,3.965,7.43,3.46,2.19,.18)
   for(const a of [-1,1])box(lime,u+a*1.401,2.785,7.43,.658,.17,.18)
-  face(scroll,u,3.396,7.33,3.4,1.392,P)
+  clockSurround(geometry,panelOak,scroll)
   clockCase(geometry,timber)
   schedule(geometry,timber)
+}
+
+// SV-01 354°: the patterned field continues down both sides of the
+// oak casing. Keep the pattern scale and phase through the corners.
+function clockSurround({box,obj},oak,scroll){
+  const outline=new T.Shape()
+  outline.moveTo(-1.7,.297);outline.lineTo(-1.07,.297)
+  outline.lineTo(-1.07,2.7);outline.lineTo(1.07,2.7)
+  outline.lineTo(1.07,.297);outline.lineTo(1.7,.297)
+  outline.lineTo(1.7,4.092);outline.lineTo(-1.7,4.092)
+  const field=new T.ShapeGeometry(outline)
+  const {position,uv}=field.attributes
+  for(let i=0;i<position.count;i++){
+    uv.setXY(i,.5+position.getX(i)/3.4,(position.getY(i)-2.7)/1.392)
+  }
+  obj(field,scroll,clockAxis,0,7.33,1,1,1,P)
+  // Butt the oak against the back of the room skirting at v=7.3145.
+  for(const s of [-1,1])box(oak,clockAxis+s*1.385,.162,7.29225,.63,.27,.0445)
 }
 
 function sideLeaf({box,orb,iron},{brass,walnut},oak,a){
