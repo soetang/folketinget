@@ -10,7 +10,7 @@ import {onToejhusgade} from '../exterior/toejhusgade.js'
 import {byLawCase,lawCase} from '../vandrehallen/constitution.js'
 import {officeMap,officePlace} from '../vandrehallen/office-plan.js'
 import {halfFlight,nosings,wingFront,entryEdges} from './assembly.js'
-import {redX,redZ,redYaw,inGroupRoom} from './red-route.js'
+import {redX,redZ,redYaw,redDoorZ,inGroupRoom} from './red-route.js'
 
 export function createWalkMap(rooms,walkState,{$,windowPlaces,revealFront}){
 const {portalZ}=rooms
@@ -27,7 +27,7 @@ const walkPlans={
   placeAt:groundsPlace
  },
  red:{
-  label:'2. sal – Den Røde Gang og et gruppeværelse (skitse)',projection:[0,2.4,-2.4,0,102,18],
+  label:'2. sal – Den Røde Gang og et gruppeværelse (skitse)',projection:[0,2.25,-2.25,0,99,21.5],
   areaPrefix:'2. sal · ',selectedStop:15,
   placeAt:x=>inGroupRoom(x)?'Gruppeværelse':15
  },
@@ -232,10 +232,10 @@ function parliamentaryMap(layer,projection){
      <path fill="none" stroke="#006758" stroke-width=".65" stroke-dasharray=".65 .7" d="M46.1 -29V-30.65H51"/>
      <path fill="none" stroke="#006758" stroke-width=".92" d="M51 -36.5V-38.5H41V-61.98"/>
      <path fill="#006758" stroke="none" d="M39.4 -50L41 -53L42.6 -50Z M49.5 -32L51 -35L52.5 -32Z"/>
-     <path fill="none" stroke="#863143" stroke-width="1.6" d="M46.1 -28H${redX}V-23"/>
+     <path fill="none" stroke="#863143" stroke-width="1.6" d="M46.1 ${redDoorZ}H${redX}"/>
      <circle cx="48" cy="-25.5" r="1.25" fill="#006758" stroke="white"/>`
     labels=[[87,11,'Tilhørerlogen',27,53,-60.8],[22,36,'Logens foyer',26,29,-38.5],
-            [86,43,'Trappe til logen',25,52,-31],[29,51,'Den Røde Gang',30,redX,-23],[86,51,'Forhallen',19,48,-25.5]]
+            [86,43,'Trappe til logen',25,52.83,-27.85],[29,51,'Den Røde Gang',30,redX,redDoorZ],[86,51,'Forhallen',19,48,-25.5]]
    }else if(layer==='red'){
     drawing=`
      <path d="M-2 4H2V36H-2Z" fill="#edc0b9"/>
@@ -327,11 +327,11 @@ function parliamentaryMap(layer,projection){
      ${lift}${sideStair}${stairs}
      <path d="M47 -25.5H49" stroke="#fffdf7" stroke-width=".95"/>
      <path fill="#006758" stroke="none" d="M54.5 -19.2H51V-20.6L48 -18.5L51 -16.4V-17.8H54.5Z"/>`
-    labels=[[13,6,'Snapstinget',21,39.7,31],[36,14,'Hovedtrappen',23,39,-2],[52,6,'Forhallen',17,34,-18.5],
-            [70,6,'Paternoster',21.5,20.1,-60.05],[95.5,6,'Fællessalen',22,30,-69],
-            [12,14,'Restaurant',18,24,18.7],
-            [20,48.5,'Sidegang (skitse)',32,53.3,-9.25],[47,48.5,'Indgang',15.6,54.5,-18.5],
-            [69,48.5,'Trappe til logen',24,54.3,-27.85],[89,48.5,'Foyer',11,45,-56]]
+    labels=[[12,14,'Snapstinget',21,39.7,31],[37,14,'Hovedtrappen',23,39,-2],[47,6,'Forhallen',17,34,-18.5,'51 7.4'],
+            [70,6,'Paternoster',21.5,20.1,-60.05,'81 5'],[95.5,6,'Fællessalen',22,30,-69],
+            [13,6,'Restaurant',18,24,18.7,'23 6.5'],
+            [20,46,'Sidegang (skitse)',32,53.3,-9.25],[47,46,'Indgang',15.6,54.5,-18.5],
+            [69,46,'Trappe til logen',24,54.3,-27.85],[89,46,'Foyer',11,45,-56]]
    }
 
    // Reserve fixed widths for long Danish names, including on fallback
@@ -343,6 +343,16 @@ function parliamentaryMap(layer,projection){
      <circle cx="${px}" cy="${py}" r=".72" fill="#665442"/>
      <text x="${x}" y="${y}" textLength="${width}" lengthAdjust="spacingAndGlyphs">${name}</text>`
    }).join('')
+   return `<rect width="108" height="56" fill="#f5f0e5"/>
+    <g transform="matrix(${a} ${b} ${c} ${d} ${e} ${f})" fill="#fffdf7" stroke="#63523e" stroke-width=".65" stroke-linejoin="round">${drawing}</g>
+    <g text-anchor="middle" font-family="Arial,sans-serif" font-weight="bold" font-size="4" fill="#213744">
+     ${captions}
+     ${planKey(layer)}
+    </g>`
+}
+// The ground plan uses the top row for room labels. Keep its key below them.
+function planKey(layer){
+   const visitor=layer==='visitor'
    const key=layer==='red'?`
     <rect width="108" height="8.5" fill="#213744"/>
     <text x="21" y="5.9" font-size="4.5">2. sal · Skitse</text>`:visitor?`
@@ -350,17 +360,12 @@ function parliamentaryMap(layer,projection){
     <text x="17" y="6.3" font-size="4.4">Til logen</text>
     <path d="M4 12H10M8 10L10 12L8 14" stroke="#91e4cd" stroke-width="1" fill="none"/>
     <text x="19" y="13.4">Rute</text>`:floorKey(layer==='upper')
-   return `<rect width="108" height="56" fill="#f5f0e5"/>
-    <g transform="matrix(${a} ${b} ${c} ${d} ${e} ${f})" fill="#fffdf7" stroke="#63523e" stroke-width=".65" stroke-linejoin="round">${drawing}</g>
-    <g text-anchor="middle" font-family="Arial,sans-serif" font-weight="bold" font-size="4" fill="#213744">
-     ${captions}
-     <g fill="#fffdf7">${key}
+   return `<g fill="#fffdf7" transform="translate(0 ${layer==='ground'?47.5:0})">${key}
       <g transform="translate(${visitor?'7 19':layer==='red'?'82 4.5':'57 4.5'})">
        <circle r="1.85" fill="#aa112c" stroke="white" stroke-width=".75"/>
        <text x="13.5" y="1.35">Du er her</text>
       </g>
-     </g>
-    </g>`
+     </g>`
 }
 // Leave space beside the key for the lift lobby and Læseværelserne.
 function floorKey(upper){
