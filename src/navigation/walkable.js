@@ -3,6 +3,7 @@ import {tingStairOpen} from '../exterior/ting-stair.js'
 import {onToejhusgade} from '../exterior/toejhusgade.js'
 import {westKerbOpen} from '../city/west-approach.js'
 import {conversationOpen} from '../vandrehallen/conversation-room.js'
+import {readingCabinet,readingTable} from '../vandrehallen/folketing-reading-room.js'
 import {officeOpen} from '../vandrehallen/office-plan.js'
 import {galleryBronzes,lawCase} from '../vandrehallen/constitution.js'
 
@@ -242,7 +243,10 @@ export function walkableAreas({
   if(u> -48.35&&between(Math.abs(v-17.25),.419,1.19))return false
   if(v<22.7)return readingAisles(u,v)
   if(v<24.07)return Math.abs(u+52.7)<1.81
-  return !insideBox(u,v,-52.7,32.8,4,.85)&&!insideBox(u,v,-54.88,28.27,1.66,2.09)
+  // Pad both short ends and the outside of the bent stool backs.
+  const table=readingTable,run=readingCabinet
+  if(insideBox(u,v,table.u,table.v,table.length/2+.32,1.56))return false
+  return !insideBox(u,v,run.u,run.v,.75,run.length/2+.32)
  }
  function readingAisles(u,v){
   if(v<15.65)return false

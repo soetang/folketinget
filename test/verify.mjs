@@ -843,9 +843,13 @@ test('Læseværelserne / clock passage and return to Folketingssalen',()=>{
   assert(!app.valid(26.05,-67),'shortcut through the chamber wall')
   // Cross the wide arch beside the four tables, walk around the high
   // communal table, and return through the same arch towards the foyer.
-  const circuit=[[24.3,-67.1],[24.3,-71.2],[10,-71.2],[10,-75.6],[16,-75.6],
+  const circuit=[[24.3,-67.1],[24.3,-71.2],[16,-71.2],[16,-68],[10,-68],[10,-75.6],[16,-75.6],
     [16,-71.2],[24.3,-71.2],[24.3,-67.1],[23.75,-67]]
   for(const [x,z] of circuit)walk([x,z,'upper',8.43,25])
+  assert(!app.valid(12,-71.2),'walked through the communal table')
+  assert(!app.valid(13,-66.35),'walked through the sink cabinet')
+  assert(!app.valid(12.88,-71.6),'walked through a stool')
+  assert(app.valid(8.5,-71.2),'old cabinet still blocks the print wall')
   for(const point of passage.reverse())lobby(point)
   chamber(walk([41,-64.1,'upper',8.43,5]))
 })

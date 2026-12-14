@@ -7,6 +7,11 @@ const P=Math.PI
 const violet=0x665e6a,painted=0xebe6dd
 const room=-52.7
 
+// Hall coordinates. Keep the end of the communal table in the middle
+// sash bay and leave a path from the arch along its first row of stools.
+export const readingTable={u:room,v:29.04,length:3.55}
+export const readingCabinet={u:-47.67,v:28.35,length:7.36}
+
 // Rigsdagen paa Christiansborg (1926), plan 1. sal and plate 14.
 // The side gallery under the royal box is closed in this model. Use the
 // other connection, via the portrait room and the small stair landing.
@@ -354,7 +359,7 @@ function readingShell(geometry,timber,head,light){
     {...page,x:-47.137,z:20.43,rotation:-P/2,subject:'grid'},
     {...page,x:-56.32,z:23.652,rotation:0,subject:'markets'},
     {...page,x:-49.02,z:23.652,rotation:0,subject:'culture'},
-    {...page,x:-49.57,z:33.213,rotation:P,subject:'ice'}
+    {...page,x:-49.02,z:33.213,rotation:P,subject:'ice'}
   ])
 
   function field(u,v,w,r){
@@ -402,7 +407,7 @@ function readingFurniture(geometry,timber,oak,weave){
     ceilingLights(geometry,timber,room+a*2.82,a<0?19.1:20.1,4.78)
   }
   highTable(geometry,oak,chair)
-  ceilingLights(geometry,timber,-54.88,28.27,4.78)
+  ceilingLights(geometry,timber,readingTable.u,readingTable.v,4.78)
   cabinet(geometry,oak)
 }
 
@@ -476,30 +481,41 @@ function chairLegs(rod,foot,base,y){
 }
 
 function highTable({box,shadow},oak,chair){
-  const x=-54.88,z=28.27
-  box(oak,x,1.063,z,1.45,.065,3.55)
+  const {u,v,length}=readingTable
+  box(oak,u,1.063,v,length,.065,1.45)
   for(const a of [-1,1]){
-    for(const b of [-1,1])box(oak,x+a*.642,.533,z+b*1.69,.067,1.006,.067)
-    box(oak,x+a*.642,.275,z,.066,.079,3.35)
-    box(oak,x,.275,z+a*1.69,1.23,.078,.066)
-    for(let j=0;j<4;j++)chair(x+a*.924,z+(j-1.5)*.81,-a*P/2,false,.46,.741)
+    for(const b of [-1,1])box(oak,u+b*1.69,.533,v+a*.642,.067,1.006,.067)
+    box(oak,u,.275,v+a*.642,3.35,.079,.066)
+    box(oak,u+a*1.69,.275,v,.066,.078,1.23)
+    for(let j=0;j<4;j++)chair(u+(j-1.5)*.81,v+a*.924,a<0?0:P,false,.46,.741)
   }
-  shadow(x,z,3.27,4.67)
+  shadow(u,v,4.67,3.27)
 }
 
+// Holgaard H/J/K: the cabinet meets the arch wall at right angles.
+// Use the solid return opposite the three windows; keep its plaster bare.
 function cabinet({box,cyl,iron},oak){
-  const x=-52.7
-  box(oak,x,.952,32.676,7.36,.043,.846)
-  box(oak,x,.542,32.704,7.28,.779,.736)
-  for(let i=0;i<10;i++){
-    const u=x+(i-4.5)*.722
-    box(oak,u,.545,32.336,.715,.761,.046)
-    box(iron,u,.853,32.307,.135,.014,.026)
-    if(i%3===0)box(oak,u,.116,32.384,.052,.177,.052)
+  const {u,v,length}=readingCabinet
+  const part=wallParts(box,u,v,-P/2),pitch=(length-.1)/8
+  part(oak,0,.952,0,length,.043,.846)
+  part(oak,0,.542,-.028,length-.08,.779,.736)
+  for(let i=0;i<8;i++){
+    const x=(i-3.5)*pitch
+    const n=i===0||i===7?4:1,h=.761/n
+    for(let j=0;j<n;j++){
+      const top=.925-j*h
+      part(oak,x,top-h/2,.35,pitch-.008,h-.007,.046)
+      part(oak,x,top-.022,.396,.127,.013,.058)
+    }
   }
-  box(iron,x,.978,32.68,.741,.018,.433)
-  cyl(0x9a9791,x,1.114,32.96,.021,.316)
-  box(0x9a9791,x,1.268,32.834,.045,.041,.271)
+  for(const x of [-4,0,4])part(oak,x*pitch,.116,.318,.052,.177,.052)
+  // Drainer on the left, basin and tap under the third bay from that end.
+  const tap=-1.5*pitch
+  part(0x9a9791,-2*pitch,.978,0,2*pitch,.014,.79)
+  part(iron,tap,.987,.033,.617,.01,.467)
+  cyl(0x9a9791,u+.286,1.114,v+tap,.021,.316)
+  part(0x9a9791,tap,1.268,-.158,.045,.041,.271)
+  cyl(0x9a9791,u+.032,1.233,v+tap,.02,.081)
 }
 
 function ceilingLights({obj,cyl,orb,box,shapes},{brass,glow},x,z,h,bowl=false){

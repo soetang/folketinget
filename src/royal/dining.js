@@ -1,4 +1,5 @@
 import {oval} from './decoration.js'
+import {buildAlexanderTrim} from './alexander.js'
 import * as T from 'three'
 import {royalFloor as floor} from './plan.js'
 
@@ -532,4 +533,5 @@ export function buildRoyalDining(geometry,timber,block){
  diningWalls(k)
  banquet(k)
  abildgaard(k)
+ buildAlexanderTrim(geometry)
 }

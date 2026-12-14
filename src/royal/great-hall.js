@@ -1,3 +1,4 @@
+import {galleryDoors,hallFields} from './hall-doors.js'
 import {oval} from './decoration.js'
 import * as T from 'three'
 import {royalFloor as floor} from './plan.js'
@@ -377,6 +378,13 @@ function stool(g,x,z){
  }
 }
 
+function galleryStools(g){
+ for(const {offset,width} of hallFields){
+  const n=width>4?3:2
+  for(let i=0;i<n;i++)stool(g,-44.95,Z+offset+(i-(n-1)/2)*1.32)
+ }
+}
+
 function museumEdge(g,block){
  // Continuous low barriers enclose the stools. Leave a gap in both
  // end runs and end the long return before the side doorway.
@@ -391,7 +399,7 @@ function museumEdge(g,block){
  }
  rail(-44.52,Z,17,37.58,true)
  block(-44.99,Z,1,37.58)
- for(let i=-4;i<=4;i++)stool(g,-44.95,Z+4.18*i)
+ galleryStools(g)
  for(const s of [-1,1]){
   for(const side of [-1,1]){
    const x=X+3.94*side
@@ -570,6 +578,7 @@ export function buildGreatHall(geometry,timber,block){
   shellFan(g,m,Z+s*20,-s)
   balcony(wall(g,X+s*7,Z,-s*half),m,39.74,1.24,17,s>0)
  }
+ galleryDoors(g,wall(g,X-7,Z,half),m)
  courtPiers(g,m,block)
  plafond(g,m)
  museumEdge(g,block)

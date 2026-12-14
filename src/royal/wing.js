@@ -15,7 +15,7 @@ export const royalStops=[
  ['Drabantsalen',-42.5,-32.8,0,.13],
  ['Tronsalen',-3.15,-68.5,-1.03,.12],
  ['Riddersalen',-38.6,-64.15,Math.PI,.17],
- ['Kongens Håndbibliotek',-28.95,15.2,Math.PI,.1],
+ ['Kongens Håndbibliotek',-28.95,16.6,-2.72,.1],
  ['Taffelsalen',-49.15,-18.95,Math.PI,.13]
 ]
 

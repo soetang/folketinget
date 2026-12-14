@@ -1,3 +1,4 @@
+import {hallFields} from './hall-doors.js'
 import * as T from 'three'
 import {royalFloor} from './plan.js'
 
@@ -470,12 +471,16 @@ const studies=[
  [voyage,blue,coast],[dynasty,rose,land],[modern,violet,land],[future,blue,coast]
 ]
 
-function cartoon(c,[scene,skyColor,terrain],index){
+// The broad fields carry a continuous border around several episodes.
+// Keep the original cartoons and seeds, including both pairs on the ends.
+const panels=[[0,1],[2],[3,4,5],[6],[7,8],[9],[10],[11],[12]]
+
+function episode(c,index,x,y,width,height){
+ const [scene,skyColor,terrain]=studies[index]
  const b=loom(c,index*5581+171)
  c.save()
- c.translate(index%4*512+46,Math.floor(index/4)*384+42)
- border(b,index)
- c.save()
+ c.translate(x,y)
+ c.scale(width/420,height/300)
  c.beginPath()
  c.rect(0,0,420,300)
  c.clip()
@@ -483,6 +488,22 @@ function cartoon(c,[scene,skyColor,terrain],index){
  hills(b,terrain)
  scene(b)
  c.restore()
+}
+
+function cartoon(c,panel,tile){
+ const index=panel[0]
+ const b=loom(c,index*5581+171)
+ c.save()
+ c.translate(tile%3*512+46,Math.floor(tile/3)*384+42)
+ border(b,index)
+ if(panel.length===3){
+  episode(c,panel[0],0,0,158,150)
+  episode(c,panel[1],158,0,262,300)
+  episode(c,panel[2],0,150,158,150)
+ }else{
+  const width=420/panel.length
+  panel.forEach((id,j)=>episode(c,id,j*width,0,width,300))
+ }
  // Alternating thread light over both the picture and the woven border.
  for(let x=-38;x<458;x+=2)b.rect('#220d2a22',x,-34,1,368)
  for(let y=-34;y<334;y+=3)b.rect('#ffe5a81c',-38,y,496,1)
@@ -491,12 +512,16 @@ function cartoon(c,[scene,skyColor,terrain],index){
 
 function atlas(c){
  c.fillStyle=brass
- c.fillRect(0,0,2048,1536)
- studies.forEach((study,i)=>cartoon(c,study,i))
+ c.fillRect(0,0,1536,1152)
+ panels.forEach((panel,i)=>cartoon(c,panel,i))
 }
 
 function hanging(i){
- if(i<9)return [-45.6,-45.4+4.18*(i-4),3.73,1,0]
+ if(i<hallFields.length){
+  const {offset,width}=hallFields[i]
+  return [-45.6,-45.4+offset,width,1,0]
+ }
+ i=panels[i][0]
  return [-38.6+(i%2?1:-1)*4.19,i<11?-65.4:-25.4,4.54,0,i<11?1:-1]
 }
 
@@ -509,9 +534,9 @@ function drape({position,uv,indices},i){
   const v=row/6
   for(let col=0;col<=48;col++){
    const u=col/48,t=(u-.5)*width
-   const depth=.194+(.016-.009*v)*Math.sin(39*u+i+v)+.005*Math.sin(91*u)
+   const depth=.194+(.016-.009*v)*Math.sin(39*u+panels[i][0]+v)+.005*Math.sin(91*u)
    position.push(x+nz*t+nx*depth,royalFloor+1.05+v*3.05,z-nx*t+nz*depth)
-   uv.push((i%4*512+8+496*u)/2048,1-(Math.floor(i/4)*384+8+368*(1-v))/1536)
+   uv.push((i%3*512+8+496*u)/1536,1-(Math.floor(i/3)*384+8+368*(1-v))/1152)
    const k=start+row*49+col
    if(row<6&&col<48)indices.push(k,k+1,k+49,k+49,k+1,k+50)
   }
@@ -519,11 +544,11 @@ function drape({position,uv,indices},i){
 }
 
 export function buildTapestries(geometry){
- const map=geometry.paint(2048,1536,atlas)
+ const map=geometry.paint(1536,1152,atlas)
  map.anisotropy=8
  const cloth=new T.MeshStandardMaterial({map,roughness:.96})
  const mesh={position:[],uv:[],indices:[]}
- for(let i=0;i<studies.length;i++){
+ for(let i=0;i<panels.length;i++){
   drape(mesh,i)
   const [x,z,width,nx,nz]=hanging(i)
   geometry.box(0x56352a,x+.145*nx,royalFloor+2.575,z+.145*nz,width,3.05,.05,nx*Math.PI/2)

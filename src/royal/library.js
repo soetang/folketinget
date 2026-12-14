@@ -1,6 +1,7 @@
 import {oval as ellipse,line,wallFrame} from './decoration.js'
 import * as T from 'three'
-import {royalFloor as floor} from './plan.js'
+import {libraryFloor,libraryWindows} from './library-finishes.js'
+import {royalFloor as floor,bookRooms} from './plan.js'
 
 const pi=Math.PI,east=pi/2,west=-east,sides=[-1,1]
 const ivory=0xefe6d4,gilt=0xc89b51,bronze=0x866237,ink=0x292321
@@ -279,7 +280,13 @@ function frame(ctx,x,z,r=0){
   const [a,,b]=at(u,0,0)
   return frame(ctx,a,b,r+s*east)
  }
- return {...ctx,box,face,column,solid,turn}
+ function oval(m,u,y,d,w,h,t){
+  g.orb(m,...at(u,y,d),w,h,t,r)
+ }
+ function object(mesh,m,u,y,d,w,h,t){
+  g.obj(mesh,m,...at(u,y,d),w,h,t,r)
+ }
+ return {...ctx,box,face,column,solid,turn,oval,object}
 }
 
 function border(f,u,y,d,w,h,m=gilt,s=.055){
@@ -287,6 +294,13 @@ function border(f,u,y,d,w,h,m=gilt,s=.055){
   f.box(m,u+k*(w-s)/2,y,d,s,h,.054)
   f.box(m,u,y+k*(h-s)/2,d,w-s*2,s,.054)
  }
+}
+
+function windowApron(f,u,w){
+ f.box(ivory,u,1.12,.224,w,.24,.208)
+ f.face(f.art(15),u,1.125,.332,w-.19,.18)
+ f.box(ivory,u,1.242,.266,w+.03,.056,.292)
+ f.box(gilt,u,1.24,.413,w+.03,.024,.016)
 }
 
 function windowBay(f,u,w,h,fabric){
@@ -297,10 +311,7 @@ function windowBay(f,u,w,h,fabric){
  for(let i=1;i<7;i++)box(ivory,u,1.1+h*i/7,.2,w,i===5?.08:.032,.055)
  solid(u,.27,w+.34,.5)
  if(fabric===peacock){
-  box(ivory,u,1.12,.224,w+.15,.24,.208)
-  face(f.art(15),u,1.125,.332,w-.04,.18)
-  box(ivory,u,1.242,.266,w+.18,.056,.292)
-  box(gilt,u,1.24,.413,w+.18,.024,.016)
+  windowApron(f,u,w+.15)
   for(let j=0;j<6;j++)box(fabric,u,1.1+h-.065-j*.101,.29+j*.009,w,.12,.08)
   return
  }
@@ -411,50 +422,131 @@ function bookRun(f,u,w,n,gallery){
  }
 }
 
-function balcony(f,w){
- f.box(ivory,0,3.4,.554,w,.16,.844)
- for(const y of [3.33,3.49,4.24])f.box(gilt,0,y,.99,w,.052,.061)
+// Join all four sides at the inner edge of the gallery. On the portal walls
+// the deck starts beyond the door casing so that the lintel stays exposed.
+function balcony(f,w,end=false){
+ if(end)f.box(ivory,0,3.4,.539,w,.16,.538)
+ else f.box(ivory,0,3.4,.468,w+1.38,.16,.68)
+ for(const y of [3.33,3.49,4.24])f.box(gilt,0,y,.82,w,.052,.061)
+ f.box(bronze,0,3.409,.812,w,.037,.023)
  const n=Math.ceil(w/1.05)
  for(let k=0;k<n;k++){
   const u=(k+.5)*w/n-w/2
-  f.face(f.art(2),u,3.858,.988,w/n,.75)
-  f.box(bronze,u-w/n/2,3.86,.989,.025,.75,.03)
+  f.face(f.art(2),u,3.858,.817,w/n,.75)
+  f.box(bronze,u-w/n/2,3.86,.82,.025,.75,.03)
  }
+}
+
+function blueChair(f,u){
+ for(const s of sides){
+  for(const d of [.448,.86])f.box(gilt,u+s*.183,.218,d,.036,.405,.036,-s*.102)
+  f.box(gilt,u+s*.165,.714,.443,.03,.427,.038,s*.085)
+ }
+ f.oval(gilt,u,.414,.653,.274,.07,.258)
+ f.oval(peacock,u,.482,.653,.266,.08,.251)
+ f.oval(gilt,u,.848,.435,.229,.264,.05)
+ f.oval(peacock,u,.85,.448,.209,.242,.059)
+ f.oval(gilt,u,1.1,.435,.061,.035,.037)
+ f.solid(u,.655,.55,.53)
+}
+
+// Bounds are along the particular wall, measured to the pilaster axes.
+function cases(f,left,right,n,gallery=true){
+ bookRun(f,(left+right)/2,right-left,n,gallery)
+}
+
+function lightBay(f,sash,u){
+ f.solid(u,.27,2.14,.5)
+ sash(f,u,2.044)
+ windowApron(f,u,2.036)
+ for(const s of sides)blueChair(f,u+s*.46)
+}
+
+function courtCases(ctx,sash,rear){
+ const {court,partition,windows:[a,b]}=bookRooms
+ const wall=frame(ctx,court,0,west)
+ cases(wall,partition+.465,a-1.07,1)
+ cases(wall,a+1.07,b-1.07,3)
+ cases(wall,b+1.07,rear-.465,2)
+ for(const u of [a,b])lightBay(wall,sash,u)
+ for(const s of sides)blueChair(frame(ctx,court-.42,0,west),(a+b)/2+s*.66)
+}
+
+// The photographed return has its own light, two groups of three cabinets,
+// a settee, then the open leaf to Prinsessegemakket (visitor guide p.51).
+function returnCases(ctx,sash,rear){
+ const {inner,court,exit,returnWindow,end}=bookRooms
+ const wall=frame(ctx,0,rear,pi),u=-returnWindow,door=-exit
+ const centre=(u+1.07+door-1.395)/2
+ // The shallow return steps back from the existing portal. Close the space
+ // behind the joinery on both sides, leaving the full reveal clear.
+ const depth=end-rear
+ for(const [a,b] of [[-court+.12,door-1.3],[door+1.3,-inner-.12]]){
+  wall.box(ivory,(a+b)/2,2.6,.12-depth/2,b-a,5.2,depth)
+  wall.solid((a+b)/2,.12-depth/2,b-a,depth)
+ }
+ wall.box(ivory,door,4.52,.12-depth/2,2.6,1.36,depth)
+ wall.box(gilt,door,3.87,.143,2.6,.06,.062)
+ wall.box(ivory,u,.515,.215,2.14,1.03,.19)
+ border(wall,u,.52,.321,1.96,.72,bronze,.019)
+ cases(wall,-court+.465,u-1.07,3)
+ lightBay(wall,sash,u)
+ cases(wall,u+1.07,door-1.395,6)
+ pilaster(wall,centre)
+ seat(frame(ctx,0,rear-.45,pi),centre,peacock,1.96)
+ cases(wall,door+1.395,-inner-.465,1)
+ wall.face(ctx.art(15),door,4.56,.13,2.38,.93)
+}
+
+function entranceCases(ctx){
+ const {inner,court,partition,entrance}=bookRooms
+ const wall=frame(ctx,0,partition)
+ cases(wall,inner+.465,entrance-1.395,2)
+ const a=entrance+1.395,b=court-.465
+ cases(wall,a,b,8)
+ for(const i of [3,6])pilaster(wall,a+i*(b-a)/8)
+ wall.face(ctx.art(15),entrance,4.56,.19,2.38,.93)
 }
 
 function library(ctx){
- const seats=frame(ctx,-31.24,20.4,east)
- const inner=frame(ctx,-31.6,20.4,east),court=frame(ctx,-26.3,20.4,west)
- bookRun(inner,0,11.88,12,true)
- for(const s of sides)pilaster(inner,s*1.98)
- // Three glazed cases between the windows; the outer runs meet the end cases.
- bookRun(court,0,2.49,3,true)
- for(const s of sides)bookRun(court,s*4.435,3,3,true)
- for(const u of [-2.09,2.09])windowBay(court,u,1.45,3.77,peacock)
- for(const wall of [inner,court])balcony(wall,12.12)
- libraryEnds(ctx)
- for(const u of [-4.6,-3.85,3.85,4.6])seat(seats,u,peacock)
- seat(seats,0,peacock,1.96)
- ctx.g.face(ctx.art(12),-28.95,floor+5.545,20.4,10.68,3.53,east,east)
- for(const z of [17.6,23.2])chandelier(ctx,-28.95,z,5.6,.89)
+ const {inner,court,partition,end}=bookRooms
+ const rear=end-.8,x=(inner+court)/2,z=(partition+rear)/2
+ const w=court-inner,h=rear-partition
+ const wall=frame(ctx,inner,z,east),sash=libraryWindows(ctx.g)
+ bookRun(wall,0,h-.93,10,true)
+ for(const s of sides)pilaster(wall,s*(h-.93)/5)
+ courtCases(ctx,sash,rear)
+ entranceCases(ctx)
+ returnCases(ctx,sash,rear)
+ for(const side of [wall,frame(ctx,court,z,west)])balcony(side,h-1.64)
+ for(const side of [frame(ctx,x,partition),frame(ctx,x,rear,pi)])balcony(side,w-1.64,true)
+ libraryFloor(ctx.g)
+ ctx.g.face(ctx.art(12),x,floor+5.545,z,w-2.12,h-2.12,0,east)
+ for(const s of sides)chandelier(ctx,x+s*2.8,z,5.6,.89)
  anteroom(ctx)
 }
 
-function libraryEnds(ctx){
- for(const z of [14,26.8]){
-  const end=frame(ctx,-28.95,z,z===14?0:pi)
-  for(const s of sides)bookRun(end,s*1.79,.79,1,true)
-  end.face(ctx.art(15),0,4.56,.19,2.38,.93)
- }
-}
-
 function anteroom(ctx){
- const vestibule=frame(ctx,-28.95,9.3)
- bookRun(vestibule,0,4.41,4,false)
- const outer=frame(ctx,-26.3,11.65,west)
- windowBay(outer,0,1.63,3.43,peacock)
- for(const s of sides)bookRun(outer,s*1.53,1.06,1,false)
- chandelier(ctx,-28.95,11.65,5.6,.66)
+ const {inner,court,start,partition,entrance}=bookRooms
+ // Two apertures face the vestibule on 94618601. The left one in the
+ // p.50 photograph is closed; only the right one is a through route.
+ const doors=frame(ctx,0,partition,pi),closed=23.55
+ cases(doors,-court+.465,closed-1.05,3,false)
+ cases(doors,closed+1.05,-entrance-1.39,3,false)
+ cases(doors,-entrance+1.39,-inner-.465,2,false)
+ doors.box(ivory,closed,1.69,.2,2.1,3.38,.14)
+ for(const s of sides)border(doors,closed+s*.51,1.76,.285,.94,2.97,bronze,.024)
+ const front=frame(ctx,0,start)
+ // Match the three lights of the projecting façade facing the square.
+ for(const x of [-28.75,-24.2,-20.3])windowBay(front,x,1.63,3.43,peacock)
+ cases(front,inner+.465,-29.71,1,false)
+ cases(front,-27.79,-25.16,3,false)
+ cases(front,-23.24,-21.26,2,false)
+ const outer=frame(ctx,court,0,west)
+ windowBay(outer,12.45,1.63,3.43,peacock)
+ cases(outer,start+.465,11.49,2,false)
+ cases(outer,13.41,partition-.465,2,false)
+ for(const x of [-28.2,-22.25])chandelier(ctx,x,12.35,5.6,.66)
 }
 
 function stoneArch(f,r){
