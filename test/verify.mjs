@@ -173,6 +173,33 @@ test('scan stable gate, stair divider and landing across render layers',()=>{
     assert.equal(hits.length,0,`Overlapping landing faces at x=${x}`)
   }
 })
+test('context loss suspends the walk and invalidates both static shadows', () => {
+  const {canvas,sun,doors:{daylight}} = app
+  app.visit(0)
+  for (let cycle=0; cycle<2; cycle++) {
+    down('KeyW')
+    const {x,z} = step()
+    const time = app.time()
+    sun.shadow.needsUpdate = daylight.shadow.needsUpdate = false
+    canvas.dispatchEvent(new Event('webglcontextlost'))
+    down('KeyD')
+    canvas.onwheel({deltaY:-100,preventDefault(){}})
+    app.paused(5000)
+    canvas.dispatchEvent(new Event('webglcontextrestored'))
+    assert(sun.shadow.needsUpdate && daylight.shadow.needsUpdate)
+    down('KeyW',true)
+    step()
+    assert.equal(app.time(),time)
+    step()
+    assert.deepEqual([state().x,state().z],[x,z])
+    up('KeyW')
+    up('KeyD')
+    down('KeyW')
+    step()
+    assert.notEqual(state().z,z)
+    up('KeyW')
+  }
+})
 test('walking keeps the lens fixed across Ridebanen and the portrait chamber doorway',()=>{
   const {camera} = app.doors
   function cross(yaw, endZ, fov) {

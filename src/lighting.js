@@ -139,6 +139,11 @@ export function contactLighting(renderer,camera){
   }))
   const shade=quad(occlusion,vertexShader),compose=quad(finish,resolveVertex)
   return {
+    // Detach the old context's dispose listeners before a later resize.
+    releaseTargets(){
+      scene.dispose()
+      mask.dispose()
+    },
     // Keep multisample colour and depth intact between room layers. Only
     // the final layer must resolve them for the two full-screen passes.
     setFinalLayer(final,lit){

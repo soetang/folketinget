@@ -56,6 +56,7 @@ world(/\bpmPortrait\(pmItems\[i\]\)/g, '(host.fast ? host.blank : $&)')
 world(/walkers\.forEach\(/g, 'if (!host.fast) $&')
 world(/$/g, `
 host.app = {
+  sun, canvas, time:()=>tm,
   doors: { T, arrival:royal.arrival, suite:royal.suite, speaker:actors.chamberSpeaker, camera: C, interior: rooms.interior, hall, visitor, ground, out, redHall, daylight },
   resize(width,height) {
     innerWidth = window.innerWidth = width
@@ -132,7 +133,7 @@ const program = `
 
 // Small DOM subset for the actual controls and injected dialogs. Missing ids
 // return null; don't fabricate destinations, prompts or initial visibility.
-class Element {
+class Element extends EventTarget {
   children = []
   attributes = {}
   dataset = {}
@@ -144,7 +145,7 @@ class Element {
     contains: key => this.classes.has(key),
     toggle: (key, on = !this.classes.has(key)) => on ? this.classes.add(key) : this.classes.delete(key),
   }
-  constructor(tag) { this.tag = tag }
+  constructor(tag) { super(); this.tag = tag }
   append(...nodes) { this.children.push(...nodes.filter(node => node instanceof Element)) }
   insertBefore(node, ref) {
     this.children = this.children.filter(n => n !== node)
@@ -176,7 +177,6 @@ class Element {
   showModal() { this.open = true }
   close() { this.open = false; this.onclose?.() }
   focus() { this.focusCount = (this.focusCount || 0) + 1 }
-  addEventListener() {}
 }
 
 export function boot(hash='', {cull=false,onDraw}={}) {
@@ -206,7 +206,8 @@ export function boot(hash='', {cull=false,onDraw}={}) {
     innerWidth: 1200, innerHeight: 800, devicePixelRatio: 1,
     matchMedia: () => ({matches:false}),
     addEventListener(type, fn, capture=false) { listeners.push({type, fn, capture}) },
-    requestAnimationFrame(fn) { assert(!frame, 'duplicate frame loop'); frame = fn },
+    requestAnimationFrame(fn) { assert(!frame, 'duplicate frame loop'); frame = fn; return fn },
+    cancelAnimationFrame(id) { if (frame === id) frame = null },
   }
   const host = {
     fast: true, cull, pending: [], blank: new Element('canvas'),
@@ -234,6 +235,10 @@ export function boot(hash='', {cull=false,onDraw}={}) {
       for (const listener of listeners) {
         if (!stopped && listener.type === type) listener.fn(event)
       }
+    },
+    paused(ms) {
+      assert(!frame, 'frame scheduled during context loss')
+      now += ms
     },
     step(ms=25) {
       const next = frame

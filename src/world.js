@@ -255,7 +255,7 @@ buildGrandStair(geometry,timber,rooms)
 const paternoster=buildLifts(geometry,timber,rooms,{ground,x:20.1,z:-61,yaw:P})
 const lifts=paternoster.lanes.flatMap(lane=>lane.cars)
 let upper=false,stair=false,riding=null,actionHandler=null
-function useAction(){const action=actionHandler;actionHandler=null;if(action)action()}
+function useAction(){if(contextLost)return;const action=actionHandler;actionHandler=null;if(action)action()}
 let rideTime=0,waiting=null,entryU=0,entryV=0,entryYaw=0,rideHeight=0
 
 function advanceLiftCars(){
@@ -362,6 +362,7 @@ const royal=createRoyalWing(geometry,timber)
 actors.movingRoots.set(royal.arrival,[])
 actors.movingRoots.set(royal.suite,[])
 let yaw=0,pitch=0,tm=0,last=0,walk=0
+let contextLost=false
 function resize(){
  C.aspect=innerWidth/innerHeight
  // Fit both chamber displays on portrait screens without zooming as we walk.
@@ -380,7 +381,7 @@ $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():docum
 canvas.tabIndex=0;canvas.setAttribute('aria-label','Gå på opdagelse på Christiansborg')
 canvas.style.outline='none'
 function focusView(){canvas.focus({preventScroll:true})}
-function inputBlocked(){return session.editing||!$('atlas').hidden||document.querySelector('dialog[open]')}
+function inputBlocked(){return contextLost||session.editing||!$('atlas').hidden||document.querySelector('dialog[open]')}
 const controls=bindControls({canvas,document,listen:addEventListener,$,go,focusView,inputBlocked},{
  get tm(){return tm},
  get mode(){return mode},
@@ -825,7 +826,7 @@ function moveFromInput(dt){
 }
 
 function tick(now){
- const dt=Math.min(.09,(now-last)/1000)
+ const dt=last===null?0:Math.min(.09,(now-last)/1000)
  last=now
  tm+=dt
  moveFromInput(dt)
@@ -839,9 +840,30 @@ function tick(now){
  contactPass?.end()
  prepareNearby(C.position)
  if(!$('loading').hidden)$('loading').hidden=true
- requestAnimationFrame(tick)
+ frame=requestAnimationFrame(tick)
 }
 addEventListener('hashchange',followLink)
 followLink()
 T.DefaultLoadingManager.onLoad=()=>{sun.shadow.needsUpdate=true}
-requestAnimationFrame(tick)
+let frame
+function startFrames(){
+ frame=requestAnimationFrame(tick)
+}
+// Three handles preventDefault and rebuilds its GL caches before our listeners.
+// Stop the whole frame, including movement and the offscreen contact passes.
+canvas.addEventListener('webglcontextlost',()=>{
+ contextLost=true
+ window.cancelAnimationFrame(frame)
+ clearControls()
+ contactPass?.releaseTargets()
+})
+canvas.addEventListener('webglcontextrestored',()=>{
+ if(!contextLost)return
+ contextLost=false
+ // Static lights retain their clean flags but their depth maps are empty.
+ // Each layer will include off-camera casters on its next draw.
+ sun.shadow.needsUpdate=daylight.shadow.needsUpdate=true
+ last=null
+ startFrames()
+})
+startFrames()
