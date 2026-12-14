@@ -1,3 +1,4 @@
+import {checkPalaceCover} from './palace-cover.mjs'
 import {bakeExterior} from '../src/render/bake-exterior.js'
 // Exercise the actual simulation and controls in a minimal DOM without WebGL.
 import {checkSightlines} from './speaker-sightlines.mjs'
@@ -146,6 +147,7 @@ function push(angle, axis, limit) {
 
 // Exercise both real page initializers, not just visit(5) after startup.
 app = boot('#folketingssalen')
+test('Exterior / wall coverage and unobstructed tower passage',()=>checkPalaceCover(app.doors.out))
 test('Talerstolen / continuous opaque wall and floor sections',()=>checkSightlines(app.doors))
 test('direct hash before first frame and after late assets', () => {
   assert(state().loading)

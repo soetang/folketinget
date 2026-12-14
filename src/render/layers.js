@@ -1,3 +1,4 @@
+import {palaceCover} from './palace-cover.js'
 import {bakeExterior} from './bake-exterior.js'
 import {behindRearWall,speakerView} from '../chamber/sightlines.js'
 import {includeInstances} from './instance-bounds.js'
@@ -300,6 +301,7 @@ function installExteriorCulling(out,sun){
  const exteriorBatches=out.children
   .filter(mesh=>mesh.isInstancedMesh&&typeof mesh.userData.tower==='boolean')
   .map(mesh=>({mesh,geometry:null,box:new T.Box3()}))
+ const cover=palaceCover()
  const exteriorFrustum=new T.Frustum(),exteriorProjection=new T.Matrix4()
  const hiddenExterior=[]
  function boundExterior(batch){
@@ -314,17 +316,23 @@ function installExteriorCulling(out,sun){
  // Off-camera casters must participate on the initial bake and any rebake.
  function inView(batch,plane){
   return exteriorFrustum.intersectsBox(batch.box)&&
-    (batch.mesh.material.isShaderMaterial||!clipped(batch.box,plane))
+    (batch.mesh.material.isShaderMaterial||!clipped(batch.box,plane))&&(plane||!hidden(batch))
+ }
+ function hidden({mesh,box}){
+  const m=mesh.material
+  return m.depthTest&&!m.isShaderMaterial&&!m.polygonOffset&&!m.displacementMap&&cover.hides(box)
  }
  out.onBeforeRender=(renderer,_scene,camera)=>{
   if(sun.shadow.needsUpdate||sun.shadow.autoUpdate)return
   exteriorProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
   exteriorFrustum.setFromProjectionMatrix(exteriorProjection)
+  const plane=renderer.clippingPlanes[0]
+  if(!plane)cover.update(camera.position,camera.near)
   for(const batch of exteriorBatches){
    const {mesh}=batch
    if(!mesh.visible||!mesh.frustumCulled)continue
    if(batch.geometry!==mesh.geometry)boundExterior(batch)
-   if(inView(batch,renderer.clippingPlanes[0]))continue
+   if(inView(batch,plane))continue
    mesh.visible=false
    hiddenExterior.push(mesh)
   }
