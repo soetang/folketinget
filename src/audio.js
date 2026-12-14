@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {officePlace} from './vandrehallen/office-plan.js'
-import {runsAt,stairRun} from './navigation/elevation.js'
+import {stairFlights,stairRun} from './navigation/elevation.js'
 import {redX,redZ,inGroupRoom} from './navigation/red-route.js'
 
 function redCarpet(x,z){
@@ -279,16 +279,16 @@ export function createAudio(walkState,{C,height}){
     pulse(water, time+vary(.04,.21), vary(1150,2100), .017*wash, .048, .91, pan)
   }
 
-  function onLandstingApron(x,z) {
-    return !walkState.upper && Math.abs(x-41)<1.43 && z>=-12.56 && z<=-10
+  function onStoneApron(x,z) {
+    return !walkState.upper && Math.abs(x-41)<1.43 && stairRun(z)<=0
   }
 
   function onSteps(x, z, outside) {
     if (outside) return x>56.5 && x<63.5 && height(C.position)>0
     if (walkState.mode==='box') return z> -60.4
-    if (walkState.stair || onLandstingApron(x,z)) {
+    if (walkState.stair || onStoneApron(x,z)) {
       const run = stairRun(z)
-      return runsAt(z).some(({start,going,count})=>run>=start && run<start+going*count)
+      return stairFlights.some(({start,going,count})=>run>=start && run<start+going*count)
     }
     return visitorSteps(walkState.visitorLayer, x, z)
   }

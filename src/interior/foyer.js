@@ -1,3 +1,4 @@
+import {vaultGeometry} from './groin-vault.js'
 import {buildLobbyStair} from './lobby-stair.js'
 import * as T from 'three'
 import {vestibuleScreen} from './vestibule.js'
@@ -61,36 +62,6 @@ function crossing({obj,tex,tintedVaultGeometry}){
  obj(floor,stone,0,.03,0,1,1,1)
 }
 
-function vaultGeometry(tintedVaultGeometry){
-const positions=[],normals=[],colors=[],indices=[]
-// Each web spans from its diagonal seams to an arched opening.
-// Rotate the web in plan before stretching the unit bay to its actual span.
-function vertex(u,v,fascia,x,h,j){
- const z=fascia?1:(j?1:Math.abs(x))
- positions.push(u*x-v*z,fascia&&j?5.725:4.54+1.01*h,v*x+u*z)
- if(fascia)normals.push(-v,0,u)
- else normals.push(-u*x,-h/1.01,-v*x)
- const light=fascia?.93:.74+.26*h
- colors.push(light,light,light)
-}
-for(const [u,v] of [[1,0],[0,1],[-1,0],[0,-1]])web(u,v)
-function web(u,v){
-  for(const fascia of [false,true]){
-    let start=positions.length/3
-    for(let i=0;i<=32;i++){
-      const angle=(i-16)*P/32,x=Math.sin(angle),h=Math.cos(angle)
-      for(let j=0;j<2;j++)vertex(u,v,fascia,x,h,j)
-      if(i){
-        const k=start+i*2
-        if(i!==1||fascia)indices.push(k-2,k,k-1)
-        if(i!==32||fascia)indices.push(k-1,k,k+1)
-      }
-    }
-  }
-}
-return tintedVaultGeometry(positions,normals,colors,indices)
-}
-
 function foyerScene(){
 const ground=new T.Scene()
 ground.position.y=2.4
@@ -125,16 +96,20 @@ courtDoors()
 passages()
 gates()
 stairArches()
-landstingLanding()
+stairLandings()
 vaults()
 pendants()
 return ground
 
 // Stair-side panorama: a full-width landing between the flanking
 // lamp standards and the oak newels, level into both side corridors.
-function landstingLanding(){
- box(marble,40.195,1.17,-9,7.59,.12,2)
- box(cream,40.195,5.752,-9,7.59,.145,2)
+function stairLandings(){
+ stairMosaic(39,43,-29,-27,-1)
+ stairMosaic(36.4,43.99,-10,-8,1)
+ // Keep the well open to the chandelier. Only the side returns are covered.
+ box(cream,37.7,5.752,-9,2.6,.145,2)
+ box(cream,43.495,5.752,-9,.99,.145,2)
+ noticeCase()
  for(const [a,b] of [[36.4,38.67],[43.33,43.99]]){
   box(cream,(a+b)/2,3.45,-10.07,b-a,4.44,.14)
   box(field,(a+b)/2,1.87,-9.957,b-a,1.28,.086)
@@ -147,6 +122,44 @@ function landstingLanding(){
   box(bevel,x-s*.14,2.55,-9,.12,.08,2)
   box(umber,x-s*.14,1.34,-9,.12,.22,2)
   for(const z of [-9.48,-8.52])box(walnut,x-s*.165,1.9,z,.018,.87,.82)
+ }
+}
+
+// Court-side notice case seen when turning back from the oak newel.
+function noticeCase(){
+ const x=37.42
+ box(field,x,2.84,-9.894,1.06,1.11,.106)
+ box(umber,x,2.84,-9.833,.958,1.024,.018)
+ box(0xe9e5d7,x,2.84,-9.818,.923,.99,.018)
+ box(glow,x,3.319,-9.802,.922,.026,.016)
+ box(0x454239,x,2.264,-9.77,1.146,.044,.29)
+ for(const s of [-1,1]){
+  box(0xfaf5e9,x+.22*s,2.63,-9.804,.35,.422,.014)
+  for(let i=0;i<5;i++)box(0x948978,x+.22*s,2.76-i*.041,-9.795,.256,.008,.004)
+  box(brass,x+.22*s,2.827,-9.79,.019,.018,.012)
+ }
+}
+
+// Both stair panoramas show red borders across the flat at the oak flight.
+function stairMosaic(a,b,c,d,dir){
+ const map=paint(512,256,ctx=>{
+  ctx.fillStyle='#cbb388';ctx.fillRect(0,0,512,256)
+  let seed=1042
+  for(let i=0;i<28000;i++){
+   seed=seed*16807%2147483647
+   ctx.fillStyle=i%2?'#ffebc154':'#48342547'
+   ctx.fillRect(seed%512,(seed>>10)%256,1,1)
+  }
+ })
+ map.wrapS=T.RepeatWrapping
+ map.repeat.x=(b-a)/4
+ const mosaic=new T.MeshStandardMaterial({map,roughness:.36})
+ box(mosaic,(a+b)/2,1.17,(c+d)/2,b-a,.12,d-c)
+ const z=(c+d)/2
+ for(const s of [-1,1]){
+  const edge=z+dir*s*.868
+  box(0x76382a,41,1.232,edge,4,.004,.132)
+  for(const k of [-1,1])box(k<0?umber:bevel,41,1.232,edge+k*.074,4,.004,.013)
  }
 }
 
@@ -270,8 +283,8 @@ north(31,37,-45)
 east(45,-45,-41)
 south(34.6,45,-41)
 // Return the dado from the apron respond to the first arcade pier.
-east(38.26,-31.39,-25.5)
-north(34.6,38.37,-31.5)
+east(38.26,-27,-25.5)
+north(34.6,36.16,-31.5)
 box(cream,34.575,2.92,-31.412,.05,5.84,.404)
 north(31,36.16,-5.5)
 south(31,36.4,4)
@@ -316,15 +329,17 @@ tablet('FÆLLESSALEN  →',32.94,2.74,-44.8,2.76)
 // A four-metre clear arch under each cross-guard. The stepped stone
 // courses turn through the reveal and read from both flights and foyer.
 function stairArches(){
-const springLine=2.98
+// Both eight-step aprons reach 1.23. The spring band sits just below
+// the opals; the much shallower crown still clears the upper sightline.
+const springLine=3.72,rise=.94,head=5.83-springLine
 const stairHead=new T.Shape()
-stairHead.moveTo(-2.5,2.85);stairHead.lineTo(-2.5,0)
-stairHead.absellipse(0,0,2.23,1.78,P,0,true)
-stairHead.lineTo(2.5,0);stairHead.lineTo(2.5,2.85);stairHead.closePath()
+stairHead.moveTo(-2.5,head);stairHead.lineTo(-2.5,0)
+stairHead.absellipse(0,0,2.23,rise+.23,P,0,true)
+stairHead.lineTo(2.5,0);stairHead.lineTo(2.5,head);stairHead.closePath()
 function archCourse(inner,outer,lo=0,hi=P){
  const profile=new T.Shape()
- profile.absellipse(0,0,2+inner,1.55+inner,lo,hi,false)
- profile.absellipse(0,0,2+outer,1.55+outer,hi,lo,true)
+ profile.absellipse(0,0,2+inner,rise+inner,lo,hi,false)
+ profile.absellipse(0,0,2+outer,rise+outer,hi,lo,true)
  profile.closePath()
  return profile
 }
@@ -337,90 +352,100 @@ const brick=paint(256,256,c=>{
   c.fillRect(64*j+32*(i%2),256*i/12,62,19)
 })
 brick.wrapS=brick.wrapT=T.RepeatWrapping
-const spandrel=new T.MeshStandardMaterial({map:brick,roughness:.94})
-const voussoir=surface('granite_tile',2,2,0xfff3d9),keyStone=0xb57b50
-const bands=[[.67,.82],[P-.82,P-.67],[P/2-.186,P/2-.106],[P/2+.106,P/2+.186]]
+const spandrel=new T.MeshStandardMaterial({map:brick,roughness:.94,emissive:0x57534c})
+// Use diffuse grain on the short cross-cuts. Tangent-space granite
+// normals on the narrow extruded edges turned nearly black on the bend.
+const grain=surface('granite_tile',2,2).map
+const voussoir=new T.MeshStandardMaterial({map:grain,roughness:.96,emissive:0x867b64})
+const keyStone=0xc38d5e,edge=0xdcc9a5
+const bands=[[.67,.79],[P-.79,P-.67],[P/2-.186,P/2-.106],[P/2+.106,P/2+.186]]
 const margins=bands.flatMap(([l,r])=>[
  archCourse(0,.37,l,l+.009),archCourse(0,.37,r-.009,r),
  archCourse(.061,.083,l+.009,r-.009),archCourse(.26,.281,l+.009,r-.009)
 ])
 const courses=[
- [stairHead,spandrel,.38],
- [archCourse(0,.35),white,.48],
- [archCourse(.037,.081),cream,.528],
- [archCourse(.259,.316),cream,.514],
- [[archCourse(-.014,.38,.67,.82),archCourse(-.014,.38,P-.82,P-.67),
-   archCourse(-.022,.385,P/2-.186,P/2+.186)],voussoir,.57,4],
- [margins,limestone,.589,3],
- [archCourse(-.063,.44,P/2-.106,P/2+.106),keyStone,.625,4],
+ [stairHead,spandrel,.17],
+ [archCourse(0,.35),white,.216],
+ [archCourse(.037,.081),cream,.238],
+ [archCourse(.259,.316),cream,.232],
+ [[archCourse(-.014,.38,.67,.79),archCourse(-.014,.38,P-.79,P-.67),
+   archCourse(-.022,.385,P/2-.186,P/2+.186)],voussoir,.256,4],
+ [margins,edge,.264,3],
+ [archCourse(-.063,.44,P/2-.106,P/2+.106),keyStone,.281,4],
  [[archCourse(.051,.064,P/2-.106,P/2+.106),
-   archCourse(.264,.277,P/2-.106,P/2+.106)],0x98603f,.637,4]
+   archCourse(.264,.277,P/2-.106,P/2+.106)],0xae794f,.287,4]
 ].map(([shape,m,depth,curveSegments=20])=>[
  new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments}).translate(0,0,-depth/2),m
 ])
+// Set out courses in metres on the long face, matching the spandrel.
+const depth=1.54,brickHeight=5.8-springLine
+const wall=spandrel.clone()
+wall.map=brick.clone()
+wall.map.repeat.set(depth,brickHeight)
 const shade=0x695a49,soffit=0xcabda6
 for(const side of [-1,1])stairOpening(side)
 crossingCeiling()
 function stairOpening(a){
  const z=-18.5+8.5*a
- // The wider outer frame catches the stepped apron; the inner
- // keyed arch stays directly under the original cross-guard.
- if(a>0)west(38.26,-11.5,-10)
- east(43.74,a<0?-27:-11.5,a<0?-25.5:-10)
- for(const side of [-1,1]){
-  const x=41+side*2.74
-  respond(x,a)
-  box(cream,41+side*2.51,2.93,z-a*.14,.38,5.8,.33)
- }
- finishArch(z-a*.13,a)
+ // The lamp axis is .39 in front of the threshold. Keep the inner
+ // mouldings behind the .26-radius basket, even at its outermost lip.
+ finishArch(z+a*.02,a)
+ for(const side of [-1,1])cheek(z,a,side)
  cofferedReturn(z,a)
 }
-function respond(x,a){
-  const z0=-18.5+7*a
-  box(stave,x,1.03,z0,.54,2.02,.37)
-  for(let [y,w,h,m] of [[.17,.58,.28,walnut],[1.88,.56,.11,umber],[1.99,.62,.129,field],[2.09,.55,.073,bevel]])
-   box(m,x,y,z0,w,h,w*.79)
-  box(marble,x,3.29,z0,.45,2.34,.42)
-  for(let [y,b,h] of [[4.13,.53,.08],[4.27,.62,.2],[4.42,.74,.1],[4.54,.89,.14]])
-   box(limestone,x,y,z0,b,h,b*.86)
+
+// Pano links 1/22: the dado dies into pale stone beside the standards.
+// A narrow belt carries the spring around the white brick returns; no
+// separate timber posts or projecting capitals in the foreground.
+function cheek(z,a,side){
+ const x=41+side*2.52,Z=t=>z-a*t
+ box(white,x,2.47,Z(.74),.38,2.5,depth)
+ box(soffit,x,.625,Z(.74),.38,1.19,depth)
+ box(limestone,x,1.22,Z(.74),.41,.066,depth)
+ box(wall,x,springLine+brickHeight/2,Z(.74),depth,brickHeight,.38,P/2)
+ for(const [y,b,d,m] of [[springLine-.18,.032,.42,limestone],
+   [springLine-.09,.15,.4,edge],[springLine,.036,.43,limestone]])
+  box(m,x,y,Z(.74),d,b,depth+.025)
 }
 function finishArch(axis,a){
  for(const [g,m] of courses)obj(g,m,41,springLine,axis,1,1,1)
  for(const side of [-1,1]){
   const x=41+side*2.175
-  // The plinth and both darker bands pass through to the clear
-  // opening. Fit the limestone between them on the inner reveal.
-  const halfBand=.207/2
-  for(const [lo,hi] of [[.365,1.86-halfBand],[1.86+halfBand,springLine-.09-halfBand]])
-   box(white,x,(lo+hi)/2,axis,.35,hi-lo,.48)
-  for(const [u,w,d,m] of [[.059,.044,.528,white],[.2875,.057,.514,cream]])
-   box(m,41+side*(2+u),1.5,axis,w,springLine,d)
-  for(const y of [1.86,springLine-.09]){
-   box(voussoir,x+side*.025,y,axis,.40,.207,.57)
-   for(const k of [-1,1])box(limestone,x+side*.025,y+k*.09,axis,.40,.022,.59)
+  // Dress both faces of the reveal, including the return to the landing.
+  const halfBand=.207/2,belt=2.54
+  for(const [lo,hi] of [[.365,belt-halfBand],[belt+halfBand,springLine-.09-halfBand]])
+   box(white,x,(lo+hi)/2,axis,.35,hi-lo,.216)
+  for(const [u,w,d,m] of [[.059,.044,.238,white],[.2875,.057,.232,cream]])
+   box(m,41+side*(2+u),springLine/2,axis,w,springLine,d)
+  for(const y of [belt,springLine-.09]){
+   box(voussoir,x+side*.025,y,axis,.40,.207,.256)
+   for(const k of [-1,1])box(limestone,x+side*.025,y+k*.09,axis,.40,.022,.264)
   }
-  box(voussoir,x+side*.03,.19,axis,.41,.35,.55)
+  box(voussoir,x+side*.03,.19,axis,.41,.35,.248)
  }
  // Taller key on the stair face.
- box(keyStone,41,5.076,axis+a*.24,.51,.28,.16)
- box(keyStone,41,5.313,axis+a*.221,.423,.203,.13)
- box(white,41,5.632,axis+a*.21,4.57,.196,.24)
+ box(keyStone,41,5.191,axis+a*.108,.51,.23,.072)
+ box(keyStone,41,5.36,axis+a*.099,.423,.116,.06)
+ box(white,41,5.632,axis+a*.095,4.57,.196,.108)
 }
 // 1926, plate 2: five recessed fields across,
 // a dark bed moulding and a continuous band just above the key.
 function cofferedReturn(z,a){
  const Z=t=>z-a*t
- // Close the end of the crossing vault and carry its fascia over
- // the responds. The direction sign faces the crossing on this beam.
+ // Close the ends and the sides all the way up to the backing.
+ // The stepped lip sits outside the ten recessed fields, so there
+ // is no view into the slab or exposed ends of the coffer rails.
  box(cream,41.685,5.747,Z(1.25),5.93,.18,2.5)
- box(cream,41.685,5.35,Z(2.42),5.93,.99,.16)
- tablet('↑   VANDREHALLEN   ·   1. SAL',41,5.192,Z(2.51),3.62,a<0?0:P)
- box(cream,44.035,5.25,Z(1.17),1.23,.906,2.34)
- for(const [y,h,w,m] of [[4.89,.072,.16,limestone],[4.975,.1,.23,shade],
-   [5.058,.066,.32,soffit],[5.117,.052,.39,limestone],[5.166,.046,.33,shade]]){
+ box(soffit,41,5.407,Z(.165),4.5,.51,.37)
+ box(soffit,41,5.407,Z(2.305),4.5,.51,.39)
+ box(soffit,38.505,5.407,Z(1.25),.49,.51,2.5)
+ box(soffit,43.95,5.407,Z(1.25),1.4,.51,2.5)
+ box(cream,44.035,4.981,Z(1.17),1.23,.342,2.34)
+ for(const [y,h,w,m] of [[5.125,.066,.235,limestone],[5.065,.058,.17,edge],
+   [5.016,.046,.118,soffit],[4.982,.024,.08,limestone]]){
   for(const side of [-1,1]){
-   box(m,41+side*(2.62-w/2),y,Z(1.23),w,h,2.22)
-   box(m,41,y,Z(1.23+side*(1.11-w/2)),5.24-2*w,h,w)
+   box(m,41+side*(2.25+w/2),y,Z(1.23),w,h,1.76+2*w)
+   box(m,41,y,Z(1.23+side*(.88+w/2)),4.5,h,w)
   }
  }
  for(const t of [.79,1.67])cofferRow(Z(t),.88)
@@ -471,7 +496,7 @@ function vault(a,b,c,d){
 for(const [a,b] of [[34,38.72],[44.65,50],[50,54.5]])vault(a,b,-25.5,-11.5)
 vestibuleScreen(geometry,timber,field)
 function capitals(){
-for(const z of [-25.5,-11.5])for(const x of [34,38.72,44.65,50,54.5]){
+for(const z of [-25.5,-11.5])for(const x of [34,44.65,50,54.5]){
  for(const [y,b,h] of [[4.18,.59,.082],[4.325,.67,.212],[4.466,.83,.089],[4.556,.97,.094]])
   box(limestone,x,y,z+(z<-18?.19:-.19),b,h,b*.55)
 }
@@ -480,7 +505,8 @@ capitals()
 vault(31,34,-25.5,-21.5)
 // The outer bay continues straight into the vaulted passage to Fællessalen.
 vault(31,34.6,-31.5,-25.5)
-vault(34.6,38.72,-31.5,-25.5)
+vault(34.6,36.16,-31.5,-27)
+vault(34.6,38.72,-27,-25.5)
 for(let j=0;j<2;j++){
  for(const z of [-41+j*4.75,-5.5+j*4.75]){
   vault(31,34.6,z,z+4.75)

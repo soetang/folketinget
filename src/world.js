@@ -456,10 +456,15 @@ function mainRouteOpen(x,z,from){
  if(mode==='outside')return gateSill(x,z)||atRoyalGate(x,z)||outsideValid(x,z,from)
  return insideValid(x,z)
 }
-function stairLane(z){return z< -18.5?1.42:1.33}
+// Keep the full lane between the lamp standards, then narrow by the
+// width of the projecting oak newel caps.
+function onMainFlight(x,z){
+ const run=stairRun(z)
+ return Math.abs(x-41)<(run<1.6?1.42:1.33)
+}
 function insideValid(x,z){
  if(upper&&atBoxStair(x,z))return true
- if(stair)return Math.abs(x-41)<stairLane(z)
+ if(stair)return onMainFlight(x,z)
  if(lobbyEntry(x,z,upper))return true
  return upper?upperValid(x,z):groundValid(x,z)
 }
@@ -556,13 +561,13 @@ function leaveFoyer(x,z){
 function updateGrandStair(x,z){
  const run=stairRun(z)
  if(stair){
-  if(run<=stairFoot(z)||run>=14){upper=run>=14;stair=false}
+  if(run<=stairFoot||run>=14){upper=run>=14;stair=false}
   return
  }
  // The upper crossing spans the lower apron. Enter from that floor
  // only through the open head, never through the cross-guard.
- const entry=upper?13.9:stairFoot(z)
- if(Math.abs(x-41)<1.42&&run>entry&&run<14)stair=true
+ const entry=upper?13.9:stairFoot
+ if(onMainFlight(x,z)&&run>entry&&run<14)stair=true
 }
 
 function height(p){
@@ -585,7 +590,7 @@ const stops=[
 ['Galleriet',43.81,-36,-.86,.13],['Læsepulten',44.65,-1,-P/2,.17],
 ['Folketingssalen',41,-64.1,0,.008],['Slotspladsen',0,-94,P,.23],['Marmorbroen',0,219,0,.18],
 ['Rigsdagsgården',80,-18.5,P/2,.154],['Forhallen',51,-18.5,P/2,.025],
-['Hovedtrappen',41,-24.9,0,.3],['Landstingssalen',41,25.5,P,-.016],
+['Hovedtrappen',41,-21.45,0,.16],['Landstingssalen',41,25.5,P,-.016],
 ['Fællessalen',41,-62.23,0,.11],['Paternoster',20.1,-63.87,P,.025],
 ['Grundloven',lawCase.x-1.28,lawCase.z+.10,-P/2,-.595],['Den Røde Gang',redX,redZ-32,redYaw,.041],
 ['Kongeporten',0,-52,0,.18],['Rytterstatuen',-7,55,-2.279,.37],

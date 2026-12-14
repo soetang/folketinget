@@ -8,27 +8,17 @@ import {MathUtils} from 'three'
 
 // Both flights of Hovedtrappen rise away from the same crossing.
 export const stairRun=z=>Math.abs(z+18.5)-8.5
-// Run zero is the arch under the cross-guard. The broad four-step
-// approach is outside the well. Fit two equal rests between fixed lips;
-// the photographs establish the breaks, not a surveyed step count.
-export const apronToe=-1.8, stairRise=.15
-export const stairFlights=[
- {start:apronToe,going:.28,count:4,base:0},
- {start:0,going:.32,count:12,base:4},
- {start:5.08,going:.32,count:12,base:16},
- {start:10.16,going:.32,count:12,base:28}
-]
-// The October 2013 tour shows eight broad risers before the two
-// passages to Snapstinget. The higher flight begins beyond their turn.
-export const landstingApron={start:-2.56,going:.32,count:8,base:0}
-const southFlights=[landstingApron,...landstingFlights]
-export const runsAt=z=>z> -18.5?southFlights:stairFlights
-export const stairFoot=z=>z> -18.5?2:apronToe
+// Both arch crests are at run zero. Both landings open into side
+// passages, so stair state begins at the oak flight.
+export const apronToe=-2.56, stairRise=.15
+export const stoneApron={start:apronToe,going:.32,count:8,base:0}
+export const stairFlights=[stoneApron,...landstingFlights]
+export const stairFoot=landstingFlights[0].start
 
 export function stairHeight(z){
  const run=stairRun(z)
  let rises=0
- for(const {start,going,count} of runsAt(z))
+ for(const {start,going,count} of stairFlights)
   rises+=MathUtils.clamp((run-start)/going,0,count)
  return 2.43+stairRise*rises
 }

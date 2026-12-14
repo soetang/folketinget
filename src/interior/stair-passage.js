@@ -1,3 +1,5 @@
+import {bracketRod} from './stair-lamp.js'
+import {vaultGeometry} from './groin-vault.js'
 import * as T from 'three'
 
 const P=Math.PI,deck=1.23,oak=0x66371e,bead=0x996441,red=0x8c4334
@@ -15,9 +17,15 @@ export function stairPassages(g,timber,folds){
   cyl:(m,x,y,z,...args)=>g.cyl(m,x,deck+y,z,...args)
  }
  const lamp=scrollLamp(local,timber.glow,g.paint)
- const glass=new T.MeshStandardMaterial({color:0xc2ced2,emissive:0x9caabd,roughness:.36})
+ const glass=new T.MeshStandardMaterial({color:0xc0caca,emissive:0x667488,roughness:.36})
+ const wood=timber.panelFinish(0x9a5832,.38)
+ const trim=timber.panelFinish(0xbe8048,.33)
+ const place=local.box
+ local.box=(m,...dims)=>place(m===oak?wood:m===bead?trim:m,...dims)
+ passageVaults(g)
  paving(g)
  cheeks(local,folds,lamp)
+ cupboard(local,folds,timber.brass)
  courtWall(local,glass,lamp)
  eastWall(local,glass,lamp)
  // The two vaulted webs die against the lip of the open stairwell.
@@ -27,6 +35,16 @@ export function stairPassages(g,timber,folds){
   box(frame,x,5.779,-2,.39,.115,12)
   box(cream,x,5.92,-2,.46,.167,12)
  }
+}
+
+// The barrel over each door intersects the one running lengthwise.
+// Use the foyer webs so the vault is open on both axes at every spring.
+function passageVaults({obj,tintedVaultGeometry}){
+ const bay=vaultGeometry(tintedVaultGeometry)
+ const lime=new T.MeshStandardMaterial({color:0xf9f6f1,roughness:.88,vertexColors:true})
+ const sy=1.36/1.01,base=deck+3.04-4.54*sy
+ for(const z of [-6.25,-2.75,.75,4.25])obj(bay,lime,37.7,base,z,1.3,sy,1.75)
+ for(const z of [-5.2,-2,1.2,4.4])obj(bay,lime,44.3,base,z,1.3,sy,1.6)
 }
 
 function paving({box,face,paint}){
@@ -55,6 +73,22 @@ function paving({box,face,paint}){
  strip(36.4,39,-8,6,1.79)
  strip(43,43.99,-8,-6.8,.82)
  strip(43,45.6,-6.8,6,1.79)
+}
+
+// The white cupboard door follows the rake beneath the first rest.
+function cupboard({box},folds,brass){
+ const [[s,y],[end,top]]=folds
+ const slope=(top-y)/(end-s),x=43.025,z=end-10-1.11
+ const h=top-deck-1.11*slope-.34
+ const dark=0x938776
+ for(const side of [-1,1]){
+  const height=h+side*.55*slope
+  box(dark,x,height/2,z+side*.55,.014,height,.017)
+ }
+ box(dark,x,h,z,.014,.017,1.1*Math.hypot(1,slope),0,-Math.atan(slope))
+ for(const t of [.43,.91])box(0x827663,x+.014,t,z-.55,.033,.112,.031)
+ box(brass,x+.022,.82,z+.43,.038,.045,.045)
+ box(brass,x+.051,.82,z+.38,.029,.026,.137)
 }
 
 function cheeks({obj,box},folds,lamp){
@@ -108,11 +142,9 @@ function panel(box,x,z,w,h,sign){
 }
 
 function courtWall({obj,box,orb},glass,lamp){
- const vault=head(1.75,3.04,1.36,1.75,4.59,2.6)
  const reveal=head(1.24,2.94,1.05,1.75,4.59,.195)
  box(cream,36.29,2.29,-1,.22,4.58,14)
  for(const z of [-6.25,-2.75,.75,4.25]){
-  obj(vault,cream,36.4,0,z,1,1,1,P/2)
   obj(reveal,cream,36.4,0,z,1,1,1,P/2)
   box(glass,36.425,3.127,z,.032,1.79,2.48)
   for(let i=-5;i<=5;i++)box(frame,36.462,3.127,z+i*.21,.064,1.79,.03)
@@ -130,7 +162,7 @@ function courtWall({obj,box,orb},glass,lamp){
    box(oak,36.619,1.523,u,.131,.078,.51)
   }
  }
- for(const z of [-4.5,-1,2.5])lamp(36.596,z,0)
+ for(const z of [-4.5,-1,2.5])lamp(36.603,z,0)
 }
 
 function eastWall({obj,box,orb},glass,lamp){
@@ -139,11 +171,9 @@ function eastWall({obj,box,orb},glass,lamp){
  box(cream,43.979,2.29,-7.4,.022,4.58,1.2)
  box(cream,43.49,4.343,-7.4,.98,.474,1.2)
  box(cream,44.795,2.29,-6.872,1.61,4.58,.144)
- const vault=head(1.6,3.04,1.36,1.6,4.59,2.6)
  const recess=head(.93,1.47,.85,1.6,3.06,.185)
  box(cream,45.68,2.29,-.4,.16,4.58,12.8)
  for(const z of [-5.2,-2,1.2,4.4]){
-  obj(vault,cream,45.6,0,z,1,1,1,-P/2)
   obj(recess,cream,45.6,0,z,1,1,1,-P/2)
   for(const s of [-1,1]){
    const u=z+s*1.265
@@ -170,7 +200,7 @@ function scrollLamp({box,obj,orb,cyl},glow,paint){
  const halo=new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
   map:paint(64,64,c=>{
    const wash=c.createRadialGradient(32,32,0,32,32,32)
-   wash.addColorStop(0,'#ffd891ad');wash.addColorStop(.42,'#ffb95342');wash.addColorStop(1,'#ffac4900')
+   wash.addColorStop(0,'#ffecb7e6');wash.addColorStop(.42,'#ffb95342');wash.addColorStop(1,'#ffac4900')
    c.fillStyle=wash;c.fillRect(0,0,64,64)
   })})
  const pool=new T.PlaneGeometry(1.13,1.31)
@@ -180,14 +210,10 @@ function scrollLamp({box,obj,orb,cyl},glow,paint){
  ].map(([r,h])=>new T.Vector2(r,h)),16)
  // Separate bent rod, rolled tip and two opposed volutes in the plane
  // of the arm. Instance their geometry at every wall bracket.
- function rod(points,r){
-  const curve=new T.CatmullRomCurve3(points.map(([x,y])=>new T.Vector3(x,y,0)))
-  return new T.TubeGeometry(curve,points.length*3,r,6,false)
- }
- const arm=rod([[.034,1.77],[.05,2.1],[.085,2.51],[.04,2.75],[.23,2.656],
+ const arm=bracketRod([[.034,1.77],[.05,2.1],[.085,2.51],[.04,2.75],[.23,2.656],
   [.44,2.61],[.506,2.56],[.492,2.495],[.46,2.5],[.467,2.53]],.013)
- const brace=rod([[.052,2.07],[.157,2.26],[.247,2.59],[.28,2.683],[.323,2.694],[.34,2.658],[.315,2.643]],.009)
- const curl=rod([[.06,2.08],[.135,2.24],[.107,2.328],[.04,2.337],[.017,2.282],[.052,2.253],[.08,2.284]],.009)
+ const brace=bracketRod([[.052,2.07],[.157,2.26],[.247,2.59],[.28,2.683],[.323,2.694],[.34,2.658],[.315,2.643]],.009)
+ const curl=bracketRod([[.06,2.08],[.135,2.24],[.107,2.328],[.04,2.337],[.017,2.282],[.052,2.253],[.08,2.284]],.009)
  return (x,z,yaw)=>{
   const sign=Math.cos(yaw),tip=x+sign*.49
   obj(pool,halo,x+sign*.006,2.24,z,1,1,1,P/2-yaw)

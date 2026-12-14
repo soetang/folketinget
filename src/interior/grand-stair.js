@@ -1,6 +1,7 @@
+import {northPassages} from './folketing-passages.js'
 import {stairPassages} from './stair-passage.js'
-import {landstingApron,stairFlights,stairRise} from '../navigation/elevation.js'
-import {landstingFlights} from '../navigation/landsting-flight.js'
+import {stoneApron,stairRise} from '../navigation/elevation.js'
+import {landstingFlights as mainRuns} from '../navigation/landsting-flight.js'
 import {texturedTriangles} from '../render/mesh-surface.js'
 import * as T from 'three'
 
@@ -33,16 +34,16 @@ function stairFinishes(paint){
  let state=3071
  const noise=()=>((state=state*16807%2147483647)/2147483647)
  const stoneMap=paint(256,256,c=>{
-  c.fillStyle='#625f58';c.fillRect(0,0,256,256)
+  c.fillStyle='#87867d';c.fillRect(0,0,256,256)
   for(let i=0;i<27000;i++){
-   c.fillStyle=i%3?'#1e1b172d':'#fff9e833'
+   c.fillStyle=i%3?'#27241f24':'#fff9e82b'
    c.fillRect(noise()*256,noise()*256,.5+noise()*1.7,.45+noise())
   }
  })
  stoneMap.wrapS=stoneMap.wrapT=T.RepeatWrapping;stoneMap.anisotropy=8
  const graphite=new T.MeshStandardMaterial({map:stoneMap,vertexColors:true,roughness:.43})
- const border=new T.MeshStandardMaterial({map:stoneMap,color:0x817e78,roughness:.37})
- const strip=new T.MeshStandardMaterial({color:0xe9cd94,emissive:0x463418,roughness:.27,metalness:.34})
+ const border=new T.MeshStandardMaterial({map:stoneMap,color:0xd9d8d1,roughness:.49})
+ const strip=new T.MeshStandardMaterial({color:0xc2b69a,roughness:.38,metalness:.18})
  // The face of each board runs with the member; small medullary rays cross it.
  const grain=paint(512,256,c=>{
   c.fillStyle='#ffe9cb';c.fillRect(0,0,512,256)
@@ -106,8 +107,7 @@ function panel(x,y,z,yaw,w,h,slope=0){
  }
  carving.quad(...rim)
 }
-function newel(x,y,z,w=.25,d=w){
- const foot=w===.319,sill=foot?.423:.266
+function newel(x,y,z,w=.25,d=w,sill=.266){
  box(quarter,x,y+.55,z,w,1.09,d)
  box(honey,x,y+sill/2,z,w+.023,sill,d+.023)
  for(const [h,b,t,m] of [
@@ -145,14 +145,23 @@ function rail(x,y,z,X,Y,Z,closed=false){
   [-.082,.93,.53],[-.082,.944,.39],[-.105,.959,.93],[-.115,.99,1.1],
   [-.115,1.032,1.21],[-.106,1.055,1.3],[-.079,1.073,1.26]])
  const n=Math.round((run-.32)/.186),spacing=(run-.32)/n
- if(closed){
-  const end=.16+2*spacing,mid=(.16+end)/2
-  sweep([[-.081,.235,.71],[-.081,.865,.71]],.16,end)
-  box(quarter,x+dx*end,y+k*end+.55,z+dz*end,.198,.629,.044)
+ // R-landing1 and the side views: a short solid cheek at the foot,
+ // then a framed oak field separating the two groups of turned spindles.
+ function field(i){
+  const from=.16+i*spacing,end=from+2*spacing,mid=(from+end)/2
+  sweep([[-.081,.235,.71],[-.081,.865,.71]],from,end)
+  for(const t of [from,end])
+   box(quarter,x+dx*t,y+k*t+.55,z+dz*t,.198,.629,.044)
   for(const side of [-1,1])
-   panel(x+side*.081,y+k*mid+.55,z+dz*mid,side*P/2,end-.2,.59,-side*dz*k)
+   panel(x+side*.081,y+k*mid+.55,z+dz*mid,side*P/2,end-from-.04,.59,-side*dz*k)
  }
- for(let i=closed?2:0;i<n;i++){
+ const split=Math.floor(n/2)-1
+ for(let i=0;i<n;i++){
+  if((closed&&i===0)||(k&&i===split)){
+   field(i)
+   i++
+   continue
+  }
   const t=.16+(i+.5)*spacing
   obj(spindle,oak,x+dx*t,y+k*t+.204,z+dz*t,.88,.696,.88)
  }
@@ -303,53 +312,44 @@ function courtVaults(){
 }
 
 function stairWalls(geometry,timber,rooms,{honey,quarter},{carving,panel}){
-const {obj,box,cyl,orb,face,shadow,paint}=geometry
-const {brass,glow}=timber
+const {obj,box,orb,paint}=geometry
+const {brass}=timber
 const {marble}=rooms
 const {opal,amber,plaster,arch,sash,lunette,highWall,cove,wash}=wellDetails(paint)
 const eggCourse=eggMoulding()
 const {arcadeDepth,arcadeWeb,returnVault}=courtVaults()
 const brick=0x6a3431
-function courtReturn(dir,Z){
- const startBay=dir<0?4.5:3.5
- if(dir<0){
-  // The foyer lining backs the screen. Finish its last metre on the
-  // stair side, from the fanlight jamb to the return at the arcade.
-  box(alabaster,38.54,2.91,Z(4.055),.36,5.82,1.11)
-  box(quarter,38.74,.754,Z(4),.096,1.46,1)
-  box(honey,38.74,1.498,Z(4),.15,.095,1)
-  box(brick,38.74,.136,Z(4),.18,.204,1)
- }else{
-  box(alabaster,37.3,2.91,Z(.05),2.28,5.81,.1)
-  box(alabaster,36.22,2.91,Z(4),.12,5.81,1.12)
+function courtReturn(Z){
+ // Retain both high court windows, their outer arcade and the lower
+ // walk. The raised gallery opens over it beyond the two door bays.
+ box(alabaster,36.26,2.911,Z(3.5),.2,5.81,7)
+ box(quarter,36.139,.906,Z(2.25),.049,1.76,4.5)
+ box(honey,36.125,1.796,Z(2.25),.086,.096,4.5)
+ box(brick,36.12,.121,Z(2.25),.087,.192,4.5)
+ box(alabaster,37.28,2.914,-26.951,2.24,5.81,.086)
+ box(quarter,37.28,.88,-26.89,2.21,1.716,.058)
+ box(honey,37.28,1.767,-26.877,2.21,.087,.082)
+ colonnade(Z)
+ for(let i=0;i<2;i++){
+  const z=Z(6.875+4.75*i)
+  obj(returnVault,plaster,35.87,0,z,.52,1,2.375,P)
+  obj(returnVault,plaster,35.87,0,z,.51,1,2.375)
  }
- for(const s of dir<0?[4.628,13.872]:[13.872]){
-  const z=Z(s)
-  box(quarter,36.65,.754,z,4.15,1.46,.096)
-  box(honey,36.65,1.498,z,4.15,.095,.15)
-  box(brick,36.65,.136,z,4.15,.204,.18)
+ for(let i=0;i<4;i++){
+  const z=Z(1.75+3.5*i)
+  obj(returnVault,plaster,38.72,0,z,2.13,1,1.75,P)
+  obj(returnVault,plaster,43.28,0,z,.64,1,1.75)
  }
- colonnade(Z,startBay)
- // Tuck the springing into the arch faces. On the south, continue the
- // same rhythm over the recessed first screen alongside the flight.
- const span=(14-startBay)/3
- for(let i=0;i<2;i++)
-  obj(returnVault,plaster,35.87,0,Z(6.875+4.75*i),.52,1,2.375,P)
- for(let i=dir<0?0:-1;i<3;i++){
-  const z=Z(startBay+(i+.5)*span)
-  if(i>=0)obj(returnVault,plaster,35.87,0,z,.52,1,span/2)
-  obj(returnVault,plaster,38.72,0,z,1.91,1,span/2,P)
- }
- // Low oak rail on the passage side, below the cross-stair sightline.
  box(quarter,34.92,.454,Z(9.25),.34,.86,9.5)
  box(honey,34.92,.906,Z(9.25),.44,.085,9.5)
  box(brick,34.92,.145,Z(9.25),.41,.226,9.5)
+ box(quarter,36.311,1.103,Z(10.5),.246,2.171,7)
+ box(honey,36.31,2.215,Z(10.5),.312,.091,7)
+ box(brick,36.315,1.334,Z(10.5),.285,.206,7)
  courtSashes(Z)
 }
-function colonnade(Z,startBay){
- // Abaci, recessed stone necks and broad square shafts. The second row
- // frames the existing ground passage without reducing its clear width.
- for(const [x,pitch,start,n] of [[36.81,(14-startBay)/3,startBay,3],[34.93,4.75,4.5,2]]){
+function colonnade(Z){
+ for(const [x,pitch,start,n] of [[36.16,3.5,7,2],[34.93,4.75,4.5,2]]){
   const k=pitch/3.5
   for(let i=0;i<=n;i++){
    const end=i===0||i===n
@@ -382,58 +382,46 @@ function courtSashes(Z){
   box(honey,31.19,.442,z,.221,.827,2.86)
   box(marble,31.208,.854,z,.254,.093,3.02)
   box(brick,31.21,.138,z,.229,.214,4.75)
-  // Keep the drop on the stair side of the capitals.
-  const x=37.91
-  cyl(brass,x,4.816,z,.023,1.53)
-  cyl(brass,x,4.066,z,.22,.11,.08)
-  orb(glow,x,3.84,z,.238,.256,.238)
-  orb(brass,x,3.582,z,.061,.052,.061)
-  shadow(x,z,2.41,1.85,.042)
  }
 }
 
 function grille(B,x,z,yaw){
- obj(lunette,plaster,x,0,z,1,1,1,yaw)
+ // Slim recessed lunettes in front of the solid gallery stair lining.
+ obj(lunette,plaster,x,1.23,z,1,.785,.316,yaw)
  B(amber,0,2.205,.016,1.76,1.23,.025)
- // Diamond leadwork and a central oval in the low round-headed grille.
  for(const a of [-1,1])for(let i=-5;i<=5;i++)
   B(ironwork,i*.305,2.39,.046,.017,1.56,.024,a*.64)
  B(ironwork,0,1.937,.077,1.78,.06,.09)
- orb(ironwork,x-.096,2.403,z,.015,.282,.197)
- orb(amber,x-.106,2.403,z,.015,.256,.17)
- for(const k of [-1,1]){
-  const u=k*1.41
-  face(wash,x-.241,2.235,z+u,.935,1.32,yaw)
-  B(brass,u,2.328,.258,.049,.245,.056)
-  B(brass,u,2.344,.337,.036,.034,.185)
-  orb(brass,x-.421,2.321,z+u,.057,.048,.057)
-  orb(glow,x-.421,2.224,z+u,.077,.094,.077)
- }
+ orb(ironwork,x-.03,3.116,z,.009,.221,.197)
+ orb(amber,x-.04,3.116,z,.009,.202,.17)
 }
 function courtScreen(B,x,z,yaw){
- obj(arch,plaster,x,0,z,1,1,1,yaw)
+ obj(arch,plaster,x,1.23,z,1,.785,1,yaw)
  B(opal,0,3.235,.016,2.7,3.29,.025)
- obj(sash,frame,x,0,z,1,1,1,yaw)
- for(const k of [-1,1]){
-  const u=k*.623
-  B(shadowLine,u,1.232,.105,1.24,2.43,.148)
-  for(const [y,h] of [[.454,.678],[1.596,1.458]]){
-   panel(x+.179,y,z-u,yaw,1.116,h)
-  }
-  B(quarter,k*1.282,1.238,.247,.155,2.462,.148)
-  orb(brass,x+.295,1.13,z+k*.111,.057,.044,.044)
+ obj(sash,frame,x,1.23,z,1,.785,1,yaw)
+ // Frame 43 at 330°: a single central leaf flanked by narrower fields.
+ for(const k of [-1,0,1]){
+  const u=k*.829
+  B(shadowLine,u,1.232,.105,.824,2.43,.148)
+  for(const [y,h] of [[.454,.678],[1.596,1.458]])
+   panel(x+.179,1.23+y*.785,z-u,yaw,.746,h*.785)
  }
+ orb(brass,x+.261,2.17,z+.295,.053,.044,.044)
  for(const [y,h,v,m] of [[2.391,.1,.264,honey],[2.482,.108,.248,shadowLine],[2.56,.058,.285,bead]])
   B(m,0,y,v,2.8,h,.148)
  carvedBand(x,z)
- for(const k of [-1,1])B(quarter,k*1.55,.873,.143,.4,1.707,.239)
+ for(const k of [-1,1]){
+  B(quarter,k*1.282,1.238,.247,.155,2.462,.148)
+  B(quarter,k*1.55,.965,.143,.4,1.93,.239)
+  B(honey,k*1.55,1.977,.24,.4,.094,.133)
+ }
 }
 function carvedBand(x,z){
  // Stylised folded leaves in the narrow carved band below the fanlight.
  for(let i=-10;i<=10;i++){
   const u=i*.126
   for(const k of [-1,1]){
-   const p=(a,b,d,l)=>[x+d,2.482+b,z-(u+k*a),a,b,l]
+   const p=(a,b,d,l)=>[x+d,3.178+b,z-(u+k*a),a,b,l]
    const root=p(0,-.021,.32,.56),tip=p(.06,.029,.32,.82)
    const ridge=p(.027,.009,.35,1.4)
    const leaf=[root,p(.044,-.021,.329,.65),tip,p(.008,.028,.33,1.09)]
@@ -444,7 +432,7 @@ function carvedBand(x,z){
  }
 }
 function pairedLights(B,x,z,yaw){
- obj(highWall,plaster,x,0,z,1,1,1,yaw)
+ obj(highWall,plaster,x,1.23,z,1,.785,.316,yaw)
  // A common pane 17 cm behind the wall, divided by a slender pier
  // with stepped collars. Only the sill and lintel stand proud.
  B(amber,0,4.03,.054,1.47,.79,.022)
@@ -457,24 +445,25 @@ function pairedLights(B,x,z,yaw){
  }
 }
 function eastBay(B,x,z,yaw,j){
- if(j<2)grille(B,x,z,yaw)
- else if(j===2)B(alabaster,0,2.29,.122,3.5,1.42,.226)
- else B(alabaster,0,3.69,.122,3.5,4.22,.226)
- B(shadowLine,0,.833,.14,3.5,1.652,.192)
+ if(j===0||j===2)B(alabaster,0,2.29,.122,3.5,1.42,.226)
+ else grille(B,x,z,yaw)
+ B(shadowLine,0,.931,.14,3.5,1.86,.192)
  for(let i=-1;i<=1;i++){
-  B(quarter,1.16*i,.859,.249,1.123,1.41,.03)
-  panel(x-.264,.859,z+1.16*i,yaw,1.073,1.327)
+  B(quarter,1.16*i,.954,.249,1.123,1.622,.03)
+  panel(x-.084,1.979,z+1.16*i,yaw,1.073,1.131)
  }
- for(const [y,h,m] of [[.108,.163,honey],[1.557,.051,bead],[1.632,.099,honey],[1.715,.057,bead],[1.782,.075,honey]])
+ for(const [y,h,m] of [[.108,.163,honey],[1.797,.051,bead],[1.872,.099,honey],[1.955,.057,bead],[2.022,.075,honey]])
   B(m,0,y,.27,3.5,h,.178)
- if(j<3)pairedLights(B,x,z,yaw)
+ pairedLights(B,x,z,yaw)
 }
 function bay(x,z,side,yaw,j){
- // u is parallel to the run; v increases into the well.
- const B=(m,u,y,v,w,h,d,angle=0)=>box(m,x-side*v,y,z+side*u,w,h,d,yaw,0,angle)
+ // The reduced depth is restricted to the gallery side; keep the two
+ // court doors recessed and align the tops with the fixed vault crown.
+ const depth=side<0?1:.316
+ const B=(m,u,y,v,w,h,d,angle=0)=>box(m,x-side*v*depth,1.23+y*.785,z+side*u,w,h*.785,d*depth,yaw,0,angle)
  if(side<0)courtScreen(B,x,z,yaw)
  else eastBay(B,x,z,yaw,j)
- obj(cove,plaster,x-side*.22,0,z,1,1,1,yaw)
+ obj(cove,plaster,x-side*.22*depth,0,z,1,1,depth,yaw)
  for(const k of [-1,1]){
   for(const [y,h,w,v] of [[3.71,.074,.21,.304],[3.91,.336,.302,.341],[4.12,.091,.337,.4]])
    B(sandstone,k*(1.75-w/2),y,v,w,h,.19)
@@ -490,26 +479,26 @@ function cornice(side,Z,yaw){
  }
 }
 function wells(dir,Z){
- courtReturn(dir,Z)
- for(const side of [-1,1]){
-  // The south screen sits behind the responds, the north against the foyer.
-  const x=side<0&&dir>0?36.4:41+side*2.59,yaw=-side*P/2
-  const bays=side<0?1:4,length=bays*3.5
-  box(alabaster,x+side*.07,2.911,Z(length/2),.135,5.81,length)
-  box(marble,41+side*2.35,.002,Z(7),.73,.046,14)
-  for(const s of [.05,13.95])box(alabaster,41+side*2.32,2.91,Z(s),.7,5.81,.1)
-  for(let j=0;j<bays;j++)bay(x,Z(1.75+3.5*j),side,yaw,j)
-  cornice(side,Z,yaw)
+ if(dir>0)return
+ courtReturn(Z)
+ northPassages(geometry,timber,{honey,quarter},wash,Z)
+ box(alabaster,44.043,2.911,Z(7),.02,5.81,14)
+ for(let j=0;j<4;j++){
+  const z=Z(1.75+3.5*j)
+  if(j<2)bay(36.36,z,-1,P/2,j)
+  bay(44.033,z,1,-P/2,j)
  }
+ for(const side of [-1,1])cornice(side,Z,-side*P/2)
 }
 return {wells,plaster,wash}
 }
 
-// Each well has its own flight mesh. Run increases along local +z. Above the
-// black margins the darkening tightens against the skirt, not across the walk.
-const folketingFlights=stairFlights.slice(1)
 const level=n=>.03+stairRise*n
-function stoneFlight(mainRuns,folds){
+const folds=mainRuns.flatMap(({start,going,count,base})=>[
+ [start,level(base)],[start+going*count,level(base+count)]
+])
+const halfSpan=s=>s===mainRuns[0].start?2.19:2
+function stoneFlight(){
 const steps=relief()
 function course(s,top,depth,step){
  const h=stairRise
@@ -529,10 +518,11 @@ function course(s,top,depth,step){
    }
   }
  }
- band([[-2,.11],[-1.69,.13],[-1.57,.21],[-1.47,.24]])
- band([[-1.47,.81],[-1.24,1],[-.494,1],[-.49,.57],[-.486,.98],
-  [.486,.98],[.49,.57],[.494,1],[1.24,1],[1.47,.81]])
- band([[1.47,.24],[1.57,.21],[1.69,.13],[2,.11]])
+ const edge=halfSpan(s)
+ band([[-edge,.42],[-1.69,.46],[-1.46,.53],[-1.28,.6]])
+ band([[-1.28,.91],[-1.18,1],[-.494,1],[-.49,.57],[-.486,.98],
+  [.486,.98],[.49,.57],[.494,1],[1.18,1],[1.28,.91]])
+ band([[1.28,.6],[1.46,.53],[1.69,.46],[edge,.42]])
 }
 for(const {start,base,count,going} of mainRuns)
  for(let i=0;i<count;i++)course(start+i*going,level(base+i+1),going,true)
@@ -547,7 +537,7 @@ return steps.finish()
 // One folded soffit through the flights and both intermediate landings.
 // The pale plaster finish and moulded string are inferred. Keep the
 // 24 cm section and the original stair line beneath the dark stone steps.
-function foldedSoffit(folds,halfWidth){
+function foldedSoffit(){
  const lining=relief()
  const profile=[
   [0,-.24,1],[1.73,-.24,.92],[1.89,-.24,.72],[1.935,-.24,.56],
@@ -559,7 +549,7 @@ function foldedSoffit(folds,halfWidth){
  for(let i=1;i<folds.length;i++){
   const [s,y]=folds[i-1],[t,h]=folds[i]
   for(const sign of [-1,1]){
-   const pt=(a,b,[x,v,l])=>[sign*x*halfWidth/2.017,b+v,a,x,a,l]
+   const pt=(a,b,[x,v,l])=>[sign*x*2/2.017,b+v,a,x,a,l]
    for(let j=1;j<profile.length;j++){
     const a=profile[j-1],b=profile[j]
     const quad=[pt(s,y,a),pt(s,y,b),pt(t,h,b),pt(t,h,a)]
@@ -570,45 +560,59 @@ function foldedSoffit(folds,halfWidth){
  return lining.finish()
 }
 
-// 1926, plate 2: dark flared courses, a separate flat
-// under the lamps, then the narrow well. Fill to the flags at each end.
+// Frames 1 and 22: the first three courses flare out in front of the
+// continuous lamp plinths. The remaining five climb between their faces.
+const lampRun=-1.22
 const scroll=new T.TorusGeometry(.053,.009,6,16,1.72*P)
-function approach({obj,box,shadow,cyl,orb,face},{brass,glow},{marble},stone,wash,Z){
- const south=Z(0)>Z(-1)
- const {start:toe,going,count}=south?landstingApron:stairFlights[0],deck=level(count)
- const first=toe+.08,last=south?-.32:-.84
- const bronze=0x2c2922
+const handgrip=new T.CylinderGeometry(.018,.018,1,12)
+function approachSteps({box,shadow},stone,Z){
+ const {start,going,count}=stoneApron
  for(let i=0;i<count;i++){
-  const start=toe+i*going,end=i===count-1?0:start+going
-  const w=5.44-.14*i,y=level(i+1),depth=end-start
-  box(stone,41,(y+.03)/2-.02,Z((start+end)/2),w,y-.07,depth)
-  box(0x655f54,41,y-.026,Z((start+end)/2),w+.012,.028,depth)
-  box(stone,41,y-.006,Z((start+end)/2-.009),w+.02,.012,depth+.018)
-  box(0x857761,41,y-.004,Z(start-.009),w-.22,.011,.024)
+  const s=start+i*going,w=[5.62,5.08,4.62][i]??4,y=level(i+1)
+  box(stone,41,(y+.03)/2-.02,Z(s+going/2),w,y-.07,going)
+  box(stone,41,y-.021,Z(s+going/2-.007),w+.012,.042,going+.014)
+  box(0xa19780,41,y-.003,Z(s-.008),w-.12,.008,.013)
  }
- shadow(41,Z(toe),5.9,.61,.035)
- shadow(41,Z(-.03),4.17,.54,deck+.004)
- function grip(x,a,y,b,h){
-  const dz=Z(b)-Z(a)
-  box(brass,x,(y+h)/2,Z((a+b)/2),.034,.036,Math.hypot(dz,h-y),0,-Math.atan((h-y)/dz))
+ shadow(41,Z(start),5.9,.61,.035)
+ shadow(41,Z(-.03),3.58,.54,level(count)+.005)
+}
+
+// A round brass grip rises from the second tread, doglegs past the
+// lamp and terminates on the arch reveal, clear of the oak flight.
+function apronRail({obj,cyl,orb,box},brass,Z,side,deck){
+ const X=u=>41+side*u
+ const toe=stoneApron.start+1.5*stoneApron.going
+ const points=[[2.32,level(2)+.82,toe],[1.69,deck+.19,-1.34],[1.69,deck+.81,-.18]]
+ for(let i=1;i<points.length;i++){
+  const [u,y,s]=points[i-1],[v,h,t]=points[i]
+  const dx=X(v)-X(u),dz=Z(t)-Z(s),span=Math.hypot(dx,dz)
+  obj(handgrip,brass,X((u+v)/2),(y+h)/2,Z((s+t)/2),1,Math.hypot(span,h-y),1,
+   Math.atan2(dx,dz),Math.atan2(span,h-y))
  }
+ for(const [u,y,s] of points)orb(brass,X(u),y,Z(s),.019,.019,.019)
+ cyl(brass,X(2.32),level(2)+.41,Z(toe),.017,.82)
+ cyl(brass,X(2.32),level(2)+.016,Z(toe),.044,.032,.026)
+ // Return the intermediate fixing into the stone cheek.
+ box(brass,X(1.75),deck-.09,Z(-.76),.16,.026,.026)
+ cyl(brass,X(1.69),deck+.205,Z(-.76),.013,.59)
+ box(brass,X(1.86),deck+.81,Z(-.18),.36,.033,.033)
+}
+
+function approach(g,{brass,glow},stone,wash,Z){
+ const {obj,box,cyl,orb,face}=g
+ const deck=level(stoneApron.count),bronze=0x2c2922
+ approachSteps(g,stone,Z)
  for(const side of [-1,1]){
-  const x=41+side*2.15
-  for(const [s,y] of [[first,level(1)],[last,deck]]){
-   cyl(brass,x,y+.416,Z(s),.017,.832)
-   cyl(bronze,x,y+.021,Z(s),.057,.042,.032)
-  }
-  grip(x,first,level(1)+.83,last,deck+.83)
-  grip(x,last,deck+.83,-.49,deck+.83)
-  box(brass,41+side*1.98,deck+.83,Z(-.49),.37,.036,.034)
-  cyl(brass,41+side*1.81,deck+.735,Z(-.49),.019,.19)
-  const post=41+side*1.95,z=Z(-.39)
-  box(marble,post,deck+.29,z,.47,.58,.45)
-  for(const [y,w,h,m] of [[.06,.54,.12,stone],[.56,.53,.075,stone],[.625,.46,.06,bronze]])
-   box(m,post,deck+y,z,w,h,w)
-  // Narrow brass return dies into the oak cheek at the second step.
-  if(!south)grip(41+side*1.81,-.49,deck+.83,.47,level(6)+.88)
-  standard(post,z,deck+.65)
+  const post=41+side*2.045,z=Z(lampRun)
+  // Run the stone all the way down onto the third step. The lamp
+  // socket sits on the cap, not on a second free-standing pedestal.
+  box(stone,post,deck/2-.04,Z(-.95),.51,deck-.08,1.3)
+  box(stone,post,deck-.056,Z(-.95),.55,.112,1.34)
+  box(stone,post,deck-.139,Z(-.95),.535,.032,1.315)
+  cyl(bronze,post,deck+.028,z,.216,.056,.205,24)
+  cyl(brass,post,deck+.063,z,.198,.014,.194,24)
+  standard(post,z,deck+.07)
+  apronRail(g,brass,Z,side,deck)
  }
  // Individual pear bulbs above an open iron basket.
  function standard(x,z,y){
@@ -627,7 +631,7 @@ function approach({obj,box,shadow,cyl,orb,face},{brass,glow},{marble},stone,wash
    orb(glow,x+.214*dx,y+2.031,z+.214*dz,.041,.073,.041)
   }
   const facing=Z(0)<Z(-1)?0:P
-  face(wash,x,y+2.02,Z(-.68),1.85,1.85,facing)
+  face(wash,x,y+2.02,Z(lampRun-.3),1.85,1.85,facing)
  }
 }
 
@@ -636,57 +640,51 @@ const {obj,box,paint,shadow}=geometry
 const finishes=stairFinishes(paint),{graphite,border,strip,oak}=finishes
 const wood=joinery(geometry,finishes),{carving,newel,rail}=wood
 const {wells,plaster,wash}=stairWalls(geometry,timber,rooms,finishes,wood)
+const flight=stoneFlight(),soffit=foldedSoffit()
 for(const dir of [-1,1]){
  const Z=s=>-18.5+dir*(8.5+s)
- const mainRuns=dir>0?landstingFlights:folketingFlights
- const folds=mainRuns.flatMap(({start,going,count,base})=>[
-  [start,level(base)],[start+going*count,level(base+count)]
- ])
- const flight=stoneFlight(mainRuns,folds),soffit=foldedSoffit(folds,dir>0?2:2.017)
  obj(flight,graphite,41,0,Z(0),1,1,1,dir===1?0:P)
  for(const {start,base,count,going} of mainRuns){
   for(let i=0;i<count;i++){
    const s=start+i*going,top=level(base+i+1)
-   box(border,41,top-stairRise/2-.003,Z(s+(going+.018)/2),4,stairRise-.006,going-.018)
-   box(strip,41,top-.0025,Z(s+.009),2.94,.008,.017)
+   box(border,41,top-stairRise/2-.003,Z(s+(going+.018)/2),2*halfSpan(s),stairRise-.006,going-.018)
+   box(strip,41,top-.0025,Z(s+.012),2.56,.007,.012)
   }
  }
  obj(soffit,plaster,41,0,Z(0),1,1,1,dir===1?0:P)
- approach(geometry,timber,rooms,border,wash,Z)
+ approach(geometry,timber,border,wash,Z)
 
  if(dir>0)stairPassages(geometry,timber,folds)
- else wells(dir,Z)
- guards(Z,dir,mainRuns[0],folds)
+ else{
+  wells(dir,Z)
+ }
+ guards(Z)
 }
-function flightRail(Z,side,dir,first,folds){
- const foot=dir>0?first.start+1.5*first.going:.53
- const {offset,depth,shade}=dir>0
-  ?{offset:1.8,depth:first.going-.024,shade:foot}
-  :{offset:1.801,depth:.345,shade:.5}
+function flightRail(Z,side){
+ const first=mainRuns[0],foot=first.start+1.5*first.going
  const seat=level(first.base+2)
  const posts=[[foot,seat],...folds.slice(1,-1),[13.84,6.03]]
- const x=41+side*offset
- newel(x,seat,Z(foot),.319,depth)
- shadow(41+side*1.72,Z(shade),.55,.32,seat+.003)
+ const x=41+side*1.86
+ newel(x,seat,Z(foot),.46,first.going-.024,.423)
+ shadow(x,Z(foot),.56,.32,seat+.003)
  for(let i=1;i<posts.length;i++){
   const [s,y]=posts[i],[u,h]=posts[i-1]
-  // The short level sections on the Landsting side are solid panelled
+  // The short level sections between rakes are solid panelled
   // cheeks. Each receives both adjoining rakes in one continuous cap.
-  if(dir>0&&y===h){
+  if(y===h){
    newel(x,y,Z((u+s)/2),.25,s-u+.2)
    continue
   }
-  if(dir<0&&i<posts.length-1)newel(x,y,Z(s))
   rail(x,h,Z(u),x,y,Z(s),i===1)
  }
 }
-function guards(Z,dir,first,folds){
+function guards(Z){
  const mosaic=0x6a3431
  for(const s of [-.375,14.18])box(mosaic,41,6.034,Z(s),4.58,.005,.14)
  for(const side of [-1,1]){
   const lip=41+side*2.023
   box(mosaic,41+side*2.22,6.034,Z(6.9),.14,.005,14.42)
-  flightRail(Z,side,dir,first,folds)
+  flightRail(Z,side)
   newel(41+side*1.916,6.03,Z(13.84),.462,.342)
   for(let i=0;i<4;i++){
    const s=3.5*i-.16

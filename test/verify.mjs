@@ -482,6 +482,18 @@ test('Spørgetime / table, both sides, microphone and restoration of the aisle',
   assert(app.valid(41,-73),'table still in ordinary chamber')
 })
 
+for(const side of [37.6,43.56]){
+  test(`Hovedtrappen / turn behind the lamp and return via ${side}`,()=>{
+    app.visit(10)
+    const path=[[41,-28.15],[side,-28.15],[side,-30.3],[side,-40.29]]
+    for(const [x,z] of [...path,...path.slice(0,-1).reverse()])
+      walk([x,z,'ground',3.63],{precise:true})
+    assert(!app.valid(41,-35),'crossed through the stair')
+    assert(!app.valid(36.16,-29),'stepped off the raised passage')
+    assert(!app.valid(44.05,-31),'entered the visitor stair through the wall')
+    walk([41,-23,'ground',2.43])
+  })
+}
 for(const side of [37.5,43.5]){
   test(`Snapstinget / eight rises, side passage ${side}, café and return`,()=>{
     app.visit(9)
@@ -873,29 +885,26 @@ const foyer = [...entrance,[41,-18.5,'ground',2.43,9]]
 function grandStair(dir){
   const z = run => -18.5+dir*(8.5+run)
   return [
-    [41,z(-2.1),'ground',2.43,10],
-    [41,z(-1.24),'stairs',2.73,10],
-    [41,z(-.34),'stairs',3.03,10],
-    [41,z(4.05),'stairs',4.83,10],
-    [41,z(4.88),'stairs',4.83,10],
-    [41,z(9.12),'stairs',6.63,10],
-    [41,z(9.96),'stairs',6.63,10],
+    [41,z(-2.89),'ground',2.43,10],
+    [41,z(-1.28),'ground',3.03,10],
+    [41,z(.58),'ground',3.63,10],
+    [41,z(1.70),'ground',3.63,10],
+    [41,z(6.39),'stairs',5.58,10],
+    [41,z(6.84),'stairs',5.58,10],
+    [41,z(10.12),'stairs',6.93,10],
+    [41,z(10.56),'stairs',6.93,10],
     [41,z(16),'upper',8.43]
   ]
 }
-const north = grandStair(-1), south = [
-  [41,-12.89,'ground',2.43,10],[41,-11.28,'ground',3.03,10],
-  [41,-9,'ground',3.63,10],[41,-8.12,'ground',3.63,10],
-  [41,-3.36,'stairs',5.58,10],[41,.32,'stairs',6.93,10],[41,6,'upper',8.43]
-]
+const north = grandStair(-1), south = grandStair(1)
 test('Hovedtrappen / apron cheeks, level upper crossing and direct arrival',()=>{
   app.visit(10)
   at(step(),'ground',2.43,10)
   for(const z of [-25.6,-11.4]){
     for(const x of [38.95,43.05])assert(!app.valid(x,z),'entry through apron handrail')
   }
-  walk([41,-26.65,'stairs',3.03,10])
-  walk([41,-24.9,'ground',2.43,10])
+  walk([41,-26.65,'ground',3.466,10])
+  walk([41,-24.1,'ground',2.43,10])
   app.visit(2)
   at(step(),'upper',8.43,2)
   for(const z of [-18.5,-25.8,-11.2,-18.5])walk([42.15,z,'upper',8.43])
@@ -1635,8 +1644,8 @@ test('steering into a bridge rail, carriageway wall or stair cheek keeps forward
   app.seed(-5.04,-68)
   along(-5.05,-1)
   app.visit(10)
-  walk([41,-26.65,'stairs',3.03,10])
-  walk([42.4,-26.65,'stairs',3.03,10],{precise:true})
+  walk([41,-26.65,'ground',3.466,10])
+  walk([42.4,-26.65,'ground',3.466,10],{precise:true})
   along(42.42,1)
 })
 

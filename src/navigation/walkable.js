@@ -1,4 +1,4 @@
-import {stairPassageOpen} from './stair-passages.js'
+import {stairPassageOpen,folketingPassageOpen} from './stair-passages.js'
 import {cafeOpen} from './snap-cafe.js'
 import {greenOpen} from '../interior/snap-green.js'
 import {diningOpen} from './snap-dining.js'
@@ -169,17 +169,15 @@ export function walkableAreas({
   // Clear the projecting nosings and standards before the layer change.
   // Leave the full western route to Fællessalen beside the cheek.
   if(stairRun(z)>apronToe-.23&&z>=-27&&x>=37.7&&x<44)
-   return atStairFoot(d,z)
+   return d<1.42
+  if(z< -27&&x>36.16)return folketingPassageOpen(x,z)
   if(z< -26)return assemblyPassageOpen(x,z)
   return foyerOpen(x,z,d)
- }
- function atStairFoot(d,z){
-  return d<1.42&&stairRun(z)<apronToe+.08
  }
  function assemblyPassageOpen(x,z){
   // The panelled return ends at the first arcade pier.
   if(z< -30.9)return between(x,31.65,34.04)
-  return between(x,31.57,37.7)
+  return between(x,31.57,z< -26.6?35.75:37.7)
  }
  function foyerOpen(x,z,d){
   if(z> -12.07)return sideLandingOpen(x,z,d)
@@ -191,7 +189,7 @@ export function walkableAreas({
  function sideLandingOpen(x,z,d){
   // Leave shoulder room at the gate and the panelled end.
   if(z> -10.91&&x>44)return between(x,45.31,52.69)&&z< -7.65
-  return atStairFoot(d,z)||Math.abs(x-48)<1.07&&z< -10.85
+  return d<1.42||Math.abs(x-48)<1.07&&z< -10.85
  }
  function vestibuleOpen(x,z){
   // The glazed leaves stand open inside the reveal; allow room for the pulls.
@@ -359,7 +357,7 @@ function snapOpen(x,z){
  if(z>=23.3)return diningOpen(x,z)
  if(z>=6)return cafeOpen(x,z)||greenOpen(x,z)
  if(z> -7.91)return stairPassageOpen(x,z)
- if(z< -9.48)return Math.abs(x-41)<1.42
+ if(z< -9.35)return Math.abs(x-41)<1.42
  if(z<=-8.45)return x>36.9&&x<43.61
  return entryLane(x)
 }

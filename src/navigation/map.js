@@ -1,6 +1,6 @@
 import {boxPlan,boxMap} from '../chamber/box-seats.js'
 import {folketingZ,landstingZ} from '../vandrehallen/landing-plan.js'
-import {runsAt} from './elevation.js'
+import {stairFlights} from './elevation.js'
 import {royalPlans,royalMap} from './royal-map.js'
 import {westAxis} from '../city/west-approach.js'
 import {outsideMap} from '../map.js'
@@ -90,7 +90,7 @@ function withMainStairsAndLift(roomAt){
 }
 function atStairLanding(x,z){
  if(Math.abs(x-41)>=2)return false
- return (z>=-41&&z<=(walkState.upper?-27:-24))||(z>=(walkState.upper?-10:-13)&&z<=4)
+ return (z>=-41&&z<=(walkState.upper?-27:-21.4))||(z>=(walkState.upper?-10:-13)&&z<=4)
 }
 // West of Fællessalen the passage bends around the side stair.
 function inLiftPassage(x,z){
@@ -105,6 +105,7 @@ function assemblyEnd(x,z){
  return 'Foyeren ved Fællessalen'
 }
 function groundRoom(x,z){
+ if(z>=-41&&z< -27&&x>36.16)return 'Gangen ved Folketingstrappen'
  if(z>=6)return snapPlace(x,z)
  return foyerPlace(x,z)
 }
@@ -191,10 +192,10 @@ function parliamentaryMap(layer,projection){
    // World metres, including the narrow passages between rooms. Keep type and
    // the key in viewBox units so they stay upright on both orientations.
    const stairs=`<g fill="#f3cf86" stroke="#885925">
-    <path d="M39 -41H43V-27H39Z M39 -8H43V4H39Z"/>
+    <path d="M39 -41H43V-29H39Z M39 -8H43V4H39Z"/>
     ${[-1,1].map(dir=>`<g transform="translate(41 ${dir<0?-27:-10}) scale(1 ${dir})">
-      ${layer==='ground'?`<path d="M-2.65 0V${dir<0?-1.8:-2.56}H2.65V0Z"/>`:''}
-      ${runsAt(dir<0?-27:-10).slice(layer==='ground'?0:1).map(({start,count,going})=>
+      ${layer==='ground'?`<path d="M-2.65 0V-2.56H2.65V0Z"/>`:''}
+      ${stairFlights.slice(layer==='ground'?0:1).map(({start,count,going})=>
         `<path d="M0 ${start}v${going*count}" stroke-width="${start<0?5.2:3.9}" stroke-dasharray=".25 1"/>`).join('')}
     </g>`).join('')}
    </g>`
@@ -285,10 +286,10 @@ function parliamentaryMap(layer,projection){
     // The corridor from the assembly foyer turns twice before the lift lobby.
     drawing=`
      <path fill="#efdcc2" d="M36.4 -10H44.56V-7H45.6V8H43.7V22H41.6V23.3H38V22H35.8V20H31V23.1H18.7V14H31V17.6H35.8V8H36.4Z"/>
-     <path d="M39 -8V4H43V-8"/>
+     <path fill="#efdcc2" d="M36.16 -27V-41H44V-27Z"/>\n     <path d="M39 -8V4H43V-8"/>
      <path fill="#d1e6dd" d="M32.4 23.3H47V38.7H32.4Z"/>
      <path fill="#efdcc2" d="M37.2 28.5H42.1V33.9H37.2Z"/>
-     <path d="M34 -11.5V-22H31V-45H45V-41H34.6V-31.5H38.26V-27H43V-25.5H54.5V-11.5Z"/>
+     <path d="M34 -11.5V-22H31V-45H45V-41H34.6V-31.5H36.16V-27H43V-25.5H54.5V-11.5Z"/>
      <path fill="#efdcc2" d="M37 -45H45V-61H37Z M44.7 -11.5H53.3V-7H44.7Z"/>
      <path fill="#efdcc2" d="M17.65 -58.5V-65.5H26.05V-64.25H29.65V-57.9H37V-55.6H27.35V-61.95H26.05V-58.5Z"/>
      <path d="M16.18 -59H17V-63.1H18.5" fill="none" stroke="#885925" stroke-width="1.85"/>
