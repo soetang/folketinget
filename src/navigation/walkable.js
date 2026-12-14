@@ -1,4 +1,5 @@
 import {westKerbOpen} from '../city/west-approach.js'
+import {conversationOpen} from '../vandrehallen/conversation-room.js'
 
 // The three plans use world coordinates. Keep the obstacle arrays live:
 // the herd joins asynchronously and its bounds move throughout the walk.
@@ -143,13 +144,20 @@ export function walkableAreas({
  // First floor: Vandrehallen connects the two chambers through their foyers.
  function upperValid(x,z){
   const d=Math.abs(x-41)
-  if(z< -63)return chamberOpen(x-41,z+73)
-  // The trim on both wall returns reaches -52.55. Leave room to turn
-  // a wide camera without its near plane entering the timber.
-  if(z< -52.27)return chamberLanding(x,z,d)
+  if(z< -52.27)return chamberEnd(x,z,d)
   if(z>23.25&&x>33.5)return landstingOpen(d,z)
   if(z>13.37)return portraitWalk(x,z)
+  // Beyond the hall wall, the room has its own returns and furniture.
+  if(x>47.43&&Math.abs(z+18.5)<7)return conversationOpen(z+18.5,41-x)
   return vandrehallenOpen(x,z,d)
+ }
+ // The reading wing bypasses the chamber threshold along its west wall.
+ // The trim on the landing returns reaches Z−52.55. Leave room at the
+ // turn for a wide camera without its near plane entering the timber.
+ function chamberEnd(x,z,d){
+  if(z< -63&&x>=27)return chamberOpen(x-41,z+73)
+  if(x<36.05)return readingWing(z+18.5,41-x)
+  return chamberLanding(x,z,d)
  }
  // One deep doorway. On the right, two openings straddle a square
  // pier. Keep the cross-arm accessible behind the blue bench.
@@ -164,6 +172,37 @@ export function walkableAreas({
  function chamberArm(x,z){
   if(x<47.11)return z> -59.55&&Math.abs(Math.abs(z+56.9)-1.9)<1.02
   return x<52.44&&z> -60.39&&z< -53.41
+ }
+ // Desk-side route in hall coordinates. Pass under the clock, across
+ // Gennemgangsværelset and round the dog-leg at the stair lobby.
+ function readingWing(u,v){
+  if(v<8.98){
+   const half=v<6.79?1.01:.61
+   return Math.abs(u+38.6)<half
+  }
+  if(v<14.46)return portraitRoom(u,v)
+  if(v<15.44)return Math.abs(u+41.15)<.51
+  if(u> -46.5)return u< -40.59&&v<22.74
+  if(u> -47.55)return Math.abs(v-17.25)<.419
+  return readingRoom(u,v)
+ }
+ function portraitRoom(u,v){
+  if(!between(u,-41.94,-34.86))return false
+  if(u< -41.08&&v<10.69)return false
+  if(u< -41.72&&v<13.02)return false
+  return !(u> -39.94&&v>13.45)
+ }
+ function readingRoom(u,v){
+  if(u< -57.85||v>32.8)return false
+  if(u> -48.35&&between(Math.abs(v-17.25),.419,1.19))return false
+  if(v<22.7)return readingAisles(u,v)
+  if(v<24.07)return Math.abs(u+52.7)<1.81
+  return !insideBox(u,v,-52.7,32.8,4,.85)&&!insideBox(u,v,-54.88,28.27,1.66,2.09)
+ }
+ function readingAisles(u,v){
+  if(v<15.65)return false
+  if(insideBox(u,v,-49.91,20.1,2.4,2.42))return false
+  return !insideBox(u,v,-55.53,19.1,2.02,2.72)
  }
  // Through the clock passage, narrowing between the splayed leaves.
  // The room extends alongside the chamber, beyond its entrance plane.

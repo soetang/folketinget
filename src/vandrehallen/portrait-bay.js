@@ -17,10 +17,11 @@ export const landstingLeaves=[-1,1].map(s=>{
 // The transverse bay opens to the left when approaching Landstingssalen.
 // In the hall frame u=Z+18.5, v=41-X. The stair-end column at u=34
 // is distinct from the square support between the two openings.
-export function buildPortraitBay(geometry,timber,rooms,{floor,arcade,lunettes,basket,pmFrames,pmPrints}){
+export function buildPortraitBay(geometry,timber,rooms,{floor,arcade,lunettes,pmFrames,pmPrints}){
   layBayFloor(geometry,rooms,floor)
   buildLandstingEntrance(geometry,timber,rooms,arcade)
-  buildTwinVaults(geometry,arcade,floor,basket)
+  buildTwinVaults(geometry,arcade,floor)
+  buildBayLights(geometry,timber)
   buildBayWalls(geometry,timber,rooms,arcade,floor,lunettes)
   buildCurvedCounter(geometry)
   hangPrimeMinisterPortraits(geometry,timber,pmFrames,pmPrints)
@@ -89,15 +90,13 @@ function buildLandstingEntrance({box,obj,paint,face},{cream,walnut,oak,brass},{w
   }
 }
 
-function buildTwinVaults({obj,face},{head,vault,groins,bayPlaster},{mosaic},basket){
+function buildTwinVaults({obj,face},{head,vault,groins,bayPlaster},{mosaic}){
   // The two barrel soffits spring from a shared square abacus. One
   // groined vault on each side, with the ribs meeting at the corners.
   buildLandingArches({obj,face},head,bayPlaster,mosaic,mid,post,true)
 
   obj(bayVault(true),groins,mid,3.55,-8.33,3.815,2.35,3.677)
   obj(bayVault(false),groins,mid,3.55,.295,3.815,2.35,4.241)
-  basket(mid,.295,4.03,5.9)
-  basket(mid,-8.33,4.03,5.9)
 
   // Along the mouth and window wall the vault divides into paired
   // lunettes. Sink the middle spring to the capital, letting the two
@@ -119,6 +118,48 @@ function buildTwinVaults({obj,face},{head,vault,groins,bayPlaster},{mosaic},bask
     }
     g.computeVertexNormals()
     return g
+  }
+}
+
+// Both low vaults have a long spindle and a single bowl, unlike the
+// two-tier baskets above the stairs. All heights are hall-local.
+function buildBayLights({batch,obj,cyl,orb,iron},{glow}){
+  const brass=new T.MeshStandardMaterial({color:0xba873d,metalness:.55,roughness:.47})
+  const turned=profile=>new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),24)
+  const bowl=turned([[0,2.973],[.034,3.012],[.027,3.04],[.095,3.055],
+    [.19,3.102],[.24,3.166],[.264,3.239],[.274,3.245],[.27,3.261],
+    [.251,3.263],[.24,3.195],[.15,3.119],[0,3.09]])
+  const shade=turned([[0,-.196],[.056,-.196],[.062,-.188],[.053,-.173],
+    [.057,-.123],[.081,-.063],[.079,-.027],[.054,0],[0,0]])
+  const ring=new T.TorusGeometry(.505,.012,6,40)
+  const rib=new T.TubeGeometry(new T.CatmullRomCurve3([
+    [0,3.04,.024],[0,3.07,.135],[0,3.122,.218],[0,3.19,.25],[0,3.247,.267]
+  ].map(p=>new T.Vector3(...p))),9,.009,5)
+  const stay=new T.TubeGeometry(new T.CatmullRomCurve3([
+    [0,4.07,0],[0,3.85,.069],[0,3.42,.432],[0,3.368,.505],
+    [0,3.321,.557],[0,3.269,.571]
+  ].map(p=>new T.Vector3(...p))),14,.011,5)
+  const loop=new T.TorusGeometry(.071,.009,5,16)
+  for(const v of [.295,-8.33]){
+    cyl(iron,mid,4.48,v,.014,2.8)
+    cyl(brass,mid,5.86,v,.064,.08,.157)
+    for(const [h,r] of [[5.788,.042],[4.14,.052],[4.04,.033],[3.282,.036]])
+      orb(brass,mid,h,v,r,r*1.52,r)
+    obj(bowl,brass,mid,0,v,1,1,1)
+    obj(ring,iron,mid,3.368,v,1,1,1,0,P/2)
+    for(let i=0;i<8;i++){
+      const a=i*P/4,s=Math.sin(a),c=Math.cos(a)
+      const u=mid+s*.571,z=v+c*.571
+      obj(rib,brass,mid,0,v,1,1,1,a)
+      obj(rib,brass,mid,0,v,1,1,1,a+P/8)
+      obj(stay,iron,mid,0,v,1,1,1,a)
+      obj(loop,iron,mid+s*.48,3.301,v+c*.48,1,1,1,a+P/2)
+      cyl(brass,u,3.237,z,.062,.066,.017)
+      obj(shade,glow,u,3.207,z,1,1,1)
+    }
+    const bulb=new T.PointLight(0xffdaa4,26,10)
+    bulb.position.set(mid,3.1,v)
+    batch.scene.add(bulb)
   }
 }
 
@@ -172,9 +213,13 @@ function buildBayWalls(geometry,timber,rooms,arcade,floor,lunettes){
   const oakField=panelFinish(0xa97141,.46)
 
   field(33.55,-4.8,0,2.1)
-  field(34.32,-8.69,P/2,8.22)
+  // Six panels end at the window return; the backing continues behind it.
+  field(34.32,-8.69,P/2,8.22,7.42)
   field(42.49,3.27,-P/2,3.06)
-  field(34.775,4.8,P,4.55)
+  // One broad panel between the hall-side respond and the passage jamb.
+  field(33.455,4.8,P,1.91)
+  field(35.73,4.8,P,2.64,2.64,1)
+  buildBayGrilles(geometry,arcade)
   field(40.975,4.8,P,3.05)
   for(const s of [-1,1])field(clockAxis+s*1.46,4.748,-s*P/2,.432)
   buildPosts()
@@ -187,7 +232,7 @@ function buildBayWalls(geometry,timber,rooms,arcade,floor,lunettes){
 
   // Each room-facing finish starts on its wall axis. Run the brick and
   // floral frieze at a fixed scale through the raised oak returns.
-  function field(u,v,r,w){
+  function field(u,v,r,w,span=w,n=Math.max(1,Math.round(span/1.26))){
     const s=Math.sin(r),c=Math.cos(r)
     function course(m,x,y,d,b,h,t){
       box(m,u+s*d+c*x,y,v+c*d-s*x,b,h,t,r)
@@ -203,7 +248,7 @@ function buildBayWalls(geometry,timber,rooms,arcade,floor,lunettes){
       [panelOak,1.145,.096,.337],[edge,1.208,.035,.36],
       [lime,1.512,.035,.311],[ashlar,1.538,.016,.29]])
       course(m,0,y,d-.065,w,h,.13)
-    const n=Math.max(1,Math.round(w/1.26)),step=w/n
+    const step=span/n
     for(let j=0;j<n;j++){
       const x=(j+.5)*step-w/2
       course(oak,x,.675,.297,step-.13,.7,.021)
@@ -222,7 +267,11 @@ function buildBayWalls(geometry,timber,rooms,arcade,floor,lunettes){
       cap(u,post)
       shadow(u,post,1.8,1.8)
     }
-    for(const v of [-12,4.53])for(const u of [34.6,42.2])cap(u,v)
+    field(34.05,4.545,P,.72)
+    for(const a of [-1,1])field(34.05+a*.088,4.418,a*P/2,.3)
+    cap(34.05,4.53)
+    cap(34.6,-12)
+    for(const v of [-12,4.53])cap(42.2,v)
     cap(mid,-12)
     for(const s of [-1,1])cap(clockAxis+s*1.28,4.72)
     // The barrel and outer lunette meet behind the plane of the wash.
@@ -234,6 +283,34 @@ function buildBayWalls(geometry,timber,rooms,arcade,floor,lunettes){
     for(const [m,y,h,w] of [[lime,3.235,.06,.795],[fillet,3.28,.035,.805],
       [ashlar,3.398,.202,.836],[carved,3.521,.062,.929]])
       box(m,u,y,v,w,h,w)
+  }
+}
+
+// The pale high vent lines up with Jørgensen. The dark grilles sit
+// off-center in the oak below Krag/Baunsgaard and to Nyrup’s right.
+function buildBayGrilles({paint,box,face,iron},{lime,fillet}){
+  function lattice(nx,ny,high){
+    const map=paint(nx*12,ny*12,c=>{
+      c.fillStyle=high?'#c6bdb0':'#66554b'
+      c.fillRect(0,0,nx*12,ny*12)
+      for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){
+        c.fillStyle=high?'#827366':'#8c7963'
+        c.fillRect(12*x+1,12*y+2,10,10)
+        c.fillStyle=high?'#382f2a':'#2a2524'
+        c.fillRect(12*x+1,12*y+1,9,9)
+      }
+    })
+    map.anisotropy=4
+    return new T.MeshStandardMaterial({map})
+  }
+  const low=lattice(13,9,false)
+  box(lime,34.595,3.44,-6.49,.014,.39,.61)
+  face(lattice(22,14,true),34.605,3.44,-6.49,.57,.36,P/2)
+  for(const [u,v,r,w,h] of [[34.65,-9.15,P/2,.4,.27],[34.89,4.47,P,.45,.29]]){
+    const s=Math.sin(r),c=Math.cos(r)
+    box(iron,u,.675,v,w,h,.018,r)
+    box(fillet,u+s*.009,.675,v+c*.009,w-.01,h-.01,.006,r)
+    face(low,u+s*.015,.675,v+c*.015,w-.026,h-.026,r)
   }
 }
 
@@ -341,7 +418,7 @@ function buildRidebanenLeaf({box,obj,orb,face,paint},{brass,walnut},oakField,pan
     c.fillStyle='#fff4dc';c.font='bold 30px Georgia, serif';c.textAlign='center'
     c.fillText('TIL RIDEBANEN',128,30,246)
   })
-  face(new T.MeshBasicMaterial({map:name,alphaTest:.25}),42.314,1.319,v,.22,.034,-P/2)
+  face(new T.MeshBasicMaterial({map:name,alphaTest:.25}),42.314,1.46,v,.22,.034,-P/2)
   for(const y of [.24,1,1.896])box(walnut,42.349,y,v-.499,.057,.154,.032)
   box(brass,42.357,1.007,v+.45,.047,.205,.05)
   orb(brass,42.32,.972,v+.45,.033,.026,.027)
@@ -479,13 +556,13 @@ function buildCurvedCounter({obj,box,iron,shadow}){
   shadow(40.76,3.26,2.24,2.48)
 }
 
-function hangPrimeMinisterPortraits({box,obj},{walnut},pmFrames,pmPrints){
+function hangPrimeMinisterPortraits({box,obj},{walnut,white},pmFrames,pmPrints){
   // Two portrait meshes: mitred rails with a dark rebate, sloping gilded
   // face and raised sight edge; and one set of UVs for art and labels.
   const rails=[],colours=[],prints=[],coords=[]
   const gold=0xe6b767,silver=0xe1dacf,champagne=0xe3caa3
   function hang(order,u,v,r,w,h,trim=.056,finish=gold){
-    const i=order-1,s=Math.sin(r),c=Math.cos(r),base=1.755
+    const i=order-1,s=Math.sin(r),c=Math.cos(r),base=1.651
     const point=(x,y,d)=>[u+c*x+s*d,y,v-s*x+c*d]
     const rect=(width,height,y,d)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(
       ([a,b])=>point(a*width/2,y+b*height/2,d))
@@ -515,23 +592,35 @@ function hangPrimeMinisterPortraits({box,obj},{walnut},pmFrames,pmPrints){
       }
     }
     print(rect(w-2*trim,h-2*trim,base+h/2,.316),9,7,238,298)
-    const label=Math.min(.836,w-.026)
-    box(walnut,u+s*.287,1.643,v+c*.287,label,.171,.035,r)
-    print(rect(label-.014,.156,1.643,.306),5,319,246,57)
+    label(order,w,trim,base,r,point,rect,print)
+  }
+
+  // Fogh and Nyrup have small detached plates; the older works
+  // carry their names on the lower rail. Keep the unframed pier clear.
+  function label(order,w,trim,base,r,point,rect,print){
+    if(!trim)return
+    const detached=order<=3
+    const [width,height,y,d,depth]=detached
+      ? [w*.083,.054,base-.04,.284,.014]
+      : [w*.19,Math.min(.03,trim*.8),base+trim/2,.357,.039]
+    box(walnut,...point(0,y,d-depth/2),width,height,depth,r)
+    print(rect(width-.004,height-.004,y,d+.002),5,319,246,57)
+    if(order<=9||order===14||order===16)
+      box(white,...point(w/2-.022,base-.027,.276),.045,.036,.01,r)
   }
 
   // FT caption IDs. By 2018 Fogh had moved from the window
   // pier to the curved desk, leaving the newest slot for Thorning-Schmidt.
   hang(1,mid,-12.272,0,1.06,1.26,0,0x89796a)
   hang(2,40.81,4.8,P,1.056,1.306,.068)
-  hang(3,34.5,4.8,P,1.059,1.334,.082,champagne)
+  hang(3,35.73,4.8,P,1.059,1.334,.082,champagne)
   // Unbroken run on the stair side of the bay.
   hang(4,34.32,-5.43,P/2,.84,1.132,.048)
   hang(5,34.32,-6.49,P/2,.76,.93,.024,0x9b6242)
   hang(6,34.32,-7.53,P/2,.812,.982,.047)
   hang(7,34.32,-8.6,P/2,.81,.9,.037,champagne)
-  hang(8,34.32,-9.69,P/2,.863,1.057,.039,silver)
-  hang(9,34.32,-10.87,P/2,.812,1.004,.043,champagne)
+  hang(8,34.32,-9.8,P/2,.863,1.057,.039,silver)
+  hang(9,34.32,-11.18,P/2,1.12,1.38,.043,champagne)
   // Older photographic order above the folding desks; those five
   // positions are inferred for the later hang. The 2019 view shows
   // Buhl and Stauning on the desk side of the chamber door.

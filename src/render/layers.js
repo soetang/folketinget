@@ -243,7 +243,7 @@ function render(p){
 
  // The gallery and the visitor stairs overlap the upper hall in plan.
  const {x,z}=p
- const chamber=walkState.upper&&!walkState.stair&&z< -60
+ const chamber=atChamber(walkState,x,z)
  publicGallery.visible=!!walkState.visitorLayer||chamber
  if(chamber&&facesChamberInterior(z))return drawLayer(hall,true)
  if(walkState.visitorLayer)return drawVisitorRoute(z)
@@ -303,6 +303,11 @@ function nearFoyer(walkState,z){
 }
 function hallInReach(walkState,x,z){
  return walkState.upper||walkState.stair||walkState.riding||z> -15&&z<=-10&&Math.abs(x-41)<1.5
+}
+function atChamber(walkState,x,z){
+ // The reading-room passage runs beside the foyer, then turns behind
+ // the west chamber wall. Both legs still need the interior scene.
+ return walkState.upper&&!walkState.stair&&z< -60&&x>=(z< -61?28:35.4)
 }
 function atEastVestibule(walkState,x,z){
  return !walkState.upper&&!walkState.stair&&!walkState.riding&&x>43.5&&z> -26

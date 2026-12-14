@@ -5,10 +5,30 @@ function redCarpet(x,z){
   return inGroupRoom(x) || Math.abs(redX-x)<.9 && z>redZ-35.63
 }
 
+function upperCarpet(x,z) {
+  if (z< -62 && x>=26.05) return true // chamber, east of the reading rooms
+  if (x>=48.25 && Math.abs(z+18.5)<6.6) return true // Samtaleværelset
+  return onReadingRug(z+18.5,41-x)
+}
+
+function onReadingRug(u,v) {
+  // The through room and both seating groups have rugs over parquet.
+  // Use the same hall-local centres and spans as folketing-reading-room.js.
+  return Math.abs(u+38.4)<7.22/2 && Math.abs(v-11.225)<6.54/2
+    || Math.abs(u+49.91)<4.78/2 && Math.abs(v-20.1)<4.85/2
+    || Math.abs(u+55.53)<4.04/2 && Math.abs(v-19.1)<5.87/2
+}
+
+function upperTimber(x,z) {
+  if (z>14) return z>24 || x<32.15 // Landstingssalen and its reading room
+  // The parquet starts at the clock door, then turns beside the chamber.
+  return z< -52.8 && x<(z< -61 ? 26.05 : 33.5)
+}
+
 function onCarpet(state, x, z) {
   if (state.mode==='red') return redCarpet(x,z)
   if (state.mode!=='inside' || state.stair || state.riding) return false
-  if (state.upper) return z< -62
+  if (state.upper) return upperCarpet(x,z)
   return Math.abs(x-49)<1.84 && z> -10.62 && z< -7.88
 }
 
@@ -21,7 +41,7 @@ function visitorSteps(layer, x, z) {
 function onTimber(state, x, z) {
   if (state.mode==='outside') return Math.abs(x)<2.23 && z> -78.5 && z< -42
   if (state.mode!=='inside') return false
-  if (state.upper) return z>24
+  if (state.upper) return upperTimber(x,z)
   return z< -61.6 || x>45 && z> -11.5
 }
 

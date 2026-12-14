@@ -113,13 +113,21 @@ function buildFrieze({obj,box,paint,cream,chamberPortal,windowResponds,revealFro
    return phase
  }
  const end=chamberPortal+.15
- border(-34.45,5.45,end,5.45,end,1.94)
+ border(-34.45,5.45,-36.90,5.45)
+ border(-40.30,5.45,end,5.45,end,1.94)
  border(end,-1.94,end,-4.9)
  border(end,-5.7,end,-12.1)
  border(-34.15,-6.85,-31.24,-6.85)
  galleryBorder(run,border(-28.76,-6.85,-26.52,-6.85,-26.52,-4.2))
- run(-10.5,-6.83,-3,-6.83,0)
- run(3,-6.83,10.5,-6.83,0)
+ run(-10.5,-6.83,-4.9,-6.83,0)
+ run(4.9,-6.83,10.5,-6.83,1.9/.99)
+ // The rounded overdoors pick up the floral scroll in the hall view.
+ // The plaster heads mask the ends of each course inside the reveal.
+ function overdoor(x){
+   for(let i=0;i<3;i++)run(x-.95,-6.854,x+.95,-6.854,i*.5,2.91+i*.33)
+ }
+ overdoor(-3.95)
+ overdoor(3.95)
  // The same tendril over the lower wainscot flanking the chimney.
  run(-2.92,-6.84,-1.48,-6.84,0,1.22)
  run(1.48,-6.84,2.92,-6.84,0,1.22)
@@ -183,8 +191,9 @@ function paintOverdoor(c,oval,leaf,flower){
 
 // Vandrehallen's analogue calendar — Commons: Analogue calendar in Folketinget, Christiansborg Palace, Denmark 02
 function buildCalendar({box,face,paint,walnut,glow}){
-const X=6,Y=3.45,Z=-6.62
-const B=(m,x,y,z,...a)=>box(m,X+x,Y+y,Z+z,...a)
+// Fit the whole board between the new architrave and the gallery turn.
+const X=6.55,Y=3.45,Z=-6.62,k=.875
+const B=(m,x,y,z,w,h,d)=>box(m,X+k*x,Y+y,Z+z,k*w,h,d)
 const bronze=new T.MeshStandardMaterial({color:0x735635,metalness:.48,roughness:.43})
 const lip=new T.MeshStandardMaterial({color:0xc19653,metalness:.39,roughness:.36})
 const print=(w,h,draw,metalness=0)=>{
@@ -215,7 +224,7 @@ const patina=print(1536,1152,c=>{
 },.32)
 B(walnut,0,0,-.134,3.18,2.38,.22)
 B(bronze,0,0,-.012,3.2,2.4,.03)
-face(patina,X,Y,Z+.005,3.18,2.38)
+face(patina,X,Y,Z+.005,k*3.18,2.38)
 const step=2.2/12
 for(let d=0;d<4;d++){
  const x=(d-1.5)*.77
@@ -237,7 +246,7 @@ for(let d=0;d<4;d++){
   }
  })
  B(bronze,x,1.1,.028,.707,.182,.047)
- face(date,X+x,Y+1.1,Z+.054,.696,.169)
+ face(date,X+k*x,Y+1.1,Z+.054,k*.696,.169)
 }
 for(let [d,s,r,time,room,title] of [
  [0,1,4,'15.00','2-133','FINANSUDVALGET'],
@@ -257,7 +266,7 @@ for(let [d,s,r,time,room,title] of [
   c.fillText(title,240,143,446)
  })
  B(0xe4d6be,x,y,.027,.331,.156,.013)
- face(paper,X+x,Y+y,Z+.035,.331,.156)
+ face(paper,X+k*x,Y+y,Z+.035,k*.331,.156)
 }
 // Projecting picture light and its three stays
 for(let x of [-1.46,0,1.46])B(bronze,x,1.154,-.027,.026,.032,.416)

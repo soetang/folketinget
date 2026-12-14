@@ -51,7 +51,8 @@ function selection(id) {
   assert.equal($('inside').classList.contains('active'), id === 5)
   assert.equal($('outside').classList.contains('active'), id === 0 || id === 7)
   const label = buttons[id].textContent
-  assert(label && $('area').textContent.endsWith(label), 'area and selected destination disagree')
+  const suffix = id===26 ? ' (1926, skitse)' : ''
+  assert(label && $('area').textContent.endsWith(label+suffix), 'area and selected destination disagree')
 }
 
 function chamber(s) {
@@ -329,7 +330,7 @@ test('destination links and fallback',()=>{
 test('all map buttons / selected stop / plan / dispatch / prompts', () => {
   const levels = {
     outside:[0,1,6,7,8,16,17,18,19], ground:[9,10,12,13], red:[15],
-    upper:[2,3,4,5,11,14,23], gallery:[20,22], lower:[21],
+    upper:[2,3,4,5,11,14,23,24,25,26], gallery:[20,22], lower:[21],
   }
   assert.equal($('destinations').children.length,app.stops.length)
   assert.equal(app.stops.length,Object.values(levels).flat().length)
@@ -422,7 +423,7 @@ function checkPortraitRange(prompt,dialog,title) {
   app.face(-Math.PI/2,.24)
   assert(!step().portrait,'too far from the painting')
   walk([39,17.9,'upper',8.43,23])
-  walk([39,16,'upper',8.43,23])
+  walk([39,17.23,'upper',8.43,23])
   app.face(Math.PI/2,.24)
   assert(step().portrait)
   prompt.click()
@@ -445,7 +446,7 @@ test('portrait bay / continuous row, square pier and closed side door', () => {
     assert(step().portrait)
     assert.match($('portraitPrompt').getAttribute('aria-label'),name)
   }
-  look(51.87,18.65,0,/Kampmann/)
+  look(52.18,18.65,0,/Kampmann/)
   look(46.43,18.65,0,/Schlüter/)
   look(46.48,21.1,Math.PI,/Eriksen/)
   walk([46.48,17.9,'upper',8.43,23])
@@ -455,20 +456,52 @@ test('portrait bay / continuous row, square pier and closed side door', () => {
   assert(!step().portrait, 'selected Schlüter through the plaster return')
 })
 
+test('reading desk alias / conversation and reading room links',()=>{
+  app.follow('#laesesalen')
+  const desk=step()
+  at(desk,'upper',8.43,4)
+  assert.equal(desk.x,44.65)
+  assert.equal(desk.z,-1)
+  for(const [id,hash,name] of [
+    [4,'#laesepulten','Læsepulten'],[24,'#samtalevaerelset','Samtaleværelset'],
+    [25,'#laesevaerelserne','Læseværelserne'],[26,'#landstingets-laesesal','Landstingets Læsesal']
+  ]){
+    tap('KeyM')
+    const button=$('destinations').children[id]
+    assert.equal(button.textContent,name)
+    if(id===26)assert.equal(button.getAttribute('aria-description'),'1926, skitse')
+    button.click()
+    at(step(),'upper',8.43,id)
+    assert.equal(app.hash(),hash)
+    selection(id)
+    const label=name+(id===26?' (1926, skitse)':'')
+    assert($('chart').querySelector('svg').getAttribute('aria-label').includes(label))
+  }
+})
+
 test('clock passage / around the table and back into Landstingssalen',()=>{
   app.visit(11)
   step()
-  const room='Landstingets Læsesal (1926, skitse)'
+  const room=26
   const route=[[41,19.75,23],[34.5,19.75,'Passagen under uret'],[30,19.75,room],
     [27,16.7,room],[22,16.7,room],[22,22.8,room],[27,22.8,room],[30,19.75,room]]
-  for(const [x,z,id] of route)walk([x,z,'upper',8.43,id])
+  for(const [x,z,id] of route){
+    walk([x,z,'upper',8.43,id])
+    if(id===room)assert.equal($('area').textContent,'Du er her: Landstingets Læsesal (1926, skitse)')
+  }
   walk([27,19.75,'upper',8.43,room])
   push(Math.PI/2,'x',25.59)
   assert(!app.valid(32.4,20.44)&&!app.valid(34.5,18.64),'jamb or side panelling')
   assert(!app.valid(24.2,19.75)&&!app.valid(25.25,18.2),'table or chair')
   assert(!app.valid(30.8,24)&&!app.valid(20.6,17.57),'side door or window')
   tap('KeyM')
-  assert.match($('chart').querySelector('svg').innerHTML,/Læsesal \(1926\)/)
+  const plan=$('chart').querySelector('svg').innerHTML
+  assert.match(plan,/Landstingets Læsesal \(1926\)/)
+  assert.match(plan,/Læseværelserne/)
+  assert.match(plan,/Gennemgangsværelset/)
+  assert.match(plan,/Samtaleværelset/)
+  assert.match(plan,/Læsepulten/)
+  selection(room)
   tap('Escape')
   for(const [x,z,id] of route.slice(0,3).reverse())walk([x,z,'upper',8.43,id])
   walk([41,25.5,'upper',8.43,11])
@@ -524,6 +557,22 @@ function reader(kind) {
   app.face(0)
   assert(!step()[kind],'stale prompt')
 }
+test('a new link dismisses the law reader and clears its shortcut',()=>{
+  app.follow('#grundloven')
+  assert(step().law)
+  tap('KeyF')
+  assert($('lawBook').open)
+  app.follow('#laesesalen')
+  assert(!$('lawBook').open)
+  at(step(),'upper',8.43,4)
+  app.follow('#grundloven')
+  assert(step().law)
+  app.follow('#laesesalen')
+  tap('KeyF') // before the next animation frame
+  assert(!$('lawBook').open)
+  at(step(),'upper',8.43,4)
+})
+
 for (const [id,kind] of [[14,'law'],[3,'art']]) test(`direct ${kind} / F / movement lock / close`,()=>{
   app.visit(id)
   reader(kind)
@@ -604,6 +653,48 @@ const pastHearth = [[44,-26],[45.2,-25.4],[45.2,-22],[42.2,-22],[42.2,-15],[45.2
 trip('upper hall between landings', [...foyer,...north,[44,-43,'upper',8.43],
   ...pastHearth,[45.2,6,'upper',8.43],[41,6,'upper',8.43]])
 trip('gallery / Grundloven reader', [...aisle,[44,-26,'upper',8.43],[45.2,-24.5,'upper',8.43,14]],()=>reader('law'))
+trip('Samtaleværelset / both doors and the window aisle around the table', [...aisle,
+  [44,-26,'upper',8.43],[45.2,-24.5,'upper',8.43,14],[45.2,-22.3,'upper',8.43,2],
+  [49.75,-22.3,'upper',8.43,24],[49.75,-23.4,'upper',8.43,24],
+  [53.15,-23.4,'upper',8.43,24],
+  [53.15,-18.5,'upper',8.43,24],[49.75,-18.5,'upper',8.43,24],
+  [49.75,-14.55,'upper',8.43,24],[45.2,-14.55,'upper',8.43,2]],()=>{
+    assert(!app.valid(51.45,-21.6),'walked through the round table')
+    assert(!app.valid(48,-18.5),'opening through the chimney')
+    walk([45.8,-17.2,'upper',8.43,2])
+    push(-Math.PI/2,'x',46.48)
+    walk([45.2,-14.55,'upper',8.43,2])
+})
+test('Samtaleværelset / Grundloven is out of sight behind the wall',()=>{
+  app.visit(14)
+  assert(step().law,'missing prompt in front of the case')
+  walk([45.2,-22.3,'upper',8.43,2])
+  walk([49.75,-22.3,'upper',8.43,24])
+  walk([49.75,-24.1,'upper',8.43,24])
+  // Round the open leaf and face the book within reading range.
+  push(Math.PI/2,'x',48.59)
+  app.face(1.38,-.32)
+  assert(!step().law,'Grundloven prompt through the wall')
+  tap('KeyF')
+  assert(!$('lawBook').open,'opened Grundloven through the wall')
+})
+test('Læseværelserne / clock passage and return to Folketingssalen',()=>{
+  app.visit(5)
+  chamber(step())
+  const passage=[[41,-57.1],[29,-57.1],[29,-59.65],[23.75,-59.65],[23.75,-64]]
+  const lobby=([x,z])=>walk([x,z,'upper',8.43,'lobby'])
+  for(const point of passage)lobby(point)
+  const room=walk([23.75,-67,'upper',8.43,25])
+  assert(room.interior && !room.gallery && !room.visitor,'reading room replaced by chamber')
+  assert(!app.valid(26.05,-67),'shortcut through the chamber wall')
+  // Cross the wide arch beside the four tables, walk around the high
+  // communal table, and return through the same arch towards the foyer.
+  const circuit=[[24.3,-67.1],[24.3,-71.2],[10,-71.2],[10,-75.6],[16,-75.6],
+    [16,-71.2],[24.3,-71.2],[24.3,-67.1],[23.75,-67]]
+  for(const [x,z] of circuit)walk([x,z,'upper',8.43,25])
+  for(const point of passage.reverse())lobby(point)
+  chamber(walk([41,-64.1,'upper',8.43,5]))
+})
 test('Vandrehallen / views below both opposite stair balustrades',()=>{
   app.visit(2)
   at(step(),'upper',8.43,2)
@@ -620,7 +711,7 @@ test('Vandrehallen / views below both opposite stair balustrades',()=>{
     assert(deep>0,`no view into the court-side passage at z=${z}`)
   }
 })
-trip('Vandrehallen / reading room', [...aisle,...pastHearth.slice(0,4),
+trip('Vandrehallen / reading desk', [...aisle,...pastHearth.slice(0,4),
   [41,-18.5,'upper',8.43,2],[42.2,-18.5,'upper',8.43],
   ...pastHearth.slice(4),[45.2,-1,'upper',8.43,4]])
 
@@ -1013,6 +1104,15 @@ for (const [name,dir] of [['north',-1],['south',1]]) {
     to(38.28,15)
     push(-Math.PI/2,'x',38.6)
     to(38.28,15)
+    // Step off the aisle into each open recess. The middle Landsting
+    // bay faces the newspaper cabinet across the stair; it isn't stop 4.
+    const bays=dir<0?[14.6875,18.0625,21.4375,24.8125]:[13.5,17.5,21.5]
+    for(const run of bays){
+      to(38.28,run)
+      walk([36.3,-18.5+dir*run,'upper',8.43,'Samtalerum i Vandrehallen'])
+      assert(!app.valid(35.5,-18.5+dir*run),'walked through a conversation table')
+      to(38.28,run)
+    }
     to(38.28,24)
     to(43.72,24)
     to(43.72,15)

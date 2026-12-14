@@ -22,7 +22,7 @@ export function roomClearances({memberBounds,memberScale,windowPlaces,windowResp
   }
 
   function windowObstruction(u,v){
-    if(atReadingDesk(u,v))return true
+    if(v>5.065&&windowBenches.some(c=>Math.abs(u-c)<1.86))return true
     if(v<=revealFront-.32)return false
     for(const [c,w,front=revealFront] of windowResponds){
       if(v>front-.32&&Math.abs(u-c)<w/2+.31)return true
@@ -31,11 +31,13 @@ export function roomClearances({memberBounds,memberScale,windowPlaces,windowResp
   }
 
   function atWindowSeat(u,v){
-    for(const [c,r] of windowPlaces){
-      if(c===18)continue
-      const d=Math.abs(u-c)
-      if(v>4.54&&d>r-1.75&&d<r)return true
-      if(v>4.82&&d<.7)return true
+    for(const {x,clear,seat,sofaZ,table,size} of windowPlaces){
+      const d=Math.abs(u-x)
+      if(d>clear)continue
+      // The aisle remains open across the mouth. Clearance starts at
+      // the rolled sofa arms, then at the front of the square table.
+      if(d>seat-.29&&v>sofaZ-.88-.26)return true
+      if(d<size/2+.26&&v>table-size/2-.26)return true
     }
     return false
   }
@@ -76,11 +78,6 @@ function atHearth(u,v){
 }
 
 const windowBenches=[-6,0,6,29.5]
-function atReadingDesk(u,v){
-  if(v>5.065&&windowBenches.some(c=>Math.abs(u-c)<1.86))return true
-  const d=Math.abs(u-18)
-  return d<2.71&&v>4.36||d<3.005&&v>5.025
-}
 
 function assemblyFurniture(x,z){
   const u=x-41,v=z+69,a=Math.abs(u),b=Math.abs(v)

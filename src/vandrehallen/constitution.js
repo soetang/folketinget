@@ -567,8 +567,12 @@ addEventListener('keydown',e=>{
  }
 },true)
 const direction=new T.Vector3(),toBook=new T.Vector3()
+// The room behind the display is within reading range through the wall.
+function besideCase(){
+ return C.position.x<=47.43&&walkState.upper&&walkState.mode==='inside'&&!walkState.stair&&!walkState.riding
+}
 return function(){
- let near=walkState.upper&&walkState.mode==='inside'&&!walkState.stair&&!walkState.riding&&!book.open&&$('atlas').hidden
+ let near=besideCase()&&!book.open&&$('atlas').hidden
  if(near){
   toBook.set(46.55,9.39,-24.5).sub(C.position)
   near=toBook.lengthSq()<5.3&&C.getWorldDirection(direction).dot(toBook.normalize())>.88

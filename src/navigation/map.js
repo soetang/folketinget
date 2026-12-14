@@ -2,7 +2,7 @@ import {outsideMap} from '../map.js'
 import {halfFlight,nosings,wingFront} from './assembly.js'
 import {redX,redZ,redYaw,inGroupRoom} from './red-route.js'
 
-export function createWalkMap(rooms,walkState,{$}){
+export function createWalkMap(rooms,walkState,{$,windowPlaces,revealFront}){
 const {portalZ}=rooms
 
 // Each plan names the walker's location and projects it onto the same map.
@@ -31,7 +31,9 @@ const walkPlans={
   placeAt:withMainStairsAndLift(groundRoom)
  },
  upper:{
-  label:'1. sal – Statsministerportrætter i Vandrehallen foran Landstingssalen · Landstingets Læsesal (1926, skitse)',
+  label:'1. sal – Vandrehallen med syv åbne samtalerum, Læsepulten og to døre til Samtaleværelset · '+
+   'Statsministerportrætter foran Landstingssalen · Landstingets Læsesal (1926, skitse) via passagen under uret · '+
+   'Læseværelserne via Gennemgangsværelset ved Folketingssalen',
   projection:[0,.75,-.75,0,39.25,.2],
   placeAt:withMainStairsAndLift(upperRoom)
  }
@@ -82,18 +84,29 @@ function groundRoom(x,z){
  return 9
 }
 function upperRoom(x,z){
- if(z< -62)return 5
- if(z>24)return 11
- if(z<portalZ+8.2)return 'Foyeren ved Folketingssalen'
- if(z>14&&x<36.47)return x<32.15?'Landstingets Læsesal (1926, skitse)':'Passagen under uret'
- if(z>14)return 23
+ if(z<portalZ+8.2)return chamberEnd(x,z)
+ if(z>14)return landstingEnd(x,z)
+ if(x>=48.25&&Math.abs(z+18.5)<6.6)return 24
+ if(x<41-revealFront&&windowPlaces.some(b=>Math.abs(z+18.5-b.x)<b.clear))return 'Samtalerum i Vandrehallen'
  return vandrehallenPlace(x,z)
 }
+function landstingEnd(x,z){
+ if(x<32.15)return 26
+ if(z>24)return 11
+ return x<36.47?'Passagen under uret':23
+}
+// The return lobby and reading room run alongside the chamber, past its sill.
+function chamberEnd(x,z){
+ if(x<26.05)return z< -65.5?25:'Forrummet til Læseværelserne'
+ if(z< -62)return 5
+ if(x<35.4)return 'Gennemgangsværelset'
+ return 'Foyeren ved Folketingssalen'
+}
 function vandrehallenPlace(x,z){
- if(z>7)return 2
- if(x>43&&Math.abs(z+24.5)<2)return 14
- if(x>43&&z>=-45&&z< -30)return 3
- if(Math.abs(x-41)>2&&z> -6)return 4
+ if(x<=43||z>7)return 2
+ if(x<=47.43&&Math.abs(z+24.5)<2)return 14
+ if(z>=-45&&z< -30)return 3
+ if(z> -6)return 4
  return 2
 }
 function drawWalkMap(x,z,layer=walkLayer()){
@@ -108,7 +121,7 @@ function drawWalkMap(x,z,layer=walkLayer()){
  if(chart.dataset.plan!==layer){
   const plan=chart.querySelector('svg')||document.createElementNS('http://www.w3.org/2000/svg','svg')
   chart.insertBefore(plan,dot)
-  plan.style.cssText=`display:block;border-radius:10px;pointer-events:none;width:100%;max-height:30vh;${outside?'height:auto;aspect-ratio:1;background:#eee7d8':'height:auto;aspect-ratio:108/56;background:#f2eee5'}`
+  plan.style.cssText=`display:block;border-radius:10px;pointer-events:none;width:100%;${outside?'height:auto;aspect-ratio:1;background:#eee7d8':'height:auto;aspect-ratio:108/56;background:#f2eee5'}`
   plan.setAttribute('viewBox',`0 0 ${w} ${h}`)
   plan.setAttribute('preserveAspectRatio','none')
   plan.setAttribute('role','img')
@@ -164,19 +177,35 @@ function indoorMap(layer,projection){
     labels=[[19,33,'Til Logetrappen',29,1,39],[89,33,'Den Røde Gang',30,2,9],
             [56.4,51,'Gruppeværelse',29,10.48,19]]
    }else if(layer==='upper'){
-    // Door reveals at both ends of Vandrehallen, two tables in
-    // Landstingssalen and the centre aisle facing the dais.
+    // Both doors beside the hearth, the straight clock passage and the
+    // dogleg from the chamber foyer to the other reading room.
     drawing=`
-     <path d="M34 -52.8H48V-45H45.21V-26.5H48V-10.3H46.71V14H34Z"/>
+     <path d="M34 -52.8H48V-45H45.21V-26.5H48.25V-10.3H46.71V14H34Z"/>
      <path fill="#efdcc2" d="M35.4 -52.8V-61H39.5V-63H42.5V-61H53V-52.8Z
+      M33.5 -55.4V-58.8H35.4V-55.4Z M17.65 -58.5V-65.5H26.05V-58.5Z
       M36.5 14V18.55H32.15V20.95H36.5V23.7H39.4V24H42.6V23.7H53V16.1H45.3V14Z"/>
+     <path fill="#d1e6dd" d="M48.25 -25.1H54.5V-11.9H48.25Z M7.65 -65.5V-76.9H26.05V-65.5Z"/>
+     <path d="M17.65 -65.5V-69.05M17.65 -73.35V-76.9"/>
+     <g stroke="none" fill="#518073">${windowPlaces.map(({x,clear,table})=>
+      `<g transform="translate(${41-table} ${x-18.5})"><circle r=".43"/>
+       <path d="M-1 ${clear-.63}h2v.6h-2Z M-1 ${-clear+.03}h2v.6h-2Z"/></g>`).join('')}</g>
+     <path fill="#ddd1e1" d="M26.05 -52.8V-61H33.5V-52.8Z"/>
      <path fill="#d1e6dd" d="M20.5 15.4H32.15V24.1H20.5Z M33.5 24H48.5V40H33.5Z M28.6 -63V-77.5H53.4V-63Z"/>
+     <path stroke="#fffdf7" stroke-width=".9" d="M48.25 -23.3V-21.6M48.25 -15.4V-13.7
+      M35.4 -58.8V-55.4M33.5 -58.03V-56.17M26.05 -60.45V-58.85M23 -65.5H24.5"/>
      <path stroke="#fffdf7" stroke-width=".9" d="M32.15 19V20.5M39.6 -63H42.4M35.8 -52.8H45.7M36.9 14H44.9M39.5 24H42.5"/>
      <path fill="#518073" stroke="none" d="M23.64 17.57H24.76V21.93H23.64Z M35 26H39V38H35Z M43 26H47V38H43Z M37.6 -77H44.4V-74H37.6Z"/>
+     <g fill="#518073" stroke="none">
+      <circle cx="51.45" cy="-21.6" r=".83"/><circle cx="51.45" cy="-15.4" r=".83"/>
+      <path d="M10.96 -74.11H14.5V-72.66H10.96Z M7.9 -74.88H8.75V-67.52H7.9Z
+       M19.68 -74.72h.48v1.37h-.48Z M23.64 -74.72h.48v1.37h-.48Z
+       M19.23 -70.06h.91v.91h-.91Z M21.66 -70.06h.91v.91h-.91Z
+       M19.23 -67.67h.91v.91h-.91Z M21.66 -67.67h.91v.91h-.91Z"/>
+     </g>
      <path d="M30.6 -75Q31 -65 40 -64 M51.4 -75Q51 -65 42 -64
       M33 -75Q33 -67.7 40 -66.5 M49 -75Q49 -67.7 42 -66.5
       M35.4 -75Q35.4 -70 40 -69 M46.6 -75Q46.6 -70 42 -69" fill="none" stroke="#36685d" stroke-width="1.1"/>
-     <path fill="#92623e" stroke="none" d="M45.8 -26H48V-23H45.8Z M46.6 -2H47.34V0H46.6Z"/>
+     <path fill="#92623e" stroke="none" d="M45.8 -26H48V-23.4H45.8Z M46.6 -2H47.34V0H46.6Z"/>
      <path fill="#62676b" stroke="none" d="M38.38 22.96A2.663 2.663 0 0 0 37.22 21.49L36.97 21.91A2.173 2.173 0 0 1 37.91 23.11Z"/>
      <path d="M39.39 23.78L39.2 22.71M42.61 23.78L42.8 22.71" stroke="#885925" stroke-width=".16"/>
      <path d="M44.87 19.47h.86v.86h-.86Z" fill="#70655a"/>
@@ -185,11 +214,14 @@ function indoorMap(layer,projection){
      <path fill="#92623e" d="M35.6 -58.6Q37.6 -58.6 37.6 -60.8H35.6Z M44.1 -60.8H46V-59.8H44.1Z"/>
      <circle cx="41" cy="-45" r=".48" fill="#70655a"/>
      ${lift}${stairs}`
-    labels=[[16.8,14,'Landstingssalen',30,33.5,32],[47,14,'Læsesal (1926)',26,23,15.4],
-            [45,20.5,'Vandrehallen',25,34,-18.5],
-            [90,14,'Folketingssalen',30.2,28.6,-71],[67,18.5,'Paternoster',21,33.3,-30.5],
-            [17,46,'Portrætter',20,53,19.9],[40,43,'Læsesalen',20.5,47,-1],
-            [55,51.5,'Grundloven',22.4,48,-24.4],[70,43,'Galleriet',16,45.21,-36],[85,45,'Foyer',10.6,53,-56.9]]
+    labels=[[25,13,'Landstingets Læsesal (1926)',47,20.5,19.75],
+            [66,13,'Læseværelserne',30,13,-65.5,'82.5 11.6'],
+            [56,18,'Gennemgangsværelset',40,29,-52.8,'77.5 16.6'],
+            [42,23,'Vandrehallen',24,34,-18.5],[66,23,'Paternoster',21,33.3,-30.5],
+            [15,47,'Portrætter',18,53,19.9],[35,47,'Læsepulten',19.5,47,-1],
+            [59,47,'Grundloven',21,47,-25.6],[78,47,'Galleriet',14.5,45.21,-36],[92,47,'Foyer',10,53,-59],
+            [16,53.5,'Landstingssalen',29,48.5,40,'1.6 49'],
+            [49,53.5,'Samtaleværelset',31,54.5,-13,'45.8 49'],[91,53.5,'Folketingssalen',30,53.4,-77.5,'101 49']]
    }else{
     // Behind the paternoster the corridor turns twice to pass the landing.
     drawing=`
@@ -219,9 +251,9 @@ function indoorMap(layer,projection){
 
    // Reserve fixed widths for long Danish names, including on fallback
    // fonts. Leaders terminate on the projected room, never on a text box.
-   const captions=labels.map(([x,y,name,width,wx,wz])=>{
+   const captions=labels.map(([x,y,name,width,wx,wz,anchor])=>{
     const px=a*wx+c*wz+e,py=b*wx+d*wz+f
-    const start=visitor?`${x+Math.sign(px-x)*(width/2+1.5)} ${y-1.4}`:`${x} ${py>y?y+1.4:y-4.4}`
+    const start=anchor??(visitor?`${x+Math.sign(px-x)*(width/2+1.5)} ${y-1.4}`:`${x} ${py>y?y+1.4:y-4.4}`)
     return `<path d="M${start}L${px} ${py}" stroke="#766550" stroke-width=".42"/>
      <circle cx="${px}" cy="${py}" r=".72" fill="#665442"/>
      <text x="${x}" y="${y}" textLength="${width}" lengthAdjust="spacingAndGlyphs">${name}</text>`
@@ -232,22 +264,27 @@ function indoorMap(layer,projection){
     <rect width="34" height="24" rx="2" fill="#213744"/>
     <text x="17" y="6.3" font-size="4.4">Til logen</text>
     <path d="M4 12H10M8 10L10 12L8 14" stroke="#91e4cd" stroke-width="1" fill="none"/>
-    <text x="19" y="13.4">Rute</text>`:`
-    <rect width="108" height="8.5" fill="#213744"/>
-    <text x="18" y="5.9" font-size="4.5">${layer==='upper'?'1. sal':'Stueetagen'}</text>
-    <path fill="#f3cf86" d="M40 2.4H47V6.2H40Z"/>
-    <path d="M41.4 2.4V6.2M42.8 2.4V6.2M44.2 2.4V6.2M45.6 2.4V6.2" stroke="#885925" stroke-width=".45"/>
-    <text x="61" y="5.8">${layer==='upper'?'Trappe ned':'Trappe op'}</text>`
+    <text x="19" y="13.4">Rute</text>`:floorKey(layer==='upper')
    return `<rect width="108" height="56" fill="#f5f0e5"/>
     <g transform="matrix(${a} ${b} ${c} ${d} ${e} ${f})" fill="#fffdf7" stroke="#63523e" stroke-width=".65" stroke-linejoin="round">${drawing}</g>
     <g text-anchor="middle" font-family="Arial,sans-serif" font-weight="bold" font-size="4" fill="#213744">
      ${captions}
      <g fill="#fffdf7">${key}
-      <g transform="translate(${visitor?'7 19':'82 4.5'})">
+      <g transform="translate(${visitor?'7 19':layer==='upper'?'57 4.5':'82 4.5'})">
        <circle r="1.85" fill="#aa112c" stroke="white" stroke-width=".75"/>
        <text x="13.5" y="1.35">Du er her</text>
       </g>
      </g>
+    </g>`
+}
+// Leave space beside the key for the far side of Læseværelserne.
+function floorKey(upper){
+   return `<rect width="${upper?82:108}" height="8.5" fill="#213744"/>
+    <text x="${upper?10:18}" y="5.9" font-size="4.5">${upper?'1. sal':'Stueetagen'}</text>
+    <g transform="translate(${upper?-20:0} 0)">
+     <path fill="#f3cf86" d="M40 2.4H47V6.2H40Z"/>
+     <path d="M41.4 2.4V6.2M42.8 2.4V6.2M44.2 2.4V6.2M45.6 2.4V6.2" stroke="#885925" stroke-width=".45"/>
+     <text x="61" y="5.8">${upper?'Trappe ned':'Trappe op'}</text>
     </g>`
 }
 return {walkPlans,walkLayer,drawWalkMap}

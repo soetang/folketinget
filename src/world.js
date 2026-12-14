@@ -89,6 +89,7 @@ function pmCanvas(i){
 // Only called after a candidate frame is hit, including grazing shots
 // around the return to the stair. Coordinates here are in world metres.
 const pmSupports=[
+ [36.602,15.55,.13,.36], // return to the hall beside Nyrup
  [45.3,19.9,.36,.36],[45.3,23.6,.36,.26],[45.3,16.1,.36,.36],
  [45.59,14.89,.06,.89],[41,15.5,.31,.31],
  ...landstingLeaves.map(({x,z,r})=>[x,z,.051,.545,r])
@@ -148,11 +149,15 @@ function preparePortraitAtlas(x,z){
   for(const [i,p] of pmItems.entries()){
    c.save();c.translate(i%4*256+128,(i>>2)*384+314)
    const metal=c.createLinearGradient(-115,0,115,42)
-   for(const [t,col] of [[0,'#ba9057'],[.37,'#ffe7ac'],[1,'#d7ad71']])metal.addColorStop(t,col)
+   for(const [t,col] of [[0,'#664933'],[.37,'#ba915e'],[1,'#88623e']])metal.addColorStop(t,col)
    c.fillStyle=metal;c.fillRect(-127,0,254,68)
    c.fillStyle='#241915'
-   c.font='bold 23px Georgia, serif';c.fillText(p.name,0,28,228)
-   c.font='bold 19px Arial, sans-serif';c.fillText(p.years,0,52,224)
+   if(i<3){
+    c.font='bold 23px Georgia, serif';c.fillText(p.name,0,28,228)
+    c.font='bold 19px Arial, sans-serif';c.fillText(p.years,0,52,224)
+   }else{
+    c.font='bold 34px Georgia, serif';c.fillText(p.name,0,46,228)
+   }
    c.restore()
   }
  })
@@ -492,7 +497,7 @@ function height(p){
 
 const stops=[
 ['Ridebanen',0,119,0,.32],['Tårnporten',0,9,0,.21],['Vandrehallen',41,-18.5,0,.16],
-['Galleriet',43.81,-36,-.86,.13],['Læsesalen',44.65,-1,-P/2,.17],
+['Galleriet',43.81,-36,-.86,.13],['Læsepulten',44.65,-1,-P/2,.17],
 ['Folketingssalen',41,-64.1,0,.008],['Slotspladsen',0,-94,P,.23],['Marmorbroen',0,219,0,.18],
 ['Rigsdagsgården',80,-18.5,P/2,.154],['Forhallen',51,-18.5,P/2,.025],
 ['Hovedtrappen',41,-24.9,0,.3],['Landstingssalen',41,25.5,P,-.016],
@@ -501,9 +506,13 @@ const stops=[
 ['Kongeporten',0,-52,0,.18],['Rytterstatuen',-7,55,-2.279,.37],
 ['Rideskolen',0,104,-.54,-.055],['Gårdporten',73,-66,0,.09],
 ['Tilhørerlogen',41.52,-62.59,.012,-.645],['Logetrappen',48,-27,0,.17],
-['Logens foyer',41,-38.5,0,-.11],['Statsministerportrætter',...pmStop]]
+['Logens foyer',41,-38.5,0,-.11],['Statsministerportrætter',...pmStop],
+['Samtaleværelset',49.65,-14.55,-.48,.06],
+['Læseværelserne',23.75,-67,.36,.04],
+['Landstingets Læsesal',30,19.75,P/2,.035,'1926, skitse']]
 // Links describe the last chosen starting point, not every step.
 const stopIds=stops.map(([name])=>name.toLowerCase().replaceAll('æ','ae').replaceAll('ø','oe').replaceAll('å','aa').replaceAll(' ','-'))
+const stopAliases={partigangen:'den-roede-gang',laesesalen:'laesepulten'}
 function chooseStop(i){
  visit(i)
  const url=new URL(window.location.href)
@@ -512,12 +521,12 @@ function chooseStop(i){
 }
 function followLink(){
  const hash=globalThis.location?.hash.slice(1).toLowerCase()
- const i=stopIds.indexOf(hash==='partigangen'?'den-roede-gang':hash)
+ const i=stopIds.indexOf(stopAliases[hash]??hash)
  visit(i<0?0:i)
 }
 function stopLayer(i){
  stair=false
- upper=[2,3,4,5,11,14,23].includes(i)
+ upper=[2,3,4,5,11,14,23,24,25,26].includes(i)
  visitorLayer=''
  if(i===20||i===22)visitorLayer='gallery'
  if(i===21)visitorLayer='lower'
@@ -529,6 +538,8 @@ function stopLayer(i){
 function visit(i){
  portraitViewer.close()
  landscapes.close()
+ if($('lawBook').open)$('lawBook').close()
+ $('lawPrompt').hidden=true
  portraitPrompt.hidden=true
  riding=waiting=liftAction=seatView=null
  $('enter').hidden=true;$('enter').textContent=''
@@ -542,7 +553,13 @@ function visit(i){
  pitch=i===23&&innerWidth<=530&&innerHeight>innerWidth ? .13 : p
  setMapOpen(false);focusView();resize()
 }
-stops.forEach(([name],i)=>{let b=document.createElement('button');b.textContent=name;b.onclick=()=>chooseStop(i);$('destinations').append(b)})
+stops.forEach(([name,,,,,note],i)=>{
+ const b=document.createElement('button')
+ b.textContent=name
+ if(note)b.setAttribute('aria-description',note)
+ b.onclick=()=>chooseStop(i)
+ $('destinations').append(b)
+})
 function setMapOpen(show){
 $('atlas').hidden=!show;$('maptoggle').classList.toggle('active',show)
 $('maptoggle').setAttribute('aria-expanded',show)
@@ -561,8 +578,13 @@ if(e.code==='Escape')setMapOpen(false)
 if(e.code==='KeyM')$('maptoggle').click()
 if(e.code==='KeyE'&&$('atlas').hidden)useLift()})
 $('enter').onclick=()=>{useLift();focusView()}
-const {walkPlans,walkLayer,drawWalkMap}=createWalkMap(rooms,walkState,{$})
+const {walkPlans,walkLayer,drawWalkMap}=createWalkMap(rooms,walkState,{$,windowPlaces,revealFront})
 let place=-1
+function areaName(n){
+ if(typeof n==='string')return n
+ const [name,,,,,note]=stops[n]
+ return note?`${name} (${note})`:name
+}
 function location(p){
  const layer=walkLayer(),plan=walkPlans[layer]
  const n=plan.placeAt(p.x,p.z)
@@ -571,7 +593,7 @@ function location(p){
   const selected=plan.selectedStop??n
   $('outside').classList.toggle('active',n===0||n===7)
   $('inside').classList.toggle('active',n===5)
-  $('area').textContent='Du er her: '+(plan.areaPrefix??'')+(typeof n==='string'?n:stops[n][0])
+  $('area').textContent='Du er her: '+(plan.areaPrefix??'')+areaName(n)
   Array.from($('destinations').children).forEach((el,i)=>el.setAttribute('aria-current',selected===i?'location':'false'))
  }
  if(n===23||!portraitPrompt.hidden)updatePortraitPrompt()

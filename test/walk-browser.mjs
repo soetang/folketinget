@@ -24,11 +24,16 @@ function observeGL() {
   // turn of the red corridor. Never use a destination's expected camera.
   // Origin followed by cosine and sine of the rotation about Y.
   const world = [0,0,0,1,0]
+  const vandrehallen = [41,8.4,-18.5,0,-1]
   const rooms = {
     '#landstingssalen':[41,8.4,35,1,0],
     '#den-roede-gang':[45.45,0,10.62,-1,0],
     '#logens-foyer':[41,8.4,-55,1,0],
-    '#statsministerportraetter':[41,8.4,-18.5,0,-1],
+    '#statsministerportraetter':vandrehallen,
+    '#laesepulten':vandrehallen,
+    '#samtalevaerelset':vandrehallen,
+    '#laesevaerelserne':vandrehallen,
+    '#landstingets-laesesal':vandrehallen,
   }
   const upload = proto.uniformMatrix4fv
   proto.uniformMatrix4fv = function(location, transpose, m) {
@@ -205,7 +210,11 @@ export async function walk(context, origin, suite, directory, run) {
     assert(stopped.gl.calls > released.gl.calls, 'Rendering stalled')
     assert.equal(stopped.position, released.position, 'Still moving after release')
     await map(true)
-    assert((await $('#destinations button').count()) >= 24, 'Missing map destinations')
+    assert((await $('#destinations button').count()) >= 27, 'Missing map destinations')
+    if (mobile) assert(await $('#destinations button').evaluateAll(buttons => buttons.every(button =>
+      button.offsetWidth >= 44 && button.offsetHeight >= 44 &&
+      button.scrollWidth <= button.clientWidth && button.scrollHeight <= button.clientHeight
+    )), 'Small or overflowing map destination')
     await map(false)
     assert.deepEqual(await movementUI(), run.controls, 'Movement guide changed after closing map')
     assert.equal((await sample('map-closed')).position, stopped.position)

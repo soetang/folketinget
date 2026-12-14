@@ -56,7 +56,7 @@ world(/\bpmPortrait\(pmItems\[i\]\)/g, '(host.fast ? host.blank : $&)')
 world(/walkers\.forEach\(/g, 'if (!host.fast) $&')
 world(/$/g, `
 host.app = {
-  doors: { T, camera: C, hall, visitor, ground, out, redHall, daylight },
+  doors: { T, camera: C, interior: rooms.interior, hall, visitor, ground, out, redHall, daylight },
   resize(width,height) {
     innerWidth = window.innerWidth = width
     innerHeight = window.innerHeight = height
