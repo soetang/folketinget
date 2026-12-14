@@ -23,7 +23,7 @@ function stripOak(c){
  }
  function grain(x,y,p){
   for(let i=2;i<30;i++){
-   c.strokeStyle=i%3?'#71390b39':'#fff3c94d'
+   c.strokeStyle=i%3?'#71390b2e':'#fff3c92a'
    c.lineWidth=.68+.36*Math.sin(7*i+p)
    c.beginPath()
    for(let j=0;j<=256;j+=8){
@@ -55,7 +55,7 @@ export function corridorFloor({paint,box,obj},Y){
   map.anisotropy=8
   return new T.MeshStandardMaterial({map,roughness,vertexColors:true})
  }
- const oak=material(512,768,stripOak,.41),rug=material(256,256,diamondPile,.96)
+ const oak=material(512,768,stripOak,.54),rug=material(256,256,diamondPile,.96)
  // Use local metres so the alcoves share the same boards. The grain
  // turns through the room threshold, under the folded leaves.
  function lay(m,x,z,w,d,y,across=false){
@@ -77,7 +77,7 @@ export function corridorFloor({paint,box,obj},Y){
   const jamb=Math.exp(-1.6*pier**2)
   const wall=x< -1.5&&Math.abs(z-19)>3.5&&Math.abs(z-19)<9?2.8:2
   const side=T.MathUtils.smoothstep(Math.abs(x),wall-.55,wall)
-  return (1-.49*side)*(1-.24*jamb)+.12*Math.cos((z-7)*P/3)
+  return (1-.49*side)*(1-(.24+.19*side)*jamb)+.12*Math.cos((z-7)*P/3)
  }
  lay(oak,0,20,4,32,0)
  for(const z of [12.75,25.25])lay(oak,-2.4,z,.8,5.5,0)

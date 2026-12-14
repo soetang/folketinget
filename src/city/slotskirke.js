@@ -83,6 +83,18 @@ function buildWalls({box,cyl,paint},{stones,sandstone,chalk},block){
 function buildElevations(geometry,facades,block){
   const {box,obj,orb,iron,gold,shadow}=geometry
   const {stones,sandstone,chalk,panes,archRing}=facades
+  // Local glass finish: sheltered under the head, cooler in the sky reflection.
+  const reflection=geometry.paint(16,128,c=>{
+    const tint=c.createLinearGradient(0,0,0,128)
+    tint.addColorStop(0,'#7c7976');tint.addColorStop(.14,'#f3f8ff')
+    tint.addColorStop(.87,'#b3bfce');tint.addColorStop(1,'#858889')
+    c.fillStyle=tint;c.fillRect(0,0,16,128)
+  })
+  const glass=panes.slice(0,2).map(pane=>{
+    const m=pane.clone()
+    m.map=reflection;m.color.lerp(new T.Color(0x8493a0),.32);m.roughness=.29
+    return m
+  })
   const granite=stones[0]
   const half=new T.CircleGeometry(1,48,0,P)
   elevation(-92.5,Z,P/2,'side')
@@ -105,7 +117,7 @@ function buildElevations(geometry,facades,block){
     }
 
     function fan(b,r,v=0){
-      obj(half,panes[1],x+s*(v+.07),b,z+c*(v+.07),r,r,1,t)
+      obj(half,glass[1],x+s*(v+.07),b,z+c*(v+.07),r,r,1,t)
       for(const [a,m] of [[r,chalk],[r+.18,cut],[r+.36,sandstone]])
         obj(archRing,m,x+s*(v+.16),b,z+c*(v+.16),a,a,1.65,t)
       // Clip diagonal glazing bars to the semicircle and its spring line.
@@ -114,7 +126,7 @@ function buildElevations(geometry,facades,block){
         const d=r*i/count,q=Math.sqrt(r*r-d*d),lo=Math.max(-q,-d)
         if(lo>=q)continue
         const l=(q+lo)/2
-        B(chalk,k*(l-d)*Math.SQRT1_2,b+(l+d)*Math.SQRT1_2,v+.14,bar,q-lo,.075,-k*P/4)
+        B(chalk,k*(l-d)*Math.SQRT1_2,b+(l+d)*Math.SQRT1_2,v+.19,bar,q-lo,.12,-k*P/4)
       }
       B(chalk,0,b,v+.16,r*2+.32,.14,.27)
     }
@@ -137,10 +149,10 @@ function buildElevations(geometry,facades,block){
   function glazing(B,u,b,h,w){
     const y=b+h/2
     B(joint,u,y,.035,w+.32,h+.27,.1)
-    B(panes[(Math.round(Math.abs(u)/4.75)+(b>10?1:0))%2],u,y,.097,w,h,.04)
-    for(let j=-2;j<=2;j++)B(cut,u+j*w/4,y,.14,j%2?.027:.078,h,.07)
+    B(glass[(Math.round(Math.abs(u)/4.75)+(b>10?1:0))%2],u,y,.097,w,h,.04)
+    for(let j=-2;j<=2;j++)B(cut,u+j*w/4,y,.17,j%2?.027:.078,h,.11)
     const rows=h<2?3:9
-    for(let j=0;j<=rows;j++)B(cut,u,b+h*j/rows,.145,w,j===0||j===rows||j===6?.084:.028,.07)
+    for(let j=0;j<=rows;j++)B(cut,u,b+h*j/rows,.178,w,j===0||j===rows||j===6?.084:.028,.123)
   }
 
   function surround(B,u,b,h,w,lower){
@@ -154,12 +166,13 @@ function buildElevations(geometry,facades,block){
         B(cut,u+k*w*.55,b+h+.05,.29,.28,.18,.4)
       }
     }
-    B(chalk,u,b-.07,.19,w+.56,.15,.46)
+    B(joint,u,b-.19,.092,w+.49,.09,.2)
+    B(chalk,u,b-.07,.23,w+.56,.15,.54)
     B(cut,u,b+h+.23,.15,w+.51,.45,.32)
     B(chalk,u,b+h+.086,.29,w+.34,.079,.12)
     if(lower)B(sandstone,u,b+h+.16,.32,.36,.47,.12)
     B(joint,u,b+h+.47,.22,w+.71,.085,.48)
-    B(sandstone,u,b+h+.57,.26,w+.82,.13,.56)
+    B(sandstone,u,b+h+.57,.31,w+.82,.13,.66)
   }
 
   function sideWindows(sash,fan,t){
@@ -369,8 +382,8 @@ function buildRoof({obj,cyl,box,orb},render){
   }
   hip.computeVertexNormals()
   obj(hip,patina,X,21.2,Z,1,1,1)
-  for(const [y,r,h,m] of [[22.41,10.64,4.82,render],[24.68,10.85,.24,cut],
-    [24.92,11.12,.28,seam],[25.13,11.02,.18,lead],[25.25,10.85,.12,seam]])
+  for(const [y,r,h,m] of [[22.41,10.64,4.82,render],[24.50,10.71,.12,joint],[24.68,10.85,.24,cut],
+    [24.92,11.12,.28,0x67605a],[25.13,11.02,.18,lead],[25.25,10.85,.12,seam]])
     cyl(m,X,y,Z,r,h,r,64)
   for(let i=0;i<48;i++){
     const a=i*P/24

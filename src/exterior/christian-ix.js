@@ -255,11 +255,13 @@ function buildCourtyardScreen(geometry,stones,block,ring){
 
 // R-monument1/2: broad seat, staggered plain stone courses, bronze cap.
 function buildPedestal({box,orb,cyl,shadow,tile},{dressedSheet,dressedBox},block,{bronze,relief,highlight}){
-  const dieSheet=dressedSheet(3,5,.75,'plinth')
+  // Map from the tile bed to the cap. The six seat blocks otherwise
+  // sample below the die's first course and stretch a single row of texels.
+  const dieSheet=dressedSheet(4,5,.79,'plinth')
+  dieSheet.offset.y=-.05*dieSheet.repeat.y
   const pedestal=[0x99957f,0xa49e89,0x808672,0x877f70].map(c=>dressedBox(dieSheet,c))
   block(0,61,4.8,7.6)
   box(tile,0,.026,61,11,.052,10.8)
-  shadow(0,61,10,14,.061)
   // R-monument2 shows six blocks below the continuous projecting seat.
   box(0x454239,0,.45,61,4.76,.8,7.56)
   for(let i=0;i<6;i++)box(pedestal[i%4],0,.45,61+(i-2.5)*7.6/6,4.8,.8,7.6/6-.018)
@@ -272,6 +274,9 @@ function buildPedestal({box,orb,cyl,shadow,tile},{dressedSheet,dressedBox},block
       0,1.325+.75*row,58+(i+.5)*6/n,3.1,.73,6/n-.014)
   }
   for(let s of [-1,1]){
+    // Local contact follows the four edges inside the larger tile bed.
+    shadow(s*2.35,61,1.42,9.4,.061)
+    shadow(0,61+s*3.76,6.2,1.32,.061)
     orb(relief,0,2.37,61+s*3,.44,.54,.09)
     for(let a of [-1,1]){
       for(let j=0;j<10;j++){

@@ -427,7 +427,12 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
     }
     batch.seed=saved
     // Limes flank the two arch approaches; keep their axes open.
-    for(let mapX of [-83.5,-78.5,-63,-56,70,80,92,99])lime((mapX-8)/1.07,(-76-14)/1.07,true)
+    // Match the ball shadows: sun at (-70,92,25) relative to its target.
+    for(let mapX of [-83.5,-78.5,-63,-56,70,80,92,99]){
+      const x=(mapX-8)/1.07,z=(-76-14)/1.07
+      lime(x,z,true)
+      shadow(x+3.15,z-1.13,5.6,4.7,.027)
+    }
     for(let s of [-1,1]){
       for(let [x,z] of [[24,-90],[28,-109],[51,-93],[51,-123],[24,-128],[81,-110]])lamp(s*x,z)
       for(const [u,z] of [[46,-96],[46,-119]])bench(s*u,z,s)
@@ -435,6 +440,9 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
 
     function bench(x,z,s){
       block(x,z,1,3);shadow(x,z,2.3,4)
+      shadow(x+.36,z-.13,1.43,4.25,.027)
+      shadow(x+s*.36+.68,z-.24,.82,4.13,.027)
+      shadow(x+.36,z+2.22,1.64,1.27,.027)
       for(let j=0;j<5;j++){
         box(wood,x+s*(j-2)*.13,.47,z,.11,.075,2.8)
         box(wood,x+s*(.32+j*.02),.62+j*.116,z,.067,.1,2.8)

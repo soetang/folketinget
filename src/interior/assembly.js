@@ -46,6 +46,7 @@ export function buildAssembly(geometry,timber,{windowFloor,wellPlaster,windowRet
  flush();batch.scene=ground
 }
 
+const columnAxes=[-6.18,-2.06,2.06,6.18]
 const lights=[-5.26,0,5.26],glassZ=-8.30
 
 function shell({obj,surface,box},{cream,sawn,shadeOak,honey},windowFloor){
@@ -59,7 +60,7 @@ function shell({obj,surface,box},{cream,sawn,shadeOak,honey},windowFloor){
   const banks=smooth(a,.56,1.32)*(1-smooth(a,5.74,6.53))*
    smooth(b,.46,1.11)*(1-smooth(b,z>0?3.48:5.28,z>0?4.17:5.97))
   const base=(.42+.22*Math.min(1,(11-a)*.6,(8-z)*.5))*(1-.38*banks)
-  const sheen=pool*(1-.84*banks)*smooth(d,.8,2.35)
+  const sheen=pool*(1-.96*banks)*smooth(d,.8,2.35)
   return [base+.86*sheen,base+1.27*sheen,base+2.15*sheen]
  })
  obj(boards,parquet,0,.03,0,1,1,1,0,-P/2)
@@ -348,6 +349,18 @@ function pendants({cyl,obj,orb},{white,gilt,brass,pearl}){
  }
 }
 
+// Diffuse shadows on the two unlit canvases. The window wall is at
+// negative Z, and increasing Z runs in opposite directions on the two ends.
+function screenShade(c,side){
+ c.setTransform(1,0,0,1,0,0)
+ for(const z of columnAxes){
+  const x=1024+side*(z+.39)*2048/12.69
+  const shade=c.createLinearGradient(x-165,0,x+165,0)
+  shade.addColorStop(0,'#291c1700');shade.addColorStop(.5,'#291c1747');shade.addColorStop(1,'#291c1700')
+  c.fillStyle=shade;c.fillRect(x-165,0,330,512)
+ }
+}
+
 function endWalls({paint,box,face},{sawn,shadeOak,white,cream}){
  // Original interpretation of Oscar Matthiesen's 1915 assembly.
  const picture=new T.MeshBasicMaterial({map:paint(2048,512,c=>{
@@ -471,16 +484,17 @@ function endWalls({paint,box,face},{sawn,shadeOak,white,cream}){
   glaze.addColorStop(0,'#ba9e7a38');glaze.addColorStop(.55,'#48281622');glaze.addColorStop(1,'#29171241')
   rect(glaze,0,0,2048,512)
   for(let i=0;i<65000;i++)rect(r()<.5?'#ffde9620':'#311b1525',r()*2048,r()*512,1+r()*3,1+r()*4)
+  screenShade(c,1)
  })})
- picture.map.anisotropy=8
+ picture.map.anisotropy=16
  // One unbroken painted wall behind the columns, not three pictures.
  face(picture,10.812,2.994,0,12.69,4.76,-P/2)
  // Rebate the board under the cap, leaving its back behind the lip.
  box(sawn,10.805,.285,0,.11,.51,12.69)
  box(sawn,10.8425,.575,0,.035,.07,12.69)
  box(shadeOak,10.755,.579,0,.14,.078,12.69)
- const band=paint(2048,512,paintFrieze)
- band.anisotropy=8
+ const band=paint(2048,512,c=>{paintFrieze(c);screenShade(c,-1)})
+ band.anisotropy=16
  const frieze=new T.MeshBasicMaterial({map:band})
  face(frieze,-10.821,3.124,0,12.69,2.68,P/2)
  for(const a of [-1,1]){
@@ -649,7 +663,7 @@ function colonnades({surface,box,obj,cyl,orb,shadow},sawn){
  })
  leaf.computeVertexNormals()
  const head=turned([[.311,4.551],[.346,4.57],[.338,4.617],[.31,4.638],[.351,4.866],[.459,4.993],[.47,5.064]])
- for(const a of [-1,1])for(const z of [-6.18,-2.06,2.06,6.18]){
+ for(const a of [-1,1])for(const z of columnAxes){
   const x=a*8.857
   const rise=a<0?stageRise:0
   box(sawn,x,.092+rise,z,.804,.124,.804)

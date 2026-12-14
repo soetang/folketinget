@@ -55,7 +55,7 @@ function ridingGroundObstacles(){
 }
 
 // Kongeporten — memorial to the defence of Copenhagen, 1659.
-function addDefenceMemorial({obj,cube,sphere,plane,paint}){
+function addDefenceMemorial({obj,cube,sphere,plane,paint,shade}){
   const k=.00416,X=-wall,Y=v=>5.055-(v-315)*k,Z=u=>memorialZ-u*k
   const part=(g,m,u,v,d,w,h,b,a=0)=>obj(g,m,X+d*k,Y(v),Z(u),w*k,h*k,b*k,P/2,0,-a)
   const block=(...a)=>part(cube,...a),egg=(...a)=>part(sphere,...a)
@@ -195,6 +195,8 @@ function addDefenceMemorial({obj,cube,sphere,plane,paint}){
   // Oval stone niches with incised legends and modelled bronze portraits.
   function portrait(u,v,name,royal){
     const d=royal?54:0
+    // Feather the shadow onto the backing behind each raised medallion.
+    part(plane,shade,u+9,v+18,d+1,346,430,1)
     egg(ochre,u,v,d,108,138,26)
     egg(ivory,u,v,d+10,101,131,25)
     rim(limestone,u,v,d+20,101,130,6)
@@ -293,10 +295,11 @@ function passageMaterials({surface},{ashMaps}){
 // existing linear tints, retaining diffuse fill behind the paired shafts.
 const aperture=d=>1/(1+(d/4.6)**2)
 function bounce(x,z){
- const u=Math.abs(x),fill=.14+.033*Math.min(1,u/row)
+ const depth=T.MathUtils.smoothstep(Math.min(z-front,rear-z),0,13)
+ const fill=.14+.033*Math.min(1,Math.abs(x)/row)-.057*depth
  const sky=(aperture(z-front)+aperture(rear-z))/(1+.064*x*x)
  const lamp=Math.exp(-((z+59)**2)/8)+Math.exp(-((z+72.25)**2)/8)+Math.exp(-((z-memorialZ)**2)/8)
- const amber=.054*lamp/(1+.027*x*x)
+ const amber=.073*lamp/(1+.027*x*x)
  return new T.Color(fill+.49*sky+amber,fill+.54*sky+.61*amber,fill+.61*sky+.28*amber)
 }
 
@@ -370,7 +373,13 @@ function layCarriageway({obj,paint},grain){
  // across the blocks on approach and disappears looking down or sideways.
  road.onBeforeCompile=shader=>{
   shader.uniforms.halfRun={value:(rear-front)/2}
-  shader.vertexShader='uniform float halfRun;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+  // Let the existing end-grain sample break up the reflected opening.
+  // Its dark joints remain dark even when viewed along the passage.
+  shader.fragmentShader='varying float portalLight;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+    #include <color_fragment>
+    diffuseColor.rgb+=sampledDiffuseColor.rgb*vec3(.71,.76,.80)*portalLight*smoothstep(.04,.17,sampledDiffuseColor.g);
+  `)
+  shader.vertexShader='varying float portalLight;\nuniform float halfRun;\n'+shader.vertexShader.replace('#include <project_vertex>',`
     #include <project_vertex>
     vec3 ray=normalize(mvPosition.xyz)*mat3(viewMatrix);
     float along=abs(ray.z);
@@ -379,7 +388,7 @@ function layCarriageway({obj,paint},grain){
     float offset=position.x+travel*ray.x;
     float opening=smoothstep(.35,.91,along)*(1.-smoothstep(3.6,7.,-travel*ray.y));
     float lobe=exp(-.30*offset*offset-.15*position.x*position.x);
-    vColor.rgb+=vec3(.58,.62,.65)*opening*lobe/(1.+.006*travel*travel);
+    portalLight=opening*lobe/(1.+.006*travel*travel);
   `)
  }
  obj(paving,road,0,.022,(front+rear)/2,1,1,1,0,-P/2)

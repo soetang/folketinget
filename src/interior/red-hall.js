@@ -259,7 +259,7 @@ function furnishRedRoom({box,face,obj,paint,cyl},Y){
 // Grade into the throat, keeping the bright arris on both approaches.
 function archLining(points){
  const pos=[],rgb=[],idx=[]
- const bands=[[-.4,1],[-.32,.82],[0,.54],[.32,.82],[.4,1]]
+ const bands=[[-.4,1],[-.32,.73],[0,.44],[.32,.73],[.4,1]]
  for(const [i,[x,y]] of points.entries())for(const [j,[z,tone]] of bands.entries()){
   const n=pos.length/3,shade=tone*(1-.12*y/3.66)
   pos.push(x,y,z);rgb.push(shade,shade,shade)
@@ -301,6 +301,11 @@ export function buildRedHall(geometry,{plaque}){
    c.fillStyle=i%2?'#ffcdab0c':'#41150b0d'
    c.fillRect(64+64*Math.sin(i*13.8),128+128*Math.sin(i*1.27),1,1)
   }
+  // The door casing and the arch return shade opposite edges of each field.
+  const shade=c.createLinearGradient(0,0,128,0)
+  shade.addColorStop(0,'#35170f61');shade.addColorStop(.42,'#35170f00')
+  shade.addColorStop(.58,'#35170f00');shade.addColorStop(1,'#35170f61')
+  c.fillStyle=shade;c.fillRect(0,0,128,256)
  })})
  // A local wall elevation: u runs along the face, v into the room.
  function wall(x,z,r){
@@ -441,7 +446,10 @@ export function buildRedHall(geometry,{plaque}){
    back(walnut,0,.953,.163,1.89,.1,.07)
    for(let j=-7;j<=7;j++)back(walnut,j*.118,.71,.164,.073,.438,.046)
    for(const k of both){
-    for(const v of [.17,.606])back(walnut,.899*k,.319,v,.049,.638,.049)
+    for(const v of [.17,.606]){
+     back(walnut,.899*k,.319,v,.049,.638,.049)
+     shadow(-2.8+v,z-.899*k,.26,.29,Y+.009)
+    }
     back(walnut,.899*k,.661,.389,.072,.062,.5)
    }
    shadow(-2.409,z,1.32,2.97,Y+.011)
