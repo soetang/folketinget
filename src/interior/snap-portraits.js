@@ -257,9 +257,13 @@ function moulding(wood){
  return tintedSurface(points,colors,indices)
 }
 
-export function snapPortraits({paint,obj,box},{walnut}){
+export function snapPortraits({paint,obj,box,face},{walnut}){
  const map=paint(cols*w,rows*h,atlas)
  map.anisotropy=4
+ const penumbra=new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:paint(128,128,c=>{
+  c.shadowBlur=5;c.shadowColor='#220e03ca';c.shadowOffsetY=2
+  c.fillStyle='#321e0c';c.fillRect(7,7,114,114)
+ })})
  const oils=new T.MeshStandardMaterial({map,roughness:.83})
  const leaf=new T.MeshStandardMaterial({vertexColors:true,metalness:.24,roughness:.46})
  const gilded=moulding(false),wood=moulding(true)
@@ -268,6 +272,7 @@ export function snapPortraits({paint,obj,box},{walnut}){
   const i=((id%studies.length)+studies.length)%studies.length
   const depth=Math.min(.078,width*.09,height*.072)
   const s=Math.sin(yaw)*depth,c=Math.cos(yaw)*depth
+  face(penumbra,x+s*.04,y-.019,z+c*.04,width*1.12,height*1.12,yaw)
   obj(i===0||i===12?wood:gilded,leaf,x,y,z,width,height,depth,yaw)
   obj(planes[i],oils,x+s*.4,y,z+c*.4,width*.864,height*.892,1,yaw)
   if(i%3===1)box(walnut,x+s*.79,y-height*.47,z+c*.79,width*.145,height*.016,depth*.23,yaw)

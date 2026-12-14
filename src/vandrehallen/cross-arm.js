@@ -1,3 +1,4 @@
+import {windowCheek,lightPool,archFinish} from './reading-light.js'
 import * as T from 'three'
 import {buildWindowBust} from './window-busts.js'
 
@@ -26,6 +27,8 @@ export function buildPairedWindows(geometry,timber,arcade,{mosaic},centre,wall){
   const {edge,oak}=timber
   const {head,lime,panelOak}=arcade
   const reveal=head(1.09,1,.015,1.265,2.96,16)
+  const cap=timber.panelFinish(0xa06639,.28)
+  const vault=archFinish(reveal,lime,1.265,true)
   const sky=courtView(paint,centre)
   const sash=new T.MeshStandardMaterial({color:0xe1e7e7,emissive:0x788898,roughness:.6})
   for(const a of [-1,1]){
@@ -36,24 +39,27 @@ export function buildPairedWindows(geometry,timber,arcade,{mosaic},centre,wall){
   }
 
   function casement(u){
-    obj(reveal,lime,u,3.61,-13.265,1,1,1)
+    obj(reveal,vault,u,3.61,-13.265,1,1,1)
     box(lime,u,2.325,-13.317,2.21,4.65,.105)
     box(panelOak,u,.55,-13.198,2.15,1.04,.158)
     for(const b of [-1,1]){
       const x=u+1.09*b
       // Keep the backs at -13.26. Step the returns past the wall finish
       // so the plaster, oak and cap never share a room-facing plane.
-      box(lime,x,1.82,-12.625,.042,3.64,1.27)
+      windowCheek(geometry,lime,x,1.82,-12.625,.042,3.64,1.27)
       box(panelOak,x,.56,-12.615,.099,1.07,1.29)
-      box(edge,x,1.093,-12.61,.123,.071,1.3)
+      box(timber.walnut,x,1.048,-12.61,.116,.019,1.297)
+      box(cap,x,1.093,-12.61,.123,.071,1.3)
       box(oak,u+.906*b,2.55,-13.15,.09,3.14,.161)
       box(panelOak,u+.52*b,.534,-13.095,.94,.717,.061)
       face(mosaic,x-.137*b,.036,-12.54,.999,.122,P/2,-P/2)
     }
     face(sky,u,2.57,-13.24,1.795,3.025)
+    lightPool(geometry,u,.041,-10.9,2.85,4.62,0,-P/2)
     glazedSash(box,sash,u)
     box(oak,u,4.107,-13.169,1.91,.096,.198)
-    box(panelOak,u,1.058,-13.116,2.106,.084,.267)
+    box(edge,u,1.005,-13.12,2.102,.023,.24)
+    box(cap,u,1.058,-13.116,2.106,.084,.267)
   }
 }
 

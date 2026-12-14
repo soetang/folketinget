@@ -1,3 +1,4 @@
+import {roadSurface} from '../exterior/asphalt.js'
 import * as T from 'three'
 import {carBuilder} from '../exterior/parking.js'
 
@@ -87,7 +88,7 @@ function streetFinish({paint}){
   })
   map.wrapS=map.wrapT=T.RepeatWrapping
   map.repeat.set(.21,.21)
-  return new T.MeshStandardMaterial({map,roughness:.95})
+  return roadSurface(map,1,1)
 }
 
 function buildStormbroen({obj,box,iron,surface},paving){

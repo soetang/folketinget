@@ -1,7 +1,8 @@
+import {windowCheek,lightPool,archFinish} from './reading-light.js'
 import {buildLandingPictures} from './landing-pictures.js'
 import {wallParts} from './wall-parts.js'
 import * as T from 'three'
-import {buildReadingPrints} from './reading-prints.js'
+import {buildReadingPrints,frameShadows} from './reading-prints.js'
 
 const P=Math.PI
 const violet=0x665e6a,painted=0xebe6dd
@@ -110,7 +111,8 @@ function lobbyCasing({box,face,paint},{white,brass}){
 
 // Google E 132°: a small round-topped case above the white frame.
 // The two letters read left to right from here too, without a dial.
-function passageIndicator({box,face,obj,paint},u){
+function passageIndicator({box,face,obj,paint,shade},u){
+  face(shade,u,3.091,7.645,.78,.74)
   const dark=0x493a36
   const cap=new T.Shape()
   cap.absarc(0,0,.205,0,P,false)
@@ -378,7 +380,8 @@ function daylight(paint){
   return new T.MeshBasicMaterial({map,toneMapped:false})
 }
 
-function sash({face,box},white,light,u,v,r){
+function sash(geometry,white,light,u,v,r){
+  const {face,box}=geometry
   const s=Math.sin(r),c=Math.cos(r)
   const trim=wallParts(box,u,v,r).bind(null,white)
   trim(0,.5,-.294,2,1,.92)
@@ -386,10 +389,11 @@ function sash({face,box},white,light,u,v,r){
   trim(0,.996,-.24,2.1,.068,1)
   trim(0,4.19,-.252,2.12,.071,.974)
   for(const a of [-1,1]){
-    trim(.968*a,2.575,-.347,.098,3.187,.99)
+    windowCheek(geometry,white,u+.968*a*c-.347*s,2.575,v-.968*a*s-.347*c,.098,3.187,.99,r)
     trim(.88*a,2.586,-.666,.111,3.203,.172)
     trim(.416*a,2.596,-.693,.028,3.17,.064)
   }
+  lightPool(geometry,u+2.32*s,.042,v+2.32*c,2.83,4.58,r,-P/2)
   face(light,u-.748*s,2.596,v-.748*c,1.81,3.189,r)
   trim(0,2.592,-.634,.093,3.164,.132)
   for(let i=1;i<8;i++)trim(0,1.013+i*.396,-.673,1.68,i===4?.12:.033,.099)
@@ -450,13 +454,7 @@ function readingShell(geometry,timber,head,light){
       box(white,room+a*(2.16-d/2),y,23.35,d+.02,h,.604)
   }
   const arch=head(2.15,2.15,.022,.614,2.61)
-  const {normal}=arch.attributes,tones=[]
-  for(let i=0;i<normal.count;i++){
-    const t=1+.38*normal.getY(i)
-    tones.push(t,t,t)
-  }
-  arch.setAttribute('color',new T.Float32BufferAttribute(tones,3))
-  obj(arch,new T.MeshStandardMaterial({color:white,vertexColors:true}),room,2.2,23.043,1,1,1)
+  obj(arch,archFinish(arch,white,.614),room,2.2,23.043,1,1,1)
   glazedPair(box,timber,timber.oak,-50.42,15.136,0)
   const page={y:2.77,width:1.986,height:2.957}
   buildReadingPrints(geometry,timber,[
@@ -501,8 +499,10 @@ function readingFurniture(geometry,timber,oak,weave){
     for(const b of [-1,1]){
       const x=-49.91+1.191*a,z=20.1+1.214*b
       box(oak,x,.782,z,.91,.045,.91)
-      for(const s of [-1,1])for(const t of [-1,1])
+      for(const s of [-1,1])for(const t of [-1,1]){
+        shadow(x+s*.361,z+t*.361,.22,.22,.044)
         box(oak,x+s*.334,.397,z+t*.334,.047,.734,.047,0,-t*.073,s*.073)
+      }
       for(let j=0;j<4;j++){
         const r=j*P/2
         chair(x-.664*Math.sin(r),z-.664*Math.cos(r),r)
@@ -591,7 +591,10 @@ function highTable({box,shadow},oak,chair){
   const {u,v,length}=readingTable
   box(oak,u,1.063,v,length,.065,1.45)
   for(const a of [-1,1]){
-    for(const b of [-1,1])box(oak,u+b*1.69,.533,v+a*.642,.067,1.006,.067)
+    for(const b of [-1,1]){
+      box(oak,u+b*1.69,.533,v+a*.642,.067,1.006,.067)
+      shadow(u+b*1.69,v+a*.642,.28,.28,.035)
+    }
     box(oak,u,.275,v+a*.642,3.35,.079,.066)
     box(oak,u+a*1.69,.275,v,.066,.078,1.23)
     for(let j=0;j<4;j++)chair(u+(j-1.5)*.81,v+a*.924,a<0?0:P,false,.46,.741)
@@ -601,11 +604,15 @@ function highTable({box,shadow},oak,chair){
 
 // Holgaard H/J/K: the cabinet meets the arch wall at right angles.
 // Use the solid return opposite the three windows; keep its plaster bare.
-function cabinet({box,cyl,iron},oak){
+function cabinet({box,cyl,iron,shadow},oak){
   const {u,v,length}=readingCabinet
   const part=wallParts(box,u,v,-P/2),pitch=(length-.1)/8
   part(oak,0,.952,0,length,.043,.846)
   part(oak,0,.542,-.028,length-.08,.779,.736)
+  // Recess the joint lines behind the separate doors and drawer faces.
+  part(0x62402a,0,.544,.345,length-.102,.772,.015)
+  part(0x805939,0,.927,.375,length-.094,.009,.052)
+  part(0x724b33,0,.157,.325,length-.103,.014,.078)
   for(let i=0;i<8;i++){
     const x=(i-3.5)*pitch
     const n=i===0||i===7?4:1,h=.761/n
@@ -615,17 +622,24 @@ function cabinet({box,cyl,iron},oak){
       part(oak,x,top-.022,.396,.127,.013,.058)
     }
   }
-  for(const x of [-4,0,4])part(oak,x*pitch,.116,.318,.052,.177,.052)
+  for(let i=0;i<8;i++)shadow(u-.13,v+(i-3.5)*pitch,1.36,1.87,.036)
+  for(const x of [-4,0,4]){
+    part(oak,x*pitch,.116,.318,.052,.177,.052)
+    shadow(u-.318,v+x*pitch,.28,.28,.035)
+  }
   // Drainer on the left, basin and tap under the third bay from that end.
   const tap=-1.5*pitch
-  part(0x9a9791,-2*pitch,.978,0,2*pitch,.014,.79)
+  const steel=new T.MeshStandardMaterial({color:0xb8b8b2,metalness:.29,roughness:.36})
+  part(steel,-2*pitch,.978,0,2*pitch,.014,.79)
   part(iron,tap,.987,.033,.617,.01,.467)
-  cyl(0x9a9791,u+.286,1.114,v+tap,.021,.316)
-  part(0x9a9791,tap,1.268,-.158,.045,.041,.271)
-  cyl(0x9a9791,u+.032,1.233,v+tap,.02,.081)
+  cyl(steel,u+.286,1.114,v+tap,.021,.316)
+  part(steel,tap,1.268,-.158,.045,.041,.271)
+  cyl(steel,u+.032,1.233,v+tap,.02,.081)
 }
 
-function ceilingLights({obj,cyl,orb,box,shapes},{brass,glow},x,z,h,bowl=false){
+function ceilingLights(geometry,{brass,glow},x,z,h,bowl=false){
+  const {obj,cyl,orb,box,shapes}=geometry
+  lightPool(geometry,x,h-.008,z,4.32,4.32)
   const y=h-1.596,n=bowl?10:7,r=bowl?.63:.54
   const ring=shapes.readingHoop??=new T.TorusGeometry(1,.019,6,40)
   obj(ring,brass,x,y,z,r,r,r,0,P/2)
@@ -637,6 +651,9 @@ function ceilingLights({obj,cyl,orb,box,shapes},{brass,glow},x,z,h,bowl=false){
     if(j%2===0)box(brass,x+r*s/2,y+.789,z+r*c/2,.009,Math.hypot(1.59,r),.009,a,-Math.atan(r/1.59))
   }
   if(bowl){
+    lightPool(geometry,x,3.741,7.648,6.12,1.53,0,0)
+    lightPool(geometry,-37.32,3.03,14.802,5.58,3,P,0)
+    lightPool(geometry,-42.352,3.03,z,5.92,3,P/2,0)
     orb(brass,x,y-.144,z,.522,.262,.522)
     cyl(brass,x,y+.548,z,.023,1.443)
     for(let j=0;j<5;j++)orb(glow,x+.34*Math.sin(2*P*j/5),y-.348,z+.34*Math.cos(2*P*j/5),.073,.115,.073)
@@ -645,34 +662,79 @@ function ceilingLights({obj,cyl,orb,box,shapes},{brass,glow},x,z,h,bowl=false){
 
 // Small painted studies and gilt sight edges in the through room.
 // Vary the silhouettes and palette without reusing the PM portrait atlas.
-function portraits({paint,box,face},{brass,walnut}){
-  const palette=['#a5bac6','#bd9c75','#8c7265','#566b80']
-  const portraits=palette.map((color,i)=>new T.MeshStandardMaterial({map:paint(144,184,c=>{
-    c.fillStyle=color;c.fillRect(0,0,144,184)
-    function dab(x,y,w,h,tint){
-      c.fillStyle=tint;c.beginPath();c.ellipse(x,y,w,h,0,0,2*P);c.fill()
-    }
-    const x=64+i*6
-    dab(72,168,59,88,['#23354c','#494340','#37505c','#34323c'][i])
-    dab(x,100,14,31,'#ebe5db')
-    dab(x,60,24,32,i%2?'#ddd3bd':'#4a423d')
-    dab(x,67,20,27,'#c7926e')
-    dab(x-7,66,2,2,'#584134');dab(x+8,66,2,2,'#584134')
-    dab(x,81,6,1,'#72463b')
-    dab(x,116,5,21,i%2?'#833324':'#52546a')
-    for(let k=0;k<1100;k++){
-      c.fillStyle=k%2?'#fff1c81a':'#140e161a'
-      c.fillRect(k*47%144,k*k*7%183,2,7)
-    }
-  })}))
-  let i=0
+function portraits(geometry,{walnut}){
+  const {paint,box,face}=geometry,frames=[]
+  const gilt=new T.MeshStandardMaterial({color:0xd9ab63,roughness:.35,metalness:.34})
   function hang(u,v,r,w){
-    const c=Math.cos(r),s=Math.sin(r)
-    box(walnut,u,1.92,v,w,w*1.25,.079,r)
-    box(brass,u+.042*s,1.92,v+.042*c,w-.018,w*1.25-.018,.033,r)
-    face(portraits[i++%4],u+.064*s,1.92,v+.064*c,w-.074,w*1.25-.074,r)
+    const c=Math.cos(r),s=Math.sin(r),h=w*1.25
+    const map=paint(192,240,ctx=>study(ctx,frames.length))
+    map.anisotropy=4
+    frames.push({x:u-.036*s,y:1.92,z:v-.036*c,rotation:r,width:w,height:h})
+    const part=wallParts(box,u,v,r)
+    part(walnut,0,1.92,0,w,h,.079)
+    part(gilt,0,1.92,.042,w-.018,h-.018,.033)
+    part(0x573821,0,1.92,.058,w-.043,h-.043,.012)
+    part(gilt,0,1.92,.066,w-.061,h-.061,.011)
+    face(new T.MeshStandardMaterial({map,roughness:.61}),u+.074*s,1.92,v+.074*c,w-.074,h-.074,r)
   }
   for(const x of [-39.22,-38.03,-36.84,-35.65])hang(x,14.772,P,.927)
   for(const z of [8.44,9.37,10.3])hang(-42.323,z,P/2,.765)
   for(const x of [-40.511,-36.601])hang(x,7.676,0,.855)
+  frameShadows(geometry,frames)
+}
+
+// Independent poses, warm and cool grounds and a broken oil scumble.
+// These are illustrative studies, without sitter identifications.
+function study(c,i){
+  const [x,y,turn,tilt,scale]=[
+    [86,75,-.7,.1,1],[99,86,.52,-.14,.91],[104,71,.18,.04,1.06],
+    [92,74,-.45,-.08,.96],[87,84,.82,.16,.9],[102,72,-.3,-.05,1.04],
+    [97,87,-.86,.19,.89],[107,78,.39,-.12,.98],[91,82,-.53,.1,.94]
+  ][i]
+  const wash=c.createRadialGradient(x+22,y-24,9,x,y,168)
+  wash.addColorStop(0,['#abc1cc','#c7ad88','#ac8874','#748da1'][i%4])
+  wash.addColorStop(1,['#364956','#574438','#453530','#303339'][i%4])
+  c.fillStyle=wash;c.fillRect(0,0,192,240)
+  c.translate(x,y);c.scale(Math.sign(turn)*scale,scale)
+  const dab=(u,v,w,h,tint,a=0)=>{
+    c.fillStyle=tint;c.beginPath();c.ellipse(u,v,w,h,a,0,2*P);c.fill()
+  }
+  const coat=['#23354c','#494340','#37505c','#34323c'][i%4]
+  dab(-6,150,82,110,coat,-tilt)
+  dab(-39,145,35,102,'#090e166e',.23)
+  dab(6,72,21,41,'#ddd3bd')
+  dab(7,88,7,30,i%2?'#833324':'#52546a',-.06)
+  dab(39,112,11,63,'#dad8cd38',.37)
+  dab(-24,111,12,65,'#090e1666',-.43)
+  c.rotate(tilt)
+  features(dab,Math.abs(turn),i)
+  let seed=127+i
+  const next=()=> (seed=seed*16807%2147483647)/2147483647
+  for(let k=0;k<3000;k++){
+    c.fillStyle=k%2?'#fff1c81a':'#140e161a'
+    c.fillRect(next()*300-150,next()*350-130,2,2+next()*6)
+  }
+}
+
+function features(dab,turn,i){
+  const hair=['#453830','#b7ab96','#55463f','#837569','#3b3432'][i%5]
+  const x=turn*19
+  dab(-4,-2,34,43,hair)
+  dab(-13,6,22,32,'#24191877')
+  dab(4,8,27,36,'#9b5b40')
+  dab(11,2,21,32,'#d39871')
+  dab(12,-10,19,15,'#edbb91')
+  dab(-24+turn*10,10,6,11,'#ba7455')
+  dab(-9,-27,24,11,hair,-.44)
+  dab(-14,-30,18,4,'#eed0a359',-.53)
+  for(const a of [-1,1]){
+    const eye=x+a*(12-3*turn)
+    dab(eye,1,7,3,'#674537',a*.13)
+    dab(eye,5,4,2,'#382b29')
+    dab(eye,10,7,3,'#ecc19a')
+  }
+  dab(x+2,12,4,10,'#b67351',-.24)
+  dab(x+4,11,2,7,'#f3c7a2',-.24)
+  dab(x,25,9,2,'#763e35')
+  dab(x-1,31,8,4,'#e1a880')
 }

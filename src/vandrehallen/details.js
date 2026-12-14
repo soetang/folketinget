@@ -68,11 +68,9 @@ function buildFrieze({obj,box,paint,cream,chamberPortal,windowResponds,revealFro
  const scroll=fresco(paint,768,256,(c,oval,leaf,flower)=>{
   const umber='#7e7063',red='#b77668',green='#83917c'
   c.lineWidth=2.8;c.strokeStyle=umber
-  for(let i=0;i<24;i++){
-   oval(4+i*32,238,3.8,4,0,umber)
-   c.fillStyle=umber;c.fillRect(11+i*32,234,18,8)
-  }
-  c.fillRect(0,221,768,2)
+  c.save()
+  Object.assign(c,{shadowColor:'#492c2066',shadowOffsetY:2,shadowBlur:2})
+  beadAndReel(c,oval,umber)
   for(let i=0;i<2;i++){
    c.save();c.translate(192+384*i,116)
    for(const a of [-1,1]){
@@ -103,6 +101,7 @@ function buildFrieze({obj,box,paint,cream,chamberPortal,windowResponds,revealFro
    flower(0,16,.68,i?green:red)
    c.restore()
   }
+  c.restore()
  })
  scroll.map.wrapS=T.RepeatWrapping
  const xyz=[],uv=[],tri=[]
@@ -165,6 +164,14 @@ function buildFrieze({obj,box,paint,cream,chamberPortal,windowResponds,revealFro
  }
  const strip=texturedTriangles(xyz,uv,tri)
  obj(strip,scroll,0,0,0,1,1,1)
+}
+
+function beadAndReel(c,oval,umber){
+  for(let i=0;i<24;i++){
+   oval(4+i*32,238,3.8,4,0,umber)
+   c.fillStyle=umber;c.fillRect(11+i*32,234,18,8)
+  }
+  c.fillRect(0,221,768,2)
 }
 
 function paintGarlands(c,leaf){

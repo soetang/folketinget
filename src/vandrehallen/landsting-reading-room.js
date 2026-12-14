@@ -1,3 +1,5 @@
+import {windowCheek,lightPool} from './reading-light.js'
+import {frameShadows} from './reading-prints.js'
 import {wallParts} from './wall-parts.js'
 import * as T from 'three'
 import {rodBuilder} from '../render/rod.js'
@@ -73,15 +75,17 @@ function dado(part,white,width,n){
   }
 }
 
-function readingWindow({box,face},white,light,u,v,r){
+function readingWindow(geometry,white,light,u,v,r){
+  const {box,face}=geometry
   const part=wallParts(box,u,v,r),c=Math.cos(r),s=Math.sin(r)
   part(white,0,.5,.25,2.4,1,.5)
   part(white,0,4.27,.25,2.4,.46,.5)
+  lightPool(geometry,u-s*2.14,.037,v-c*2.14,2.65,4.14,r,-P/2)
   face(light,u+s*.38,2.52,v+c*.38,2,3.04,P+r)
   part(white,0,1.046,.164,2.475,.068,.62)
   for(const a of [-1,1]){
     // White cheeks splay 20 cm per side, 2.40 m mouth to 2 m sash.
-    box(white,u+c*a*1.117+s*.18,2.52,v-s*a*1.117+c*.18,.04,3.04,.44,r-a*Math.atan(.2/.38))
+    windowCheek(geometry,white,u+c*a*1.117+s*.18,2.52,v-s*a*1.117+c*.18,.04,3.04,.44,P+r-a*Math.atan(.2/.38))
     part(white,a*.96,2.52,.328,.13,3.04,.114)
     part(white,a*.46,2.52,.335,.021,2.9,.05)
     for(let i=0;i<4;i++)part(white,a*(.788+i*.038),2.52,.18+i%2*.02,.042,2.87,.06)
@@ -172,11 +176,13 @@ function exitSign(c){
 
 // Gilt groups in the reverse and side views, in reading order. Small
 // original colour and profile studies, not identifications of the sitters.
-function portraitGroups({box,face,paint},{brass}){
+function portraitGroups(geometry,{brass}){
+  const {box,face,paint}=geometry,frames=[]
   const u=clockAxis
   hang(u+2.68,8.86,0,2,0)
   hang(u+4.35,13.32,-P/2,3,4)
   hang(u+4.35,19.19,-P/2,1,10)
+  frameShadows(geometry,frames)
 
   function hang(x,z,r,n,first){
     const part=wallParts(box,x,z,r)
@@ -190,6 +196,7 @@ function portraitGroups({box,face,paint},{brass}){
     })
     for(let i=0;i<2*n;i++){
       const dx=(i%n-(n-1)/2)*.84,y=i<n?2.846:1.796
+      frames.push({x:x+dx*Math.cos(r),y,z:z-dx*Math.sin(r),rotation:r,width:.813,height:1.023})
       part(0x51341d,dx,y,.026,.813,1.023,.055)
       part(brass,dx,y,.051,.797,1.007,.036)
       part(0x704526,dx,y,.067,.747,.957,.018)
@@ -292,7 +299,8 @@ function endStudy(c,i,dab){
 
 // Staggered leaves around a glowing core. Both end views show a pendant;
 // the suspension points and the simple ceiling above them are estimates.
-function pendants({obj,cyl,orb},{white,glow}){
+function pendants(geometry,{white,glow}){
+  const {obj,cyl,orb}=geometry
   const leaf=new T.PlaneGeometry(1,1,2,1)
   const {position:p}=leaf.attributes
   for(let i=0;i<p.count;i++){
@@ -307,6 +315,7 @@ function pendants({obj,cyl,orb},{white,glow}){
     [.201,-.215,.137,-.38],[.114,-.286,.084,-.85]
   ]
   for(const [x,z] of [[clockAxis+1.48,11.77],[pier-1.48,17.8]]){
+    lightPool(geometry,x,4.494,z,4.43,4.43)
     cyl(white,x,3.98,z,.009,1.04)
     cyl(white,x,4.478,z,.064,.043)
     orb(glow,x,3.19,z,.269,.292,.269)
@@ -348,7 +357,11 @@ function conference(geometry,{panelFinish,white}){
     part(steel,0,.731,0,w-.14,.045,.055)
     for(const sign of [-1,1]){
       const a=sign*(w/2-.078)
-      for(const d of [-.284,.284])rod(steel,point(a,.03,d),point(a,.754,d),.024)
+      for(const d of [-.284,.284]){
+        const foot=point(a,.03,d)
+        rod(steel,foot,point(a,.754,d),.024)
+        shadow(foot[0],foot[2],.204,.204,.036)
+      }
     }
     shadow(x,z,1.6*(1+Math.abs(c)*(w-1)),1.6*(1+Math.abs(s)*(w-1)))
     for(let i=0;i<n;i++){

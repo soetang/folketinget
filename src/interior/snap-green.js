@@ -1,4 +1,4 @@
-import {diningChair} from './snap-furniture.js'
+import {chairContacts,diningChair} from './snap-furniture.js'
 import {parquetMap} from './parquet.js'
 import * as T from 'three'
 import {snapClock} from './snap-clock.js'
@@ -40,7 +40,8 @@ function setting(){
  return mergeGeometries(pieces)
 }
 
-function dining({box,obj,shadow,cyl},timber){
+function dining(g,timber){
+ const {box,obj,shadow,cyl}=g
  const chair=setting(),satin=new T.MeshStandardMaterial({vertexColors:true,roughness:.43})
  const wood=timber.panelFinish(0xc67637,.35),steel=0x817872
  for(const [x,z,length] of tables){
@@ -52,7 +53,9 @@ function dining({box,obj,shadow,cyl},timber){
    box(steel,x,floor+.36,leg,.06,.71,.06)
    box(steel,x,floor+.018,leg,.72,.036,.056)
    for(let j=0;j<n;j++){
-    obj(chair,satin,x,floor,z+length*((j+.5)/n-.5),1,1,1,s*P/2)
+    const v=z+length*((j+.5)/n-.5)
+    obj(chair,satin,x,floor,v,1,1,1,s*P/2)
+    chairContacts(g,x,floor,v,s*P/2,.612)
    }
   }
  }
@@ -62,6 +65,7 @@ function dining({box,obj,shadow,cyl},timber){
  cyl(steel,20,floor+.016,15.92,.32,.032)
  for(let j=0;j<4;j++){
   const a=j*P/2
+  chairContacts(g,20,floor,15.92,a,.712)
   obj(chair,satin,20+.1*Math.sin(a),floor,15.92+.1*Math.cos(a),1,1,1,a)
  }
 }

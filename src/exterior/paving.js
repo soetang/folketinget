@@ -1,3 +1,4 @@
+import {roadSurface} from './asphalt.js'
 import {eastEntry} from './east-entry.js'
 import * as T from 'three'
 import {westAxis} from '../city/west-approach.js'
@@ -195,6 +196,25 @@ function cobblestoneField(obj,paint,surface){
  obj(new T.ShapeGeometry(field),surface('cobblestone_floor_01',1/4.5,1/4.5,0xe9e5e2),0,0,0,1,1,1,0,-P/2)
 }
 
+// Irregular cut edges and a narrow line of bitumen at the older repairs.
+// Use a separate stream so changing the contour never shifts parking paint.
+function patch(c,x,z,w,d,i){
+ let seed=7727+i
+ const rough=()=>((seed=seed*16807%2147483647)/2147483647-.5)*.084
+ c.beginPath()
+ c.moveTo(x,z)
+ for(let j=1;j<=6;j++)c.lineTo(x+j*w/6,z+rough())
+ for(let j=1;j<=9;j++)c.lineTo(x+w+rough(),z+j*d/9)
+ for(let j=5;j>=0;j--)c.lineTo(x+j*w/6,z+d+rough())
+ for(let j=8;j>=1;j--)c.lineTo(x+rough(),z+j*d/9)
+ c.closePath()
+ c.fillStyle=i%3?'#29262a22':'#ebdfce18'
+ c.fill()
+ c.lineWidth=.025
+ c.strokeStyle='#28232046'
+ c.stroke()
+}
+
 function paintAsphalt(c,random){
  c.fillStyle='#77777a'
  c.fillRect(west,north,width,depth)
@@ -206,8 +226,7 @@ function paintAsphalt(c,random){
   c.fillRect(x,north,.044,depth)
  }
  for(let i=0;i<48;i++){
-  c.fillStyle=i%3?'#29262a19':'#ebdfce12'
-  c.fillRect(57.5+random()*30,north+random()*(depth-4),.45+random()*2,.4+random()*4)
+  patch(c,57.5+random()*30,north+random()*(depth-4),.45+random()*2,.4+random()*4,i)
  }
  // Wheel tracks converge into the 5.2 m gate.
  for(let side of [-1,1])for(let wheel of [-.8,.8]){
@@ -218,7 +237,7 @@ function paintAsphalt(c,random){
   c.lineTo(x+side*5,31)
   c.lineCap='round'
   for(let i=1;i<=6;i++){
-   c.strokeStyle='#29262909'
+   c.strokeStyle='#2926290d'
    c.lineWidth=i*.19
    c.stroke()
   }
@@ -329,8 +348,7 @@ function paveRigsdagsgaarden(paint,face){
    c.drawImage(noise,0,0,w,h)
   }
  })
- ground.anisotropy=8
- face(new T.MeshStandardMaterial({map:ground,roughness:.93}),(west+east)/2,0,(north+south)/2,width,depth,0,-P/2)
+ face(roadSurface(ground,width,depth,.93),(west+east)/2,0,(north+south)/2,width,depth,0,-P/2)
 }
 
 export function buildPaving(geometry,{out}){

@@ -1,9 +1,11 @@
+import {frameShadows} from './reading-prints.js'
 import * as T from 'three'
 import {texturedTriangles} from '../render/mesh-surface.js'
 
 // Three frameless, near-monochrome prints opposite the cars. The subjects
 // are interpretive; the curved rows are clearest in the lowest picture.
-export function buildLandingPictures({paint,box,obj}){
+export function buildLandingPictures(geometry){
+  const {paint,box,obj}=geometry,frames=[]
   const map=paint(512,864,c=>{
     for(const [i,draw] of [vault,tribune,rows].entries()){
       c.save()
@@ -25,6 +27,7 @@ export function buildLandingPictures({paint,box,obj}){
   const p=[],uv=[],indices=[]
   for(let i=0;i<3;i++){
     const y=2.982-i*1.082,k=i*4
+    frames.push({x:-46.839,y,z:20.62,rotation:Math.PI/2,width:1.842,height:1.036})
     box(0x484441,-46.806,y,20.62,.067,1.036,1.842)
     for(const [a,b] of [[0,0],[1,0],[1,1],[0,1]]){
       p.push(-46.77,y+(b-.5)*1.03,20.62-(a-.5)*1.832)
@@ -32,6 +35,7 @@ export function buildLandingPictures({paint,box,obj}){
     }
     indices.push(k,k+1,k+2,k,k+2,k+3)
   }
+  frameShadows(geometry,frames)
   obj(texturedTriangles(p,uv,indices),new T.MeshStandardMaterial({map}),0,0,0,1,1,1)
 }
 

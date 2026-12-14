@@ -1,3 +1,4 @@
+import {roadSurface} from '../exterior/asphalt.js'
 import {citySheet,reflectedGlass,streetRelief,washes} from './skyline.js'
 import {texturedTriangles,tintedSurface} from '../render/mesh-surface.js'
 import * as T from 'three'
@@ -17,6 +18,7 @@ export function buildMarmorbroen(geometry,facades,{C,out,block}){
   // Frederiksholms Kanal. Reflect the skyline in a rippled surface without a second scene pass.
   let state=1744
   const random=()=>((state=state*16807%2147483647)/2147483647)
+  const groups=boatGroups(green,copper)
   buildCanal()
   const {bankFace,bankCurve}=buildBanks()
 
@@ -75,8 +77,11 @@ export function buildMarmorbroen(geometry,facades,{C,out,block}){
     noise.flipY=false;noise.colorSpace=T.NoColorSpace;noise.wrapS=noise.wrapT=T.RepeatWrapping
     // Grazing pixels span many more ripples along the ray than across it.
     noise.anisotropy=4
+    const boats=groups.flat()
     const water=new T.ShaderMaterial({
+      defines:{BOATS:boats.length},
       uniforms:{ripples:{value:noise},skyMap:{value:sky},time:{value:0},
+        axes:{value:boats.map(b=>b.axis)},hulls:{value:boats.map(b=>b.hull)},
         sunDir:{value:sun.position.clone().sub(sun.target.position).normalize()}},
       vertexShader:`varying vec3 world;
     void main(){
@@ -87,6 +92,36 @@ export function buildMarmorbroen(geometry,facades,{C,out,block}){
     uniform sampler2D ripples,skyMap;
     uniform vec3 sunDir;
     uniform float time;
+    uniform vec4 axes[BOATS],hulls[BOATS];
+
+    // Taper from the square transom to the raked forefoot. Distances are
+    // in boat space, so neither the dark wet edge nor the shadow drifts.
+    float hullGap(vec2 q,float len){
+      float u=q.y/len;
+      float beam=.94-.68*max(0.,-u-.31)-.47*max(0.,u-.15)-1.96*max(0.,u-.6);
+      return max(abs(q.x)-beam,max(-.71*len-q.y,q.y-len+.44));
+    }
+    void boatLight(vec3 ray,inout vec3 reflection,inout float light,inout float skyLight){
+      if(world.z<210. || world.x< -42. || world.x>49.)return;
+      vec2 reach=ray.xz*min(4.,.62/max(.12,ray.y));
+      float gap=5.,echo=0.;
+      vec3 enamel=vec3(0.);
+      for(int i=0;i<BOATS;i++){
+        vec4 a=axes[i],h=hulls[i];
+        vec2 d=world.xz-a.xy;
+        if(abs(d.x)>6.)continue;
+        mat2 local=mat2(a.w,a.z,-a.z,a.w);
+        vec2 q=local*d;
+        gap=min(gap,hullGap(q,h.x));
+        // A short reflected ray samples the brighter, flared topsides.
+        float hit=1.-smoothstep(-.22,.39,hullGap(q+local*reach,h.x));
+        if(hit>echo){echo=hit;enamel=h.yzw;}
+      }
+      float wet=smoothstep(.02,.47,gap);
+      light*=mix(.32,1.,smoothstep(-.12,1.18,gap));
+      reflection=mix(reflection,enamel*(.055+.23*wet),echo*.86);
+      skyLight*=1.-max(echo,1.-wet);
+    }
     vec2 slope(vec2 uv){
       return texture2D(ripples,uv).rg-.5;
     }
@@ -128,6 +163,16 @@ export function buildMarmorbroen(geometry,facades,{C,out,block}){
       float quay=bank*r.y;
       vec3 stone=vec3(.16,.15,.128)*(.32+.68*smoothstep(.15,1.35,quay));
       refl=mix(stone,refl,smoothstep(1.75,2.,quay));
+      openSky*=smoothstep(1.75,2.,quay);
+
+      // Timber landing projects 1.47 m past the masonry on both runs.
+      float apron=smoothstep(15.,17.,abs(p.x))*(1.-smoothstep(79.,81.,abs(p.x)));
+      float timber=(11.53-p.y)/dz;
+      float tx=abs(p.x+timber*r.x);
+      float fascia=step(16.,tx)*step(tx,80.)*step(0.,r.z)*step(0.,timber)
+        *(1.-smoothstep(.48,.72,timber*r.y));
+      refl=mix(refl,vec3(.058,.04,.027),fascia);
+      openSky*=1.-fascia;
 
       // B-31/36: the three reflected arches interrupt the silver sky streaks.
       // Test the near face only, using the vault profile above the waterline.
@@ -146,7 +191,9 @@ export function buildMarmorbroen(geometry,facades,{C,out,block}){
       }
       float daylight=smoothstep(-1.5,.4,edge);
       refl=mix(vec3(.021,.026,.026),refl,daylight);
-      float shade=(.27+.73*smoothstep(-1.,3.,edge))*(.55+.45*smoothstep(0.,1.8,13.-abs(p.y)));
+      float margin=13.-abs(p.y)-1.47*apron*step(0.,p.y);
+      float shade=(.27+.73*smoothstep(-1.,3.,edge))*(.34+.66*smoothstep(-.2,2.4,margin));
+      boatLight(r,refl,shade,openSky);
       float fresnel=.12+.65*pow(1.-clamp(dot(v,normal),0.,1.),3.5);
       vec3 col=mix(vec3(.018,.044,.036),refl*vec3(.83,.91,.94),fresnel);
       col+=vec3(2.4,2.16,1.8)*pow(max(0.,dot(r,sunDir)),850.)*openSky*daylight;
@@ -616,7 +663,7 @@ export function buildMarmorbroen(geometry,facades,{C,out,block}){
       c.textAlign='center';c.font='bold 23px serif';c.fillText('PRIVAT OMRÅDE',128,44)
       c.font='18px serif';c.fillText('Christiansborg Slot',128,88)
     })})
-    moorBoats(obj,green,copper)
+    moorBoats(obj,groups)
     const start=14,len=80-start,mid=start+len/2
     for(let j=0;j<16;j++)for(const dx of [-.079,.079])
       box(j%3?0xa49d94:0x938e87,dx,.005,224.15+j*.30,.147,.011,.29)
@@ -689,19 +736,19 @@ export function buildMarmorbroen(geometry,facades,{C,out,block}){
 
   function paveStreets(){
     const saved=state
-    const asphalt=new T.MeshStandardMaterial({roughness:.96,map:paint(256,256,c=>{
+    const map=paint(256,256,c=>{
       const scan=c.createImageData(256,256)
       for(let i=0;i<scan.data.length;i+=4){
         const v=114+(random()+random()-1)*39
         scan.data.set([v+3,v+1,v,255],i)
       }
       c.putImageData(scan,0,0)
-    })})
+    })
     state=saved
-    asphalt.map.wrapS=asphalt.map.wrapT=T.RepeatWrapping
-    asphalt.map.repeat.set(34,1.4)
-    face(asphalt,0,.008,232.2,160,6.4,0,-P/2)
-    face(asphalt,1.8,.008,275.2,79.6,6.6,P/2,-P/2)
+    map.wrapS=map.wrapT=T.RepeatWrapping
+    map.repeat.set(34,1.4)
+    face(roadSurface(map,160,6.4,.96),0,.008,232.2,160,6.4,0,-P/2)
+    face(roadSurface(map,79.6,6.6,.96),1.8,.008,275.2,79.6,6.6,P/2,-P/2)
   }
 
   // Register the map locally at the quay. Ny Vestergade fits between x=-5 and +8;
@@ -1228,23 +1275,39 @@ function railCourses(length,blocks,curved=false,terminal=false){
   }
 }
 
-function moorBoats(obj,green,copper){
-  // B-17, B-40: bow-in cruisers, fitted covers and open clinker launches.
+// B-17, B-40: bow-in groups, with some slack between neighbouring boats.
+// Rotate about each stem. Share the actual longitudinal axis with the water.
+function boatGroups(green,copper){
+  function berth(x,bow,degrees,length,canvas,style){
+    const a=degrees*P/180,sin=Math.sin(a),cos=Math.cos(a)
+    const axis=new T.Vector4(x-length*sin,bow-length*cos,sin,cos)
+    const paint=new T.Color(style==='launch'?canvas:0xe6e1d4)
+    return {axis,length,canvas,style,hull:new T.Vector4(length,paint.r,paint.g,paint.b)}
+  }
+  return [
+    [berth(-35.6,222.05,3,3.8,0xe6e1d4,'launch'),berth(-29.44,222.24,-4,3.5,green,'cabin'),
+      berth(-25.05,221.83,1,3.3,0x385569,'cover')],
+    [berth(18.35,222.18,-3,3.36,green,'cabin'),berth(21.86,221.88,-1,3.63,0x374460,'cover'),
+      berth(26.56,222.21,5,3.91,0xd29339,'launch'),berth(30.72,222.03,-4,3.27,copper,'cabin'),
+      berth(42.59,222.19,2,3.65,green,'cover')]
+  ]
+}
+
+function moorBoats(obj,groups){
   // Bake the small fittings into one opaque vertex-coloured draw per group.
   const enamel=new T.MeshStandardMaterial({vertexColors:true,roughness:.57,side:T.DoubleSide})
-  berths([[-36,3.8,0xe6e1d4,'launch'],[-29,3.5,green,'cabin'],[-25,3.3,0x385569,'cover']])
-  berths([[18,3.36,green,'cabin'],[22,3.63,0x374460,'cover'],[26,3.91,0xd29339,'launch'],
-    [31,3.27,copper,'cabin'],[43,3.65,green,'cover']])
+  for(const group of groups)berths(group)
 
   function berths(boats){
     const positions=[],colors=[],indices=[],tint=new T.Color()
     const ivory=0xe6e1d4,steel=0xb1babc,rubber=0x25282b,teak=0x935736,navy=0x1e344a
-    for(const boat of boats)cruiser(...boat)
+    for(const boat of boats)cruiser(boat)
     const geo=tintedSurface(positions,colors,indices)
     obj(geo,enamel,0,0,0,1,1,1)
 
-    function cruiser(x,length,canvas,style){
-      const z=222.22-length,open=style==='launch',cabin=style==='cabin'
+    function cruiser({axis,length,canvas,style}){
+      const [x,z,sin,cos]=axis.toArray()
+      const open=style==='launch',cabin=style==='cabin'
       // Length fraction, half-beam and sheer. Pull the forefoot back from
       // the stem and discolour the wet band below the boot stripe.
       const stations=[[-.71,.89,-.97],[-.61,1.08,-1],[-.39,1.19,-1.03],
@@ -1271,7 +1334,7 @@ function moorBoats(obj,green,copper){
         tint.setHex(m)
         const points=a===b?[a,c,d]:[a,b,c,d]
         for(const [j,[u,y,v]] of points.entries()){
-          positions.push(x+u,y,z+v)
+          positions.push(x+u*cos+v*sin,y,z+v*cos-u*sin)
           const f=j<points.length-2?lo:hi
           colors.push(tint.r*f,tint.g*f,tint.b*f)
         }
@@ -1454,19 +1517,22 @@ function moorBoats(obj,green,copper){
         const u=s*.246,v=.908*length,rope=0x275487
         for(const d of [-.052,.052])bar(steel,[u,-.886,v+d],[u,-.774,v+d],.022)
         bar(steel,[u,-.77,v-.133],[u,-.77,v+.133],.023)
-        const post=4*(Math.floor((x-.01)/4)+(s===1?1:0))-x
-        const height=s===1?-.93:-1.02
+        const pile=4*(Math.floor((x+length*sin)/4)+(s===1?1:0))
+        const post=(pile-x)*cos-(222.72-z)*sin,reach=(pile-x)*sin+(222.72-z)*cos
+        // Shared posts: start each wrap on the approaching side of the pile.
+        const angle=-s*P*.3,height=s===1?-.87:-1.035
+        const endX=post+.125*Math.sin(angle),endZ=reach-.125*Math.cos(angle)
         const fairlead=[s*.344,-.825,.91*length]
         bar(rope,[u,-.8,v+.048],fairlead,.017)
         let prev=fairlead
         for(let j=1;j<=7;j++){
           const t=j/7
-          const pt=[fairlead[0]+(post-fairlead[0])*t,-.825+(height+.825)*t-.94*t*(1-t),
-            fairlead[2]+(length+.375-fairlead[2])*t]
+          const pt=[fairlead[0]+(endX-fairlead[0])*t,-.825+(height+.825)*t-.68*t*(1-t),
+            fairlead[2]+(endZ-fairlead[2])*t]
           bar(rope,prev,pt,.017);prev=pt
         }
         for(let j=1;j<=10;j++){
-          const a=j*2*P/10,pt=[post+.125*Math.sin(a),height,length+.5-.125*Math.cos(a)]
+          const a=angle+j*2*P/10,pt=[post+.125*Math.sin(a),height,reach-.125*Math.cos(a)]
           bar(rope,prev,pt,.027);prev=pt
         }
       }

@@ -21,7 +21,7 @@ export function furnishOffices(geometry,timber){
         run(cloth,0,.49,0,2.07,.113,.62)
         run(cloth,0,.76,-.23,2.07,.48,.12,-.1)
         break
-      case 'desk':desk(run,timber);break
+      case 'desk':desk(run,timber,shadow,u,z);break
       case 'bureau':dispatchDesk(geometry,timber,u,z);break
       case 'sofa':buildSofa(geometry,timber,u,z,r);break
       default:
@@ -77,42 +77,73 @@ function bookFabric(paint){
   return new T.MeshStandardMaterial({map})
 }
 
-function cabinets({box,face},{oak,walnut,brass,edge},bindings,kind,x,z,r,w){
+function cabinets(g,wood,bindings,kind,x,z,r,w){
+  const {box,face}=g
+  const {oak,walnut,edge,field}=wood
   const run=wallParts(box,x,z,r),books=kind==='books',d=books?.17:.245
   run(walnut,0,books?1.24:1.31,0,w,books?2.22:2.08,d*2)
   for(const y of [books?.11:.23,2.36])run(oak,0,y,0,w,.14,2*d+.05)
+  cabinetEnds(g,wood,run,books,x,z,r,w,d)
+  run(edge,0,2.277,0,w,.031,2*d+.064)
   if(books){
     face(bindings,x+Math.sin(r)*.174,1.24,z+Math.cos(r)*.174,w-.1,2.1,r)
     for(let i=1;i<6;i++)run(edge,0,.19+i*.35,.185,w,.034,.029)
     return
   }
-  filingCabinet(run,{oak,walnut,brass},w,d)
+  const c=Math.cos(r),s=Math.sin(r)
+  const raise=(u,y,v,width)=>field(x+c*u+s*v,y,z-s*u+c*v,width,.831,.022,r)
+  filingCabinet(run,raise,wood,w,d)
 }
 
-function filingCabinet(run,{oak,walnut,brass},w,d){
+function cabinetEnds({face,shade,shadow},{oak,field},run,books,x,z,r,w,d){
+  // The return ends are the first surfaces visible from the vestibules.
+  const c=Math.cos(r),s=Math.sin(r)
+  const back=books?.26:r===P?.36:.34
+  for(const a of sides){
+    const u=a*w/2
+    field(x+c*u,1.3,z-s*u,2*d-.069,1.94,.022,r+a*P/2)
+    face(shade,x+c*u-s*(back-.003),1.21,z-s*u-c*(back-.003),.64,2.95,r)
+    shadow(x+c*(u-a*.09),z-s*(u-a*.09),.79,.79,.037)
+    run(oak,u-a*.028,1.29,d,.056,2.02,.051)
+  }
+}
+
+function filingCabinet(run,raise,{oak,walnut,brass,edge},w,d){
   for(const s of sides)for(const a of sides)run(walnut,s*(w/2-.09),.095,a*.185,.074,.13,.074)
   const n=Math.round(w/.58)
   for(let i=0;i<n;i++){
     const u=w*((i+.5)/n-.5)
     run(oak,u,1.30,d,w/n-.018,1.98,.031)
+    const handle=u+(i%2?-1:1)*(w/n/2-.078)
     for(const y of [.81,1.78]){
       run(walnut,u,y,d+.019,w/n-.119,.857,.014)
-      run(oak,u,y,d+.026,w/n-.16,.816,.012)
+      raise(u,y,d+.026,w/n-.145)
+      run(edge,u,y-.424,d+.029,w/n-.119,.014,.017)
     }
-    run(brass,u+.14,1.21,d+.031,.038,.06,.049)
+    run(brass,handle,1.21,d+.023,.037,.091,.018)
+    run(brass,handle,1.225,d+.043,.042,.032,.026)
   }
 }
 
-function desk(run,{oak,edge,walnut,brass}){
+function desk(run,wood,shadow,x,z){
+  const {oak,edge,walnut,brass}=wood
   run(oak,0,.796,0,1.86,.064,.89)
   run(edge,0,.746,0,1.8,.044,.84)
   for(const s of sides){
-    run(walnut,.615*s,.38,0,.476,.7,.76)
+    const u=.615*s
+    shadow(x+u,z,.915,1.32,.038)
+    run(walnut,u,.38,0,.476,.7,.76)
+    run(oak,u,.091,0,.5,.092,.796)
+    run(edge,u,.149,0,.493,.024,.782)
+    wood.field(x+u,.433,z+.38,.398,.487,.024)
+    wood.field(x+s*.853,.433,z,.674,.487,.024,s*P/2)
     for(const y of [.21,.41,.61]){
       run(oak,.615*s,y,-.38,.449,.18,.035)
       run(brass,.615*s,y,-.41,.126,.032,.037)
     }
   }
+  run(walnut,0,.669,0,.756,.116,.742)
+  run(edge,0,.769,0,1.85,.012,.88)
   run(cloth,0,.832,0,1.06,.008,.62)
   run(paper,-.13,.84,.019,.32,.01,.42)
   run(walnut,.605,.862,.09,.38,.07,.45)
@@ -125,10 +156,19 @@ function desk(run,{oak,edge,walnut,brass}){
 function dispatchDesk(g,timber,x,z){
   const {box}=g,{oak,edge,walnut}=timber
   box(oak,x,.787,z,3.54,.086,1.54)
-  for(const a of [-1,0])box(walnut,x+1.42*a,.39,z,.51,.72,1.43)
+  box(edge,x,.74,z,3.49,.029,1.49)
+  for(const a of [-1,0])dispatchSupport(g,timber,x+1.42*a,z)
   ledgerEnd(g,timber,x+1.42,z)
   box(walnut,x,1.335,z,2.83,1.01,.04)
   box(edge,x,1.867,z,2.9,.054,.59)
+  // Narrow crosswise pockets visible end-on in plate 19.
+  const end=wallParts(box,x+1.423,z,P/2)
+  for(const a of sides)end(oak,a*.251,1.335,.078,.024,1.01,.156)
+  for(let i=0;i<9;i++){
+    const y=.841+i*.111
+    end(edge,0,y,.077,.478,.022,.154)
+    if(i!==3)end(paper,.012*(i%3-1),y+.032,.096,.409,.042,.156)
+  }
   for(const a of sides){
     const run=wallParts(box,x,z,a<0?P:0)
     dispatchFiles(run,timber)
@@ -149,11 +189,33 @@ function dispatchDesk(g,timber,x,z){
   }
 }
 
+// Plate 19: short feet, framed pedestal fronts and a narrow drawer
+// band under the writing surface. Both long sides are working faces.
+function dispatchSupport({box,shadow},{oak,walnut,field,brass},x,z){
+  box(walnut,x,.463,z,.51,.562,1.43)
+  for(const a of sides){
+    const v=z+a*.715,r=a<0?P:0
+    field(x,.398,v,.431,.353,.026,r)
+    box(oak,x,.659,v,.457,.109,.032)
+    box(brass,x,.66,v+a*.028,.098,.021,.036)
+    field(x+a*.255,.462,z,1.345,.473,.025,a*P/2)
+    for(const s of sides){
+      const u=x+s*.207
+      box(oak,u,.117,v-a*.049,.072,.174,.071)
+      shadow(u,v-a*.049,.39,.45,.038)
+    }
+  }
+}
+
 // Plate 19: an open book shelf below the right-hand desktop edge.
 // Recess it into the existing pedestal footprint, clear of the aisle.
-function ledgerEnd({box},{walnut,oak},x,z){
+function ledgerEnd({box,shadow},{walnut,oak,field},x,z){
   box(walnut,x,.39,z-.21,.51,.72,1.01)
-  for(const s of sides)box(oak,x+s*.232,.39,z+.505,.046,.72,.42)
+  for(const s of sides){
+    box(oak,x+s*.232,.39,z+.505,.046,.72,.42)
+    field(x+s*.255,.39,z-.21,.924,.625,.023,s*P/2)
+    shadow(x,z+s*.503,.88,.92,.038)
+  }
   box(oak,x,.174,z+.505,.418,.044,.42)
   for(let i=0;i<4;i++){
     const u=x-.153+i*.1,h=[.415,.458,.37,.487][i]

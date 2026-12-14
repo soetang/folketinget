@@ -1,3 +1,4 @@
+import {archFinish} from './reading-light.js'
 import {landingHalf} from '../interior/chamber-threshold.js'
 // Hall-local u=Z+18.5, v=41-X. The 1926 first-floor plan shows a
 // single chamber wall and a two-span return, unlike the vestibule below.
@@ -27,6 +28,7 @@ export function buildChamberLanding(geometry,timber,rooms,{floor,arcade,basket})
   buildFolketingReadingRoom(geometry,timber,rooms,arcade)
   buildLandingRelief(geometry,timber)
   wall(-34.3,6.35,1.3,6.53,true)
+  landingRails(geometry,timber,chamberPortal)
   glazedReturn(geometry,timber,rooms,arcade,scroll)
   wall(-34.3,-9.33,8.06,6.53,true)
 
@@ -84,6 +86,7 @@ function buildDesk({box,shadow},{walnut,edge},{panelOak,honey}){
 // Blue upholstery between scrolled wooden ends on
 // both sides of the respond. The near seat fits between leaf and pier.
 function landingSeats({box,obj,shadow},{edge},{panelOak,honey}){
+  const fabric=new T.MeshStandardMaterial({color:0x19526a,roughness:.96})
   const cheek=new T.Shape()
   cheek.moveTo(-.36,.29);cheek.lineTo(.34,.29)
   cheek.bezierCurveTo(.47,.51,.28,.64,.376,.78)
@@ -93,9 +96,11 @@ function landingSeats({box,obj,shadow},{edge},{panelOak,honey}){
   for(const [u,v,w] of [[-41.8,-2.46,1.96],[-41.85,-7.8,2.02]]){
     box(panelOak,u,.263,v,.73,.182,w-.05)
     box(honey,u,.326,v,.75,.041,w-.028)
-    box(0x19526a,u,.431,v,.7,.156,w-.26)
+    box(fabric,u,.431,v,.7,.156,w-.26)
     box(0x39687a,u+.347,.466,v,.018,.013,w-.25)
-    box(0x19526a,u-.272,.68,v,.156,.465,w-.25,0,0,.1)
+    box(fabric,u-.272,.68,v,.156,.465,w-.25,0,0,.1)
+    box(0x103543,u-.202,.517,v,.035,.024,w-.265)
+    box(0x416f81,u-.174,.874,v,.026,.014,w-.258)
     box(honey,u-.303,.919,v,.134,.05,w-.15)
     for(const a of [-1,1]){
       const z=v+a*(w/2-.078)
@@ -104,6 +109,7 @@ function landingSeats({box,obj,shadow},{edge},{panelOak,honey}){
       for(const b of [-1,1]){
         box(panelOak,u+b*.289,.126,z,.101,.18,.104,0,0,b*.28)
         box(honey,u+b*.327,.057,z,.153,.054,.124)
+        shadow(u+b*.327,z,.37,.31,.042)
       }
     }
     shadow(u,v,1.37,w+.62)
@@ -135,14 +141,52 @@ function thresholdBust({box,cyl,obj,surface,shadow},{white}){
   obj(s.cast(),new T.MeshStandardMaterial({vertexColors:true}),u,1.6,v,.01,.01,.01,P/2)
 }
 
+// Pick out the existing 255 mm oak cap and its undercut, stopping at
+// both door openings. The facing relief wall has no painted border.
+function landingRails({box,face,paint},{panelFinish,walnut},end){
+  const lip=panelFinish(0xa36638,.26)
+  const map=paint(8,64,c=>{
+    const fall=c.createLinearGradient(0,0,0,64)
+    fall.addColorStop(0,'#1c0b0499');fall.addColorStop(.35,'#2c160a42');fall.addColorStop(1,'#29140a00')
+    c.fillStyle=fall;c.fillRect(0,0,8,64)
+  })
+  const shade=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false})
+  function course(x,z,r,w){
+    const part=wallParts(box,x,z,r)
+    part(lip,0,1.786,.251,w,.038,.019)
+    part(walnut,0,1.601,.251,w,.013,.008)
+    part(lip,0,.202,.251,w,.018,.012)
+    face(shade,x+.188*Math.sin(r),1.512,z+.188*Math.cos(r),w,.101,r)
+  }
+  course(end,-8.38,P/2,2.76)
+  course(end,-12.4,P/2,1.92)
+  course(-34.3,-9.33,-P/2,8.06)
+  course(-41.4,5.6,P,2.2)
+  course(-35.58,5.6,P,2.64)
+}
+
+function frostedGlass(paint){
+  const map=paint(192,384,c=>{
+    const sky=c.createLinearGradient(0,0,52,384)
+    for(const [k,col] of [[0,'#9babb0'],[.32,'#d7e4dc'],[.76,'#b3c2c2'],[1,'#869392']])sky.addColorStop(k,col)
+    c.fillStyle=sky;c.fillRect(0,0,192,384)
+    for(let i=0;i<3;i++)for(let j=0;j<6;j++){
+      c.fillStyle='#414c4936';c.fillRect(64*i,64*j,64,5)
+      c.fillStyle='#f9fff439';c.fillRect(64*i+4,64*j+5,3,58)
+    }
+  })
+  return new T.MeshStandardMaterial({map,roughness:.27,emissiveMap:map,emissive:0x535b63})
+}
+
 // A closed glazed door beyond the settee. Stop the oak
 // courses at the jambs; the solid leaf backs the lights and masks the
 // continuous wall frieze. Only the upper return recesses into the wall.
-function glazedReturn({box,obj,face,orb},{walnut,brass},{wall,chamberPortal},{head,lime,panelOak},scroll){
+function glazedReturn({box,obj,face,orb,paint},{walnut,brass},{wall,chamberPortal},{head,lime,panelOak},scroll){
   const v=-10.6,u=chamberPortal
   wall(u,-8.38,2.76,6.53,true)
   wall(u,-12.4,1.92,6.53,true)
-  obj(head(.84,.84,0,.28,3.17),lime,u-.14,3.36,v,1,1,1,P/2)
+  const glass=frostedGlass(paint),arch=head(.84,.84,0,.28,3.17)
+  obj(arch,archFinish(arch,lime,.28),u-.14,3.36,v,1,1,1,P/2)
   box(lime,u-.09,2.12,v,.1,4.24,1.68)
   face(scroll,u-.033,2.596,v,1.68,.7,P/2)
   orb(0xbcb4a8,u-.026,3.54,v,.041,.322,.322)
@@ -155,7 +199,7 @@ function glazedReturn({box,obj,face,orb},{walnut,brass},{wall,chamberPortal},{he
     trim(panelOak,a*.783,1.15,.011,.106,2.24,.195)
     trim(walnut,a*.352,.399,.059,.577,.504,.023)
     trim(panelOak,a*.352,.399,.073,.528,.459,.021)
-    trim(0xabb7b5,a*.352,1.418,.06,.56,1.354,.024)
+    trim(glass,a*.352,1.418,.06,.56,1.354,.024)
     for(const b of [-1,1])trim(panelOak,a*.352+b*.093,1.418,.082,.021,1.36,.034)
     for(let i=-2;i<=2;i++)trim(panelOak,a*.352,1.418+i*.226,.083,.569,.024,.038)
   }
@@ -276,7 +320,8 @@ function paintedArch({paint,obj}){
   return art
 }
 
-function clockCase({box,face,paint},{brass}){
+function clockCase({box,face,paint,shade},{brass}){
+  face(shade,clockAxis,3.18,7.325,.97,1.23,P)
   const u=clockAxis
   const map=paint(256,344,c=>{
     c.fillStyle='#5b6957';c.fillRect(0,0,256,344)

@@ -21,7 +21,8 @@ const turn=Math.PI*2
 // x,y,z is the centre on the finished plaster surface in hall coordinates.
 // Batch the printed faces together. The narrow returns are the white board
 // itself; the contact shade stretches the existing radial falloff at its core.
-export function buildReadingPrints({obj,box,paint,shade},{white},layout){
+export function buildReadingPrints(geometry,{white},layout){
+  const {obj,box,paint}=geometry
   if(!layout.length)return
   const map=paint(atlasWidth,atlasHeight,c=>{
     rect(c,paper,0,0,atlasWidth,atlasHeight)
@@ -36,17 +37,25 @@ export function buildReadingPrints({obj,box,paint,shade},{white},layout){
     }
   })
   map.anisotropy=4
-  const front=mesh(),shadow=mesh()
+  const front=mesh()
   for(const p of layout){
     const {x,y,z,rotation:r,width:w,height:h}=p
     const [u,v,a,b]=sheets[p.subject]
     box(white,x+.032*Math.sin(r),y,z+.032*Math.cos(r),w,h,.05,r)
     panel(front,p,.06,[-w/2,w/2],[-h/2,h/2],
       [(u+4)/atlasWidth,(u+a-4)/atlasWidth],[1-(v+b-4)/atlasHeight,1-(v+4)/atlasHeight])
+  }
+  obj(texturedTriangles(...front),new T.MeshStandardMaterial({map}),0,0,0,1,1,1)
+  frameShadows(geometry,layout)
+}
+
+export function frameShadows({obj,shade},layout){
+  const shadow=mesh()
+  for(const p of layout){
+    const {width:w,height:h}=p
     panel(shadow,p,.004,[-w/2-.078,-w/2+.033,w/2-.033,w/2+.078],
       [-h/2-.11,-h/2+.018,h/2-.064,h/2+.042],[0,.5,.5,1],[0,.5,.5,1])
   }
-  obj(texturedTriangles(...front),new T.MeshStandardMaterial({map}),0,0,0,1,1,1)
   obj(texturedTriangles(...shadow),shade,0,0,0,1,1,1)
 }
 

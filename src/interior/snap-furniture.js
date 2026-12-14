@@ -118,8 +118,31 @@ function lilies(){
  return mergeGeometries(parts)
 }
 
+// The two narrow contact strips follow the sleds even on rotated settings.
+export function chairContacts({shadow,face,shade},x,y,z,a,offset=0){
+ const c=Math.cos(a),s=Math.sin(a)
+ x+=s*offset
+ z+=c*offset
+ shadow(x,z,.78,.78,y+.003)
+ for(const side of sides)
+  face(shade,x+c*side*.214,y+.004,z-s*side*.214,.115,.61,a,-P/2)
+}
+
+// Broad, soft reflection of the bright window wall on waxed surfaces.
+export function windowSheen(paint){
+ const map=paint(128,128,c=>{
+  const g=c.createRadialGradient(64,64,0,64,64,64)
+  g.addColorStop(0,'#fffaef38')
+  g.addColorStop(.55,'#fff8ea19')
+  g.addColorStop(1,'#fff8ea00')
+  c.fillStyle=g;c.fillRect(0,0,128,128)
+ })
+ return new T.MeshBasicMaterial({map,transparent:true,depthWrite:false})
+}
+
 export function snapFurniture(geometry,timber){
- const {obj,cube}=geometry
+ const {obj,cube,face,shade,shadow}=geometry
+ const sheen=windowSheen(geometry.paint)
  const honey=timber.panelFinish(0xca793a,.31)
  const grey=new T.MeshStandardMaterial({color:0x83827d,roughness:.48,metalness:.23})
  const satin=new T.MeshStandardMaterial({vertexColors:true,roughness:.42})
@@ -129,13 +152,15 @@ export function snapFurniture(geometry,timber){
  const vase=new T.CylinderGeometry(.033,.039,.18,12,1,true)
  const disk=new T.CylinderGeometry(1,1,1,36),post=new T.CylinderGeometry(1,1,1,10)
 
- function rectangle(place,seats){
+ function rectangle(place,seats,contact){
   const half=seats===6 ? 1.06 : .76
+  contact(0,0,half*2+.4,1.6)
   place(cube,honey,0,.723,0,half*2,.034,.84)
   for(const sign of sides){
    const leg=sign*(half-.105)
    place(post,grey,leg,.365,0,.041,.682,.041)
    place(cube,grey,leg,.013,0,.065,.026,.714)
+   contact(leg,0,.19,.99)
    for(let i=0;i<seats/2;i++){
     const u=(i-(seats/2-1)/2)*.62
     place(chair,satin,u,0,sign*.635,1,1,1,sign<0?P:0)
@@ -146,9 +171,15 @@ export function snapFurniture(geometry,timber){
  return function table(x,y,z,yaw,seats,round=false){
   const c=Math.cos(yaw),s=Math.sin(yaw),six=seats===6
   function place(g,m,u,h,v,w=1,b=1,d=1,a=0){
-   obj(g,m,x+c*u+s*v,y+h,z-s*u+c*v,w,b,d,yaw+a)
+   const px=x+c*u+s*v,pz=z-s*u+c*v
+   obj(g,m,px,y+h,pz,w,b,d,yaw+a)
+   if(g===chair)chairContacts(geometry,px,y,pz,yaw+a)
+  }
+  function contact(u,v,w,d){
+   face(shade,x+c*u+s*v,y+.003,z-s*u+c*v,w,d,yaw,-P/2)
   }
   if(round){
+   shadow(x,z,1.32,1.32,y+.003)
    place(disk,honey,0,.723,0,.605,.034,.605)
    place(post,grey,0,.364,0,.064,.684,.064)
    place(disk,grey,0,.012,0,.335,.024,.335)
@@ -157,9 +188,12 @@ export function snapFurniture(geometry,timber){
     place(chair,satin,.69*Math.sin(a),0,.69*Math.cos(a),1,1,1,a)
    }
   }else{
-   rectangle(place,seats)
+   rectangle(place,seats,contact)
   }
+  const width=round?1.02:six?1.92:1.36
+  face(sheen,x+s*.06,y+.741,z+c*.06,width,.71,yaw,-P/2)
   const vaseX=round ? .105 : six ? .81 : .54
+  shadow(x+c*vaseX,z-s*vaseX,.17,.17,y+.742)
   place(tray,satin,round?-.105:0,.74,0)
   place(vase,glass,vaseX,.83,0)
   place(flowers,satin,vaseX,.74,0)

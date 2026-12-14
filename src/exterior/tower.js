@@ -21,7 +21,7 @@ export function buildTower(geometry,facades,{out}){
 
 function courtyardFacade(geometry,facades){
   const {mat,cube,obj,box,orb,face,cyl,texturedTriangles,paint,green}=geometry
-  const {ashMaps,stones,chalk,panes,scroll,archRing,maskStone,masks,maskKey,splitStone}=facades
+  const {ashMaps,courses,returns,chalk,panes,scroll,archRing,maskStone,masks,maskKey,splitStone}=facades
   // Indre Slotsgård, in metres. v is the projection from the courtyard wall.
   const Z=-42,signs=[-1,1]
   const rock=[0x675e56,0x77716b,0x827b72,0x93887c,0xa79786,0x948e86,0x807b78,0x605e5a,0x56514e,0x413d3b,0xb7aea1,0xcac5bb]
@@ -29,9 +29,9 @@ function courtyardFacade(geometry,facades){
   const [umber,grey,ash,buff,cut,pearl,,lead,stain,soot,pale,bond]=rock
   let stoneSeed=7142
   const pick=()=>((stoneSeed=stoneSeed*16807%2147483647)/2147483647)
-  const rubble=[1,2,2,3,4,5,6,6,7,9,12,12,13,14,15,15]
+  const trim=returns(obj)
   const B=(m,x,y,v,w,h,d)=>box(m,x,y,Z+v,w,h,d)
-  const ledge=(m,y,h,w,v,x=0)=>B(m,x,y,(v-.18)/2,w,h,v+.18)
+  const ledge=(m,y,h,w,v,x=0)=>trim(m,x,y,Z+(v-.18)/2,w,h,v+.18)
   const bead=(m,x,y,v,w,h,d,a=0)=>orb(m,x,y,Z+v,w,h,d,0,0,a)
   const top=30.56,H=p=>top-p*(top-16.15)/575
 
@@ -49,21 +49,22 @@ function courtyardFacade(geometry,facades){
 
   function belt(m,y,h,v){
     ledge(m,y,h,15+2*v,v)
-    for(const s of signs)B(m,s*(7.5+v/2-.1),y,-4.09,v+.2,h,7.82)
+    for(const s of signs)trim(m,s*(7.5+v/2-.1),y,Z-4.09,7.82,h,v+.2,s*P/2)
   }
 
   function bondwork(a,b,lo,hi,n,side=0,v=0){
+    const along=u=>side?side*(7.5+u):u
     const h=(hi-lo)/n
     const {shape,pitch,relief,material}=hi<=7.6
-      ?{shape:splitStone,pitch:.78,relief:.069,material:()=>stones[rubble[Math.floor(pick()*rubble.length)]]}
-      :{shape:cube,pitch:1.28,relief:.017,material:()=>rock[Math.floor(pick()*7)]}
+      ?{shape:splitStone,pitch:.78,relief:.069,material:courses.split}
+      :{shape:cube,pitch:1.28,relief:.017,material:courses.shaft}
     for(let j=0;j<n;j++){
       const count=Math.max(2,Math.round((b-a)/pitch)+j%2)
       let l=a
       for(let i=0;i<count;i++){
         const r=i===count-1?b:a+(b-a)*(i+1+.53*(pick()-.5))/count
         const u=(l+r)/2,y=lo+(j+.5)*h
-        const m=material()
+        const m=material(along(u),y,pick())
         const out=v-.14+relief*pick()
         obj(shape,m,side?side*(7.5+out):u,y,side?Z-u:Z+out,r-l-.013,h-.013,.28,side*P/2)
         l=r
@@ -83,7 +84,7 @@ function courtyardFacade(geometry,facades){
       for(const z of [-.87,-7.12]){
         for(let j=0;j<39;j++){
           const y=9.15+.55*j
-          B(j===2||j===21||j===34?bond:rock[(j*3+2)%7],7.56*s,y,z,.27,.54,1.56)
+          B(j===2||j===21||j===34?bond:courses.shaft(s*(7.5-z),y,((j*3+2)%7+.5)/7),7.56*s,y,z,.27,.54,1.56)
         }
       }
       // Light string course turning the corner behind the sentry boxes.
@@ -346,7 +347,7 @@ function courtyardFacade(geometry,facades){
         const x=s*u
         for(let j=0;j<14;j++){
           const y=8.08+(j+.5)*.58
-          ledge(j===3||j===4?bond:rock[1+Math.floor(pick()*6)],y,.569,1.72,.29+pick()*.018,x)
+          ledge(j===3||j===4?bond:courses.shaft(x,y,pick()),y,.569,1.72,.29+pick()*.018,x)
         }
         for(const a of signs)ledge(ash,12.79,6.78,.086,.36,x+a*.81)
         for(const [y,h,w,v,m] of [[8.9,.45,1.73,.63,lead],[9.24,.24,1.8,.72,ash],[9.47,.24,1.7,.54,grey],
@@ -366,15 +367,23 @@ function courtyardFacade(geometry,facades){
     const returns=cube.clone()
     returns.setIndex(Array.from(cube.index.array).filter(i=>cube.attributes.normal.getZ(i)!==1))
     returns.clearGroups()
-    const pos=[],uv=[]
+    // Shadow falls down the stepped wall from the cornice and middle
+    // belt. Keep the original photographic registration across all strips.
+    const pos=[],uv=[],colors=[]
+    photo.vertexColors=true
+    const stops=[[575,1],[408,1],[384,.81],[368,.46],[362,1],[38,1],[16,.8],[0,.4]]
     for(const [l,r,d] of [[0,65,.32],[65,144,.29],[144,470,.025],[470,548,.29],[548,616,.32]]){
       const x=(l+r)*7.5/616-7.5,w=(r-l)*15/616
       obj(returns,lead,x,(top+16.15)/2,Z+(d-.18)/2,w,top-16.15,d+.18)
-      for(const [u,p] of [[l,575],[r,575],[r,0],[l,575],[r,0],[l,0]]){
-        pos.push(15*u/616-7.5,H(p),d);uv.push(u/616,1-p/575)
+      for(let j=1;j<stops.length;j++){
+        const [bottom,a]=stops[j-1],[ceiling,b]=stops[j]
+        for(const [u,p,f] of [[l,bottom,a],[r,bottom,a],[r,ceiling,b],[l,bottom,a],[r,ceiling,b],[l,ceiling,b]]){
+          pos.push(15*u/616-7.5,H(p),d);uv.push(u/616,1-p/575)
+          colors.push(f,f,f)
+        }
       }
     }
-    const skin=texturedTriangles(pos,uv)
+    const skin=texturedTriangles(pos,uv,null,colors)
     obj(skin,photo,0,0,Z,1,1,1)
     for(const [y,h,v,m] of [[7.57,.23,.46,lead],[7.77,.17,.66,grey],[7.94,.16,.74,stain],
       [8.11,.21,.89,pearl],[8.29,.16,.97,ash],[8.41,.09,.91,soot],

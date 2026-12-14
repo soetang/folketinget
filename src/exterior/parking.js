@@ -127,6 +127,42 @@ function shapeBody(body,seals){
  }
 }
 
+// Recess each pane behind the exterior weatherstrip. Return only the
+// perimeter into the opening, not the joins between curved glass facets.
+function insetPane(windows,seals,corners,axis,k,edges,tint){
+ const inner=corners.map(point=>{
+  const p=point.slice()
+  p[axis]-=k*.016
+  return p
+ })
+ windows.quad(...inner,axis,k,tint)
+ for(let i=0;i<4;i++){
+  if(!edges[i])continue
+  const j=(i+1)%4,normal=i%2?2-axis:1
+  for(const sign of [-1,1])seals.quad(corners[i],corners[j],inner[j],inner[i],normal,sign)
+ }
+}
+
+function glazing({windows,seals},surface,cuts,rows,axis,k){
+ const panel=(l,j)=>rows[j]?.[1]||cuts[l]?.[1]
+ for(let j=1;j<rows.length;j++){
+  const [a]=rows[j-1],[b,,color]=rows[j]
+  for(let l=1;l<cuts.length;l++){
+   const [u]=cuts[l-1],[v]=cuts[l],part=panel(l,j)
+   const corners=[surface(u,a),surface(v,a),surface(v,b),surface(u,b)]
+   if(part===windows){
+    const edges=[j===1||panel(l,j-1)!==windows,panel(l+1,j)!==windows,
+     panel(l,j+1)!==windows,panel(l-1,j)!==windows]
+    const rear=axis===0?k<0:u<cuts[6][0]
+    insetPane(windows,seals,corners,axis,k,edges,rear?0xa2b4b8:0xffffff)
+   }else{
+    part.quad(...corners,axis,k,color)
+    seals.quad(...corners,axis,-k)
+   }
+  }
+ }
+}
+
 function shapeCabin({body,windows,seals,bright},rear,back,front,height){
  // Bow the panes in both directions. Adjacent panes use the same
  // underlying surface so the reflected roofline continues across seals.
@@ -161,20 +197,8 @@ function shapeCabin({body,windows,seals,bright},rear,back,front,height){
    const arch=crown(end,v),tilt=(run+.062*(1-v*v))/(rise+2*arch*t)
    return [x+k*bow,y+arch*t*t,v*z,[k,tilt,(.124*(1-t)+.11*tilt*t*t)*v/z]]
   }
-  function strip(surface,cuts,rows,axis){
-   for(let j=1;j<rows.length;j++){
-    const [a]=rows[j-1],[b,target,color]=rows[j]
-    for(let l=1;l<cuts.length;l++){
-     const [u]=cuts[l-1],[v,panel]=cuts[l]
-     const part=target||panel
-     const corners=[surface(u,a),surface(v,a),surface(v,b),surface(u,b)]
-     part.quad(...corners,axis,k,color)
-     if(part!==windows)seals.quad(...corners,axis,-k)
-    }
-   }
-  }
-  strip(side,cuts,[[0],[.09,body],[.111,bright,chrome],[.144,seals],[.54],[.89],[.932,seals],[.949,bright,chrome],[1,body]],2)
-  strip(screen,across,[[0],[.075,seals],[.54],[.938],[.968,seals],[1,body]],0)
+  glazing({windows,seals},side,cuts,[[0],[.09,body],[.111,bright,chrome],[.144,seals],[.54],[.89],[.932,seals],[.949,bright,chrome],[1,body]],2,k)
+  glazing({windows,seals},screen,across,[[0],[.075,seals],[.54],[.938],[.968,seals],[1,body]],0,k)
   if(k===-1){
    const stop=(v,t)=>{
     const [x,y,z]=screen(v,t)
@@ -242,7 +266,7 @@ function bumperLamps(bright,nose,sweep){
 }
 
 function model(type,rear,back,front,height){
- const body=mesh(),windows=mesh(),seals=mesh(),bright=mesh(true)
+ const body=mesh(),windows=mesh(true),seals=mesh(),bright=mesh(true)
  shapeBody(body,seals)
  shapeCabin({body,windows,seals,bright},rear,back,front,height)
  cabinTrim(seals,rear)
@@ -257,7 +281,60 @@ export function carBuilder(geometry){
  return carBuilders.get(geometry)
 }
 
-function createCars({cube,sphere,plane,outdoorRoundLevels,obj,paint,shadow,sky}){
+// One local-space footprint follows the chassis, including the oblique
+// museum kerb. Broad indirect shade gives way to a tight tyre contact.
+function groundShade(paint){
+ const map=paint(512,256,c=>{
+  c.translate(256,128)
+  c.scale(80,80)
+  function pool(x,z,w,d,opacity){
+   c.save()
+   c.translate(x,z)
+   c.scale(w,d)
+   const g=c.createRadialGradient(0,0,0,0,0,1)
+   g.addColorStop(0,`rgba(10,9,12,${opacity})`)
+   g.addColorStop(.42,`rgba(10,9,12,${opacity*.77})`)
+   g.addColorStop(1,'rgba(10,9,12,0)')
+   c.fillStyle=g
+   c.fillRect(-1,-1,2,2)
+   c.restore()
+  }
+  pool(0,0,3.15,1.52,.62)
+  for(const x of [-1.34,1.34]){
+   pool(x,0,1.52,1.32,.68)
+   for(const z of [-.786,.786]){
+    pool(x,z,.62,.365,.67)
+    pool(x,z,.245,.178,.94)
+   }
+  }
+ })
+ return new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})
+}
+
+function tyreRubber(paint){
+ const map=paint(96,128,c=>{
+  c.fillStyle='#26272a';c.fillRect(0,0,96,128)
+  // Outer bead at the top. The tread spans rows 48–80 on both LODs.
+  c.fillStyle='#191a1c'
+  for(const y of [6,12,34,40])c.fillRect(0,y,96,2)
+  c.fillStyle='#101114'
+  for(const y of [55,63,71])c.fillRect(0,y,96,2)
+  for(let j=-1;j<8;j++){
+   const x=j*12
+   for(const k of [-1,1]){
+    c.beginPath()
+    c.moveTo(x,64);c.lineTo(x+4,64+k*9);c.lineTo(x+2,64+k*20)
+    c.lineTo(x+4,64+k*20);c.lineTo(x+6,64+k*9);c.lineTo(x+1,64)
+    c.fill()
+   }
+  }
+ })
+ map.wrapS=T.RepeatWrapping
+ map.repeat.x=9
+ return new T.MeshStandardMaterial({roughness:.89,map,bumpMap:map,bumpScale:.0018})
+}
+
+function createCars({cube,sphere,plane,outdoorRoundLevels,obj,paint,sky}){
  // A shared reflection panorama: sky above a broken cornice, light
  // casements in the stone and a muted paving bounce below the horizon.
  const court=paint(512,256,c=>{
@@ -278,25 +355,22 @@ function createCars({cube,sphere,plane,outdoorRoundLevels,obj,paint,shadow,sky})
  })
  court.mapping=T.EquirectangularReflectionMapping
  const finish=(color,metalness,roughness,envMapIntensity)=>new T.MeshStandardMaterial({color,metalness,roughness,envMap:court,envMapIntensity})
- const glass=finish(0x40525c,.68,.075,2.3),alloy=finish(0xc3c7c9,.69,.27,1.13)
+ const alloy=finish(0xc3c7c9,.69,.27,1.13)
  const mirror=finish(0x929fa5,.91,.08,1.25)
- glass.setValues({transparent:true,opacity:.69,side:T.DoubleSide,depthWrite:false})
+ const glazingFinishes=[0x56636a,0x505c60,0x48585f].map((color,j)=>{
+  const glass=finish(color,.54,.085+j*.018,1.84)
+  glass.envMapRotation.y=j*.71
+  glass.setValues({vertexColors:true,transparent:true,opacity:.6+j*.027,side:T.DoubleSide,depthWrite:false})
+  return glass
+ })
+ const contact=groundShade(paint)
  const fittings=finish(0xffffff,.43,.155,1.06),wheelMetal=finish(0xffffff,.61,.32,1)
  fittings.vertexColors=wheelMetal.vertexColors=true
  const black=0x141619
  const coats={}
  // A broad, nearly flat tread and a rounded shoulder, with narrow recessed
  // grooves on the rolling surface. The outer face is local +Z on both sides.
- const rubber=new T.MeshStandardMaterial({color:0xffffff,roughness:.89,map:paint(64,128,c=>{
-  c.fillStyle='#242528';c.fillRect(0,0,64,128)
-  c.fillStyle='#111215'
-  for(let y of [68,74,80])c.fillRect(0,y,64,2)
-  for(let j=0;j<8;j++){
-   c.fillRect(j*8,58,1,8);c.fillRect(j*8+3,83,1,8)
-  }
- })})
- rubber.map.wrapS=T.RepeatWrapping
- rubber.map.repeat.x=9
+ const rubber=tyreRubber(paint)
  function turnedWheel(profile,n,farProfile){
   function make(points,segments){
    const g=new T.LatheGeometry(points.map(([r,z])=>new T.Vector2(r,z)),segments).rotateX(P/2)
@@ -312,9 +386,18 @@ function createCars({cube,sphere,plane,outdoorRoundLevels,obj,paint,shadow,sky})
   return full
  }
  const tread=turnedWheel([
-  [.213,-.093],[.299,-.093],[.323,-.074],[.323,.074],[.309,.096],
-  [.263,.104],[.212,.092]
- ],28,[[.213,-.093],[.323,-.074],[.323,.074],[.293,.1],[.212,.092]])
+  [.213,-.093],[.285,-.099],[.312,-.092],[.323,-.074],[.323,.074],
+  [.317,.087],[.303,.098],[.277,.104],[.249,.103],[.235,.098],[.212,.092]
+ ],48,[[.213,-.093],[.299,-.093],[.323,-.074],[.323,.074],[.293,.1],[.212,.092]])
+ // Keep the sidewall rings off the rolling face as the profile simplifies.
+ for(const g of [tread,outdoorRoundLevels.get(tread).far]){
+  const {position,uv}=g.attributes
+  const rows=g===tread?[0,.13,.26,.375,.625,.68,.74,.81,.89,.95,1]:[0,.21,.375,.625,.81,1]
+  for(let j=0;j<position.count;j++){
+   uv.setY(j,rows[j%rows.length])
+   position.setY(j,Math.max(-.32,position.getY(j)))
+  }
+ }
  const recess=0x24252a
  const rim=turnedWheel([
   [.227,.085,steel],[.219,.111,0xe5e7ea],[.207,.11,chrome],
@@ -328,9 +411,6 @@ function createCars({cube,sphere,plane,outdoorRoundLevels,obj,paint,shadow,sky})
  return function park([type,color,number],i,X,Z,b,f,{scale,ground}={scale:1,ground:0}){
   const a=Math.atan2(-f,b)
   const world=(x,z)=>[X+scale*(b*x-f*z),Z+scale*(f*x+b*z)]
-  function shade(x,z,w,d,y=.045){
-   shadow(...world(x,z),scale*(f?d:w),scale*(f?w:d),ground+y)
-  }
   const coat=coats[color]??=finish(color,.34,.217,.96)
   const [shell,panes,posts,bright]=models[type]
   const put=(g,m,x=0,y=0,z=0,w=1,h=1,d=1,yaw=0,rz=0)=>{
@@ -338,11 +418,9 @@ function createCars({cube,sphere,plane,outdoorRoundLevels,obj,paint,shadow,sky})
    obj(g,m,u,ground+y*scale,v,w*scale,h*scale,d*scale,a+yaw,0,rz)
   }
   const bar=(...args)=>put(cube,...args)
-  shade(0,0,6.1,3.2)
-  shade(0,0,5.25,2.62,.014)
-  for(const x of [-1.22,1.22])shade(x,0,2.94,2.25,.012)
+  obj(plane,contact,X,ground+.006,Z,6.4*scale,3.2*scale,1,a,-P/2)
   put(shell,coat)
-  put(panes,glass)
+  put(panes,glazingFinishes[i%3])
   put(posts,black)
   put(bright,fittings)
   put(steering,black,.47,.962,-.382)
@@ -360,8 +438,6 @@ function createCars({cube,sphere,plane,outdoorRoundLevels,obj,paint,shadow,sky})
 
   function mountWheels(k){
    for(const x of [-1.34,1.34]){
-    shade(x,k*.782,1.03,.68,.016)
-    shade(x,k*.786,.48,.4,.011)
     const wheel=(g,m,angle=0)=>put(g,m,x,.32,k*.786,1,1,1,k===1?0:P,angle)
     wheel(tread,rubber)
     wheel(rim,wheelMetal)

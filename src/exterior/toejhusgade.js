@@ -1,3 +1,4 @@
+import {roadSurface} from './asphalt.js'
 import * as T from 'three'
 
 // Commons: Tøjhusgade 01–05, Tøjhusgade from Christiansborg, F-detail3s.
@@ -21,7 +22,34 @@ export function buildToejhusgade(g,f,block){
   fittings(g,block)
 }
 
-function finishes({paint,tex},{dressedBox,linkBed}){
+// Recessed, barred lights on the archive and Staldmestergården. Give
+// each piece of glass its own reflection normal without moving the bars.
+export function barredGlass({paint,obj,sky,batch},columns){
+  const map=paint(96,96,c=>{
+    const tint=c.createLinearGradient(0,0,9,96)
+    for(const [t,col] of [[0,'#141619'],[.21,'#485157'],[.54,'#393c3b'],[1,'#212020']])
+      tint.addColorStop(t,col)
+    c.fillStyle=tint;c.fillRect(0,0,96,96)
+    c.fillStyle='#10131761';c.fillRect(0,0,10,96);c.fillRect(0,0,96,11)
+    c.fillStyle='#c9d5db39';c.fillRect(89,9,2,79);c.fillRect(8,88,83,2)
+  })
+  map.anisotropy=8
+  const glass=new T.MeshStandardMaterial({map,envMap:sky,envMapIntensity:.74,roughness:.245})
+  glass.envMapRotation.copy(batch.scene.backgroundRotation)
+  const grid=new T.PlaneGeometry(1,1,columns,2).toNonIndexed()
+  const {uv,normal}=grid.attributes
+  for(let k=0;k<2*columns;k++){
+    const n=new T.Vector3(.025*Math.sin(k*7),.018*Math.cos(k*11),1).normalize()
+    for(let i=k*6;i<k*6+6;i++){
+      uv.setXY(i,uv.getX(i)*columns-k%columns,uv.getY(i)*2-1+Math.floor(k/columns))
+      normal.setXYZ(i,n.x,n.y,n.z)
+    }
+  }
+  return (x,y,z,w,h)=>obj(grid,glass,x,y,z,w,h,1,-P/2)
+}
+
+function finishes(g,{dressedBox,linkBed}){
+  const {paint,tex}=g
   let seed=34171
   const rnd=()=> (seed=seed*16807%2147483647)/2147483647
   const bond=paint(512,256,c=>{
@@ -34,9 +62,11 @@ function finishes({paint,tex},{dressedBox,linkBed}){
     }
   })
   bond.wrapS=bond.wrapT=T.RepeatWrapping
+  bond.anisotropy=12
   bond.repeat.set(1/4.5,1/2.5)
   const stain=plinthWear(paint,rnd)
   return {
+    barred:barredGlass(g,3),
     tile:roofTiles(paint,rnd),
     stained:dressedBox(stain,0xffffff),
     brick:dressedBox(bond,0xeeeae4),foot:dressedBox(bond,0xcac5be),
@@ -537,7 +567,7 @@ function cellar({box,iron},m,z,pitch){
   for(const s of [-1,1]){
     box(m.foot,east+.22,.61,z+s*(.8+jamb/2),.44,1.22,jamb)
     const pane=z+s*.36
-    box(slate,east+.258,.65,pane,.048,.73,.68)
+    m.barred(east+.234,.65,pane,.68,.73)
     for(const t of [-1,1])box(iron,east+.21,.65,pane+t*.109,.046,.73,.03)
     box(iron,east+.21,.65,pane,.046,.033,.68)
     box(stone,east+.107,.65,z+s*.754,.355,.78,.111)
@@ -566,8 +596,8 @@ function paving({paint,box,face,tex},f){
       c.fillStyle=grad;c.fillRect(x,0,x===0?36:-36,1024)
     }
   })
-  asphalt.wrapT=T.RepeatWrapping;asphalt.repeat.y=10;asphalt.anisotropy=8
-  const road=new T.MeshStandardMaterial({map:asphalt,roughness:.95})
+  asphalt.wrapT=T.RepeatWrapping;asphalt.repeat.y=10
+  const road=roadSurface(asphalt,7.56,152)
   face(road,86.21,.012,116,7.56,152,0,-P/2)
   // S0/S5: two muted runs of flags, narrow joints of small setts and
   // a broader brown stone margin against the stable plinth.

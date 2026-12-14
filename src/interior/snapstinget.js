@@ -1,7 +1,7 @@
 import {buildSnapCafe} from './snap-cafe.js'
 import {buildGreenRoom} from './snap-green.js'
 import * as T from 'three'
-import {snapFurniture} from './snap-furniture.js'
+import {snapFurniture,windowSheen} from './snap-furniture.js'
 import {snapPortraits} from './snap-portraits.js'
 import {snapWindows,diningTables} from '../navigation/snap-dining.js'
 
@@ -32,7 +32,7 @@ export function buildSnapstinget(g,timber,ground){
  batch.scene=ground
 }
 
-function shell({box,face,surface},{brass,glow}){
+function shell({box,face,surface,paint},{brass,glow}){
  const parquet=surface('herringbone_parquet',5.8,6.1,0xcca47e)
  parquet.roughness=.42
  function floor(a,b,c,d,y){
@@ -43,6 +43,9 @@ function shell({box,face,surface},{brass,glow}){
  floor(32.4,37.2,28.5,33.9,.03)
  floor(42.1,47,28.5,33.9,.03)
  floor(37.2,42.1,28.5,33.9,-.27)
+ const sheen=windowSheen(paint)
+ for(const x of snapWindows)face(sheen,x,.032,37.18,3.54,6.54,0,-P/2)
+ face(sheen,39.65,-.268,31.2,3.21,5.25,0,-P/2)
  for(const s of sides){
   const x=39.7+s*7.3
   box(ochre,x+s*.09,2.225,31,.18,4.39,15.4)
@@ -125,8 +128,13 @@ function diningWell(g,{brass,glow}){
  }
 }
 
-function rail({box,obj,shapes},brass,x,z,len,a,n){
+function rail({box,obj,shapes,face,shade},brass,x,z,len,a,n){
  const w=len/n
+ const sign=a?Math.sign(x-39.65):Math.sign(z-31.2)
+ const strip=(offset,y,d)=>face(shade,x+sign*Math.sin(a)*offset,y,
+  z+sign*Math.cos(a)*offset,len,d,a,-P/2)
+ strip(.116,.034,.23)
+ strip(-.198,-.266,.39)
  // The brass tube sits above a separate crossbar, clear of the fine X wires.
  const tube=shapes.snapRail??=new T.CylinderGeometry(.026,.026,1,12)
  obj(tube,brass,x,.957,z,1,len,1,a,0,P/2)
@@ -174,18 +182,26 @@ function ceiling(g,timber){
   else{
    box(glow,x,4.11,z,1.94,.08,1.18)
    box(ivory,x,4.06,z,1.83,.061,1.07)
-   for(let i=-2;i<=2;i++)g.orb(glow,x+i*.34,3.99,z,.065,.09,.065)
+   for(let i=-2;i<=2;i++){
+    g.cyl(timber.brass,x+i*.34,4.019,z,.067,.027,.093)
+    g.orb(glow,x+i*.34,3.958,z,.065,.09,.065)
+   }
   }
  }
 }
 
 function pendant({box,cyl,orb},{brass,glow}){
+ cyl(brass,39.65,4.105,31.2,.086,.09,.18)
+ cyl(0x51382b,39.65,2.889,31.2,.065,.09,.165)
+ orb(brass,39.65,2.834,31.2,.055,.069,.055)
  cyl(brass,39.65,3.55,31.2,.024,1.2)
  cyl(brass,39.65,3.0,31.2,.25,.18,.12)
  for(let i=0;i<12;i++){
   const a=i*P/6,u=Math.sin(a),v=Math.cos(a),r=i%2?.84:1.22
   box(brass,39.65+r*u/2,2.97,31.2+r*v/2,.024,.024,r,a)
   cyl(brass,39.65+r*u,3.08,31.2+r*v,.025,.25)
+  cyl(0x51382b,39.65+r*u,3.143,31.2+r*v,.032,.069,.056)
+  cyl(brass,39.65+r*u,3.181,31.2+r*v,.071,.016,.075)
   orb(glow,39.65+r*u,3.26,31.2+r*v,.068,.119,.068)
  }
 }
@@ -196,8 +212,12 @@ function portraits(hang){
  for(const s of sides){
   for(let i=0;i<9;i++){
    const id=(i+(s>0?9:0))%18
-   hang(39.7+s*7.29,2.65,24.53+i*1.62,-s*P/2,1.33,1.95+i%3*.17,id)
+   const [w,h]=[[1.04,1.39],[1.22,1.77],[.96,1.27],[1.31,1.98],[1.09,1.5]][id%5]
+   hang(39.7+s*7.29,2.64+(id%3-1)*.12,24.53+i*1.62,-s*P/2,w,h,id)
   }
-  for(let i=0;i<3;i++)hang(39.8+s*(3.13+i*1.48),2.72,23.31,0,1.31,2.21,8+i+3*s)
+  for(let i=0;i<3;i++){
+   const h=[1.49,1.96,1.68][i]
+   hang(39.8+s*(3.13+i*1.48),1.81+h/2,23.31,0,h*.71,h,8+i+3*s)
+  }
  }
 }

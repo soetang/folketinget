@@ -174,7 +174,7 @@ function screens(g){
  const {box,cast,slab,glass}=g
  // Dark reflective glazing only on the two open outer screens.
  const screen=glass.clone()
- screen.color.setHex(0x80939e);screen.opacity=.24;screen.roughness=.22
+ screen.color.setHex(0x80939e);screen.opacity=.34;screen.roughness=.22
  for(const [a,b] of [[35.5,36.6],[40,42],[45.4,46.5]]){
   slab(ivory,a,b,12,12.2)
   slab(plum,a,b,12.2,12.32)
@@ -202,6 +202,11 @@ function glazedDoor({box,cast,label,cyl,brass},x,glass){
  pane.lineTo(1.65,-.31);pane.lineTo(-1.65,-.31);pane.closePath()
  cast(pane,glass,x,2.56,12.111,.012)
  box(ink,x,2.25,12.12,3.4,.066,.079)
+ for(const a of sides){
+  box(steel,x,2.273,12.12+a*.041,3.39,.009,.005)
+  box(steel,x+a*1.038,1.944,12.12,.008,3.59,.024)
+  box(steel,x+a*1.011,1.12,11.141,.021,2.118,.009)
+ }
  box(steel,x,.004,12.12,2.02,.008,.17)
  label('SNAPSTINGET',x,2.61,12.065,1.65,.246,P)
  for(const a of sides){
@@ -236,6 +241,8 @@ function cafeShell({box,cyl,orb,slab,span,parquet,glow}){
   const x=41+a*2.34
   cyl(ivory,x,4.36,17.1,1.01,.12,1.1,48)
   cyl(0xbe984f,x,4.292,17.1,.91,.032,.91,48)
+  cyl(0x604733,x,4.269,17.1,.788,.019,.844,48)
+  cyl(0xbe984f,x,4.25,17.1,.71,.023,.752,48)
   orb(glow,x,4.267,17.1,.69,.077,.69)
  }
 }
@@ -282,19 +289,25 @@ function members({box,slab,face,parquet,label,glass,cyl,brass}){
 // Frame 40: the backlit band runs continuously behind the counters.
 // Small monochrome studies stand in for the historical photographs.
 function gallery(paint){
- return [0,1,2].map(n=>{
+ return [0,1,2,3,4].map(n=>{
   const map=paint(320,216,c=>{
    c.fillStyle='#787b7c';c.fillRect(0,0,320,216)
    c.fillStyle='#b8bdbd';c.fillRect(0,0,320,49)
    c.fillStyle='#494b4e';c.fillRect(0,145,320,71)
-   for(let i=0;i<5;i++){
-    const x=12+i*63
+   const count=3+n%3
+   const gap=320/count
+   for(let i=0;i<count;i++){
+    const x=gap*(i+.5)-23
     c.fillStyle='#323637';c.fillRect(x,54,46,87)
     c.fillStyle='#dcdddd';c.fillRect(x+4,58,38,78)
     c.fillStyle='#65696a';c.fillRect(x+21,58,4,78);c.fillRect(x,81,46,5)
     c.fillStyle='#babcb9';c.fillRect(x-9,24,10,141)
     c.fillStyle='#363a3b';c.fillRect(x+8,137,19,43)
-    c.fillStyle='#e8e7df';c.fillRect(x-n*6,151+n*7,62,18+n*4)
+    c.fillStyle='#e8e7df';c.fillRect(x-9,151+n*7,gap-6,18+n*4)
+    if((n+i)%3===1){
+     c.fillStyle='#353336';c.beginPath();c.arc(x+19,127,10,0,2*P);c.fill()
+     c.beginPath();c.ellipse(x+19,154,17,22,0,0,2*P);c.fill()
+    }
    }
    for(let i=0;i<=n;i++){
     const x=160+(i-n/2)*94
@@ -306,14 +319,29 @@ function gallery(paint){
  })
 }
 
+// Set the print back from the lip, inside a separate lit metal channel.
+function printCase({box,face,glass,glow},print,x,z,r,w){
+ const u=Math.cos(r),v=-Math.sin(r)
+ const part=(m,k,y,d,b,h,t)=>box(m,x+u*k-v*d,y,z+v*k+u*d,b,h,t,r)
+ part(ink,0,1.49,.059,w+.078,.594,.016)
+ part(ivory,0,1.49,.069,w+.041,.548,.008)
+ face(print,x-v*.074,1.49,z+u*.074,w,.48,r)
+ for(const a of sides){
+  part(steel,a*(w/2+.033),1.49,.088,.012,.577,.069)
+  part(a>0?steel:ink,0,1.49+a*.286,.088,w+.078,.014,.069)
+ }
+ part(glow,0,1.761,.094,w+.037,.012,.029)
+ part(glass,0,1.49,.109,w+.049,.553,.004)
+}
+
 function counters(g){
- const {box,face,wash,glow,paint,label}=g
+ const {box,wash,glow,paint,label}=g
  const prints=gallery(paint)
  // The high table meets a single backlit print between the glass arches.
  box(wash,41,1.49,12.348,1.94,1.032,.056)
  box(glow,41,1.978,12.416,1.94,.034,.18)
  box(steel,41,2.035,12.432,1.94,.079,.224)
- face(prints[0],41,1.49,12.38,.82,.546)
+ printCase(g,prints[0],41,12.32,0,.82)
  // Shelf axes point into the café. Leave the west arch and both dining
  // room jambs clear, even at the ends of the bar tops.
  function shelf(x,z,r,w,n){
@@ -325,7 +353,7 @@ function counters(g){
   B(honey,1.006,.226,w,.045,.452)
   for(let i=0;i<n;i++){
    const k=((i+.5)/n-.5)*w
-   face(prints[i%3],x+u*k-v*.055,1.49,z+v*k+u*.055,.72,.48,r)
+   printCase(g,prints[(i+Math.round(z))%5],x+u*k,z+v*k,r,.72)
    stool(g,x+u*k-v*.719,z+v*k+u*.719)
   }
  }
@@ -376,13 +404,17 @@ function service({box,cyl,chrome,wash,glow,surface}){
 }
 
 function stool({box,cyl,chrome,shadow},x,z){
- shadow(x,z,.63,.54)
+ shadow(x,z,.82,.74)
+ shadow(x,z,.49,.49)
+ cyl(ink,x,.007,z,.153,.014)
+ cyl(steel,x,.072,z,.049,.048,.03)
+ cyl(ink,x,.748,z,.161,.018,.17,24)
  cyl(chrome,x,.025,z,.151,.049,.102)
  cyl(chrome,x,.39,z,.022,.71)
  cyl(ink,x,.782,z,.171,.071,.168,24)
  cyl(chrome,x,.728,z,.058,.039,.159)
  for(const a of sides){
-  box(chrome,x+a*.094,.488,z,.012,.54,.012,0,0,-a*.209)
+  box(chrome,x+a*.069,.477,z,.014,.443,.014,0,0,a*.209)
   box(chrome,x,.26,z+a*.104,.24,.013,.013)
   box(chrome,x+a*.115,.26,z,.013,.013,.218)
  }
@@ -412,6 +444,10 @@ function chair({box,chrome,shadow},x,a){
  shadow(x,z,.68,.622)
  box(0xb8672b,x,.457,z,.454,.047,.427)
  for(const s of sides){
+  for(const end of sides){
+   box(ink,x+s*.194,.011,z+end*.167,.028,.022,.071)
+   shadow(x+s*.194,z+end*.167,.104,.178)
+  }
   box(chrome,x+s*.194,.032,z,.023,.023,.439)
   box(chrome,x+s*.194,.236,z-a*.193,.022,.425,.022)
   box(chrome,x+s*.194,.656,z+a*.191,.022,.44,.022)

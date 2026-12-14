@@ -27,6 +27,52 @@ function dressedBox(map,color){
   return m
 }
 
+// P-03/04/05: carry the weathering across bed joints, keeping the widest
+// mineral range in the rough footing. Equalise the four ashlar map grounds
+// (surfaces.js) before varying the tint, so the cut itself doesn't flash.
+function coursedStone(maps){
+  function palette(colors){
+    const materials=colors.map((color,i)=>{
+      const map=maps[i%4],ground=[225,205,216,212][i%4]
+      const tint=new T.Color(color).multiplyScalar((214/ground)**2.2)
+      return new T.MeshStandardMaterial({color:tint,map,roughness:.91})
+    })
+    return (u,y,grain)=>{
+      const patch=.17*Math.sin(.82*u+.37*y)+.12*Math.sin(.43*u-1.23*y)
+      const tone=.5+patch+.54*(grain-.5)
+      const index=Math.floor(tone*materials.length)
+      return materials[Math.max(0,Math.min(index,materials.length-1))]
+    }
+  }
+  return {
+    split:palette([0x777572,0x897f79,0x8e8b87,0x998e84,0x9e9992,0xb0a596]),
+    dressed:palette([0xa19e9a,0xaaa39c,0xaba9a4,0xb1aba3]),
+    shaft:palette([0x787573,0x837c75,0x89857e,0x94897f,0x98938b])
+  }
+}
+
+// Local +Z points out of the wall. The exposed arris catches light while
+// the jamb falls into shade towards the sash, deeper beneath a projection.
+function stoneReturns(cube){
+  const shape=cube.clone(),{position,normal}=shape.attributes,colors=[]
+  for(let i=0;i<position.count;i++){
+    const front=position.getZ(i)>0
+    const light=normal.getY(i)<0?(front?.72:.16):(front?1:.24)
+    colors.push(light,light,light)
+  }
+  shape.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  const shaded=new Map()
+  return put=>(m,...args)=>{
+    if(!m.isMaterial)return put(cube,m,...args) // plain painted eaves
+    if(!shaded.has(m)){
+      const trim=m.clone()
+      trim.vertexColors=true
+      shaded.set(m,trim)
+    }
+    put(shape,shaded.get(m),...args)
+  }
+}
+
 function facadeFinishes(geometry){
   const {tex,paint,sky,outdoorRingLevel,texturedTriangles}=geometry
   const rockPalette=[0xaaa59e,0x948b84,0x878887,0x93857f,0xb5aa9a,0x7d7a75,0x99928a,0x827d77,0xaba8a3,0xa6a39f,0xb0aca6,0xaaa49e,0x928982,0xa5988c,0x807d7a,0x9c958c]
@@ -158,7 +204,7 @@ function facadeFinishes(geometry){
   })()
 
   const glazing=palaceGlazing(geometry)
-  return {ashMaps,dressedSheet,dressedBox,...vaults,stones,granite,sandstone,mould,
+  return {courses:coursedStone(ashMaps),returns:stoneReturns(geometry.cube),ashMaps,dressedSheet,dressedBox,...vaults,stones,granite,sandstone,mould,
       chalk,panes,scroll,archRing,maskStone,masks,distantMasks,maskKey,splitStone,glazing,bayGlass:glazing.bayGlass}
 }
 
@@ -225,7 +271,7 @@ const {batch,rand,cube,sphere,shapes,obj,box,orb,cyl,texturedTriangles,paint,iro
 const finishes=facadeFinishes(geometry)
 // Collect the projecting bases before Kongeporten starts the outdoor obstacle list.
 const footprints=[]
-const {stones,granite,sandstone,mould,panes,scroll,archRing,maskStone,masks,maskKey,splitStone,bayGlass}=finishes
+const {stones,granite,sandstone,mould,panes,scroll,archRing,maskStone,masks,maskKey,splitStone,bayGlass,courses,returns}=finishes
 const {glaze,submit,profile,paint:chalk}=finishes.glazing
 
 function bayPane(lo,z,round){
@@ -255,18 +301,17 @@ const courtHood=(()=>{
 })()
 const courtField=new T.CylinderGeometry(1,1,1,24,1,false,-P/2,P).rotateX(-P/2)
 // Split-faced footing below the belt, finer ashlar above it.
-const footing=[1,2,2,3,4,5,5,6,6,7,12,12,13,14,15,15]
 const footingStone={
   shape:splitStone,pitch:.72,joint:.012,bed:.014,
   depth:()=>.382+rand()*.11,
-  material:()=>stones[footing[Math.floor(rand()*footing.length)]]
+  material:courses.split
 }
 const wallStone={
   shape:cube,pitch:1.53,joint:.009,bed:.01,
   depth:()=>.418+rand()*.017,
-  material:()=>stones[8+Math.floor(rand()*4)]
+  material:courses.dressed
 }
-function stoneCourse(put,footingTop){
+function stoneCourse(put,footingTop,origin){
   return function course(a,b,y,h,level){
     if(b-a<.02)return
     const stone=y<footingTop?footingStone:wallStone
@@ -276,7 +321,8 @@ function stoneCourse(put,footingTop){
       // Draw the joint (except at the end), depth and shade before any passage clipping.
       const right=i===count-1?b:a+(i+1+(rand()-.5)*.49)*(b-a)/count
       const depth=stone.depth()
-      put(stone.shape,stone.material(),(left+right)/2,y,depth*.5-.035,right-left-stone.joint,h-stone.bed,depth)
+      const u=(left+right)/2
+      put(stone.shape,stone.material(origin+u,y,rand()),u,y,depth*.5-.035,right-left-stone.joint,h-stone.bed,depth)
       left=right
     }
   }
@@ -284,6 +330,7 @@ function stoneCourse(put,footingTop){
 function bay(x,z,w,t,grand,{door,end,lower}={}){
   const co=Math.cos(t),si=Math.sin(t)
   function put(g,m,u,y,v,l,h,d,angle=0){obj(g,m,x+u*co+v*si,y,z-u*si+v*co,l,h,d,t,0,angle)}
+  const trim=returns(put)
   function B(m,u,y,v,l,h,d,angle=0){put(m===chalk?profile:cube,m,u,y,v,l,h,d,angle)}
   function bead(m,u,y,v,l,h,d){put(sphere,m,u,y,v,l,h,d)}
   // Cut back the bond behind the court gate after drawing each stone,
@@ -296,7 +343,7 @@ function bay(x,z,w,t,grand,{door,end,lower}={}){
     }
     put(g,m,u,y,v,l,h,d)
   }
-  const course=stoneCourse(door?gateStone:put,7.7)
+  const course=stoneCourse(door?gateStone:put,7.7,x*co-z*si)
   if(end)return endBay(x,z,w,t,grand,end,B,course)
 
   const courtyard=facesCourt(x,z,t)
@@ -325,16 +372,16 @@ function bay(x,z,w,t,grand,{door,end,lower}={}){
     glaze(bayPane(lo,z,round),x,z,t,lo,top,b,n,{rise:hi-top})
     sash()
     if(round)roundHead(top,hi,r)
-    else B(granite,0,hi+.13,.34,b+.63,.24,.45)
-    B(mould,0,lo-.17,.28,b+.76,.21,.69)
-    B(granite,0,lo-.045,.32,b+.83,.123,.87)
+    else trim(granite,0,hi+.13,.34,b+.63,.24,.45)
+    trim(mould,0,lo-.17,.28,b+.76,.21,.69)
+    trim(granite,0,lo-.045,.32,b+.83,.123,.87)
     if(hood)courtPediment(hi)
     else if(lo===9.1)cornice(hi,b,round)
     if(lo===2.1)groundFloor(lo,hi)
 
     function sash(){
       for(const sign of [-1,1]){
-        B(granite,sign*(r+.125),sy,.24,.25,top-lo+.14,.51)
+        trim(granite,sign*(r+.125),sy,.24,.25,top-lo+.14,.51)
         B(mould,sign*(r+.22),sy,.48,.074,top-lo,.11)
         B(chalk,sign*(r-.04),sy,.185,.094,top-lo,.14)
         B(chalk,sign*r*.5,sy,.157,.032,top-lo,.084)
@@ -366,7 +413,7 @@ function bay(x,z,w,t,grand,{door,end,lower}={}){
     }
   }
   function cornice(hi,b,round){
-    for(let [y,span,d] of [[hi+.45,b+.69,.55],[hi+.66,b+.97,.77],[hi+.78,b+1.14,.91]])B(granite,0,y,.27,span,.15,d)
+    for(let [y,span,d] of [[hi+.45,b+.69,.55],[hi+.66,b+.97,.77],[hi+.78,b+1.14,.91]])trim(granite,0,y,.27,span,.15,d)
     if(round){
       bead(sandstone,0,hi+.47,.62,.34,.45,.19)
       for(const a of [-1,1])put(scroll,mould,a*.45,hi+.39,.65,1.5,1.55,1)
@@ -410,7 +457,7 @@ function bay(x,z,w,t,grand,{door,end,lower}={}){
       // At the north corridor keep the granite face at x=30.39, but stop
       // its buried edge at x=31.07, behind the plaster at x=31.11.
       const cut=corridor&&y===7.87 ? .12 : 0
-      B(m,mid,y,.21+cut/2,w,h,d-cut)
+      trim(m,mid,y,.21+cut/2,w,h,d-cut)
     }
   }
 }
@@ -418,6 +465,7 @@ function bay(x,z,w,t,grand,{door,end,lower}={}){
 function endFace(x,z,w,t,axes,low=false){
   const c=Math.cos(t),s=Math.sin(t),front=z===41
   function B(m,u,y,v,l,h,d){box(m,x+c*u+s*v,y,z-s*u+c*v,l,h,d,t)}
+  const trim=returns((g,m,u,y,v,l,h,d)=>obj(g,m,x+c*u+s*v,y,z-s*u+c*v,l,h,d,t))
   let left=-w/2
   for(const [i,u] of axes.entries()){
     const right=i+1<axes.length?(u+axes[i+1])/2:w/2
@@ -430,7 +478,7 @@ function endFace(x,z,w,t,axes,low=false){
     [cap-.82,.32,.82,mould],[cap-.46,.36,1.03,granite],[cap-.15,.25,1.27,mould]]){
     // On the court return at z=9 the tall wall owns the exposed flank.
     const back=z===9?0:.21-d/2,face=.21+d/2
-    B(m,0,y,(back+face)/2,w,h,face-back)
+    trim(m,0,y,(back+face)/2,w,h,face-back)
   }
 
   pilasters()
@@ -458,6 +506,7 @@ function endBay(x,z,w,t,grand,{low,left},B,course){
   const c=Math.cos(t),s=Math.sin(t)
   function put(g,m,u,y,v,l,h,d){obj(g,m,x+c*u+s*v,y,z-s*u+c*v,l,h,d,t)}
   let bottom=0,level=0
+  const trim=returns(put)
   function stonesTo(end,r=0){
     const n=Math.max(1,Math.round((end-bottom)/(end<=7.7?.46:1.05)))
     const h=(end-bottom)/n
@@ -490,7 +539,7 @@ function endBay(x,z,w,t,grand,{low,left},B,course){
       return columns/2
     }
     for(const a of [-1,1]){
-      B(granite,a*(r+.125),y,.24,.25,h+.1,.51)
+      trim(granite,a*(r+.125),y,.24,.25,h+.1,.51)
       B(mould,a*(r+.22),y,.48,.074,h,.11)
       B(chalk,a*(r-.04),y,.185,.094,h,.14)
     }
@@ -498,12 +547,12 @@ function endBay(x,z,w,t,grand,{low,left},B,course){
     transoms()
     if(rise)archedHead()
     else{
-      B(granite,0,hi+.13,.34,b+.63,.24,.45)
+      trim(granite,0,hi+.13,.34,b+.63,.24,.45)
       if(lo===9.1)for(const [v,l,d] of [[.38,2.55,.58],[.59,2.8,.77],[.72,3,.91]])
-        B(granite,0,hi+v,.27,l,.15,d)
+        trim(granite,0,hi+v,.27,l,.15,d)
     }
-    B(mould,0,lo-.17,.28,b+.76,.21,.6)
-    B(granite,0,lo-.045,.32,b+.83,.123,.68)
+    trim(mould,0,lo-.17,.28,b+.76,.21,.6)
+    trim(granite,0,lo-.045,.32,b+.83,.123,.68)
     if(lo===2.1||lo>18)for(const a of [-1,1])B(mould,a*(r+.12),lo-.38,.34,.26,.34,.45)
 
     function mullions(){
@@ -711,8 +760,8 @@ function palace(x,z,w,d,k){
 // Pedestrian link beside the palace. Half-widths in metres; the intermediate
 // partition on the lower plan (94618614) is nearer Rigsdagsgården.
 const footway={x:55.96,z:-72.5,end:4.75,mouth:.85,room:1.16,neck:.94,pier:-71.36}
-function layEastWall(put,w,rows){
-  const course=stoneCourse(put,8.4)
+function layEastWall(put,w,rows,z){
+  const course=stoneCourse(put,8.4,-z)
   let bottom=0,level=0
   function courses(end,r=0){
     const n=Math.round((end-bottom)/(end<=8.4?.41:.7))
@@ -748,6 +797,7 @@ function eastBay(x,z,w,t){
     }
     obj(g,m,x+u*co+v*si,y,z-u*si+v*co,l,h,d,t,0,a)
   }
+  const trim=returns(put)
   function B(m,u,y,v,l,h,d,a=0){put(m===chalk?profile:cube,m,u,y,v,l,h,d,a)}
   function bead(m,u,y,v,l,h,d,a=0){put(sphere,m,u,y,v,l,h,d,a)}
   // Circular segments, shared across the wing. A solid cap has a flat underside.
@@ -777,12 +827,12 @@ function eastBay(x,z,w,t){
   // Sill, crown of glazing, width, pane rows. Upper levels meet the portal bays.
   const rows=[[.68,1.84,1.93,3],[3.45,5.23,2,4],[5.97,7.5,2,3],
               [9.1,14.7,2.1,10],[16.1,17.5,1.58,3],[19.6,23.1,2.06,6]]
-  layEastWall(put,w,rows)
+  layEastWall(put,w,rows,z)
   for(const [i,row] of rows.entries())windowOpening(i,row)
   // Plinth, dentilled belt and eaves.
   for(const [y,h,d,m] of [[.28,.56,.63,mould],[.61,.12,.74,granite],[2.39,.18,.67,mould],[2.51,.072,.77,grey],
    [7.89,.082,.657,mould],[8.1,.18,.81,ash],[8.22,.08,.91,mould],[8.31,.12,1.14,ash],[8.41,.09,1.27,grey],
-   [24.4,.32,.82,mould],[24.7725,.275,1.03,granite],[24.955,.09,1.22,dark]])B(m,0,y,.21,w,h,d)
+   [24.4,.32,.82,mould],[24.7725,.275,1.03,granite],[24.955,.09,1.22,dark]])trim(m,0,y,.21,w,h,d)
   const teeth=Math.round(w/.364)
   for(let j=0;j<teeth;j++)B(ash,((j+.5)/teeth-.5)*w,7.989,.504,.193,.162,.204)
 
@@ -796,7 +846,7 @@ function eastBay(x,z,w,t){
     sash()
     transoms()
     if(cellar){
-      B(mould,0,hi+.09,.26,b+.56,.18,.46)
+      trim(mould,0,hi+.09,.26,b+.56,.18,.46)
       for(let k=-3;k<=3;k++)B(mould,k*.25,y,.295,.025,h,.029)
       return
     }
@@ -809,7 +859,7 @@ function eastBay(x,z,w,t){
       put(maskKey,grey,0,7.77,.5,.68,.49,.24)
       put(masks[Math.abs(Math.round(z))%3],maskStone,0,7.75,.634,.62,.56,.63)
     }else{
-      B(ash,0,hi+.132,.26,b+.55,.264,.51)
+      trim(ash,0,hi+.132,.26,b+.55,.264,.51)
       B(mould,0,hi+.255,.485,b+.67,.073,.131)
     }
     sill()
@@ -817,7 +867,7 @@ function eastBay(x,z,w,t){
 
     function sash(){
       for(const s of sides){
-        B(cellar?mould:ash,s*(r+.136),y,.24,.276,h+.09,.51)
+        trim(cellar?mould:ash,s*(r+.136),y,.24,.276,h+.09,.51)
         if(!cellar&&i!==4)B(mould,s*(r+.244),y,.49,.068,h+.06,.106)
         B(bar,s*(r-.04),y,.185,.092,h,.14)
       }
@@ -834,8 +884,8 @@ function eastBay(x,z,w,t){
       }
     }
     function sill(){
-      B(mould,0,lo-.151,.296,b+.76,.174,.637)
-      B(granite,0,lo-.043,.329,b+.83,.111,.803)
+      trim(mould,0,lo-.151,.296,b+.76,.174,.637)
+      trim(granite,0,lo-.043,.329,b+.83,.111,.803)
       if(i===1||i===5){
         for(const s of sides){
           B(ash,s*(r+.19),lo-.307,.375,.31,.381,.36)

@@ -7,6 +7,10 @@ const sides=[-1,1]
 
 export function buildOffices(geometry,timber,rooms,windowLight){
   const {box,face}=geometry
+  // Lighter cut of the same oak in the borrowed hall light.
+  const lining=timber.panelFinish(0x98643f,.43)
+  lining.emissive.setHex(0x241811)
+  const joinery={...timber,lining,field:timber.raisedField(lining,.46)}
   const carpet=officeCarpet(geometry.paint)
   for(const wing of officeWings){
     const {front,doors,rooms:row}=wing
@@ -17,14 +21,14 @@ export function buildOffices(geometry,timber,rooms,windowLight){
     let left=start
     for(const x of doors){
       wall(box,7.33,left,x-1,true)
-      entrance(geometry,timber,rooms,x,front)
+      entrance(geometry,joinery,rooms,x,front)
       left=x+1
     }
     wall(box,7.33,left,end,true)
     for(const room of row)windowWall(geometry,windowLight,room)
   }
   for(const part of partitions)partition(box,timber,part)
-  furnishOffices(geometry,timber)
+  furnishOffices(geometry,joinery)
 }
 
 // Pale field, low painted dado and a stepped shadow just below the ceiling.
@@ -55,7 +59,8 @@ function partition(box,{oak,edge},{at,start,end,cross,gap}){
   }
 }
 
-function entrance({box,orb,shadow},{oak,walnut,brass,edge},{marble},x,front){
+function entrance({box,orb,shadow},wood,{marble},x,front){
+  const {oak,walnut,brass,edge}=wood
   // Both hall slabs end at depth 7. The jambs run from the arched
   // opening through the old backing and meet the inside architrave.
   const near=front+.49,far=7.43,z=-(near+far)/2,length=far-near
@@ -63,13 +68,19 @@ function entrance({box,orb,shadow},{oak,walnut,brass,edge},{marble},x,front){
   for(const d of [near,far])box(brass,x,.043,-d,1.69,.005,.026)
   box(putty,x,3.85,-7.33,2,2.3,.16)
   box(walnut,x,2.61,z,2,.18,length)
+  reveal(box,wood,x,near,far)
   for(const d of [near,far]){
+    box(walnut,x,2.737,-d,2.18,.042,.151)
     box(edge,x,2.642,-d,2.12,.176,.13)
     box(oak,x,2.754,-d,2.24,.05,.18)
   }
   for(const a of sides){
     box(oak,x+a*.938,1.28,z,.19,2.5,length)
-    for(const d of [near,far])box(edge,x+a*.928,1.29,-d,.19,2.52,.137)
+    for(const d of [near,far]){
+      box(edge,x+a*.928,1.29,-d,.19,2.52,.137)
+      box(wood.lining,x+a*.924,1.29,-d,.112,2.52,.154)
+      box(walnut,x+a*1.014,1.29,-d,.023,2.52,.168)
+    }
     // Panel each face of the oak leaf, folded into the deep reveal.
     const u=x+a*.781,v=-near-.42
     box(oak,u,1.28,v,.082,2.45,.825)
@@ -84,6 +95,26 @@ function entrance({box,orb,shadow},{oak,walnut,brass,edge},{marble},x,front){
     orb(brass,u-a*.119,1.16,v-.33,.066,.042,.044)
   }
   shadow(x,z,2.12,length+.41,.047)
+}
+
+// Only the long throats have a full bay beyond the folded doors.
+// Leave the short returns clear of the backs of the leaves.
+function reveal(box,{lining,walnut,edge,field},x,near,far){
+  const start=near+.87,span=far-start,z=-(start+far)/2
+  for(const a of sides){
+    box(edge,x+a*.821,1.276,-near,.027,2.492,.071)
+    box(lining,x+a*.829,1.276,-far,.044,2.492,.089)
+    box(lining,x+a*.422,2.522,-(near+far)/2,.837,.029,far-near)
+    if(span<.52)continue
+    for(const d of [start,far-.077])box(edge,x+a*.834,1.277,-d,.04,2.494,.069)
+    for(const y of [.123,.91,2.441])box(lining,x+a*.835,y,z,.028,.093,span-.065)
+    for(const [y,h] of [[.515,.66],[1.676,1.41]]){
+      box(walnut,x+a*.839,y,z,.016,h,span-.179)
+      for(const b of sides)
+        field(x+a*.829,y,z+b*(span-.19)/4,(span-.242)/2,h-.029,.022,-a*P/2)
+    }
+  }
+  for(const d of [near,far,start])box(edge,x,2.502,-d,1.638,.034,.054)
 }
 
 function windowWall({box,face},windowLight,{from,to,windows}){
