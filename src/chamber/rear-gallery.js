@@ -281,13 +281,19 @@ for(let i=0;i<position.count;i++){
  uv.setY(i,1-drop/4)
 }
 cloth.computeVertexNormals()
-const staff=new T.CylinderGeometry(.032,.046,3.7,16)
+// R-dais1 centres the press flag over the clock. The four lights in
+// F-e62 have no deep fin between them. Fit a longer staff to the centre
+// pier instead, keeping the hanging silk clear of the chairs below.
+const staff=new T.CylinderGeometry(.032,.046,1,16)
 for(const s of [-1,1]){
- const at=t=>[s*(12.96-dx*t),8.25+dy*t,0]
- box(chamberFinish.walnut,s*12.88,8.25,0,.24,.68,.37)
- box(chamberFinish.brass,s*12.74,8.25,0,.055,.54,.27)
- obj(staff,chamberFinish.walnut,...at(1.85),1,1,1,0,0,s*(P/2-angle))
- for(const t of [.32,1.48,3.48,3.64])orb(chamberFinish.brass,...at(t),.063,.063,.063)
+ const press=s===1,z=press?3:0
+ const extension=press?(14.85-12.96)/dx:0
+ const at=t=>[s*(12.96-dx*t),8.25+dy*t,z]
+ const [x,y]=at(-extension)
+ box(chamberFinish.walnut,x-s*.08,y,z,.24,.68,.37)
+ box(chamberFinish.brass,x-s*.22,y,z,.055,.54,.27)
+ obj(staff,chamberFinish.walnut,...at((3.7-extension)/2),1,3.7+extension,1,0,0,s*(P/2-angle))
+ for(const t of [.32-extension,1.48,3.48,3.64])orb(chamberFinish.brass,...at(t),.063,.063,.063)
  orb(chamberFinish.brass,...at(3.74),.098,.098,.098)
  obj(cloth,silk,...at(0),1,1,1,s===1?P:0)
 }

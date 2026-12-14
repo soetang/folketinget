@@ -550,9 +550,8 @@ function buildSideDeck(wall,geometry,finish,back){
   rail(cream,s*7.95,8.04,.04-depth/2,.1,7.91,depth+.08)
   rail(walnut,s*7.83,4.72,-depth/2+.18,.14,.8,depth+.36)
  }
- // Return plaster to the existing flag brackets.
- rail(cream,royal?3:-3,9.12,-depth/2,.41,5.55,depth)
  if(royal){
+  rail(cream,3,9.12,-depth/2,.41,5.55,depth)
   rail(cream,0,10.117,-.805,5.24,3.626,1.61)
  }else{
   for(const u of [-5.4,-1.8,1.8,5.4]){
