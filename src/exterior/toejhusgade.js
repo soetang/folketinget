@@ -81,23 +81,43 @@ function finishes(g,{dressedBox,linkBed}){
 
 // S0, S6 and S10: broken patches at the bed and longer streaks by pipes.
 // One world-space strip covers both stable ranges without a repeating comb.
+const plinthRuns=[[41.39,crossStart,0,.014],[crossEnd,wicket-opening,.014,0],[wicket+opening,148.2,0,0]]
+function plinthCourses(c,w){
+  // Keep block-to-block variation at the masonry joints, independent
+  // of the weathering seed used by the rest of the street.
+  let seed=746
+  for(const [a,b] of plinthRuns){
+    for(const row of [0,1]){
+      const n=Math.round((b-a)/(row?1.32:1.04)),pitch=(b-a)*w/(108*n)
+      for(let i=0;i<n;i++){
+        seed=seed*16807%2147483647
+        const x=(a-41)*w/108+i*pitch,y=row?0:56
+        c.fillStyle=seed%2?'#76604713':'#fff9e414'
+        c.fillRect(x,y,pitch,row?36:72)
+        c.fillStyle='#fffae434';c.fillRect(x+1,y,1,row?36:72)
+      }
+    }
+  }
+}
+
 function plinthWear(paint,rnd){
-  const w=2048,h=128
+  const w=4096,h=128
   const map=paint(w,h,c=>{
     c.fillStyle='#b4ada1';c.fillRect(0,0,w,h)
+    plinthCourses(c,w)
     function patch(z,height){
       const x=(z-41)*w/108
       for(let j=0;j<52;j++){
         const d=rnd()-.5,rise=height*(1-1.6*Math.abs(d))*(.36+.64*rnd())
-        c.fillStyle=j%4?'#302e271a':'#d7cdb91a'
-        c.fillRect(x+16*d,h-rise-rnd()*9,1+rnd()*2,rise)
+        c.fillStyle=j%4?'#302e2711':'#d7cdb91a'
+        c.fillRect(x+32*d,h-rise-rnd()*9,2+rnd()*4,rise)
       }
     }
     for(let i=0;i<148;i++)patch(41+108*rnd(),9+85*rnd()**3)
     for(const [a,b] of [[41,95],[95,148.2]])for(const bay of [3,7,11])
       patch(a+(b-a)*bay/13-.53,118)
     for(let i=0;i<35000;i++){
-      c.fillStyle=i%2?'#332f242a':'#ffffee32'
+      c.fillStyle=i%2?'#332f240a':'#ffffee10'
       c.fillRect(w*rnd(),h*rnd(),1,1+rnd()*3)
     }
   })
@@ -156,8 +176,9 @@ function windows({box,face},m,x,s){
     face(pane,x+s*.111,y,z,w,h,s*P/2)
     for(const a of [-1,1])box(trim,x+s*.107,y,z+a*(w+.15)/2,.24,h+.26,.12)
     if(s>0){
-      box(shade,x+.16,y-h/2-.116,z,.4,.11,w+.49)
-      box(coping,x+.17,y-h/2-.04,z,.43,.056,w+.52)
+      box(0x9b9082,x+.12,y-h/2-.095,z,.292,.077,w+.39)
+      box(0x807566,x+.161,y-h/2-.079,z,.25,.022,w+.42)
+      box(coping,x+.13,y-h/2-.04,z,.355,.056,w+.45)
       box(shade,x+.11,y+h/2+.189,z,.27,.043,w+.41)
     }else box(trim,x-.13,y-h/2-.09,z,.32,.16,w+.45)
     box(trim,x+s*.085,y+h/2+.088,z,.21,.17,w+.32)
@@ -200,7 +221,7 @@ function stableFront(g,m,block){
   stableBays(g,m,block)
   // Return the dressed stone past the wash at each crossing jamb.
   // Keep the stained panels on their original spacing.
-  for(const [a,b,left,right] of [[41.39,crossStart,0,.014],[crossEnd,wicket-opening,.014,0],[wicket+opening,148.2,0,0]]){
+  for(const [a,b,left,right] of plinthRuns){
     const d=b-a,run=d+left+right,center=(a+b+right-left)/2
     box(m.base,west,.315,center,.36,.63,run)
     box(m.base,west,1.52,center,.35,1.5,run)
@@ -209,7 +230,7 @@ function stableFront(g,m,block){
     for(let row=0;row<2;row++){
       const n=Math.round(d/(row?1.32:1.04)),pitch=d/n
       for(let i=0;i<n;i++)box(m.stained,west+.188,row?2.06:1.19,a+(i+.5)*pitch,
-        .045,row?.425:.856,pitch-.015)
+        .045,row?.421:.851,pitch-.015)
     }
   }
   box(g.green,74.55,12.58,68,10.58,.26,54,0,0,-.16)
