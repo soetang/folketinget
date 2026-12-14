@@ -6,7 +6,7 @@ import * as T from 'three'
 const seam=5.61,axis=-59,half=1.6,spring=5.84
 const foot=10.8,count=13,going=.32,top=foot+count*going
 const low=1.26,high=3.23,rise=(high-low)/count
-const portal=16.48,door=portal+.5
+const portal=16.48,threshold=16.18
 const pairs=[6.32,10.06],sides=[-1,1]
 
 // Continuous eye travel over the stone nosings, as on Hovedtrappen.
@@ -15,7 +15,7 @@ export function tingStairHeight(x){
 }
 
 export function tingStairOpen(x,z){
- if(x<seam||x>door-.3)return false
+ if(x<seam||x>threshold)return false
  const offset=Math.abs(z-axis)
  if(x>portal-.46)return offset<.55
  for(const center of pairs)if(Math.abs(x-center)<.86)return offset<1
@@ -38,7 +38,7 @@ export function buildTingStair(geometry,{ashMaps}){
   }
  }
  landing(seam,foot,low,8)
- landing(top,door,high,3)
+ landing(top,portal,high,3)
  for(const s of sides){
   const x=(seam+portal)/2,w=portal-seam
   box(pale,x,(spring+1)/2,axis+s*1.72,w,spring-1,.24)
@@ -126,18 +126,16 @@ function vault(geometry,map){
  submit()
 }
 
-// A deep, shadowed opening under a projecting stone head. Close the
-// recess on the landing itself; the rooms behind it are outside this walk.
+// Stop the reveal flush with the return beside the shaft.
 function doorway(box,ash,edge,base,pale){
- const head=high+2.55,x=(portal+door)/2
+ const head=high+2.55,x=portal-.021
  for(const s of sides){
-  box(pale,x,high+1.175,axis+s*1.25,door-portal,2.75,.7)
+  box(pale,x,high+1.175,axis+s*1.25,.058,2.75,.7)
   box(ash,portal-.06,high+1.275,axis+s,.12,2.55,.24)
   box(edge,portal-.13,high+1.275,axis+s*1.09,.06,2.55,.06)
   box(base,portal-.08,high+.15,axis+s,.16,.3,.28)
  }
- box(pale,x,head+.85,axis,door-portal,1.7,3.2)
+ box(pale,x,head+.85,axis,.058,1.7,3.2)
  box(ash,portal-.09,head+.105,axis,.18,.21,2.34)
  box(edge,portal-.145,head+.25,axis,.29,.08,2.52)
- box(0x1a1614,door+.06,high+1.275,axis,.12,2.55,1.8)
 }

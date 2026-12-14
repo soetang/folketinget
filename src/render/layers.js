@@ -170,6 +170,7 @@ function updateRoofSeams(p){
 function drawMainFloors(x,z,outside){
  const foyer=nearFoyer(walkState,z)
  if(!outside&&foyer)drawLayer(out,false,courtyardClip)
+ if(!outside&&nearGateLobby(walkState,x,z))drawGateView(x,z)
  drawLayer(ground,false)
  // A narrow view through both stair wells reaches the chamber on the first step.
  const showHall=hallInReach(walkState,x,z)
@@ -187,12 +188,19 @@ function drawMainFloors(x,z,outside){
 
 // Both ends of the vaulted passage look outside. The fitted openings
 // in the west range allow a single exterior draw from either threshold.
+function drawGateView(x,z){
+ drawLayer(out,false,gateClip)
+ if(x<17.5&&z> -60)drawLayer(royal.arrival,false)
+}
 function drawRoyal(x,z){
  publicGallery.visible=false
  const upper=walkState.upper
  // The first landing looks straight across the carriageway. The next
  // turn under the gallery hides both the street and the upper rooms.
- if(!upper&&(z> -33||x> -18))drawLayer(out,false)
+ if(!upper&&(z> -33||x> -18)){
+  drawLayer(out,false)
+  if(seesGateStair(x,z))drawLayer(ground,false,returnClip)
+ }
  const showSuite=upper||atRoyalStair(x,z)
  if(!upper||z< -55)drawLayer(royal.arrival,!showSuite)
  if(showSuite)drawLayer(royal.suite,true)
@@ -200,6 +208,7 @@ function drawRoyal(x,z){
 function drawPalace(x,z){
  if(walkState.mode==='outside'&&seesRoyalPassage(x,z)){
   drawLayer(out,false)
+  if(seesGateStair(x,z))drawLayer(ground,false,returnClip)
   drawLayer(royal.arrival,true)
   return
  }
@@ -327,6 +336,16 @@ function atEastVestibule(walkState,x,z){
 const courtyardClip=[new T.Plane(new T.Vector3(1,0,0),-54.5)]
 const lowerClip=[new T.Plane(new T.Vector3(0,-1,0),8.4)]
 const westClip=[new T.Plane(new T.Vector3(-1,0,0),44.11)]
+// Only the first turn can be seen up the long gate stair. Keep the
+// exterior shell behind that turn out of the occupied lift lobby.
+const gateClip=[new T.Plane(new T.Vector3(-1,0,0),16.5)]
+const returnClip=[new T.Plane(new T.Vector3(-1,0,0),18)]
+function seesGateStair(x,z){
+ return Math.abs(x)<18&&Math.abs(z+59)<5
+}
+function nearGateLobby(state,x,z){
+ return !state.upper&&x<26.5&&z< -58
+}
 function atRoyalStair(x,z){
  return x> -35&&x< -17.7&&z< -48&&z> -61.7
 }

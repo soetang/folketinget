@@ -1,3 +1,5 @@
+import {gateHeight} from './gate-route.js'
+
 // Fællessalen, measured from the centre towards the frieze (-X).
 // Q-faelles-hall0 and R-plan-94618610: fit the six edges between
 // the panelled cheeks to the model's column spacing. Rise inferred.
@@ -6,7 +8,8 @@ export const stageRise=nosings.length*riser, halfFlight=1.63, wingFront=8.42
 
 export function groundFloor(x,z){
   const side=Math.abs(z+69)
-  if(x<30)return 2.43 // Side-stair lobby beyond the west wall of Fællessalen.
+  if(x<17.65)return gateHeight(x,z)
+ if(x<30)return 2.43 // Side-stair lobby beyond the west wall of Fællessalen.
   if(side>7.4||x>41-nosings[0])return 2.43
   if(side>halfFlight)return x<=41-wingFront?2.43+stageRise:2.43
   let steps=0

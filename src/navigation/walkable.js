@@ -1,4 +1,5 @@
 import {folketingZ,landstingZ} from '../vandrehallen/landing-plan.js'
+import {gateOpen,gateSill} from './gate-route.js'
 import {stairBlocksLobby} from './box-route.js'
 import {apronToe,stairRun} from './elevation.js'
 import {tingStairOpen} from '../exterior/ting-stair.js'
@@ -137,7 +138,7 @@ export function walkableAreas({
  // Ground floor: Fællessalen, the side-stair lobby and Forhallen.
  function groundValid(x,z){
   const d=Math.abs(x-41)
-  if(atLiftLobby(x,z))return true
+  if(gateSill(x,z)||atLiftLobby(x,z))return true
   if(z< -61.6)return !assemblyFurniture(x,z)
   if(z< -60.4)return d<1.07
   if(Math.abs(z+52.25)<.65)return d<.61
@@ -149,7 +150,8 @@ export function walkableAreas({
  }
  // Alongside the foyer, not through the raised end of Fællessalen.
  function atLiftLobby(x,z){
-  if(between(x,18.23,25.34)&&z> -64.84)return z< -61.55||x>23&&z< -59.1
+  if(gateOpen(x,z))return true
+  if(between(x,18.23,25.34)&&z> -64.84)return z< -61.55||besideLift(x,z)
   if(between(x,25.2,28.9)&&Math.abs(z+63.1)<.51)return true
   if(between(x,28,37.72)&&Math.abs(z+56.75)<.51)return true
   return stairReturn(x,z)
@@ -337,4 +339,9 @@ export function walkableAreas({
  }
 
  return {outsideValid,groundValid,upperValid}
+}
+
+// Allow the full lower stair lane to step back onto the flat apron.
+function besideLift(x,z){
+ return x>=22.93&&z< -59.3
 }

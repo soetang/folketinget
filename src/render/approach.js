@@ -4,7 +4,7 @@ import {prepareRoom} from '../visibility.js'
 // single small slice. When a room is ready, move on to its next neighbour.
 export function approachRooms(state,{ground,visitor,interior,hall,royal,redHall}){
  const foyer=[ground,visitor,interior],stairs=[hall,redHall,ground],corridor=[visitor,hall]
- const landings=[interior,ground,hall,visitor],gate=[royal.arrival],palace=[royal.arrival,royal.suite]
+ const landings=[interior,ground,hall,visitor],gate=[royal.arrival,ground],palace=[royal.arrival,royal.suite,ground]
  function outside(x,z){
   if(x>53&&Math.abs(z+18.5)<41)return foyer
   if(x<31&&z<26&&z> -95)return gate

@@ -43,7 +43,7 @@ export function buildNave(geometry,timber,rooms,{pmFrames,pmPrints,basket}){
   buildLandstingBay(geometry,timber,rooms,floor)
   buildPortraitBay(geometry,timber,rooms,{floor,arcade,lunettes,basket,pmFrames,pmPrints})
 
-  for(const x of stairLights)basket(x,0,stairHoop,10)
+  for(const x of stairLights)basket(x,0,stairHoop,10,1,10)
   basket(0,hearthLight.z,hearthLight.hoop,6.61,hearthLight.scale)
   return windows
 }

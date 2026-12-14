@@ -275,11 +275,10 @@ function stairReturn(geometry,timber,oak){
   box(white,-40.75,2.795,15.18,1.5,.17,.46)
   box(white,-40.75,3.95,15.045,1.5,2.14,.19)
   box(oak,-41.525,4.90,16.15,.05,.14,1.48)
-  box(white,-40.07,1.44,16.15,.14,2.88,1.48)
   box(white,-40.75,2.84,16.15,1.5,.08,1.48)
   box(white,-36.91,3.96,16.95,.14,7.92,3.55)
   box(white,-39.24,7.98,16.95,4.52,.12,3.55)
-  box(oak,-37.615,1.2625,16.95,1.27,2.525,3.08)
+  box(oak,-37.615,2.3875,16.95,1.27,.275,3.08)
   for(const s of [-1,1])stairFlight(geometry,timber,oak,s)
   courtLanding(geometry,timber)
   galleryPassage(geometry,timber,oak)
@@ -291,7 +290,7 @@ function stairFlight({box,cyl},{white,walnut,brass},oak,s){
   const rise=4.99/28,v=16.95+s*.77
   for(let i=0;i<13;i++){
     const u=-41.375+i*.25,y=2.525-s*(13-i)*rise
-    const base=s<0&&i<6?2.88:0
+    const base=s<0?(i<6?2.88:2.25):0
     box(oak,u,(base+y)/2,v,.25,y-base,1.48)
     box(walnut,u-s*.119,y-.016,v,.05,.034,1.48)
   }

@@ -28,6 +28,7 @@ function test(name, fn) {
 
 const assertHall = s => assert(s.hall, 'missing hall')
 const assertSceneForLayer = {
+  lobby: s => assert(s.ground&&s.interior&&!s.riding,'missing side stair or upper landing'),
   arrival: s => assert(s.arrival,'missing Drabantsalen'),
   royal: s => assert(s.royal,'missing royal suite'),
   gallery: assertHall,
@@ -546,6 +547,33 @@ trip('Kongeporten / facing the opposite stairs from the royal side',[
  [-5.4,-59,'outside',1.26],[0,-59,'outside',0],[5.5,-59,'outside',1.26],
  [10.7,-59,'outside',1.26],[15.1,-59,'outside',3.23]
 ],()=>assert(!app.valid(19,-59),'walked through the far doorway'))
+test('Kongeporten / through the lower lobby and both staircases to Kongelogen and back',()=>{
+  app.follow('#kongeporten')
+  at(step(),'outside',0,16)
+  const route=[
+    [0,-59,'outside',0],[10.7,-59,'outside',1.26],[15.1,-59,'outside',3.23],
+    [17.01,-59,'ground',3.23],[17.01,-61.4,'ground',2.83],[17.01,-63.1,'ground',2.43],
+    [20.1,-63.1,'ground',2.43,13],[23.28,-63.1,'ground',2.43],
+    [23.28,-59,'lobby',2.43],[23.28,-54,'lobby',5.43],[24.82,-54,'lobby',5.43],
+    [24.82,-59,'lobby',8.43],[24.82,-60.45,'upper',8.43],[23.28,-60.45,'upper',8.43],
+    [23.28,-56.2,'box',10.925],[24.82,-56.2,'box',10.925],[24.8,-70,'box',13.42],
+    [26.19,-70,'box',13.27],[26.19,-68.13,'box',13.27],[27.05,-68.13,'box',13.12]
+  ]
+  function leg(point){
+    const s=walk(point,{precise:point[2]!=='outside'})
+    if(s.x>=10&&s.x<=21)assert(s.outside&&s.ground,'open gate scene seam')
+    if(s.x>=10&&s.x<=17.3&&s.z> -60)assert(s.arrival,'missing opposite stair')
+    if(s.mode==='lobby'){
+      assert.equal(s.place,'Trappen ved paternosteren')
+      assert(!app.valid(24.05,-56),'crossed stair spine')
+    }
+  }
+  for(const p of route)leg(p)
+  assert(state().action&&state().hall,'no seat at the end of the walk')
+  for(const p of route.slice(0,-1).reverse())leg(p)
+  walk([0,-52,'outside',0,16])
+})
+
 test('royal suite / salons, great hall and both library doors',()=>{
   app.visit(29)
   step()

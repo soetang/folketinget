@@ -50,7 +50,9 @@ function leaf(){
  return g
 }
 
-function basket(x,z,y,H,size=1){
+// Looking up from CjVUiJToo_v_N6jWDsQlSg, the stair baskets carry
+// ten outer opals, five below and two cast ribs per outer bay.
+function basket(x,z,y,H,size=1,arms=8){
 const {bronze,patina,gilt,opal}=basket.finish??=finishes()
 // All profiles are in metres, relative to the main hoop.
 function turned(key,m,profile,n=16){
@@ -111,11 +113,12 @@ function upperBasket(){
  const crest=curl('basketCrest',bronze,.011,[
   [.78,.09],[.837,.16],[.901,.145],[.913,.078],[.85,.064],[.849,.113],[.88,.113]
  ],12)
- for(let i=0;i<24;i++){
-  const t=i*P/12
+ const ribsPerArm=arms===10?2:3
+ for(let i=0;i<arms*ribsPerArm;i++){
+  const t=i*2*P/(arms*ribsPerArm)
   obj(rib,gilt,x,y,z,size,size,size,t)
   if(i%2===0)scroll(t)
-  if(i%3===0){
+  if(i%ribsPerArm===0){
    stay(t);crest(t)
    orb(gilt,x+size*.39*Math.sin(t),y+size*.6,z+size*.39*Math.cos(t),.027*size,.049*size,.027*size)
    lamp(.9,-.3,t,1)
@@ -144,8 +147,8 @@ function lowerBasket(){
   [.071,-.992],[.073,-.946],[.092,-.911],[.074,-.89],[.028,-.828],[.017,-.49],[0,-.49]
  ])()
  const hook=curl('basketHook',gilt,.009,[[.3,-.694],[.312,-.738],[.312,-.792]],4)
- for(let i=0;i<4;i++){
-  const t=P/4+i*P/2
+ for(let i=0;i<arms/2;i++){
+  const t=(2*i+1)*2*P/arms
   hook(t);lamp(.312,-.839,t,.77)
  }
 }

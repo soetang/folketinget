@@ -1,3 +1,5 @@
+import {gateOpen,gateSill} from './navigation/gate-route.js'
+import {lobbyEntry,lobbyStairOpen,lobbyExit,lobbyStairHeight} from './navigation/lobby-route.js'
 import {boxSeats} from './chamber/box-seats.js'
 import {boxFloor,boxOpen,entry as atBoxStair,leavingStair} from './navigation/box-route.js'
 import {chamberSession,speakerRise} from './chamber/session.js'
@@ -440,6 +442,7 @@ function groupRoomClear(x,gap){
  return x<3.85||x>9.11||gap>4.23
 }
 function valid(x,z,from){
+ if(mode==='lobby')return lobbyStairOpen(x,z)
  if(mode==='box')return !loge.seated&&(boxOpen(x,z)||leavingStair(x,z))
  if(mode==='royal')return royal.valid(upper,x,z)
  if(mode==='red')return redValid(x,z)
@@ -448,12 +451,13 @@ function valid(x,z,from){
 }
 function mainRouteOpen(x,z,from){
  if(riding||waiting)return false
- if(mode==='outside')return atRoyalGate(x,z)||outsideValid(x,z,from)
+ if(mode==='outside')return gateSill(x,z)||atRoyalGate(x,z)||outsideValid(x,z,from)
  return insideValid(x,z)
 }
 function insideValid(x,z){
  if(upper&&atBoxStair(x,z))return true
  if(stair)return Math.abs(x-41)<1.42
+ if(lobbyEntry(x,z,upper))return true
  return upper?upperValid(x,z):groundValid(x,z)
 }
 
@@ -503,8 +507,23 @@ function boxTransition({x,z}){
  }
  return false
 }
+// The return flight is directly below the stair to Kongelogen.
+// Only switch floors after clearing the last nosing on either apron.
+function lobbyTransition({x,z}){
+ if(mode==='lobby'){
+  const exit=lobbyExit(x,z)
+  if(exit){upper=exit==='upper';mode='inside'}
+  return true
+ }
+ if(mode!=='inside'||!lobbyEntry(x,z,upper))return false
+ mode='lobby'
+ return true
+}
+function stairTransition(p){
+ return lobbyTransition(p)||boxTransition(p)
+}
 function moveLayer(p){
- if(boxTransition(p))return
+ if(stairTransition(p))return
  if(mode==='royal')return royalLanding(p)
  if(mode==='red'){
   if(p.z<redDoorZ){mode='visitor';visitorLayer='return'}
@@ -519,10 +538,10 @@ function moveLayer(p){
 
 function enterPalace(x,z){
  if(atRoyalGate(x,z)&&!outsideRoyalWing(x,z))mode='royal'
- else if(atFoyerThreshold(x,z))mode='inside'
+ else if(atFoyerThreshold(x,z)||gateOpen(x,z))mode='inside'
 }
 function leaveFoyer(x,z){
- if(x>54.5){mode='outside';return true}
+ if(x>54.5||gateSill(x,z)&&x<16.18){mode='outside';return true}
  if(Math.abs(x-48)<.93&&z<=-25.5&&z> -26){
   mode='visitor'
   visitorLayer='lower'
@@ -544,11 +563,15 @@ function updateGrandStair(x,z){
 }
 
 function height(p){
+ if(mode==='lobby')return lobbyStairHeight(p.x,p.z)
  if(mode==='box')return boxFloor(p.x,p.z)
  if(mode==='royal')return royalHeight(upper,p.x,p.z)
  if(mode==='red')return redFloor
  if(visitorLayer)return visitorFloor(visitorLayer,p)
  if(mode==='outside')return outdoorHeight(p)
+ return mainFloor(p)
+}
+function mainFloor(p){
  if(riding)return 2.43+rideHeight
  if(stair)return stairHeight(p.z)
  return upper?8.43+speakerRise(p.x-41,p.z+73):groundFloor(p.x,p.z)
