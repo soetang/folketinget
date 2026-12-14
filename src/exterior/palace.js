@@ -269,6 +269,8 @@ function balconyPosts(k){
 export function buildPalace(geometry,{out}){
 const {batch,rand,cube,sphere,shapes,obj,box,orb,cyl,texturedTriangles,paint,iron,dark,stone}=geometry
 const finishes=facadeFinishes(geometry)
+// Collect the projecting bases before Kongeporten starts the outdoor obstacle list.
+const footprints=[]
 const {stones,granite,sandstone,mould,chalk,panes,scroll,archRing,maskStone,masks,maskKey,splitStone,bayGlass}=finishes
 
 function bayPane(lo,front,round){
@@ -432,7 +434,10 @@ function bay(x,z,w,t,grand,{door,end,lower}={}){
     B(bayGlass[0],0,.81,.59,1.78,1.14,.05)
     for(const u of [-.89,-.445,0,.445,.89])B(chalk,u,.81,.637,u===0?.085:.047,1.17,.08)
     for(const y of [.23,.61,1,1.39])B(chalk,0,y,.634,1.84,.054,.072)
-    B(granite,0,.135,.58,2.09,.12,.37)
+    const width=2.09,depth=.37
+    B(granite,0,.135,.58,width,.12,depth)
+    // The sill projects beyond the bars. Return its footprint with the bay.
+    footprints.push([x+.58*si,z+.58*co,t?depth:width,t?width:depth])
   }
   function northCorridor(){return courtyard&&x===31&&z> -45&&z< -21.5}
   function stringCourses(){
@@ -978,7 +983,7 @@ for(const k of [-1,1]){
   batch.seed=k<0?2004915923:903327752
 }
 streetFacades()
-return {...finishes,seamBox,palaceSeam,palace,footway,courtAxes,westAxes,eastAxes}
+return {...finishes,footprints,seamBox,palaceSeam,palace,footway,courtAxes,westAxes,eastAxes}
 
 function courtRange(k){
   // The two transverse stairs under the tower run through the backing

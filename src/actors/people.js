@@ -518,12 +518,14 @@ export function populateScenes(geometry,rooms,{out,hall,pmPreview,ground,lifts,v
   out.add(raisedWalk)
   const cloth=wovenCloth()
 
+  let chamberSpeaker
   function person(scene,x,z,t,range=0,speaker=false){
     const rig=buildRig(cloth,rand,speaker)
     const {root,mesh,look}=rig
     const contact=new T.Mesh(plane,shade)
     contact.rotation.x=-P/2;contact.scale.set(1.05,1.42,1);contact.position.y=.014
     root.add(mesh,contact);root.scale.setScalar(look.scale);scene.add(root)
+    if(speaker)chamberSpeaker=root
     const animate=speaker?speakerPose(rig,x,z):walkerPose(rig,contact,actorView,x,z,t,range)
     animate(0,false)
     bodyPose.set(root,animate)
@@ -531,7 +533,7 @@ export function populateScenes(geometry,rooms,{out,hall,pmPreview,ground,lifts,v
   }
 
   placePeople(person,{out,raisedWalk,hall,interior,ground})
-  return {actorView,actorMatrix,bodyPose,walkers,movingRoots}
+  return {actorView,actorMatrix,bodyPose,walkers,movingRoots,chamberSpeaker}
 }
 
 function placePeople(person,{out,raisedWalk,hall,interior,ground}){

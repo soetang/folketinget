@@ -378,6 +378,42 @@ test('chamber aisle / dais and desks / lobby / re-entry', () => {
   chamber(walk([41,-64.1,'upper',8.43,5]))
 })
 
+test('Talerstolen / walk up, speak, leave the microphone and descend',()=>{
+  app.follow('#talerstolen')
+  at(step(),'upper',8.43,5)
+  const stairs=[[44.02,-74.45,8.43],[44.02,-75.99,9.2],[42.74,-75.99,9.2]]
+  for(const [x,z,y] of stairs)walk([x,z,'upper',y,5],{precise:true})
+  assert(!app.valid(42.74,-75.4),'walked through the lectern')
+  assert(!app.valid(43.6,-75.1),'entered through the handrail')
+  assert.match($('enter').textContent,/Hold tale/)
+  tap('KeyE')
+  step()
+  assert.match($('enter').textContent,/Afslut tale/)
+  for(const [x,z,y] of stairs.slice(0,2).reverse())walk([x,z,'upper',y,5],{precise:true})
+  assert(!state().action)
+  walk([44.02,-73,'upper',8.43,5])
+  walk([41,-73,'upper',8.43,5])
+  walk([41,-64.1,'upper',8.43,5])
+})
+
+test('Spørgetime / table, both sides, microphone and restoration of the aisle',()=>{
+  $('questionTime').click()
+  assert.equal(app.hash(),'#spoergetime')
+  at(step(),'upper',8.43,5)
+  assert(!app.valid(41,-73),'missing movable table')
+  $('enter').click()
+  step()
+  assert.match($('enter').textContent,/Afslut tale/)
+  $('enter').click()
+  step()
+  assert.match($('enter').textContent,/Hold tale/)
+  for(const [x,z] of [[40.02,-72.15],[41.95,-72.15],[41.95,-73.86],[40.02,-73.86],[40.02,-73]])
+    walk([x,z,'upper',8.43,5],{precise:true})
+  app.follow('#folketingssalen')
+  chamber(step())
+  assert(app.valid(41,-73),'table still in ordinary chamber')
+})
+
 test('destination links and fallback',()=>{
   const hashes = new Set()
   for (const [i,button] of $('destinations').children.entries()) {

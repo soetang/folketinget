@@ -1,3 +1,4 @@
+import {chamberSession,speakerRise} from './chamber/session.js'
 import {createRoyalWing,royalStops,atRoyalGate,royalHeight} from './royal/wing.js'
 import {castingFinishes} from './render/bronze.js'
 import {groundFloor} from './navigation/assembly.js'
@@ -243,8 +244,8 @@ const ground=buildFoyer(geometry,timber,rooms)
 buildGrandStair(geometry,timber,rooms)
 const paternoster=buildLifts(geometry,timber,rooms,{ground,x:20.1,z:-61,yaw:P})
 const lifts=paternoster.lanes.flatMap(lane=>lane.cars)
-let upper=false,stair=false,riding=null,liftAction=null
-function useLift(){const action=liftAction;liftAction=null;if(action)action()}
+let upper=false,stair=false,riding=null,actionHandler=null
+function useAction(){const action=actionHandler;actionHandler=null;if(action)action()}
 let rideTime=0,waiting=null,entryU=0,entryV=0,entryYaw=0,rideHeight=0
 
 function advanceLiftCars(){
@@ -265,7 +266,7 @@ function offerLift(p,dx,dz){
  const side=bank.side(p.x-bank.x,p.z-bank.z)
  if(!atLift(distance,side))return ''
  const {u,dir,cars}=bank.lanes[upper?1:0],level=upper?6:0
- liftAction=()=>{
+ actionHandler=()=>{
   // Allow enough time to walk sideways to the selected cabin.
   const lateral=Math.abs(side-u)
   const lead=lateral<.26?.1:.45+.83*Math.log(lateral/.26)/5
@@ -274,7 +275,7 @@ function offerLift(p,dx,dz){
  }
  // Require a deliberate approach, not a slight drift along the front.
  const towards=-bank.out(dx,dz)>Math.abs(bank.side(dx,dz))
- if(towards&&distance<1.35&&Math.abs(side)<1.86)useLift()
+ if(towards&&distance<1.35&&Math.abs(side)<1.86)useAction()
  return upper?'Gå frem eller tryk E · Ned til stuen':'Gå frem eller tryk E · Op til Vandrehallen'
 }
 
@@ -327,7 +328,7 @@ function rideLift(p){
 function updateLifts(dt,dx,dz){
  const p=C.position,btn=$('enter')
  advanceLiftCars()
- liftAction=null
+ actionHandler=null
  if(waiting)boardWhenReady(p,dt)
  let label
  if(riding)label=rideLift(p)
@@ -344,6 +345,9 @@ const visitor=buildGalleryStair(geometry,timber,rooms,{glass,visitorStone,visito
 const redHall=buildRedHall(geometry,rooms)
 const actors=populateScenes(geometry,rooms,{out,hall,pmPreview,ground,lifts,visitor,redHall})
 const {walkers}=actors
+const session=chamberSession(geometry,timber,{
+ hall,daylight,speaker:actors.chamberSpeaker,focusView,clearControls
+})
 const royal=createRoyalWing(geometry,timber)
 actors.movingRoots.set(royal.arrival,[])
 actors.movingRoots.set(royal.suite,[])
@@ -366,7 +370,7 @@ $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():docum
 canvas.tabIndex=0;canvas.setAttribute('aria-label','Gå på opdagelse på Christiansborg')
 canvas.style.outline='none'
 function focusView(){canvas.focus({preventScroll:true})}
-function inputBlocked(){return !$('atlas').hidden||document.querySelector('dialog[open]')}
+function inputBlocked(){return session.editing||!$('atlas').hidden||document.querySelector('dialog[open]')}
 const controls=bindControls({canvas,document,listen:addEventListener,$,go,focusView,inputBlocked},{
  get tm(){return tm},
  get mode(){return mode},
@@ -381,7 +385,7 @@ focusView()
 
 let mode='outside'
 const {chamberOpen,hallFurniture,assemblyFurniture}=roomClearances({
- memberBounds,memberScale,windowPlaces,windowResponds,revealFront,hearthPier
+ questionTable:session.table,memberBounds,memberScale,windowPlaces,windowResponds,revealFront,hearthPier
 })
 const {outsideValid,groundValid,upperValid}=walkableAreas({
  footway,obstacles,movingObstacles,portalZ,guardPier,
@@ -403,7 +407,7 @@ function seatControl(p){
  const b=$('enter')
  b.textContent=seatView?'E  ·  Rejs dig':'E  ·  Sæt dig'
  b.hidden=false
- liftAction=()=>{
+ actionHandler=()=>{
   if(seatView){
    p.x=41+Math.sign(p.x-41)*.45
    p.z=seatView.z-.36
@@ -528,7 +532,7 @@ function height(p){
  if(mode==='outside')return outdoorHeight(p)
  if(riding)return 2.43+rideHeight
  if(stair)return stairHeight(p.z)
- return upper?8.43:groundFloor(p.x,p.z)
+ return upper?8.43+speakerRise(p.x-41,p.z+73):groundFloor(p.x,p.z)
 }
 
 const stops=[
@@ -550,14 +554,15 @@ const stops=[
 // Links describe the last chosen starting point, not every step.
 const stopIds=stops.map(([name])=>name.toLowerCase().replaceAll('æ','ae').replaceAll('ø','oe').replaceAll('å','aa').replaceAll(' ','-'))
 const stopAliases={partigangen:'den-roede-gang',laesesalen:'laesepulten'}
-function chooseStop(i){
- visit(i)
+function chooseStop(i,setup){
+ visit(i,setup)
  const url=new URL(window.location.href)
- url.hash=i===0?'':stopIds[i]
+ url.hash=setup??(i===0?'':stopIds[i])
  if(url.href!==window.location.href)history.replaceState(null,'',url)
 }
 function followLink(){
  const hash=globalThis.location?.hash.slice(1).toLowerCase()
+ if(hash==='spoergetime'||hash==='talerstolen')return visit(5,hash)
  const i=stopIds.indexOf(stopAliases[hash]??hash)
  visit(i<0?0:i)
 }
@@ -573,17 +578,25 @@ function stopLayer(i){
  return upper||[9,10,12,13].includes(i)?'inside':'outside'
 }
 
-function visit(i){
+function startingPoint(i,setup){
+ if(setup==='spoergetime')return ['',40.02,-73,-P/2,-.25]
+ if(setup==='talerstolen')return ['',44.02,-73.25,0,-.17]
+ return stops[i]
+}
+$('questionTime').onclick=()=>chooseStop(5,'spoergetime')
+$('takeFloor').onclick=()=>chooseStop(5,'talerstolen')
+function visit(i,setup){
+ session.reset(setup==='spoergetime')
  portraitViewer.close()
  landscapes.close()
  if($('lawBook').open)$('lawBook').close()
  $('lawPrompt').hidden=true
  portraitPrompt.hidden=true
- riding=waiting=liftAction=seatView=null
+ riding=waiting=actionHandler=seatView=null
  $('enter').hidden=true;$('enter').textContent=''
  walk=0
  mode=stopLayer(i)
- const [,x,z,t,p]=stops[i]
+ const [,x,z,t,p]=startingPoint(i,setup)
  C.position.set(x,1.67,z)
  C.position.y+=height(C.position)
  yaw=t
@@ -614,8 +627,8 @@ $('dismiss').onclick=()=>setMapOpen(false)
 addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return
 if(e.code==='Escape')setMapOpen(false)
 if(e.code==='KeyM')$('maptoggle').click()
-if(e.code==='KeyE'&&$('atlas').hidden)useLift()})
-$('enter').onclick=()=>{useLift();focusView()}
+if(e.code==='KeyE'&&$('atlas').hidden)useAction()})
+$('enter').onclick=()=>{useAction();focusView()}
 const {walkPlans,walkLayer,drawWalkMap}=createWalkMap(rooms,walkState,{$,windowPlaces,revealFront})
 let place=-1
 function areaName(n){
@@ -714,12 +727,19 @@ function walkBy(p,dx,dz){
  }
 }
 
+function faceAudience(angle,tilt){
+ yaw=angle
+ pitch=tilt
+}
+
 function moveFromInput(dt){
  const {dx,dz}=controls.sample(dt)
  const p=C.position,bx=p.x,bz=p.z
  walkBy(p,dx,dz)
  updateLifts(dt,dx,dz)
  seatControl(p)
+ const speak=session.update(p,mode==='inside'&&upper,$('enter'),faceAudience)
+ if(speak)actionHandler=speak
  walk+=Math.hypot(p.x-bx,p.z-bz)
  p.y=height(p)+(seatView?1.24+.10*seatView.row:1.67)+.018*Math.sin(walk*3.4)
  canvas.dataset.position=[p.x,p.z].map(v=>v.toFixed(2)).join(',')

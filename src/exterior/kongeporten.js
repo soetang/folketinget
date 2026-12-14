@@ -34,6 +34,7 @@ export function buildKongeporten(geometry,facades,{out}){
   addAisleDoors(geometry,materials)
   addPassageLanterns(geometry)
 
+  for(const base of facades.footprints)block(...base)
   block(-5.003,memorialZ,.60,4)
   block(29.4,-18.5,2.7,3.84)
   for(const side of sides){

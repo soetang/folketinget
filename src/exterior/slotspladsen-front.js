@@ -178,6 +178,7 @@ export function buildSlotspladsenFront(geometry,facades,{out}){
     for(let s of sides){
       for(let u of [3.05,3.98]){
         const x=s*u
+        facades.footprints.push([x,Z-1.62,.925,1.065])
         for(let [y,w,h,m] of [[.075,.925,.15,mould],[.464,.898,.628,ash],[.81,.92,.064,grey],[.881,.925,.08,granite],
           [7.119,.916,.082,mould],[7.29,.924,.117,grey]])
           B(m,x,y,1.62,w,h,w+.14)
@@ -185,6 +186,7 @@ export function buildSlotspladsenFront(geometry,facades,{out}){
         B(ash,x,7.194,1.62,.83,.135,.89)
         for(let j=-3;j<=3;j++)B(granite,x+j*.122,7.193,2.095,.079,.13,.098)
       }
+      facades.footprints.push([s*7.04,Z-.56,.9,.56])
       B(grey,s*7.04,3.66,.56,.9,7.32,.56)
       B(ash,s*7.04,7.13,.77,.91,.38,.84)
     }

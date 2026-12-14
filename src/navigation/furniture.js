@@ -1,13 +1,20 @@
+import {onSpeakerRoute} from '../chamber/session.js'
 import {halfFlight,wingFront,nosings} from './assembly.js'
 
 // The room builders supply the actual seat and window positions. Test in
 // each room's own coordinates so both ends of a row have the same clearance.
-export function roomClearances({memberBounds,memberScale,windowPlaces,windowResponds,revealFront,hearthPier}){
+export function roomClearances({questionTable,memberBounds,memberScale,windowPlaces,windowResponds,revealFront,hearthPier}){
   function chamberOpen(x,q){
     const u=Math.abs(x)
+    if(atQuestionTable(u,q))return false
+    if(onSpeakerRoute(x,q))return true
     // The stone sills project to q=-3.955 and end at |x|=8.955.
     if(u>11.94||q<(u<9.20?-3.72:-3.99)||(q>9.48&&u>=1.38))return false
     return !behindDais(x,q,u)&&!atWorkstation(x,q)
+  }
+
+  function atQuestionTable(u,q){
+    return questionTable.visible&&touchesDesk(u,q,.54,.4)
   }
 
   function atWorkstation(x,q){

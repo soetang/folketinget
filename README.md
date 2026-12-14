@@ -8,6 +8,10 @@ Brug venstre tommelfinger til at gå i alle retninger. Jo længere du trækker f
 
 På computeren kan du også gå frem og tilbage med **↑/↓** eller musehjulet, dreje med **←/→** og se op og ned med **Page Up/Page Down**. Hold **Shift** nede for at gå hurtigere. **M** åbner kortet, **Esc** lukker kortet eller læsevisningen, **H** skjuler eller viser knapperne, og **R** fører dig tilbage til Ridebanen. Brug **E** ved elevatoren og **F** ved et maleri, et portræt eller Grundloven.
 
+Vælg [Gå til talerstolen](https://soetang.github.io/folketinget/#talerstolen) under **Kort**, gå op ad de fire trin, og drej til venstre bag talerstolen. Tryk på **Hold tale** eller **E** for at vende dig mod salen og starte uret. Åbn **Noter** for at skrive din tale. **Læs højt** vises, hvis enheden har en lokal dansk stemme. Der optages ingen lyd. Afslut med **E**, knappen eller ved at gå væk.
+
+[Spørgetime](https://soetang.github.io/folketinget/#spoergetime) viser et flytbart skråbord med mikrofon midt foran formandspladsen, som ved [spørgetimen med statsministeren den 9. december 2025](https://www.ft.dk/samling/20251/salen/M25/index.htm). Vælg **Folketingssalen** for at gå tilbage til opstillingen med fri midtergang. Begge opstillinger er fortolkninger.
+
 Vælg [Galleriet](https://soetang.github.io/folketinget/#galleriet) på kortet for at se fem digitale landskaber. Tryk på **Virtuelt galleri** eller **F**, og bladr med **Forrige** og **Næste** eller **←/→**.
 
 Fra [Forhallen](https://soetang.github.io/folketinget/#forhallen) kan du gå ligeud gennem den åbne glasdør mellem de to nicher. Drej til højre for at tage [Hovedtrappen](https://soetang.github.io/folketinget/#hovedtrappen) mod Folketingssalen eller til venstre for at gå op mod Landstingssalen. Glasdøren, figurerne i nicherne og de brede nederste trin er fortolket efter [tavle 1](https://user-9y8ca5x.cld.bz/RigsdagenPaaChristiansborg-1926/18/) og [tavle 2](https://user-9y8ca5x.cld.bz/RigsdagenPaaChristiansborg-1926/19/) i *Rigsdagen paa Christiansborg* fra 1926. Begge trappeløb har to mellemreposer i modellen. Trinantal, mål og lampernes placering er skønnet.
