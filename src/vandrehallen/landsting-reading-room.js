@@ -391,7 +391,8 @@ function armchairs({box,obj,shadow},ash){
 }
 
 // Dark display between the court windows, with smaller, upward-tilted
-// confidence monitors on stands just inside the table edges.
+// confidence monitors in the hollow centre. The hearing views show
+// the top edges above the table. Fit for a seated eye behind each mic.
 function displays({box,face,paint},steel){
   const u=clockAxis
   const screen=new T.MeshBasicMaterial({map:paint(256,144,c=>{
@@ -403,14 +404,15 @@ function displays({box,face,paint},steel){
   box(steel,pier,1.91,20.435,1.71,.985,.13)
   box(black,pier,1.91,20.37,1.697,.963,.047)
   face(screen,pier,1.91,20.342,1.65,.928,P)
-  monitor(u,17.135,0,1.156)
-  for(const s of [-1,1])monitor(u+s*1.015,12.421,P,.635)
+  monitor(u,16.2,0,1.156,.70,.42)
+  for(const s of [-1,1])monitor(u+s*1.015,13.12,P,.635,.735,.32)
 
-  function monitor(x,z,r,w){
-    const h=w*.563,y=.752-h*.435
+  function monitor(x,z,r,w,y,tilt){
+    const h=w*.563,side=Math.cos(r)
     box(black,x,.052,z,w*.61,.044,.309)
-    box(steel,x,y/2,z,.085,y,.071)
-    box(black,x,y,z,w,h,.067,r,-.53)
-    face(screen,x,y+.019,z+.033*Math.cos(r),w-.029,h-.029,r,-.53)
+    box(steel,x,y/2,z-side*.072,.085,y,.071)
+    box(black,x,y-.045,z-side*.046,.16,.09,.078)
+    box(black,x,y,z,w,h,.067,r,-tilt)
+    face(screen,x,y+.038*Math.sin(tilt),z+.038*side*Math.cos(tilt),w-.029,h-.029,r,-tilt)
   }
 }

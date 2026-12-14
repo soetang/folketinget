@@ -293,8 +293,8 @@ export function walkableAreas({
   if(x<=21.5||offset>=3.33)return false
   if(!insideBox(x,z,26.2,19.75,4.2,2.92))return true
   // The break in the short run leads past two monitors into the centre.
-  if(x>28.1)return offset<.33
-  return x>24.36&&offset<1.06
+  if(x>27.4)return offset<.33
+  return x>25.3&&offset<1.06
  }
  function portraitLanding(x,z){
   if(x<37.13)return clockWalk(x,z)
