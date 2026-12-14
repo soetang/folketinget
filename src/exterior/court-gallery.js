@@ -91,20 +91,24 @@ function streetPlinth({box,iron},f,red){
 
 // F-detail3s: square lintel at the lower end; from the bicycle court the
 // entrance is round-headed and offset towards the archive.
-function archivePassage(g,f,block,wash,vault,red){
+function archivePassage(g,f,block,wash,red){
   const {box}=g
   const head=2.19
+  const reveal=f.limewash(0x514540,.97,true)
   for(const s of [-1,1]){
     const edge=80.2+s*2.24,jamb=wicket+s*half
     const x=(edge+jamb)/2,w=Math.abs(edge-jamb)
     block(x,40.8,w,2.06)
     box(red[2],x,head/2,40.48,w,head,1.06)
+    // Shade the inside returns and carry the beds down the short flight.
+    for(let i=0;i<4;i++)
+      box(0x463c38,jamb+s*.009,(i+.5)*head/4,40.64,.026,head/4-.019,1.36)
     box(wash,x,(3.3+head)/2,40.405,w,3.3-head,.91)
     const n=Math.ceil(w/1.05),run=w/n
     for(let i=0;i<4;i++)for(let j=0;j<n;j++)
       box(red[(i+j)%4],x+(j-(n-1)/2)*run,(i+.5)*head/4,39.934,run-.014,head/4-.014,.078)
   }
-  soffit(g,vault,wicket,head,39.95,half,half,3.3,.91)
+  soffit(g,reveal,wicket,head,39.95,half,half,3.3,.91)
   const angle=Math.PI/11
   const cut=new T.Shape()
   cut.absarc(0,0,half-.01,-angle*.48,angle*.48)
@@ -113,7 +117,7 @@ function archivePassage(g,f,block,wash,vault,red){
   const stone=new T.ExtrudeGeometry(cut,{depth:.1,bevelEnabled:false,curveSegments:2})
   for(let i=0;i<11;i++){
     const key=i===5
-    g.obj(stone,red[i%4],wicket,head,key?39.822:39.868,1,1,key?1.5:1,0,0,(i+.5)*angle)
+    g.obj(stone,i%2?0x624b40:0x59423a,wicket,head,key?39.822:39.868,1,1,key?1.5:1,0,0,(i+.5)*angle)
   }
   box(red[2],wicket,3.285,39.9,.45,.11,.14)
   box(red[2],wicket,2.7,40.9,2*half,.24,.31)
@@ -231,7 +235,7 @@ export function buildCourtGallery(geometry,facades,block,red){
   const wash=facades.limewash(0x897b6b,.96)
   const vault=facades.limewash(0x897b6b,.96,true)
   stairFlights(geometry,facades)
-  archivePassage(geometry,facades,block,wash,vault,red)
+  archivePassage(geometry,facades,block,wash,red)
   middleBay(geometry,facades,block,wash,vault)
   lowArcade(geometry,facades,block,wash,vault)
   pendants(geometry)

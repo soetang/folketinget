@@ -45,7 +45,11 @@ export function buildMainEntrance(geometry,facades,{out,block}){
     outdoorRingLevel(guard,9)
     const rubber=0x202021,steel=0x999e9b,wire=0x606666,red=0x992d27
     const colors=[iron,0x26394b,rubber,wire,iron,0x487068,steel,iron,red,rubber,0x26394b]
-    const racks=[[60,-37.5,0],[60,.5,0],[66,25,P/2],[66,31,P/2]]
+    // Rig24/30: the transverse rails reach past the middle door, stopping
+    // short of the wicket. Keep a break between banks and the gallery lamps.
+    const racks=[[60,-37.5,0,18],[60,.5,0,18]]
+    // The break between groups in rig30 keeps the central door axis clear.
+    for(const z of [24,30.5])racks.push([66,z,P/2,18],[77,z,P/2,9])
 
     function wireBasket(bar){
       bar(iron,.54,.827,0,.35,.018,.34)
@@ -107,21 +111,24 @@ export function buildMainEntrance(geometry,facades,{out,block}){
       }
     }
 
-    function rackFrame(rail,cx,cz,yaw){
-      block(cx,cz,yaw?11.4:3.54,yaw?3.54:11.4)
-      rail(wire,0,.46,0,.055,.055,11.18)
-      for(let j=-2;j<=2;j++){
-        rail(wire,0,.23,j*2.78,.06,.46,.06)
-        rail(steel,0,.025,j*2.78,.59,.05,.1)
+    function rackFrame(rail,cx,cz,yaw,count){
+      const run=count*.61+.2,posts=Math.round(run/2.78)
+      block(cx,cz,yaw?run+.22:3.54,yaw?3.54:run+.22)
+      rail(wire,0,.46,0,.055,.055,run)
+      for(let j=0;j<=posts;j++){
+        const z=(j/posts-.5)*(run-.06)
+        rail(wire,0,.23,z,.06,.46,.06)
+        rail(steel,0,.025,z,.59,.05,.1)
       }
     }
 
-    for(const [row,[cx,cz,yaw]] of racks.entries()){
+    let next=0
+    for(const [cx,cz,yaw,count] of racks){
       const C=Math.cos(yaw),S=Math.sin(yaw)
       const rail=(m,x,y,z,w,h,d,t=0)=>box(m,cx+C*x+S*z,y,cz-S*x+C*z,w,h,d,yaw,0,t)
-      rackFrame(rail,cx,cz,yaw)
-      for(let b of [-1,1])for(let i=0;i<18;i++){
-        const id=i+(b+1)*9+row*36,z=(i-8.5)*.61+b*.1525
+      rackFrame(rail,cx,cz,yaw,count)
+      for(let b of [-1,1])for(let i=0;i<count;i++){
+        const id=next++,z=(i-(count-1)/2)*.61+b*.1525
         for(let k of [-1,1]){
           rail(steel,-b*.121,.36,z+k*.052,.32,.022,.022,b*.66)
           rail(steel,-b*.121,.18,z+k*.052,.32,.022,.022,-b*.66)

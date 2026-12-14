@@ -5,7 +5,7 @@ import * as T from 'three'
 const P=Math.PI
 // R-desks1 and R-dais0: the casement crossbars, president's oak cap and
 // lower edges of the agenda boards form a single line across the platform.
-const transom=4
+const transom=4,sashHead=7.42
 
 export function buildHall(geometry,timber,{mobile,hall}){
  const {box}=geometry
@@ -18,6 +18,7 @@ export function buildHall(geometry,timber,{mobile,hall}){
  chamberWindows(geometry,chamberFinish)
  plasterPiers(geometry,chamberFinish)
  windowOrnaments(geometry,chamberFinish)
+ pierFittings(geometry,chamberFinish)
  agendaBoards(geometry)
  presidentsBackboard(box,chamberFinish)
  return {daylight,glass}
@@ -221,11 +222,23 @@ function sashReveal(bottom,head){
   [1.799,-4.185,0xf3efe4],[1.823,-4.19,0xe4ddcf],[1.84,-4.215,0xb7ad9e],
   [1.84,-4.67,0x766c61]
  ]
+ return sweepReveal(profile,bottom-head)
+}
+
+// The outer plaster band starts on the oak cornice, not at sill level.
+function fanBand(head){
+ return sweepReveal([
+  [1.836,-4.29,0x988b7e],[1.99,-4.29,0xe9e1d5],[2.005,-4.34,0xbfb5a7],
+  [2.005,-5.025,0x958777]
+ ],6.24-head)
+}
+
+function sweepReveal(profile,foot){
  const pos=[],rgb=[],idx=[],n=profile.length
  const tones=profile.map(([,,color])=>new T.Color(color))
  for(let j=-1;j<=65;j++){
   const a=P*Math.max(0,Math.min(64,j))/64
-  const dx=Math.cos(a),dy=Math.sin(a),base=j<0||j>64?bottom-head:0
+  const dx=Math.cos(a),dy=Math.sin(a),base=j<0||j>64?foot:0
   const light=.98-.29*dy+.045*dx
   profile.forEach(([r,z],k)=>{
    const i=pos.length/3
@@ -245,7 +258,7 @@ function sashReveal(bottom,head){
 // R-dais0 and R-desks1: pale daylight from the floor, a much bluer
 // view down into the court from the public gallery. One view across all bays.
 function chamberWindows({paint,sky,obj,box,orb,face,cyl},chamberFinish){
- const bottom=1.09,rail=transom,head=7.42
+ const bottom=1.09,rail=transom,head=sashHead
  const view=paint(1024,512,courtView)
  view.wrapS=T.RepeatWrapping
  const pane=new T.ShaderMaterial({
@@ -296,7 +309,7 @@ function chamberWindows({paint,sky,obj,box,orb,face,cyl},chamberFinish){
     #include <colorspace_fragment>
    }`
  })
- const reveal=sashReveal(bottom,head)
+ const reveal=sashReveal(bottom,head),band=fanBand(head)
  sashCurtains(obj,head)
  // Cool reflected light in the reveal, warm backlit rails against the sky.
  const enamel=new T.MeshBasicMaterial({vertexColors:true,color:new T.Color(1.16,1.23,1.29)})
@@ -323,6 +336,7 @@ function chamberWindows({paint,sky,obj,box,orb,face,cyl},chamberFinish){
   face(pane,x,(head+bottom)/2,-4.64,3.05,head-bottom)
   obj(fan,pane,x,head,-4.64,1.525,1.525,1)
   obj(reveal,enamel,x,head,0,1,1,1)
+  obj(band,enamel,x,head,0,1,1,1)
   for(const g of rings)obj(g,sash,x,head,-4.636,1,1,1)
   for(const j of [-2,-1,1,2]){
    const a=j*P/6,u=x+.75*Math.sin(a),v=head+.75*Math.cos(a)
@@ -377,17 +391,17 @@ function sashCurtains(obj,head){
   const u=uv.getX(i),v=uv.getY(i),drop=1-v
   const phase=u*9*P+.38*Math.sin(13*u+4*v)
   const fold=Math.sin(phase)+.23*Math.sin(phase*2)
-  const light=.84+.19*fold-.21*v**18-.12*drop**45
+  const light=.71+.32*fold-.2*v**18-.14*drop**45
   colors.push(light,light,light)
-  position.setXYZ(i,(u-.5)*(.29+.085*drop),v+.001*drop*fold,.037*fold)
+  position.setXYZ(i,(u-.5)*(.29+.085*drop),v+.001*drop*fold,.049*fold)
  }
  cloth.setAttribute('color',new T.Float32BufferAttribute(colors,3))
  cloth.computeVertexNormals()
- const voile=new T.MeshStandardMaterial({color:0xfffaeb,emissive:0x716c62,
+ const voile=new T.MeshStandardMaterial({color:0xfffaeb,emissive:0x524f47,
   vertexColors:true,roughness:1,side:T.DoubleSide})
  for(const x of [-7,0,7]){
-  const base=x?1.105:transom+.01
-  for(const s of [-1,1])obj(cloth,voile,x+s*1.584,base,-4.132,1,head-.12-base,1)
+  const base=x?1.1:transom+.006
+  for(const s of [-1,1])obj(cloth,voile,x+s*1.539,base,-4.125,1,head-.12-base,1)
  }
 }
 
@@ -426,7 +440,11 @@ function plasterPiers({box,obj},{cream,white,edge,walnut,top}){
  for(const [x,subject] of [[-10.7,wisdom],[-3.5,vigilance],[3.5,justice],[10.7,truth]]){
   const outer=Math.abs(x)>7,z=outer?-4.451:-4.68
   const w=outer?1.12:1.26
-  box(cream,x,9.074,(z-5.15)/2,2*w,5.64,5.09+z)
+  // Sink the central ground behind the flanking plaster. Keep the
+  // niche returns solid when seen edge-on from the side galleries.
+  box(cream,x,9.074,(z-5.25)/2,2*w,5.64,4.99+z)
+  for(const s of [-1,1])
+   box(cream,x+s*(w+.62)/2,9.074,z-.085,w-.62,5.64,.11)
   obj(arch,plaster,x,6.76,z,1,1,1)
   for(const s of [-1,1]){
    box(white,x+s*(w-.042),9.06,z-.006,.066,5.6,.104)
@@ -483,11 +501,16 @@ function leafSprig({sheet,cast}){
 
 function nicheArch({sheet,roll,cast}){
  // Stepped architrave: the same section turns through the head of the niche.
- const mould=[[.62,.018,.71],[.648,.064,1],[.675,.072,1.08],[.701,.041,.72],
-  [.715,.04,.68],[.73,.088,1],[.773,.081,1],[.79,.004,.76]]
+ const mould=[[.62,-.13,.53],[.62,.018,.71],[.648,.064,1],[.675,.072,1.08],[.701,.041,.72],
+  [.715,.04,.68],[.73,.088,1],[.773,.081,1],[.79,.004,.76],[.79,-.03,.64]]
  sheet(27,mould.length,(i,j)=>{
   const [r,z,l]=mould[i],a=P*Math.max(0,Math.min(24,j-1))/24
   return [r*Math.cos(a),j===0||j===26?-.31:4.29+r*Math.sin(a),z,l]
+ })
+ // Fill the spandrels above the rounded opening up to the cornice.
+ sheet(2,25,(i,j)=>{
+  const a=P*(1-i/24)
+  return [.79*Math.cos(a),j?5.134:4.29+.79*Math.sin(a),-.026,.98]
  })
  for(const s of [-1,1]){
   // Inward-turning volutes and the pendant foliage below the crown.
@@ -510,9 +533,10 @@ function nicheFigure(clay,subject){
   const u=(i-7)*.09,v=j===24?4.29+Math.sqrt(.41-u*u):j*.18-.12
   const edge=Math.max(Math.abs(u)-(v<1.8?.29:.41),v-2.85)
   const gap=Math.min(edge,Math.hypot(u,v-3.23)-.2)
-  return [u,v,0,.955-.53*Math.exp(-7*Math.max(0,gap))-.12*(u/.63)**6]
+  return [u,v,-.112,.955-.53*Math.exp(-7*Math.max(0,gap))-.12*(u/.63)**6]
  })
- subject(clay)
+ // Keep the drapery free of the ground, toes on the projecting ledge.
+ clay.pose(new T.Matrix4().makeTranslation(0,0,.035),()=>subject(clay))
  return cast()
 }
 
@@ -639,22 +663,85 @@ function mantleAndArms(roll,veiled,h){
   [.441,2.225,.339,.092],[.379,2.138,.402,.074],[.286,2.083,.46,.091,.069],[.186,2.094,.469,.023]],1,10)
 }
 
-function windowOrnaments({obj,orb,cyl,shadow},chamberFinish){
+function windowOrnaments({obj,orb,shadow},chamberFinish){
+ // F-q: paired sprays follow the arch up to the oval cartouche.
+ const leaves=leafSprig(plasterCast())
+ const plaster=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false})
  for(let x of [-7,0,7]){
-  orb(chamberFinish.cream,x,9.56,-4.54,.48,.6,.23)
-  for(let a of [-1,1])for(let i=0;i<8;i++)orb(chamberFinish.white,x+a*(.35+.117*i),9.33-.061*i,-4.47,.095,.16,.12,0,0,-a*.5)
+  orb(chamberFinish.cream,x,9.56,-4.489,.48,.6,.23)
+  for(const s of [-1,1])for(let i=0;i<8;i++){
+   const a=.06+i*.157
+   obj(leaves,plaster,x+s*1.909*Math.cos(a),sashHead+1.909*Math.sin(a),-4.294,.79,.96,1,0,0,s*a)
+  }
  }
- // Dark glazed vessels on the deep outer window sills.
- const vessel=new T.LatheGeometry([
-  [0,0],[.122,0],[.132,.026],[.105,.075],[.14,.161],[.216,.38],
-  [.225,.52],[.196,.609],[.125,.675],[.103,.711],[.118,.75],[.095,.75],[.09,.67],[0,.64]
- ].map(v=>new T.Vector2(...v)),24)
- const glaze=new T.MeshStandardMaterial({color:0x284747,roughness:.24,metalness:.18})
+ // R-desks1: short neck, raised green body and a narrow foot seated
+ // on the stone cap at 1.0935. Keep the mouth open from the gallery.
+ const vessel=sillVessel()
+ const glaze=new T.MeshStandardMaterial({color:0x315857,vertexColors:true,roughness:.27,metalness:.12})
  for(const x of [-7,7]){
-  obj(vessel,glaze,x,1.094,-4.213,1,1,1)
-  for(const [y,r] of [[1.121,.134],[1.75,.154],[1.84,.12]])
-   cyl(chamberFinish.brass,x,y,-4.213,r,.012)
-  shadow(x,-4.213,.56,.47,1.095)
+  obj(vessel,glaze,x,1.0935,-4.18,1,1,.8)
+  shadow(x,-4.18,.55,.39,1.095)
+ }
+}
+
+function turned(points,n=24){
+ return new T.LatheGeometry(points.map(([r,y])=>new T.Vector2(r,y)),n)
+}
+
+function sillVessel(){
+ const profile=[[0,0],[.143,0],[.146,.025],[.12,.052]]
+ // Stagger the bosses from course to course, fading into the shoulder.
+ for(let i=0;i<=24;i++){
+  const t=i/24
+  profile.push([.129+.131*Math.sin(P*t)**.68,.065+.77*t])
+ }
+ profile.push([.092,.855],[.097,.878],[.113,.884],[.113,.903],[.083,.903],[.077,.81],[0,.785])
+ const g=turned(profile,48),pos=g.attributes.position,colors=[]
+ for(let i=0;i<pos.count;i++){
+  const y=pos.getY(i),a=2*P*Math.floor(i/profile.length)/48
+  const t=(y-.065)/.77
+  const relief=t>0&&t<1?Math.sin(P*t)*Math.sin(10*a+21*t)*Math.sin(31*t-2*a):0
+  const k=1+.088*relief,light=i%profile.length>=profile.length-3?.23:1+.45*relief
+  pos.setXYZ(i,pos.getX(i)*k,y,pos.getZ(i)*k)
+  colors.push(light,light,light)
+ }
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ g.computeVertexNormals()
+ return g
+}
+
+// R-desks0/1: the fittings are on the inner cheeks, clear of the
+// standard on the pier face. Both lower units turn towards the aisle.
+function pierFittings({box,obj,orb,iron,shadow},{oak,walnut,brass}){
+ const pedestal=turned([[0,0],[.289,0],[.289,.102],[.264,.131],[.241,.157],
+  [.24,.758],[.25,.78],[.285,.806],[.293,.85],[.276,.874],[.235,.872],[.143,.788],[0,.786]])
+ const bowl=turned([[.24,.868],[.28,.88],[.284,.903],[.268,.914],[.251,.909],
+  [.225,.886],[.164,.846],[.086,.824],[0,.823]])
+ const metal=new T.MeshStandardMaterial({color:0xbeb4a3,roughness:.26,metalness:.48})
+ const basket=turned([[0,0],[.142,0],[.182,.372],[.19,.385],[.187,.401],
+  [.173,.401],[.169,.37],[.129,.026],[0,.026]],16)
+ const grille=new T.MeshStandardMaterial({color:0x16171a,roughness:.84})
+ for(const s of [-1,1]){
+  const x=s*9.605,yaw=-s*.48
+  box(walnut,s*9.74,3.141,-4.467,.167,1.337,.211)
+  box(iron,x,3.616,-4.39,.369,.376,.283,yaw)
+  box(grille,x-s*.07,3.615,-4.256,.336,.334,.021,yaw)
+  box(iron,s*9.67,2.833,-4.38,.191,.805,.212,yaw)
+  box(grille,s*9.617,2.833,-4.278,.16,.762,.02,yaw)
+  // Cap the pitched panel joints with a square oak arris. The end
+  // fields terminate at the stiles of the 8.84–9.85 and 9.85–11.52 runs.
+  for(const [u,z,w] of [[9.345,-4.635,.706],[10.685,-4.406,1.366]])
+   for(const y of [2.48,3.98,5.53])
+    box(walnut,s*u,y-.103,z+.066,w,.023,.02)
+  // The turned base dies into the return. Leave the basin hollow.
+  obj(pedestal,oak,x,0,-4.372,1,1,.8)
+  obj(bowl,metal,x,0,-4.372,1,1,.8)
+  orb(metal,s*9.81,1.015,-4.414,.036,.101,.082)
+  orb(metal,s*9.719,1.024,-4.414,.121,.034,.034)
+  orb(metal,s*9.621,1.003,-4.414,.029,.054,.03)
+  obj(basket,brass,s*9.06,0,-4.39,1,1,.78)
+  shadow(x,-4.372,.67,.56,.003)
+  shadow(s*9.06,-4.39,.39,.31,.003)
  }
 }
 
@@ -673,8 +760,8 @@ function agendaBoards({paint,box,iron,face}){
    c.font='bold '+size+'px Arial, sans-serif'
    c.fillText(text,22,y)
   }
-  line(56,36,'Eksempel')
-  line(116,26,'Dagsorden pkt. 1')
+  line(56,32,'Eksempel')
+  line(116,24,'Dagsorden pkt. 1')
   line(148,21,'1. behandling')
   line(486,20,'Forhandling')
   line(516,20,'Taler: Ordføreren')
@@ -687,7 +774,7 @@ function agendaBoards({paint,box,iron,face}){
   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',
    'diffuseColor *= texture2D(map, vMapUv, -0.5);')
  }
- const centre=transom+.88
+ const centre=transom+1.782/2
  for(const x of [-3.5,3.5]){
   // Recessed mounting rails, exposed side return and a narrow lip around the glass.
   for(const y of [centre-.38,centre+.38])box(iron,x,y,-4.62,1.84,.092,.7)

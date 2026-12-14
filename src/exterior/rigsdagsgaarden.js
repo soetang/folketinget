@@ -18,7 +18,7 @@ export function buildRigsdagsgaarden(geometry,facades,{out,block}){
   buildToejhusgade(geometry,facades,block)
 }
 
-// Rigsdagsgården: Rigsarkivet, rig17 and rig23. Leave a plain return at the arcade.
+// Rigsdagsgården: Rigsarkivet, rig17/23 and the short return in rig24.
 const north=-78.5,start=-67.75,arcade=38.78,finish=41
 const length=finish-north,center=(north+finish)/2,sash=0xeee9dd
 const bays=23,step=(arcade-start)/(bays+3),wing=3*step,first=start+wing
@@ -90,21 +90,21 @@ function panel(shape,depth){
   return g
 }
 
-function opening(a,w,b,top,round=false){
+function opening(a,w,b,top,round=false,x=0){
   const h=new T.Path(),r=w/2
-  h.moveTo(-r,b);h.lineTo(-r,top)
-  if(round)h.absarc(0,top,r,P,0,true)
-  else h.lineTo(r,top)
-  h.lineTo(r,b);h.closePath();a.holes.push(h)
+  h.moveTo(x-r,b);h.lineTo(x-r,top)
+  if(round)h.absarc(x,top,r,P,0,true)
+  else h.lineTo(x+r,top)
+  h.lineTo(x+r,b);h.closePath();a.holes.push(h)
 }
 
 // F-rig17: buff headers amongst burnt reds, a dark wash beneath the band
 // and redder courses at the eaves. Map four bays together, including reveals.
 function archiveBrickwork(paint,dye){
   const archiveBond=paint(1536,1536,c=>{
-    c.fillStyle='#aa937c';c.fillRect(0,0,1536,1536)
-    const reds=['#824d3c','#835344','#ab6751','#955941','#6e4338','#985a49','#794e41']
-    const buff=['#c59369','#caad84','#b78964','#986948']
+    c.fillStyle='#978777';c.fillRect(0,0,1536,1536)
+    const reds=['#775549','#805c50','#90695a','#805749','#655049','#886052','#73554b']
+    const buff=['#aa8063','#ad9679','#9c7961','#8d6a53']
     const pitch=1536/176
     for(let j=0;j<176;j++){
       const y=j*pitch,fade=j<22?.04:j>122?.16:.26
@@ -115,7 +115,7 @@ function archiveBrickwork(paint,dye){
         const x=i-dx/4,edge=.5+dye()*.5
         for(let left=x;left<1536;left+=1536){
           c.fillStyle=tint;c.fillRect(left,y+edge,dx-1,pitch-edge)
-          c.fillStyle='#f7c68c55';c.fillRect(left,y+edge,dx-1,.8)
+          c.fillStyle='#e9c69e38';c.fillRect(left,y+edge,dx-1,.8)
           c.fillStyle='#321e2066';c.fillRect(left,y+pitch-1,dx-1,1)
         }
       }
@@ -149,8 +149,8 @@ function archiveGlazing(paint,sky,dye){
     for(let j=0;j<7;j++)for(let i=0;i<4;i++){
       const x=64*i,y=64*j,t=dye()*9
       const glow=c.createLinearGradient(x,y,x+12+t,y+64)
-      glow.addColorStop(0,'#232833');glow.addColorStop(.21,'#455360')
-      glow.addColorStop(.56,'#38434e');glow.addColorStop(1,'#22252b')
+      glow.addColorStop(0,'#292929');glow.addColorStop(.21,'#515454')
+      glow.addColorStop(.56,'#424444');glow.addColorStop(1,'#282725')
       c.fillStyle=glow;c.fillRect(x,y,64,64)
       c.fillStyle=`rgba(165,180,186,${dye()*.17})`;c.fillRect(x,y,64,64)
       c.fillStyle='#1718184d';c.fillRect(x,y,8,64);c.fillRect(x,y,64,7)
@@ -158,8 +158,8 @@ function archiveGlazing(paint,sky,dye){
     }
   })
   reflection.anisotropy=4
-  return [0xd3dde1,0xf5ebda,0xaab3bf].map(color=>new T.MeshStandardMaterial({
-    color,map:reflection,metalness:.32,roughness:.23,envMap:sky,envMapIntensity:.65
+  return [0xd3dde1,0xf5ebda,0xe0d4c2].map(color=>new T.MeshStandardMaterial({
+    color,map:reflection,metalness:.16,roughness:.32,envMap:sky,envMapIntensity:.38
   }))
 }
 
@@ -191,12 +191,20 @@ function archiveVoussoir(){
 
 function buildArchiveFront({obj,orb,cyl,paint,sky,iron},{ashMaps},B,noise){
   // A pierced outer leaf gives the arches and windows full brick reveals.
-  const wall=[false,true].map(round=>{
+  // F-rig24: keep the last arch opposite the lamp. The final white
+  // axis crowds towards it, leaving a half light behind the downpipe.
+  const shift=.68,light=arcade-.69
+  const wall=[false,true,false].map((round,index)=>{
     const a=new T.Shape(),r=step/2
     a.moveTo(-r,0);a.lineTo(r,0);a.lineTo(r,15.4);a.lineTo(-r,15.4);a.closePath()
-    for(const [b,h,w] of levels)opening(a,w,b,h)
+    const offset=index===2?-shift:0
+    for(const [b,h,w] of levels)opening(a,w,b,h,false,offset)
+    if(index===2){
+      opening(a,.86,2.03,3.01,false,r-.69)
+      opening(a,.91,5.05,7.36,true,r-.69)
+    }
     if(round)opening(a,1.97,.25,2.25,true)
-    else opening(a,1.63,2.03,3.01)
+    else opening(a,1.63,2.03,3.01,false,offset)
     return panel(a,.45)
   })
   const dye=archiveRandom(14579)
@@ -206,7 +214,7 @@ function buildArchiveFront({obj,orb,cyl,paint,sky,iron},{ashMaps},B,noise){
   const grids={}
   const dressed=new T.MeshStandardMaterial({color:0x867869,map:ashMaps[2],roughness:.92})
   const hoods=[archiveHood(false,dressed),archiveHood(true,dressed)]
-  const fired=[0x733e31,0x904d37,0x62382d,0x9a6047]
+  const fired=[0x724e41,0x885848,0x684d44,0x936b55]
   const voussoir=archiveVoussoir()
 
   for(let i=0;i<bays;i++)buildBay(i)
@@ -214,8 +222,8 @@ function buildArchiveFront({obj,orb,cyl,paint,sky,iron},{ashMaps},B,noise){
    [4.685,.094,.28,lead],[14.78,.11,.08,ash],[14.91,.16,.17,soot],
    [15.07,.165,.26,dressed],[15.218,.135,.385,lip],[15.36,.149,.48,lead]])
     B(m,mid,y,p/2,span,h,p)
-  for(const i of [1,7,13,19]){
-    const u=first+(i+1)*step
+  returnLights()
+  for(const u of [first+2*step,first+8*step,first+14*step,first+20*step,light-.82]){
     cyl(0x425749,91.69,7.65,u,.079,15.3)
     for(const y of [.45,3.8,5.2,9.6,14.7]){
       cyl(iron,91.69,y,u,.099,.085)
@@ -224,9 +232,37 @@ function buildArchiveFront({obj,orb,cyl,paint,sky,iron},{ashMaps},B,noise){
     cyl(lead,91.69,15.07,u,.095,.42,.197)
   }
 
+  function returnLights(){
+    const b=5.05,head=7.36,r=.455
+    glass(light,b,head+r,2*r,6,-.284,2)
+    for(const j of [-1,0,1]){
+      const x=j*.403,h=head-b+Math.sqrt(r*r-x*x)
+      B(iron,light+x,b+h/2,-.234,.053,h,.075)
+    }
+    for(let j=0;j<=5;j++)B(iron,light,b+(head-b)*j/5,-.221,2*r,.044,.069)
+    B(lead,light,b-.03,.01,1,.06,.19)
+    glass(light,2.03,3.01,.86,2,-.23,2)
+    for(let j=-2;j<=2;j++)B(iron,light+j*.2,2.52,-.126,.04,.98,.066)
+    for(const y of [2.03,2.52,3.01])B(iron,light,y,-.145,.86,.06,.09)
+    lintel(light,3.01,1.07)
+  }
+
+  // Three deep slots under the pale cap in F-detail3s and F-rig24.
+  function ventedBase(x,w){
+    const pitch=.56,slot=.34
+    B(soot,x,.36,.008,w,.72,.059)
+    B(ash,x,.13,.026,w,.26,.166)
+    for(const j of [-1,1]){
+      const edge=pitch+slot/2
+      B(ash,x+j*(edge+w/2)/2,.49,.026,w/2-edge,.46,.166)
+      B(ash,x+j*pitch/2,.49,.026,pitch-slot,.46,.166)
+    }
+  }
+
   function buildBay(i){
-    const u=first+(i+.5)*step,white=i%2===0,round=!white||i===10
-    obj(leaf(i,round),archiveBrick,92.45,0,u,1,1,1,-P/2)
+    const axis=first+(i+.5)*step,white=i%2===0,round=!white||i===10
+    const last=i===bays-1,u=axis-shift*Number(last)
+    obj(leaf(i,last?2:+round),archiveBrick,92.45,0,axis,1,1,1,-P/2)
     for(const [b,h,w,rows] of levels){
       casement(u,b,h,w,rows,white)
       if(white)surround(u,b,h,w,b>10)
@@ -236,18 +272,23 @@ function buildArchiveFront({obj,orb,cyl,paint,sky,iron},{ashMaps},B,noise){
       arch(u,i>=9&&i<=11)
       if(i===1)tablet(u)
     }else basementWindow(u)
+    plinth(axis,round,last)
+  }
+
+  function plinth(axis,round,last){
     for(const s of [-1,1]){
-      const gap=round?1.06:0,w=step/2-gap,x=u+s*(gap+w/2)
-      B(dressed,x,.36,.026,w-.014,.72,.166)
+      const gap=round?1.06:0,w=step/2-gap,x=axis+s*(gap+w/2)
+      if(last&&s<0)ventedBase(x,w)
+      else B(ash,x,.36,.026,w-.014,.72,.166)
       B(soot,x,.717,.064,w,.047,.186)
       B(lip,x,.785,.068,w,.092,.203)
     }
   }
 
-  function leaf(i,round){
-    const slot=i%4,key=slot+4*Number(round)
+  function leaf(i,kind){
+    const slot=i%4,key=slot+4*kind
     if(!leaves.has(key)){
-      const g=wall[+round].clone(),{position:p,normal:n,uv}=g.attributes
+      const g=wall[kind].clone(),{position:p,normal:n,uv}=g.attributes
       for(let j=0;j<p.count;j++){
         const x=p.getX(j),z=p.getZ(j)-.45
         uv.setXY(j,(slot+.5+(x+z*n.getX(j))/step)/4,(p.getY(j)+z*n.getY(j))/15.4)
@@ -753,8 +794,8 @@ function fanJoint(index,angle){
   const n=Math.min(index,15-index),s=index<8?1:-1
   if(n>5)return [[3.48/Math.tan(angle),3.48]]
   const y=n*.6+(angle-index*P/15)*s*2.7
-  if(!n)return [[s*3.59,y]]
-  return [[y/Math.tan(angle),y],[s*3.59,y]]
+  if(!n)return [[s*3.58,y]]
+  return [[y/Math.tan(angle),y],[s*3.58,y]]
 }
 
 // Rigsdagsgården: five vaulted bays, facing north into the court.
@@ -784,9 +825,9 @@ function buildArcade(geometry,facades,block){
   // the pier axes. The central joint pair runs up to the sill key.
   const blockDepth=j=>j===7?.155:.1
   const voussoirs=Array.from({length:15},(_,j)=>{
-    const a=j*P/15+.0038,b=(j+1)*P/15-.0038
+    const a=j*P/15+.007,b=(j+1)*P/15-.007
     const pts=[...arc(a,b,4,r-projection),...fanJoint(j+1,b)]
-    if(j===5||j===9)pts.push([j===5?3.59:-3.59,3.48])
+    if(j===5||j===9)pts.push([j===5?3.58:-3.58,3.48])
     pts.push(...fanJoint(j,a).reverse())
     const block=slab(pts),{position:p,normal:n,uv}=block.attributes
     for(let i=0;i<p.count;i++){
@@ -813,10 +854,10 @@ function buildArcade(geometry,facades,block){
   for(const [y,h,d,m] of [[13.25,.16,2.22,granite],[13.41,.2,2.43,pale],
     [13.56,.12,2.61,mould],[13.95,.68,2.14,stone],[14.34,.13,2.42,green],
     [14.44,.09,2.49,iron]])box(m,73,y,39.93,38,h,d)
-  for(let j=0;j<19;j++)box(dressings[j%2],55+j*2,13.97,39.93,1.98,.61,2.2)
+  for(let j=0;j<19;j++)box(dressings[j%2],55+j*2,13.97,39.93,1.956,.61,2.2)
 
   function returnBlock(){
-    const block=new T.BoxGeometry(1,.579,dressedDepth)
+    const block=new T.BoxGeometry(1,.562,dressedDepth)
     const {normal:n,position:p,uv}=block.attributes
     for(let i=0;i<p.count;i++){
       const u=n.getX(i)?p.getZ(i):p.getX(i)*(pitch/2-r)
@@ -839,14 +880,14 @@ function buildArcade(geometry,facades,block){
     finishSurface(jamb,(x,y,z,n,uv,i)=>{
       const drop=(.5-y)*jambHeight
       if(n.getX(i))uv.setXY(i,-n.getX(i)*(r*P/2+drop),depth*(z+.5))
-      return liningColor(drop,z)
+      return n.getZ(i)<0?new T.Color(.26,.24,.21):liningColor(drop,z)
     })
     finishSurface(vault,(x,y,z,n,uv,i)=>{
       if(facesOpening(x,y,n,i)){
         n.setXYZ(i,-x/r,-y/r,0)
         uv.setXY(i,r*Math.atan2(x,y),depth*z)
       }
-      return liningColor(0,z-.5)
+      return n.getZ(i)<0?new T.Color(.26,.24,.21):liningColor(0,z-.5)
     })
   }
 
@@ -909,7 +950,8 @@ function buildArcade(geometry,facades,block){
   // Tøjhusgade 04: the road is the only tall opening on this side.
   // Continue the beds out from its fan to the stable and archive corners.
   function wicketWall(){
-    box(joint,80.2,6.9,40.405,4.48,7.2,.91)
+    // The front of this backing is also the shadowed end of the vault.
+    box(0x75695c,80.2,6.9,40.405,4.48,7.2,.91)
     for(let k=1;k<13;k++)
       box(dressings[k%2],80.2,2.5+k*.6,40.905,7.2,.579,.11)
     box(dressings[1],80.2,10.24,40.905,7.2,.459,.11)

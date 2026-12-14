@@ -25,15 +25,16 @@ export function furnishOffices(geometry,timber){
       case 'bureau':dispatchDesk(geometry,timber,u,z);break
       case 'sofa':buildSofa(geometry,timber,u,z,r);break
       default:
-        placeChairOrTable(geometry,models,kind,u,z,r)
+        placeChairOrTable(geometry,timber,models,kind,u,z,r)
     }
   }
   portrait(geometry,timber)
   ceilingLights(geometry,timber)
 }
 
-function placeChairOrTable({obj},models,kind,u,z,r){
-  obj(models[kind==='chair'?'sideChair':kind],models.finish,u,.03,z,1,1,1,r)
+function placeChairOrTable(geometry,timber,models,kind,u,z,r){
+  if(kind==='swivel')return swivelChair(geometry,timber,u,z,r)
+  geometry.obj(models[kind==='chair'?'sideChair':kind],models.finish,u,.03,z,1,1,1,r)
 }
 
 function ceilingLights(geometry,timber){
@@ -68,18 +69,23 @@ function bookFabric(paint){
 
 function cabinets({box,face},{oak,walnut,brass,edge},bindings,kind,x,z,r,w){
   const run=wallParts(box,x,z,r),books=kind==='books',d=books?.17:.245
-  run(walnut,0,1.24,0,w,2.22,d*2)
-  for(const y of [.11,2.36])run(oak,0,y,0,w,.14,2*d+.05)
+  run(walnut,0,books?1.24:1.31,0,w,books?2.22:2.08,d*2)
+  for(const y of [books?.11:.23,2.36])run(oak,0,y,0,w,.14,2*d+.05)
   if(books){
     face(bindings,x+Math.sin(r)*.174,1.24,z+Math.cos(r)*.174,w-.1,2.1,r)
     for(let i=1;i<6;i++)run(edge,0,.19+i*.35,.185,w,.034,.029)
     return
   }
+  filingCabinet(run,{oak,walnut,brass},w,d)
+}
+
+function filingCabinet(run,{oak,walnut,brass},w,d){
+  for(const s of sides)for(const a of sides)run(walnut,s*(w/2-.09),.095,a*.185,.074,.13,.074)
   const n=Math.round(w/.58)
   for(let i=0;i<n;i++){
     const u=w*((i+.5)/n-.5)
-    run(oak,u,1.24,d,w/n-.018,2.11,.031)
-    for(const y of [.7,1.77])run(walnut,u,y,d+.019,w/n-.119,.912,.014)
+    run(oak,u,1.30,d,w/n-.018,1.98,.031)
+    for(const y of [.81,1.78])run(walnut,u,y,d+.019,w/n-.119,.857,.014)
     run(brass,u+.14,1.21,d+.031,.038,.06,.049)
   }
 }
@@ -101,29 +107,76 @@ function desk(run,{oak,edge,walnut,brass}){
   run(brass,.15,.847,0,.012,.014,.2)
 }
 
-// Plate 19: work back to back across a double bank of pigeonholes.
-function dispatchDesk({box,orb},{oak,edge,walnut,brass,glow},x,z){
+// Plate 19: the left panel holds notices. Files stand under the two
+// short trays; taller piles occupy the wide bank on the right.
+function dispatchDesk(g,timber,x,z){
+  const {box}=g,{oak,edge,walnut}=timber
   box(oak,x,.787,z,3.54,.086,1.54)
   for(const a of [-1,0,1])box(walnut,x+1.42*a,.39,z,.51,.72,1.43)
   box(walnut,x,1.335,z,2.83,1.01,.04)
+  box(edge,x,1.867,z,2.9,.054,.59)
+  for(const a of sides){
+    const run=wallParts(box,x,z,a<0?P:0)
+    dispatchFiles(run,timber)
+    for(const s of sides){
+      const u=s*.78
+      run(cloth,u,.834,.53,.73,.008,.42)
+      run(paper,u,.844,.53,.32,.012,.36)
+      run(walnut,u+.53*s,.86,.54,.123,.06,.106)
+      run(timber.brass,u+.53*s,.906,.54,.07,.032,.07)
+    }
+    dispatchLamp(g,timber,x+a*.75,z,a)
+  }
+}
+
+function dispatchFiles(run,{oak,walnut,brass}){
+  for(const u of [-1.4,-.54,.26,1.4])run(oak,u,1.335,.15,.046,1.01,.26)
+  run(walnut,-.97,1.335,.257,.81,1.01,.042)
+  for(const [x,y,w,h] of [[-1.17,1.53,.32,.48],[-.78,1.5,.28,.46],[-.97,1.05,.68,.26]]){
+    run(paper,x,y,.282,w,h,.006)
+    run(brass,x,y+h/2-.022,.29,.018,.018,.01)
+  }
+  for(const y of [1.47,1.66])run(oak,-.14,y,.15,.75,.03,.26)
+  for(let i=0;i<8;i++){
+    const u=-.45+i*.087,h=.49+i%3*.045
+    run([cloth,walnut,0x76513a][i%3],u,.83+h/2,.154,.073,h,.242)
+    run(paper,u,1.15,.278,.047,.075,.005)
+  }
   for(let i=0;i<5;i++){
-    box(oak,x,.85+i*.25,z,2.87,.038,.55)
-    box(edge,x+(i-2)*.7,1.35,z,.038,1,.54)
-    for(const a of sides){
-      const u=x+(i%4-1.5)*.7
-      box(paper,u,.903+i%4*.25,z+a*.162,.57,.068,.25)
-      box(paper,u,.848,z+a*.52,.31,.033,.39,.09*i)
+    const y=.83+i*.204
+    run(oak,.83,y+.015,.15,1.09,.03,.26)
+    for(const s of sides){
+      const h=.035+.024*((i*2+s+2)%5)
+      run(paper,.83+s*.26,y+.03+h/2,.165,.45,h,.255)
+      run(cloth,.83+s*.26,y+.035+h,.17,.46,.009,.26)
     }
   }
-  for(const s of sides){
-    const u=x+s*.9
-    box(brass,u,1.97,z,.027,.24,.027)
-    orb(glow,u,2.086,z,.14,.12,.14)
-    for(const a of sides){
-      box(walnut,u+.3*s,.866,z+.63*a,.123,.07,.106)
-      box(brass,u+.3*s,.91,z+.63*a,.07,.022,.07)
-    }
+}
+
+function dispatchLamp({cyl,box},{brass,glow},x,z,s){
+  cyl(brass,x,1.913,z,.091,.038,.06)
+  cyl(brass,x,2.073,z,.015,.29)
+  box(brass,x,2.21,z+s*.151,.032,.032,.32)
+  cyl(brass,x,2.156,z+s*.3,.044,.092,.023)
+  cyl(glow,x,2.052,z+s*.3,.152,.116,.048)
+  cyl(brass,x,1.991,z+s*.3,.156,.012)
+}
+
+function swivelChair({box,cyl},{walnut,edge},x,z,r){
+  const run=wallParts(box,x,z,r)
+  for(const side of sides){
+    run(walnut,side*.116,.113,0,.24,.065,.065)
+    run(walnut,0,.113,side*.124,.065,.065,.25)
+    run(edge,side*.211,.067,0,.05,.074,.05)
+    run(edge,0,.067,side*.224,.05,.074,.05)
+    run(walnut,side*.215,.71,-.214,.042,.56,.05,-.09)
   }
+  cyl(walnut,x,.259,z,.054,.288,.041)
+  cyl(edge,x,.385,z,.095,.052,.13)
+  run(walnut,0,.424,0,.48,.052,.45)
+  run(cloth,0,.493,.01,.49,.086,.446)
+  run(walnut,0,.975,-.239,.494,.064,.057)
+  run(cloth,0,.787,-.21,.396,.316,.079,-.09)
 }
 
 // Anonymous standing study in the position shown in plate 15.

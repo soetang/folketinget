@@ -174,7 +174,7 @@ function shapeCabin({body,windows,seals,bright},rear,back,front,height){
    }
   }
   strip(side,cuts,[[0],[.09,body],[.111,bright,chrome],[.144,seals],[.54],[.89],[.932,seals],[.949,bright,chrome],[1,body]],2)
-  strip(screen,across,[[0],[.144,seals],[.54],[.89],[.949,seals],[1,body]],0)
+  strip(screen,across,[[0],[.075,seals],[.54],[.938],[.968,seals],[1,body]],0)
   if(k===-1){
    const stop=(v,t)=>{
     const [x,y,z]=screen(v,t)
@@ -220,17 +220,17 @@ function cabinTrim(trim,rear){
 
 // Thin, stepped lamp inserts follow the bumper taper rather than
 // sticking out of the corners. The grille has no badge.
-function bumperLamps(bright,nose){
+function bumperLamps(bright,nose,sweep){
  const frontEnd=nose===1
  const y=frontEnd?.622:.72
  const tints=frontEnd?[0x282e36,0xb7c2cf,0x57616a,0xe8f2f8,0x282e36]:
   [0x600f18,0xb0151f,0xe4c6b5,0xc41c23,0x6a101a]
  for(const k of [-1,1]){
   const lens=(j,t)=>{
-   if(j===0)return [nose*2.196,y+t,k*(frontEnd?.39:.359)]
-   if(j===1)return [nose*2.196,y+t,k*.702]
+   if(j===0)return [nose*2.196,y+t*(1-6*sweep)-sweep*.45,k*(frontEnd?.39+t*sweep*6:.359)]
+   if(j===1)return [nose*2.196,y+t+sweep*.45,k*.702]
    const x=[2.19,2.16,2.1,2.02][j-2]
-   return [nose*x,y+t*(j===5?.48:1)+(2.19-x)*.204,k*(bodyWidth(x)+.005)]
+   return [nose*x,y+t*(j===5?.48:1)+(2.19-x)*.204+sweep*.45,k*(bodyWidth(x)+.005)]
   }
   const levels=[-.066,-.055,-.014,.011,.048,.057]
   for(let j=0;j<5;j++)for(let n=0;n<5;n++){
@@ -241,12 +241,12 @@ function bumperLamps(bright,nose){
  }
 }
 
-function model(rear,back,front,height){
+function model(type,rear,back,front,height){
  const body=mesh(),windows=mesh(),seals=mesh(),bright=mesh(true)
  shapeBody(body,seals)
  shapeCabin({body,windows,seals,bright},rear,back,front,height)
  cabinTrim(seals,rear)
- for(const nose of [-1,1])bumperLamps(bright,nose)
+ for(const nose of [-1,1])bumperLamps(bright,nose,nose===1?[.026,0,.054][type]:0)
  return [body.geometry(),windows.geometry(),seals.geometry(),bright.geometry()]
 }
 
@@ -324,7 +324,7 @@ function createCars({cube,sphere,plane,outdoorRoundLevels,obj,paint,shadow,sky})
   [.08,.056,steel],[.055,.106,chrome],[.001,.11,steel]])
  const wheels=[5,8,6].map(spokes)
  const steering=new T.TorusGeometry(.164,.019,6,20).rotateY(P/2).rotateZ(-.39)
- const models=[model(-1.65,-.93,.426,1.445),model(-1.91,-1.55,.47,1.535),model(-1.81,-1.245,.55,1.49)]
+ const models=[model(0,-1.65,-.93,.426,1.445),model(1,-1.91,-1.55,.47,1.535),model(2,-1.81,-1.245,.55,1.49)]
  return function park([type,color,number],i,X,Z,b,f,{scale,ground}={scale:1,ground:0}){
   const a=Math.atan2(-f,b)
   const world=(x,z)=>[X+scale*(b*x-f*z),Z+scale*(f*x+b*z)]
@@ -393,10 +393,19 @@ function createCars({cube,sphere,plane,outdoorRoundLevels,obj,paint,shadow,sky})
   }
   sideTrim(-1)
   sideTrim(1)
-  const width=[.76,.774,.69][type]
-  bar(alloy,2.194,.607,0,.018,.164,width)
-  bar(black,2.205,.607,0,.012,.142,width-.028)
-  for(let j=-1;j<=1;j++)bar(0x393e43,2.213,.606+j*.039,0,.008,.013,width-.047)
+  grille()
+
+  function grille(){
+   const width=[.73,.774,.65][type],height=[.132,.164,.18][type]
+   bar(alloy,2.194,.607,0,.018,height,width)
+   bar(black,2.205,.607,0,.012,height-.022,width-.028)
+   if(type===2){
+    for(let j=-6;j<=6;j++)bar(j===0?alloy:steel,2.214,.607,j*.046,.012,height-.033,.012)
+   }else{
+    const bars=type===1?3:2
+    for(let j=0;j<bars;j++)bar(type?0x393e43:steel,2.213,.606+(j-(bars-1)/2)*.044,0,.008,.013,width-.047)
+   }
+  }
   bar(black,2.188,.286,0,.03,.087,.789)
   bar(alloy,-2.196,.68,0,.01,.018,.718)
   bar(black,-2.18,.242,0,.044,.083,1.341)

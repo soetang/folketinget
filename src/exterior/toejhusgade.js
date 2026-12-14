@@ -4,7 +4,9 @@ import * as T from 'three'
 // Keep the z=44 crossing under the stable return; the walk ends at the
 // chequered speed table well before the quay.
 const P=Math.PI,west=79.46,east=92,turn=47.21,table=112
-const coping=0xb4a592,shade=0x5c534b,slate=0x383c41,clay=0x994e36
+const coping=0xb4a592,shade=0x5c534b,slate=0x383c41
+
+const wicket=68,opening=1.38
 
 export function onToejhusgade(x,z){
   return z>41.55&&z<=table&&x>west+.58&&x<east-.78
@@ -33,12 +35,45 @@ function finishes({paint,tex},{dressedBox,linkBed}){
   })
   bond.wrapS=bond.wrapT=T.RepeatWrapping
   bond.repeat.set(1/4.5,1/2.5)
+  // S10: runoff collects just above the projecting foot of the ashlar.
+  const stain=paint(512,256,c=>{
+    c.fillStyle='#b9b1a3';c.fillRect(0,0,512,256)
+    for(let i=0;i<2300;i++){
+      const x=rnd()*512,h=8+185*rnd()**4*(.54+.46*Math.cos(x*P/64))
+      c.fillStyle=i%4?'#302c2512':'#fffce622'
+      c.fillRect(x,256-h,1+6*rnd(),h)
+    }
+    for(let i=0;i<18000;i++){
+      c.fillStyle=i%2?'#332f242a':'#ffffee32'
+      c.fillRect(512*rnd(),256*rnd(),2,2)
+    }
+  })
+  stain.wrapS=T.RepeatWrapping;stain.repeat.x=1/3.2
+  stain.repeat.y=1/1.53;stain.offset.y=-.75/1.53
+  stain.anisotropy=8
   return {
+    tile:roofTiles(paint,rnd),
+    stained:dressedBox(stain,0xffffff),
     brick:dressedBox(bond,0xffffff),base:dressedBox(linkBed.map,0x9e9386),
     wash:dressedBox(tex('limewash',.35,.35),0xcebfaa),
     white:dressedBox(tex('limewash',.35,.35),0xded7c9),
     short:sash(paint,3),tall:sash(paint,7)
   }
+}
+
+function roofTiles(paint,rnd){
+  const map=paint(256,256,c=>{
+    c.fillStyle='#653e30';c.fillRect(0,0,256,256)
+    for(let i=0;i<16;i++)for(let j=0;j<8;j++){
+      c.fillStyle=`hsl(16 43% ${37+9*rnd()}%)`
+      c.fillRect(i*16,j*32,15,29)
+      c.fillStyle='#ffe0b438';c.fillRect(i*16,j*32,4,29)
+    }
+  })
+  map.wrapS=map.wrapT=T.RepeatWrapping
+  map.repeat.set(1/3.2,1/2.5)
+  map.anisotropy=8
+  return new T.MeshStandardMaterial({map,roughness:.88})
 }
 
 function sash(paint,rows){
@@ -61,7 +96,11 @@ function windows({box,face},m,x,s){
     box(shade,x+s*.045,y,z,.11,h+.15,w+.16)
     face(h<1.6?m.short:m.tall,x+s*.111,y,z,w,h,s*P/2)
     for(const a of [-1,1])box(trim,x+s*.083,y,z+a*(w+.15)/2,.18,h+.26,.12)
-    box(trim,x+s*.13,y-h/2-.09,z,.32,.16,w+.45)
+    if(s>0){
+      box(shade,x+.16,y-h/2-.116,z,.4,.11,w+.49)
+      box(coping,x+.17,y-h/2-.04,z,.43,.056,w+.52)
+      box(shade,x+.11,y+h/2+.189,z,.27,.043,w+.41)
+    }else box(trim,x-.13,y-h/2-.09,z,.32,.16,w+.45)
     box(trim,x+s*.085,y+h/2+.088,z,.21,.17,w+.32)
   }
 }
@@ -97,8 +136,18 @@ function stableFront(g,m,block){
   block(72.36,(turn+95)/2,14.2,95-turn)
   stableBays(g,m,block)
   // Return the plinth past the wash at the covered crossing.
-  box(m.base,west,1.16,(turn+148.2-.04)/2,.362,2.32,148.2-turn+.04)
-  box(coping,west,2.34,(turn+148.2)/2,.49,.13,148.2-turn)
+  for(const [a,b] of [[turn-.04,wicket-opening],[wicket+opening,148.2]]){
+    const z=(a+b)/2,d=b-a
+    box(m.base,west,.37,z,.36,.74,d)
+    box(m.base,west,1.5,z,.35,1.56,d)
+    for(const [y,h,t,mat] of [[.67,.08,.51,shade],[.74,.06,.54,coping],[2.31,.08,.48,coping],[2.38,.05,.54,coping]])
+      box(mat,west,y,z,t,h,d)
+    for(let row=0;row<2;row++){
+      const n=Math.round(d/(row?1.32:1.04)),pitch=d/n
+      for(let i=0;i<n;i++)box(m.stained,west+.188,row?2.06:1.19,a+(i+.5)*pitch,
+        .045,row?.425:.856,pitch-.015)
+    }
+  }
   box(g.green,74.55,12.58,68,10.58,.26,54,0,0,-.16)
   box(slate,78.4,16.35,121.6,4.76,.22,53.2,0,0,-1.07)
   box(g.green,72.05,19.74,121.6,11.35,.29,53.2,0,0,-.24)
@@ -129,14 +178,74 @@ function stableBays(g,m,block){
       const z=a+(j+.5)*pitch
       glass(z,upper[0],1.79,upper[1])
       if(z<turn+1.15)continue
-      if(j===6)stableGate(g,z,block)
+      if(Math.abs(z-wicket)<.01)stablePortal(g,z,block)
+      else if(j===6)stableGate(g,z,block)
       else glass(z,lower[0],1.62,lower[1])
-      box(m.wash,west+.055,h/2,z+pitch/2-.32,.129,h,.63)
-      if(j%4===2)box(shade,west+.245,h/2,z+pitch/2-.35,.117,h,.119)
+      stablePier(g,m,z+pitch/2,h,j)
     }
     for(const [y,t,d,mat] of [[h-.14,.26,.63,coping],[h,.12,.83,slate]])
       box(mat,west,y,(a+b)/2,d,t,b-a+.06)
   }
+}
+
+function stablePier({box,cyl},m,pier,h,j){
+  box(m.wash,west+.052,(h+6.62)/2,pier,.135,h-6.62,.75)
+  if(Math.abs(pier-wicket)>2.46){
+    box(shade,west+.025,4.46,pier,.063,4.12,.78)
+    for(let i=0;i<7;i++)box(m.wash,west+.083,2.7+i*.59,pier,.18,.561,.8)
+  }
+  if(j%4===2){
+    const pipe=pier-.53
+    cyl(shade,west+.32,h/2,pipe,.063,h)
+    for(let i=0;i<5;i++)box(shade,west+.18,.86+i*2.35,pipe,.33,.06,.17)
+  }
+}
+
+// Tøjhusgade 03: the first pair of leaves sits behind a deep round
+// reveal. The more distant gate by the checks is only seen obliquely.
+function stablePortal({box,obj,iron},z,block){
+  const r=opening,y=4.64,leaf=0xa6a7a4
+  portalReveal(box,obj,z,r,y)
+  box(iron,west+.02,3.54,z,.031,5.75,4.86)
+  box(leaf,west+.06,2.61,z,.04,3.94,2*r)
+  for(let i=0;i<4;i++)for(let j=0;j<13;j++)
+    box(0x747673,west+.085,1+j*.267,z+(i-1.5)*r/2,.016,.028,.923,0,i%2?.74:-.74)
+  box(shade,west+.09,2.61,z,.024,3.94,.027)
+  box(iron,west+.12,1.76,z+.21,.082,.18,.31)
+  // Clip the two families of diagonal grille bars to the half disc.
+  for(const a of [-1,1])for(let i=-9;i<=13;i++){
+    const u=i*.1,v=Math.sqrt(r*r-u*u),lo=Math.max(-u,-v)
+    if(lo>=v)continue
+    const t=(lo+v)/2
+    box(shade,west+.074,y+(u+t)*Math.SQRT1_2,z+a*(u-t)*Math.SQRT1_2,.027,.024,v-lo,0,a*P/4)
+  }
+  box(leaf,west+.106,y,z,.105,.17,2*r)
+  box(leaf,west+.106,y+r/2,z,.088,r,.115)
+  for(let i=0;i<3;i++)box(i===2?coping:shade,west+.21+i*.18,.105*(3-i),z,.46,.21*(3-i),2*r+.12*i)
+  block(west+.42,z,.84,3.12)
+}
+
+function portalReveal(box,obj,z,r,y){
+  // Build each side of the arch in courses, clipping the inner edge
+  // to the semicircle and running the head into the stringcourse.
+  const courses=[]
+  for(const side of [-1,1]){
+    for(let i=0;i<7;i++){
+      const lo=2.405+i*.59,hi=lo+.566
+      const inner=t=>side*Math.sqrt(Math.max(0,r*r-Math.max(0,t-y)**2))
+      const shape=new T.Shape()
+      shape.moveTo(side*2.46,lo);shape.lineTo(side*2.46,hi)
+      const steps=hi>y?24:1
+      for(let k=0;k<=steps;k++){
+        const t=hi-(hi-lo)*k/steps
+        shape.lineTo(inner(t),t)
+      }
+      shape.closePath()
+      courses.push(shape)
+    }
+    box(shade,west+.236,1.52,z+side*(r+.048),.3,1.76,.096)
+  }
+  obj(new T.ExtrudeGeometry(courses,{depth:.38,bevelEnabled:false}),coping,west+.01,0,z,1,1,1,P/2)
 }
 
 function stableGate({box},z,block){
@@ -243,33 +352,58 @@ function museum(g,m){
     arch(g,east,z,7.49,9.05,.53,slate,shade)
   }
   box(coping,91.93,11,66.25,.5,.27,20)
-  roof(g,99,51,14,11,12.2,4)
+  roof(g,m.tile,99,51,14,11,12.2,7.6)
+  gable(g,m.white,99,56.51,14,12.2,7.6,0)
   // The Tøjhuset ridge is perpendicular to the street.
-  roof(g,106,66.25,19.5,28,11,8,P/2)
+  roof(g,m.tile,106,66.25,19.5,28,11,6.6,P/2)
+  gable(g,m.wash,91.99,66.25,19.5,11,6.6,-P/2)
   box(m.brick,92.56,2.72,78.9,1.12,5.44,5.8)
   box(g.green,92.56,5.47,78.9,1.32,.19,5.8)
   arch(g,east,78.9,0,2.97,1.25,g.iron,shade)
 }
 
-function roof({obj},x,z,w,d,y,h,yaw=0){
+function gable({obj},mat,x,z,w,y,h,yaw){
+  const shape=new T.Shape()
+  shape.moveTo(-w/2,0);shape.lineTo(0,h);shape.lineTo(w/2,0)
+  obj(new T.ShapeGeometry(shape),mat,x,y,z,1,1,1,yaw)
+}
+
+function roof({obj},tile,x,z,w,d,y,h,yaw=0){
   const shape=new T.Shape()
   shape.moveTo(-w/2,0);shape.lineTo(0,h);shape.lineTo(w/2,0)
   const top=new T.ExtrudeGeometry(shape,{depth:d,bevelEnabled:false})
-  obj(top,clay,x-Math.sin(yaw)*d/2,y,z-Math.cos(yaw)*d/2,1,1,1,yaw)
+  tiledSlopes(top)
+  obj(top,tile,x-Math.sin(yaw)*d/2,y,z-Math.cos(yaw)*d/2,1,1,1,yaw)
+}
+
+function tiledSlopes(geometry){
+  const {position,normal}=geometry.attributes
+  const uv=new T.BufferAttribute(new Float32Array(position.count*2),2)
+  for(let i=0;i<position.count;i++){
+    const u=Math.abs(normal.getX(i))>.1?position.getZ(i):position.getX(i)
+    uv.setXY(i,u,position.getY(i))
+  }
+  geometry.setAttribute('uv',uv)
 }
 
 function staldmester(g,m){
   const {box}=g
   const start=81.8,end=191.8,mid=(start+end)/2
-  box(m.brick,99.5,5.45,mid,15,10.9,end-start)
+  // Leave the cellar lights open through the front course of brick.
+  box(m.brick,99.5,6.06,mid,15,9.68,end-start)
+  box(m.brick,99.65,.61,mid,14.7,1.22,end-start)
+  const pitch=(end-start)/33
   const glass=windows(g,m,east,-1)
   for(let j=0;j<33;j++){
-    const z=start+(j+.5)*(end-start)/33
+    const z=start+(j+.5)*pitch
     glass(z,8.52,1.27,2.67,shade)
-    if(j===7)box(g.iron,east-.13,2.26,z,.31,4.52,1.9)
+    if(j===7){
+      box(m.brick,east+.15,.61,z,.3,1.22,pitch)
+      box(g.iron,east-.13,2.26,z,.31,4.52,1.9)
+    }
     else{
       glass(z,3.72,1.27,2.83,shade)
-      box(shade,east-.025,.78,z,.085,.67,1.45)
+      cellar(g,m,z,pitch)
     }
     if(j%5===1)box(shade,east-.21,5.45,z+1.6,.109,10.9,.108)
     if(j%3===1){
@@ -279,7 +413,31 @@ function staldmester(g,m){
   }
   for(const [y,h,mat] of [[1.87,.28,coping],[6.88,.21,shade],[10.82,.38,shade]])
     box(mat,east,y,mid,.47,h,end-start+.08)
-  roof(g,99.5,mid,15.4,end-start,10.9,4.52)
+  // S4: the end nearest the low copper-capped wall slopes back
+  // towards the first chimney, leaving the pale gable visible beyond.
+  const a=[-7.7,0,0],b=[7.7,0,0],c=[0,4.52,5],d=end-start
+  const e=[-7.7,0,d],f=[7.7,0,d],h=[0,4.52,d]
+  const hip=new T.BufferGeometry()
+  hip.setAttribute('position',new T.Float32BufferAttribute(
+    [a,c,b,a,e,c,e,h,c,b,c,f,f,c,h,e,f,h].flat(),3))
+  hip.computeVertexNormals()
+  tiledSlopes(hip)
+  g.obj(hip,m.tile,99.5,10.9,start,1,1,1)
+}
+
+function cellar({box,iron},m,z,pitch){
+  const jamb=(pitch-1.6)/2
+  for(const s of [-1,1]){
+    box(m.brick,east+.15,.61,z+s*(.8+jamb/2),.3,1.22,jamb)
+    const pane=z+s*.36
+    box(slate,east+.258,.65,pane,.048,.73,.68)
+    for(const t of [-1,1])box(iron,east+.21,.65,pane+t*.109,.046,.73,.03)
+    box(iron,east+.21,.65,pane,.046,.033,.68)
+    box(coping,east+.107,.65,z+s*.754,.355,.78,.111)
+  }
+  box(coping,east+.102,.65,z,.36,.78,.088)
+  box(coping,east+.1,1.11,z,.37,.22,1.6)
+  box(coping,east+.08,.15,z,.41,.3,1.6)
 }
 
 function paving({paint,box,face,tex},f){
@@ -304,8 +462,11 @@ function paving({paint,box,face,tex},f){
   asphalt.wrapT=T.RepeatWrapping;asphalt.repeat.y=10;asphalt.anisotropy=8
   const road=new T.MeshStandardMaterial({map:asphalt,roughness:.95})
   face(road,86.21,.012,116,7.56,152,0,-P/2)
-  const flag=f.dressedBox(tex('granite_tilediff',.38,.38),0xccc6bc)
-  for(const [x,a,b] of [[80.98,41.64,148],[90.99,41,192]]){
+  const flag=f.dressedBox(tex('limewash',.61,.61),0xc7b8a7)
+  const setts=f.dressedBox(tex('granite_tilediff',2.2,1.65),0xffffff)
+  box(setts,80.9,.004,94.82,2.88,.028,106.36)
+  box(setts,91,.004,116.5,2,.028,151)
+  for(const [x,a,b] of [[81.43,41.64,148],[91.02,41,192]]){
     const n=Math.ceil((b-a)/1.15),d=(b-a)/n
     for(let j=0;j<n;j++){
       const z=a+d*(j+.5)

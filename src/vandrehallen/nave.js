@@ -200,14 +200,12 @@ function layMosaicBands({obj,face},mosaic,revealFront){
   run(-25.875,-8.086,-4.02)
   run(-25.875,-8.451,toes)
   run(-8.279,8.279,5.28)
-  run(8.451,23.799,toes)
-  run(23.971,26.328,4.61)
-  run(26.5,32.2,5.28)
+  run(8.451,23.994,toes)
+  run(24.166,32.2,5.28)
   turn(-8,-5.194,5.194)
   turn(8,-5.194,5.194)
   for(const side of [-1,1])turn(side*8.365,toes-.086,5.366)
-  turn(23.885,toes-.086,4.696)
-  turn(26.414,4.524,5.366)
+  turn(24.08,toes-.086,5.366)
   for(const side of [-1,1]){
     // Follow the stepped wall returns up to the two landing borders.
     run(-34.3,-26.975,side*5.28)

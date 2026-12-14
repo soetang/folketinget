@@ -13,9 +13,7 @@ export function courtArcade(){
   run(-26.5,-9,4,.94,-26.5,-8.53)
   windowResponds.push([-3,.94,arcadeFront],[3,.94,arcadeFront])
   run(11.5,23.5,3,.94,8.53,23.97)
-  // The last cheek steps back towards the broad landing window.
-  windowResponds.push([25.235,2.53,4.72])
-  returns.push([9,11.5,revealFront],[23.5,26.5,4.72])
+  returns.push([9,11.5,revealFront])
   return {windowPlaces,windowResponds,returns,revealFront,arcadeFront}
 
   function run(start,end,count,width,left=start,right=end){
@@ -56,7 +54,13 @@ export function vaultRecesses({obj,box},head,{vault,halfVault,groins,bayPlaster}
   // Carry both ends of the central arcade onto the inner cheeks.
   for(const side of [-1,1])
     box(bayPlaster,side*8.765,5.7,(revealFront+arcadeFront)/2,.47,1.94,arcadeFront-revealFront)
-  box(bayPlaster,23.735,5.7,(revealFront+4.72)/2,.47,1.94,4.72-revealFront)
+  // L 39° and 57°: the landing opens behind the last full-depth
+  // cheek. Spring the short cell from its side and bring plaster down
+  // to the rear wainscot, clear of the aisle and its turning border.
+  box(bayPlaster,23.735,5.7,(revealFront+6.86)/2,.47,1.94,6.86-revealFront)
+  const start=23.97,width=26.5-start,mid=start+width/2
+  box(bayPlaster,mid,4.405,6.68,width,4.55,.4)
+  groin(mid,width,6.48)
   for(const [a,b,front] of returns){
     groin((a+b)/2,b-a,front)
     box(bayPlaster,(a+b)/2,5.7,(front+6.86)/2,b-a,1.94,6.86-front)
@@ -76,7 +80,7 @@ function closeVaultEnds(obj,bayPlaster,revealFront,{outside,landstingFront}){
   cheek.closePath()
   const end=new T.ExtrudeGeometry(cheek,{depth:.085,bevelEnabled:false,curveSegments:16})
   for(const x of [-26.5,-9,9,23.5])obj(end,bayPlaster,x+.0425,4.73,2.72,1,1,1,-P/2)
-  obj(end,bayPlaster,26.5425,4.73,2.72,(4.72-2.72)/reach,1,1,-P/2)
+  obj(end,bayPlaster,26.5425,4.73,2.72,(outside-2.72)/reach,1,1,-P/2)
   // Close the step at the calendar and both haunches against the
   // portrait return. The central soffit meets their crowns at 6.61.
   for(const x of [9,32.5])obj(end,bayPlaster,x-.0425,4.73,-2.72,(landstingFront-2.72)/reach,1,1,P/2)

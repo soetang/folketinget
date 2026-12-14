@@ -93,7 +93,7 @@ function graniteSteps(paint){
  return {granite,tread,border,line,step}
 }
 
-function buildFlights({box,obj,face,paint,shadow},{brass,edge,cream},marble,{honey,cap,field,falloff}){
+function buildFlights({box,obj,face,paint,shadow},{brass,edge},marble,{honey,cap,field,falloff}){
  const {granite,tread,border,line,step}=graniteSteps(paint)
  const lip=0xa46939,deep=0x472714
  function deck(x0,x1,z0,z1,y,m){
@@ -176,13 +176,20 @@ function buildFlights({box,obj,face,paint,shadow},{brass,edge,cream},marble,{hon
    box(line,front-dir*.009,y-.001,z,.021,.009,1.84)
    face(falloff,front-dir*.002,y-.064,z,2.54,.075,-dir*P/2)
   }
-  // The exposed edge of each slab faces the other flight. Tie the
-  // plaster soffit to a recessed oak string, with a fillet at each edge.
-  const mid=x0+dir*run/2,slope=Math.atan(dir*rise/run),length=Math.hypot(run,rise)
-  const inner=z-dir*1.275
-  for(const [h,w,d,m] of [[-.132,.245,.023,field],[-.021,.038,.041,edge],[-.256,.046,.048,deep],[-.294,.037,.055,cream]])
-   box(m,mid,base+rise/2+h,inner,length,w,d,0,0,slope)
-  for(const side of [-1,1])balustrade(x0,z+side*1.03,base,dir,rise,run,base<1?dx:0)
+  balustrade(x0,z+dir*1.03,base,dir,rise,run,base<1?dx:0)
+  wallRail(x0,z,base,dir,rise,run)
+ }
+ // Return both ends of the handrail to the solid spine.
+ function wallRail(x0,z,base,dir,rise,run){
+  const length=Math.hypot(run,rise),angle=Math.atan(dir*rise/run)
+  const hand=z-dir*.93
+  for(const [h,w,d,m] of [[.915,.061,.092,edge],[.96,.053,.116,cap]])
+   box(m,x0+dir*run/2,base+rise/2+h,hand,length,w,d,0,0,angle)
+  for(let i=0;i<=6;i++){
+   const end=i===0||i===6
+   box(end?cap:brass,x0+dir*run*i/6,base+rise*i/6+(end?.935:.885),
+    hand-dir*.068,end?.09:.04,end?.099:.049,.14)
+  }
  }
  flight(30,48,.03,1,6,36)
  flight(41,45.45,6.03,-1,7.1,42)
@@ -193,13 +200,13 @@ function buildFlights({box,obj,face,paint,shadow},{brass,edge,cream},marble,{hon
  }
  post(43.12,6.03,46.725)
  for(const v of [44.42,46.725,49.03])shadow(43.12,v,.68,.68,6.038)
- rail(41,6.03,46.48,41,6.03,46.97)
+
  // Guard the open edge over the lower flight, leaving the upper passage clear.
- rail(30,13.13,46.48,30,13.13,49.55)
+ rail(30,13.13,46.725,30,13.13,49.55)
  post(30,13.13,49.55)
  // Bed the level guards in the stone, returning the shadow along the
  // landing side only. Local +X is towards the well at the top.
- for(const [x,y,z,w] of [[30,13.13,48.015,3.07],[43.12,6.03,46.725,4.61]]){
+ for(const [x,y,z,w] of [[30,13.13,48.1375,2.825],[43.12,6.03,46.725,4.61]]){
   box(field,x,y+.032,z,.186,.061,w)
   face(falloff,x-.185,y+.007,z,w,.21,-P/2,-P/2)
   face(falloff,x-.092,y+.1,z,w,.115,-P/2)
@@ -220,6 +227,24 @@ function buildStairHall(geometry,timber,rooms,{glass,visitorStone,visitorBay,vis
  const {batch,obj,flush,box,orb,face,cyl,paint,tintedVaultGeometry}=geometry
  const {glow,edge,walnut,cream,white,brass,oak}=timber
  const {marble,blackMarble,plaque,chandelier}=rooms
+
+ // The ground and intermediate plans (Rigsdagen, 1926, p39) show
+ // a heavy central wall ending short of the turn. Keep the existing
+ // longitudinal route; the transverse footprint is not reproduced.
+ const spine=46.725,half=.22
+ function division(){
+  box(cream,spine,6.25,-35.5,2*half,12.5,11)
+  box(cream,spine,15.65,-33.18,2*half,6.3,6.36)
+  // The visible ends meet three different floors.
+  dado(spine,.03,-30,0,2*half)
+  dado(spine,13.13,-30,0,2*half)
+  dado(spine,6.03,-41,P,2*half)
+  for(const side of [-1,1]){
+   const x=spine+side*half,a=side*P/2
+   cornice(x,-33.11,a,6.22,18.8)
+   cornice(x,-38.75,a,4.5,12.5)
+  }
+ }
 
  function stairEnclosure(){
   // Match the generic wall's plaster envelope exactly. Carry the low
@@ -370,7 +395,6 @@ function buildStairHall(geometry,timber,rooms,{glass,visitorStone,visitorBay,vis
   const underside=z=>5.66+(z+41)*7.1/11
   skim([[44.17,.51],[44.48,.93],[45.55,1],[46.49,.89],[46.725,.46]],
    rake,(x,z)=>[x,underside(z),z],[0,-1,7.1/11])
-  skim([[0,.46],[.09,.73]],rake,(h,z)=>[46.725,underside(z)+h,z],[1,0,0])
   skim([[44.17,.5],[46.725,.5]],[[12.76,.7],[12.85,1]],(x,y)=>[x,y,-30],[0,0,1])
   const lime=paint(128,128,c=>{
    const image=c.createImageData(128,128),data=image.data
@@ -496,8 +520,8 @@ function buildStairHall(geometry,timber,rooms,{glass,visitorStone,visitorBay,vis
   // Ground the foot in the same fine mosaic as the upper return.
   visitorPaving(48.25,.03,-28.002,8.2,3.996)
   chandelier(48,-27.92,4.36,12.85)
-  chandelier(46.84,-33,16.78,18.8)
-  chandelier(46.84,-40.7,10.67,12.5)
+  chandelier(45.34,-33,16.78,18.8)
+  chandelier(46.84,-42.14,10.67,12.5)
   // The mosaic turns the corner, then resumes above the four marble risers.
   visitorPaving(48.25,13.13,-28,8.2,4)
   box(0x743c32,48.25,13.134,-26.57,7.416,.003,.085)
@@ -552,7 +576,10 @@ function buildStairHall(geometry,timber,rooms,{glass,visitorStone,visitorBay,vis
  function slopingPanels(){
   // Shear each whole run so the fields meet the level stops vertically.
   // Local z=0 is mid-flight. Only these batches inherit the wall grade.
-  for(const [x,base,grade,a] of [[49.41,3.03,-6/11,-P/2],[44.17,9.58,7.1/11,P/2]]){
+  for(const [x,base,grade,a] of [
+   [49.41,3.03,-6/11,-P/2],[spine+half,3.03,-6/11,P/2],
+   [44.17,9.58,7.1/11,P/2],[spine-half,9.58,7.1/11,-P/2]
+  ]){
    flush()
    const run=new T.Group()
    run.matrixAutoUpdate=false
@@ -564,6 +591,7 @@ function buildStairHall(geometry,timber,rooms,{glass,visitorStone,visitorBay,vis
   batch.scene=visitor
  }
 
+ division()
  stairWindows()
  landingPanels()
  landingPlaster()
