@@ -1,3 +1,4 @@
+import {tabletY,tabletWidth} from '../interior/chamber-threshold.js'
 import {texturedTriangles} from '../render/mesh-surface.js'
 import * as T from 'three'
 import {galleryBorder} from './gallery.js'
@@ -13,7 +14,7 @@ const {chamberPortal}=rooms
 
 buildFrieze({obj,box,paint,cream,chamberPortal,windowResponds,revealFront,arcadeFront})
 const overdoor=fresco(paint,1536,320,paintOverdoor)
-face(overdoor,chamberPortal+.36,4.59,0,3.3,.6875,P/2)
+face(overdoor,chamberPortal+.302,tabletY,0,tabletWidth,tabletWidth/4.8,P/2)
 buildCalendar({box,face,paint,walnut,glow})
 // In the case photograph the oak and scroll turn towards the visitor
 // on the caption side. Stop just short of the back of the glass.
@@ -122,8 +123,8 @@ function buildFrieze({obj,box,paint,cream,chamberPortal,windowResponds,revealFro
  }
  const end=chamberPortal+.15
  border(-34.45,5.45,-36.90,5.45)
- border(-40.30,5.45,end,5.45,end,1.94)
- border(end,-1.94,end,-4.9)
+ border(-40.30,5.45,end,5.45,end,1.05)
+ border(end,-1.05,end,-4.9)
  border(end,-5.7,end,-12.1)
  border(-34.15,-6.85,-31.24,-6.85)
  galleryBorder(run,border(-28.76,-6.85,-26.52,-6.85,-26.52,-4.2))

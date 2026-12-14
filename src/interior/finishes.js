@@ -50,12 +50,11 @@ function wall(x,z,w,h,side=false,back=.25){
   for(let j=-w/2+.24;j<w/2;j+=1.3)
     box(edge,x+(side?0:j),.84,z+(side?j:0),.09,1.59,.43,t)
 }
-// Leave 40 mm behind the finished 3.40 × 4 m reveals. The wall,
-// dado and cap stop inside the jambs; only the lintel forms the soffit.
+// Landstingssalen has its own wider opening.
 const roughHalf=1.74,roughHead=4.04
-function portalWall(x,span,h){
-  for(const a of [-1,1])wall(x,a*(span+roughHalf)/2,span-roughHalf,h,true)
-  box(cream,x,(roughHead+h)/2,0,.28,h-roughHead,2*roughHalf)
+function portalWall(x,span,h,half,head){
+  for(const a of [-1,1])wall(x,a*(span+half)/2,span-half,h,true)
+  box(cream,x,(head+h)/2,0,.28,h-head,2*half)
 }
 return {guardPier,hearthPier,chamberPortal,portalZ,interior,marble,blackMarble,parquet,plaque,
     chandelier,wall,wallCourses,roughHalf,roughHead,portalWall}

@@ -224,8 +224,12 @@ export function walkableAreas({
   if(x>45.49)return chamberArm(x,z)
   // Carry the clear lane in front of the bench through the arch.
   if(x>44.36)return z> -59.55
-  if(z<portalZ+1.58)return d<1.10
-  if(z< -59.32)return d<2.52 // between the two brass pulls
+  // Folded inner leaves, narrower outer stops, then follow the splay.
+  const along=z-portalZ
+  if(along<-.7)return d<.62
+  if(along<.38)return d<.46
+  if(along<1.26)return d<.46+.72*(along-.38)
+  if(z< -59.32)return d<2.52 // turning space in front of the bench
   return x>(z< -58.13?38.1:35.98)
  }
  function chamberArm(x,z){

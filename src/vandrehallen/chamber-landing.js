@@ -1,3 +1,4 @@
+import {landingHalf} from '../interior/chamber-threshold.js'
 // Hall-local u=Z+18.5, v=41-X. The 1926 first-floor plan shows a
 // single chamber wall and a two-span return, unlike the vestibule below.
 // Register the end bay to the existing chamber sill. The extra length
@@ -88,7 +89,7 @@ function landingSeats({box,obj,shadow},{edge},{panelOak,honey}){
   cheek.lineTo(-.36,.78);cheek.closePath()
   const arm=new T.ExtrudeGeometry(cheek,{depth:.097,bevelSize:.012,bevelThickness:.012,
     bevelSegments:2,curveSegments:12})
-  for(const [u,v,w] of [[-41.8,-3.94,1.8],[-41.85,-7.8,2.02]]){
+  for(const [u,v,w] of [[-41.8,-2.46,1.96],[-41.85,-7.8,2.02]]){
     box(panelOak,u,.263,v,.73,.182,w-.05)
     box(honey,u,.326,v,.75,.041,w-.028)
     box(0x19526a,u,.431,v,.7,.156,w-.26)
@@ -176,18 +177,19 @@ function glazedReturn({box,obj,face,orb},{walnut,brass},{wall,chamberPortal},{he
 // SV-01: light gathered upper panels on the splayed outer pair.
 // The second, solid pair folds along the same deep oak reveal.
 function outerLeaf({box,cyl},{oak,walnut,brass,cream},x,a){
-  const t=-a*.96,c=Math.cos(t),s=Math.sin(t)
+  const t=-a*.78,c=Math.cos(t),s=Math.sin(t)
+  const hinge=x+.33
   function panel(m,u,y,d,w,h,b){
-    box(m,x+.37+c*u+s*d,y,1.67*a-s*u+c*d,w,h,b,t)
+    box(m,hinge+c*u+s*d,y,landingHalf*a-s*u+c*d,w,h,b,t)
   }
-  panel(oak,.802,2,0,1.604,3.9,.106)
-  panel(walnut,.802,.698,-a*.055,1.33,.945,.028)
-  panel(oak,.802,.698,-a*.075,1.222,.835,.022)
-  panel(cream,.802,2.544,-a*.062,1.33,2.48,.027)
-  for(let i=0;i<16;i++)panel(0xd6cbb9,.198+i*.08,2.544,-a*.081,.027,2.48,.019)
-  panel(brass,1.513,1.31,-a*.08,.093,.37,.056)
-  for(const y of [1.19,1.43])panel(brass,1.513,y,-a*.13,.043,.043,.108)
-  cyl(brass,x+.37+c*1.513-s*a*.15,1.31,a*1.67-s*1.513-c*a*.15,.028,.28)
+  panel(oak,.395,1.36,0,.79,2.61,.086)
+  panel(walnut,.395,.452,-a*.045,.6,.51,.025)
+  panel(oak,.395,.452,-a*.064,.52,.444,.02)
+  panel(cream,.395,1.71,-a*.051,.618,1.68,.027)
+  for(let i=0;i<12;i++)panel(0xd6cbb9,.12+i*.05,1.71,-a*.07,.019,1.68,.015)
+  panel(brass,.739,1.18,-a*.066,.075,.34,.052)
+  for(const y of [1.06,1.30])panel(brass,.739,y,-a*.12,.043,.043,.108)
+  cyl(brass,hinge+c*.739-s*a*.15,1.18,a*landingHalf-s*.739-c*a*.15,.024,.28)
 }
 
 // SV-01 327° / 16°: lit board on the stair side, round-headed passage,

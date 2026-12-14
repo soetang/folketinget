@@ -218,7 +218,7 @@ function parliamentaryMap(layer,projection){
     // dogleg from the chamber foyer to the other reading room.
     drawing=`
      <path d="M34 -52.8H48V-45H45.21V-26.5H48.25V-10.3H46.71V14H34Z"/>
-     <path fill="#efdcc2" d="M35.4 -52.8V-61H39.5V-63H42.5V-61H53V-52.8Z
+     <path fill="#efdcc2" d="M35.4 -52.8V-61H40.2V-61.18H39.88V-63H42.12V-61.18H41.8V-61H53V-52.8Z
       M33.5 -55.4V-58.8H35.4V-55.4Z M17.65 -58.5V-65.5H26.05V-58.5Z
       M36.5 14V18.55H32.15V20.95H36.5V23.7H39.4V24H42.6V23.7H53V16.1H45.3V14Z"/>
      <path fill="#d1e6dd" d="M48.25 -25.1H54.5V-11.9H48.25Z M7.65 -65.5V-76.9H26.05V-65.5Z"/>
@@ -230,7 +230,7 @@ function parliamentaryMap(layer,projection){
      <path fill="#d1e6dd" d="M20.5 15.4H32.15V24.1H20.5Z M33.5 24H48.5V40H33.5Z M28.6 -63V-77.5H53.4V-63Z"/>
      <path stroke="#fffdf7" stroke-width=".9" d="M48.25 -23.3V-21.6M48.25 -15.4V-13.7
       M35.4 -58.8V-55.4M33.5 -58.03V-56.17M26.05 -60.45V-58.85M23 -65.5H24.5"/>
-     <path stroke="#fffdf7" stroke-width=".9" d="M32.15 19V20.5M39.6 -63H42.4M35.8 -52.8H45.7M36.9 14H44.9M39.5 24H42.5"/>
+     <path stroke="#fffdf7" stroke-width=".9" d="M32.15 19V20.5M39.88 -63H42.12M35.8 -52.8H45.7M36.9 14H44.9M39.5 24H42.5"/>
      <path fill="#518073" stroke="none" d="M22.8 17.65H29.6V19.1H28.88V18.37H23.52V21.13H28.88V20.4H29.6V21.85H22.8Z
       M35 26H39V38H35Z M43 26H47V38H43Z M37.6 -77H44.4V-74H37.6Z"/>
      <g fill="#518073" stroke="none">

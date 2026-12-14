@@ -1,3 +1,4 @@
+import {chamberHalf,chamberHead} from '../interior/chamber-threshold.js'
 import {buildEndBoxes} from './rear-boxes.js'
 import {galleryBack} from './gallery-seats.js'
 import {buildOccupations} from './occupations.js'
@@ -91,8 +92,7 @@ box(white,0,11.988,10.107,26,.08,.936)
 // stiles. The inscription belongs to the Vandrehallen face only. Keep the
 // inner mouldings clear of the two leaves folded into the deep reveal.
 function buildRearDoor({box},{walnut,oak,edge,cream,white}){
- // Fit the stepped profile around the existing 2.2 m walking lane.
- const half=1.37,height=3.42,trim=.40
+ const half=chamberHalf,height=chamberHead,trim=.38
  const outer=half+trim,head=height+trim*.7
  function casing(m,offset,width,depth){
   const u=half+offset,h=height+.7*offset

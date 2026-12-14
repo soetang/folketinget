@@ -1,4 +1,5 @@
 import {folketingPier,landstingPier} from './landing-plan.js'
+import {chamberHalf,chamberHead,landingHalf,landingHead,tabletY,tabletWidth} from '../interior/chamber-threshold.js'
 import * as T from 'three'
 import {buildReadingCase,readingBay} from './reading.js'
 import {buildConversationRoom} from './conversation-room.js'
@@ -277,26 +278,21 @@ function buildChamberPortal(geometry,timber,rooms){
   const {walnut,oak,brass,cream,white}=timber
   const {chamberPortal,portalWall,marble}=rooms
   const x=chamberPortal
-  portalWall(x,7,6.53)
-  for(const b of [-1,1]){
-    box(walnut,x,2,b*1.82,.57,4,.24)
-    box(oak,x+.29,2,b*1.83,.08,4,.18)
-    box(brass,x+.34,2,b*1.76,.03,4,.028)
+  portalWall(x,7,6.53,landingHalf+.04,landingHead+.04)
+  // F62: stepped oak frame, inscription flush with its outside edges.
+  for(const [m,inset,width,reach] of [[walnut,0,.045,.30],[oak,.045,.112,.275],
+    [brass,.157,.012,.294],[oak,.169,.081,.31]]){
+    const w=landingHalf+inset,h=landingHead+inset
+    for(const a of [-1,1])box(m,x+reach/2,h/2,a*(w+width/2),reach,h,width)
+    box(m,x+reach/2,h+width/2,0,reach,width,2*(w+width))
   }
-  box(walnut,x+.155,4.08,0,.31,.16,4.04)
-  for(const [y,w,d] of [[4.19,4.18,.69],[4.99,4.38,.66],[5.12,4.54,.8]])
-    box(marble,x+d/4,y,0,d/2,.12,w)
-  // F-aa1d: a projecting plaster band at the spring of the terminal
-  // vault, interrupted here by the taller marble overdoor in the model.
-  for(const side of [-1,1]){
-    const inner=2.19,outer=6.86
-    for(const [y,h,reach,m] of [[4.326,.048,.193,white],[4.51,.32,.174,lime],
-      [4.69,.04,.205,white],[4.737,.054,.237,lime]])
-      box(m,chamberPortal+.13+(reach-.13)/2,y,side*(inner+outer)/2,reach-.13,h,outer-inner)
-  }
-  // The historic inscription faces the landing.
-  box(cream,chamberPortal+.24,4.59,0,.22,.69,3.34)
-  for(const a of [-1,1])buildDoorLeaf(geometry,timber,x-.51,a)
+  box(cream,x+.22,tabletY,0,.16,.44,tabletWidth)
+  box(marble,x+.24,3.555,0,.22,.35,.78)
+  box(marble,x+.25,3.76,0,.26,.06,.86)
+  for(const [y,h,reach,m] of [[4.326,.048,.193,white],[4.51,.32,.174,lime],
+    [4.69,.04,.205,white],[4.737,.054,.237,lime]])
+    box(m,x+.13+(reach-.13)/2,y,0,reach-.13,h,13.72)
+  for(const a of [-1,1])buildDoorLeaf(geometry,timber,x-.795,a)
   lineChamberSill(geometry,timber,rooms)
 }
 
@@ -1251,46 +1247,48 @@ function buildWindowPiers({box,shadow,obj},{walnut,edge,cream,white},arcade,wind
 }
 
 function buildDoorLeaf({box,cyl,shadow,iron},{oak,walnut,edge,brass},u,a){
-  box(oak,u,1.995,a*1.705,1.61,3.88,.113)
-  for(const [y,h] of [[.63,.88],[1.56,.68],[2.98,1.86]]){
-    box(edge,u,y,a*1.64,1.33,h,.055)
-    box(walnut,u,y,a*1.606,1.23,h-.095,.029)
-    box(oak,u,y,a*1.586,1.17,h-.165,.028)
+  const v=chamberHalf-.06
+  box(oak,u,1.305,a*v,1.09,2.52,.1)
+  for(const [y,h] of [[.402,.486],[.97,.41],[1.94,1.04]]){
+    box(edge,u,y,a*(v-.06),.89,h,.035)
+    box(walnut,u,y,a*(v-.084),.82,h-.07,.023)
+    box(oak,u,y,a*(v-.1),.76,h-.13,.022)
   }
-  // Blackened straps seat on the flat rails between the raised panels.
-  const hinge=u+.795
-  for(const y of [1.145,1.975]){
-    box(iron,hinge-.213,y,a*1.64,.426,.053,.022)
-    box(iron,hinge-.432,y,a*1.639,.086,.086,.024,0,0,P/4)
-    cyl(brass,hinge,y,a*1.635,.026,.13)
-    for(const d of [.094,.432])
-      box(brass,hinge-d,y,a*1.625,.024,.024,.012,0,0,P/4)
+  const hinge=u-.535
+  for(const y of [.71,1.29]){
+    box(iron,hinge+.16,y,a*(v-.06),.32,.053,.022)
+    box(iron,hinge+.32,y,a*(v-.061),.086,.086,.024,0,0,P/4)
+    cyl(brass,hinge,y,a*(v-.065),.026,.13)
+    for(const d of [.094,.32])
+      box(brass,hinge+d,y,a*(v-.075),.024,.024,.012,0,0,P/4)
   }
-  const pull=u-.71
-  box(iron,pull,1.19,a*1.636,.109,.409,.032)
-  for(const y of [.987,1.393])
-    box(iron,pull,y,a*1.635,.078,.078,.03,0,0,P/4)
-  box(brass,pull,1.19,a*1.619,.086,.36,.058)
-  cyl(brass,pull,1.19,a*1.475,.026,.26)
-  for(const y of [1.06,1.32])box(brass,pull,y,a*1.535,.042,.044,.16)
-  shadow(u,a*1.705,2.62,.75,.044)
+  const pull=u+.48
+  box(iron,pull,1.12,a*(v-.066),.1,.409,.032)
+  box(brass,pull,1.12,a*(v-.09),.086,.36,.058)
+  cyl(brass,pull,1.12,a*(v-.204),.026,.26)
+  for(const y of [.99,1.25])box(brass,pull,y,a*(v-.15),.042,.044,.14)
+  shadow(u,a*v,1.46,.46,.044)
 }
 
-function lineChamberSill({box},{oak,walnut,brass},{marble,blackMarble}){
-  // The chamber's rear lining is at z=-62. Finish the deep reveal to its
-  // carpet with a gently falling sill, clear of the chamber's own jambs.
-  for(const a of [-1,1]){
-    box(oak,-43,2,a*1.93,1,4,.32)
-    const dx=a*.15, h=.016+dx*Math.tan(.03)
-    box(blackMarble,-43+dx,h,0,.059,.006,3.24,0,0,.03)
-    box(brass,-43+dx,h+.002,0,.012,.004,3.21,0,0,.03)
-    box(blackMarble,-43,.016,a*1.6,.24,.006,.04,0,0,.03)
+function lineChamberSill({box},{oak,walnut,brass},{chamberPortal,marble,blackMarble}){
+  // Butt to the back of the chamber jamb (10.649 local, -62.351 world).
+  function lining(start,end,half,head){
+    const u=chamberPortal+(start+end)/2,d=end-start
+    for(const a of [-1,1])box(oak,u,head/2,a*(half+1.5)/2,d,head,1.5-half)
+    box(oak,u,(head+4.014)/2,0,d,4.014-head,3)
   }
-  box(oak,-43,4.12,0,1,.24,3.69)
-  box(walnut,-43,-.11,0,1,.21,3.5)
-  box(marble,-43,.001,0,1,.03,3.41,0,0,.03)
-  for(const x of [-43.46,-42.54])box(brass,x,.018+.03*(x+43),0,.05,.005,3.39)
-  box(walnut,-44,-.06,0,1,.1,3.5)
+  lining(-1.351,-.18,chamberHalf,chamberHead)
+  lining(-.18,0,landingHalf,landingHead)
+  for(const a of [-1,1]){
+    const dx=a*.15, h=.016+dx*Math.tan(.03)
+    box(blackMarble,-43+dx,h,0,.059,.006,1.9,0,0,.03)
+    box(brass,-43+dx,h+.002,0,.012,.004,1.87,0,0,.03)
+    box(blackMarble,-43,.016,a*.93,.24,.006,.04,0,0,.03)
+  }
+  box(walnut,-43,-.11,0,1,.21,2.3)
+  box(marble,-43,.001,0,1,.03,2.26,0,0,.03)
+  for(const x of [-43.46,-42.54])box(brass,x,.018+.03*(x+43),0,.05,.005,2.24)
+  box(walnut,-44,-.06,0,1,.1,2.3)
 }
 
 // Closed two-leaf joinery in the gallery recesses.

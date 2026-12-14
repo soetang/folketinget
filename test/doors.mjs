@@ -194,4 +194,47 @@ function checkScheduleCorner(){
   }
 }
 checkScheduleCorner()
+
+// The two casings have different apertures. Check the complete passage,
+// including shallow upward views and the underside from inside the reveal.
+function checkChamberView(sign){
+  const z=sign>0?-64.1:-59
+  camera.position.set(41,10.1,z)
+  app.face(sign>0?Math.PI:0)
+  const frame=app.step()
+  assert(frame.hall && frame.interior && app.valid(41,z))
+  const meshes=solids(app.doors.interior,hall)
+  for(const x of [40.6,41,41.4]){
+    camera.position.set(x,10.1,z)
+    for(const rise of [0,.16]){
+      const [hit]=cast(new T.Vector3(0,rise,sign),meshes,4.5)
+      assert(!hit,`blocked chamber view at ${x},${z}, slope ${rise}: ${hit?.point.toArray()}`)
+    }
+  }
+  checkSoffit(sign)
+}
+
+function checkSoffit(sign){
+  camera.position.set(41,10.1,sign>0?-62:-60.9)
+  app.face(sign>0?Math.PI:0,1.4)
+  const frame=app.step()
+  assert(frame.hall && frame.interior)
+  camera.position.y=10.1
+  const meshes=solids(app.doors.interior,hall)
+  const [head]=cast(new T.Vector3(0,1,.08*sign),meshes,2)
+  assert(head && Math.abs(head.point.y-(sign>0?11.005:11.09))<.001,'open or lowered chamber soffit')
+}
+
+function checkChamberThreshold(){
+  app.visit(5)
+  for(const sign of [-1,1])checkChamberView(sign)
+  for(const side of [-1,1]){
+    for(const z of [-62.5,-62,-61.32,-61,-60.65,-60.25])
+      assert(app.valid(41+side*.4,z),'pinched chamber threshold')
+    for(const [x,z] of [[1,-62],[.82,-61],[1.24,-60.25],[2.46,-60.3]])
+      assert(!app.valid(41+side*x,z),'walked through chamber joinery')
+  }
+}
+checkChamberThreshold()
+console.log('Chamber: 12 reciprocal rays, both soffits and walking clearances')
 console.log('Schedule board: 12 oblique rays, one visible wall finish each')
