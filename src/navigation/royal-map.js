@@ -15,6 +15,7 @@ export const royalPlans={
  },
  arrival:{
   label:'Fra Dronningeporten gennem Drabantsalen til Kongetrappen. '+
+   'Til højre fra Prins Jørgens Gård: Dronningetrappen (historisk fortolkning, adgang i dag ikke bekræftet). '+
    'Fra Kongeporten via mellemreposen og under galleriet til Kongetrappen (historisk fortolkning).',
   projection:[0,.84,-.84,0,20,51.8],
   placeAt(x,z){
@@ -37,6 +38,8 @@ function upperDrawing(){
   return `<rect x="${x0}" y="${z0}" width="${x1-x0}" height="${z1-z0}" fill="${fill}"><title>${name}</title></rect>`
  }).join('')
  return `${rooms}
+  <path fill="#f3cf86" d="M-37.1 13.36h2.75V18.7H-37.1Z"/>
+  <path stroke="#885925" stroke-width="2.75" stroke-dasharray=".1 .31" d="M-35.725 13.36V17"/>
   <path fill="#f3cf86" d="M-21.8 -60.4v7h3.8v-7Z"/>
   <path stroke="#885925" stroke-width="3.8" stroke-dasharray=".46 1" d="M-19.9 -58.26v3.96"/>
   <path stroke="#fffdf7" stroke-width="1.1" d="${royalDoors.map(doorway).join(' ')}"/>`
@@ -61,6 +64,12 @@ function arrivalDrawing(){
  const columns=[-35,-41,-47].map(z=>
   `<circle cx="-45" cy="${z}" r=".75"/><circle cx="-40" cy="${z}" r=".75"/>`).join('')
  return `<path d="M-54.5 -25.58H-52.1V-27.5H-32.8V-24H-31V-23.68H-32.8V-21.5H-52.1V-23.42H-54.5"/>
+  <path d="M-44.5 -21.75V8.82H-34.35V13.36H-37.1V18.88H-31.77V6.3H-36.5V-12H-40.5V-21.75" />
+  <path stroke="#885925" stroke-width="2.6" stroke-dasharray=".12 .32"
+   d="M-42.5 -21.4V-17.8M-42.5 5.04V6M-37.25 7.56H-34.69M-33.06 9.55V11.79M-35.725 17V13.36"/>
+  <path stroke="#518073" stroke-width="1.2" stroke-linecap="round" d="M-40.5 -7.5h.02M-40.5 -3h.02M-40.5 1.5h.02"/>
+  <path fill="none" stroke="#245682" stroke-width=".92" d="M-42.5 -24.5V7.56H-33.06V17.85H-35.725V13.36"/>
+  <path fill="#245682" stroke="none" d="M-44 -9L-42.5 -6L-41 -9Z"/>
   <path fill="#b9ded2" d="M-49.5 -31H-35.5V-61.36H-49.5Z"/>
   <g stroke="none" fill="#518073">${columns}</g>
   <path d="M-35.5 -57.65H-30.8V-51H-18.54V-60.4H-21.32V-53.8H-28.32V-61.4
@@ -82,11 +91,12 @@ function arrivalDrawing(){
 }
 
 const arrivalLabels=[
- [17,15,'Dronningeporten',29.5,33.5,13.6,-47.6,-21.5],
+ [20,4.7,'Dronningeporten',29.5,34,5.6,-47.6,-21.5],
+ [18,26.8,'Dronningetrappen',30,7,23.3,-33.06,17.85],
  [86,15,'Drabantsalen',25,72,13.6,-45.5,-61.36],
- [19,29,'Kongetrappen',26,34,27.6,-24.7,-51],
+ [20,31,'Kongetrappen',26,34,29.6,-24.7,-51],
  [93,23,'Under galleriet',25.5,79,21.6,-26.5,-64.4],
- [24,34.5,'Til 1. sal',16,34,33.1,-18.4,-59.6],
+ [24,35.3,'Til 1. sal',16,34,33.9,-18.4,-59.6],
  [92,46.5,'Mellemrepos',24,78,45.1,-8.07,-62],
  [32,39.75,'Kongeporten',24,49,38.35,-2.23,-56]
 ]

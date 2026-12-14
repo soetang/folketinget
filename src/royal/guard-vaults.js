@@ -56,9 +56,13 @@ function archivolt(){
  return tintedSurface(pos,rgb,index)
 }
 
+export function guardVault(){
+ const material=new T.MeshStandardMaterial({color:0xeee7db,vertexColors:true,roughness:.96})
+ return {geometry:groins(),material}
+}
+
 export function guardCeiling(g,axis,rows){
- const arch=archivolt(),bay=groins()
- const lime=new T.MeshStandardMaterial({color:0xeee7db,vertexColors:true,roughness:.96})
+ const arch=archivolt(),{geometry:bay,material:lime}=guardVault()
  const spring=6.7,rise=1.27
  // The three pairs are fixed by the floor plan. The last arch reads
  // against the mirror, not a second row of supports in the stair route.

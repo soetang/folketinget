@@ -2,6 +2,7 @@ import * as T from 'three'
 import {westAxis} from '../city/west-approach.js'
 import {royalRooms,royalDoors,royalFloor,doorAlongZ} from './plan.js'
 import {buildRoyalArrival,arrivalOpen,arrivalHeight} from './arrival.js'
+import {atQueenHead} from './queen-route.js'
 import {vestibuleOpen} from './vestibule.js'
 import {buildRoyalShell} from './shell.js'
 import {buildRoyalSalons} from './salons.js'
@@ -71,6 +72,7 @@ export function createRoyalWing(geometry,timber){
  }
  function valid(upper,x,z){
   if(!upper)return atRoyalGate(x,z)||lowerRoute(x,z)
+  if(atQueenHead(x,z))return true
   return (inRoom(x,z)||inBounds(passages,x,z))&&!inBounds(furniture,x,z)
  }
  function build(scene,builders){

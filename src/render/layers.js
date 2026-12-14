@@ -202,12 +202,14 @@ function drawRoyal(x,z){
  const upper=walkState.upper
  // The first landing looks straight across the carriageway. The next
  // turn under the gallery hides both the street and the upper rooms.
- if(!upper&&(z> -33||x> -18)){
+ if(!upper&&seesRoyalGate(x,z)){
   drawLayer(out,false)
   if(seesGateStair(x,z))drawLayer(ground,false,returnClip)
  }
- const showSuite=upper||atRoyalStair(x,z)
- if(!upper||z< -55)drawLayer(royal.arrival,!showSuite)
+ // The reverse flight is open to the suite. Draw both lit rooms
+ // through the turn; keep exterior backing out of the stair enclosure.
+ const showSuite=upper||atRoyalStair(x,z)||z>6
+ if(showArrival(upper,z))drawLayer(royal.arrival,!showSuite)
  if(showSuite)drawLayer(royal.suite,true)
 }
 function drawPalace(x,z){
@@ -352,6 +354,12 @@ function seesGateStair(x,z){
 }
 function nearGateLobby(state,x,z){
  return !state.upper&&x<26.5&&z< -58
+}
+function seesRoyalGate(x,z){
+ return (z> -33&&z< -17.8)||x> -18
+}
+function showArrival(upper,z){
+ return !upper||z< -55||z> -9
 }
 function atRoyalStair(x,z){
  return x> -35&&x< -17.7&&z< -48&&z> -61.7

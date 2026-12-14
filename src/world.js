@@ -3,6 +3,7 @@ import {lowerSill,upperSill,lobbyEntry,lobbyStairOpen,lobbyExit,lobbyStairHeight
 import {boxSeats} from './chamber/box-seats.js'
 import {boxFloor,boxOpen,entry as atBoxStair,leavingStair} from './navigation/box-route.js'
 import {chamberSession,speakerRise} from './chamber/session.js'
+import {atQueenHead,queenHead} from './royal/queen-route.js'
 import {createRoyalWing,royalStops,atRoyalGate,royalHeight} from './royal/wing.js'
 import {castingFinishes} from './render/bronze.js'
 import {groundFloor} from './navigation/assembly.js'
@@ -486,6 +487,7 @@ function outsideRoyalWing(x,z){
 }
 function royalLanding({x,z}){
  if(!upper&&outsideRoyalWing(x,z)){mode='outside';return}
+ if(atQueenHead(x,z))upper=z<=queenHead
  if(Math.abs(x+20)<1.6&&Math.abs(z+60.4)<.69)upper=z<=-60.4
 }
 function boxTransition({x,z}){

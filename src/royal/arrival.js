@@ -3,6 +3,7 @@ import {guardCarvings} from './guard-carving.js'
 import {guardCeiling} from './guard-vaults.js'
 import {gradedFloor,aisleLight,passageStone} from './guard-floors.js'
 import {gateQueens,atQueenBase} from './queens.js'
+import {buildQueenRoute,queenRouteOpen,queenRouteHeight} from './queen-route.js'
 import {buildVestibule,vestibuleOpen,vestibuleHeight} from './vestibule.js'
 import {rodBuilder} from '../render/rod.js'
 
@@ -37,6 +38,7 @@ function inHall(x,z){
  return true
 }
 export function arrivalOpen(x,z){
+ if(z> -21.65&&queenRouteOpen(x,z))return true
  if(!paths.some(([a,b,c,d])=>x>=a&&x<=b&&z>=c&&z<=d))return false
  if(atQueenBase(x,z))return false
  if(z>=-28)return !piers.some(a=>Math.abs(a-x)<.94&&Math.abs(Math.abs(z+24.5)-2.2)<.94)
@@ -51,16 +53,21 @@ function passageHeight(x,z){
  return edge&&x>=-52.25&&x<=-31.34?road+kerb:road
 }
 export function arrivalHeight(x,z){
+ if(z> -21.5)return queenRouteHeight(x,z)
  if(x>=-5.61)return 1.26
  if(vestibuleOpen(x,z))return vestibuleHeight(x,z)
  if(z>=-27.5&&(z>=-26.4||Math.abs(x-door)>=2))return passageHeight(x,z)
  if(x< -31.4)return street+climb(-26.4-z,.3,13)*.16
+ return kingStairHeight(x,z)
+}
+function kingStairHeight(x,z){
  if(x<=left)return hall+rise*climb(z-foot,.33,10)
  if(x<right)return first+rise*(x-left)/.3
  return second+rise*climb(corner-z,.33,12)
 }
 export function arrivalName(x,z){
  if(vestibuleOpen(x,z))return 'Kongeporten · historisk forbindelse'
+ if(z> -21.5)return 'Dronningetrappen · historisk forbindelse'
  if(z>=-28)return 'Dronningeporten'
  if(x>=-31.4)return 'Kongetrappen'
  return z<=-30.5?'Drabantsalen':'Dronningeporten'
@@ -254,12 +261,14 @@ function passage(g){
  block(g,plaster,-54.5,-52.25,-28.1,-26,street,7.97)
  block(g,plaster,-54.5,-52.25,-23,-20.9,street,7.97)
  block(g,plaster,-54.5,-52.25,-26,-23,4.8,7.97)
- block(g,plaster,-52.25,-31.34,-21.1,-20.9,0,7.97)
+ block(g,plaster,-44.5,-40.5,-21.1,-20.9,7.3,7.97)
  for(const [a,b] of [[-52.25,-44.5],[-40.5,-31.34]]){
+  block(g,plaster,a,b,-21.1,-20.9,0,7.97)
+  block(g,g.grey,a,b,-21.2,-21.08,0,2.31)
   block(g,plaster,a,b,-28.1,-27.9,0,7.97)
   block(g,g.grey,a,b,-27.92,-27.8,0,2.31)
  }
- block(g,g.grey,-52.25,-31.34,-21.2,-21.08,0,2.31)
+ arc(g,chalk,door,6.24,-21.03,2,1.25,.24,.35)
  for(const x of piers){
   for(const z of [-26.7,-22.3])gatePost(g,x,z)
   arc(g,plaster,x,6.19,-24.5,2.21,1.56,.27,.66,H)
@@ -886,4 +895,5 @@ export function buildRoyalArrival(geometry,timber){
  vase(g)
  standard(g)
  buildVestibule(g)
+ buildQueenRoute(g,pendant)
 }

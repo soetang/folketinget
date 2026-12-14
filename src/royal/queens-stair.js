@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {queenHead} from './queen-route.js'
 import {royalFloor} from './plan.js'
 import {line,oval} from './decoration.js'
 import {rodBuilder} from '../render/rod.js'
@@ -7,7 +8,7 @@ const ivory=0xefe6d4,cream=0xfff4dd,shade=0xb9a689,stone=0x91806d
 const wood=0x39211b,leather=0x773824,walnut=0x512d20
 const wine=0x80212a,velvet=0x52111a,bronze=0x866237,gilt=0xc89b51,umber=0x544335
 const pi=Math.PI,sides=[-1,1]
-const edge=-37.1,inside=-34.35,foot=13.36
+const edge=-37.1,inside=-34.35,foot=queenHead
 const steps=13,going=.28,rise=.18,run=steps*going,level=steps*rise
 const turn=foot+run
 const westWall=-44.5,depth=1.872,apron=3.08
@@ -15,7 +16,7 @@ const shortRun=.96,shortRise=.45,sill=2*level+shortRise
 export const stairCeiling=sill+3.61
 
 // The shell supplies the thresholds and outer 30 cm. Leave a real opening
-// inside the rail; close its section independently of the arrival scene.
+// inside the rail for the last flight from Dronningeporten.
 function landingFloor({box,block}){
  function carpet(l,r,a,b){
   box(wine,(l+r)/2,-.08,(a+b)/2,r-l,.16,b-a)
@@ -23,22 +24,12 @@ function landingFloor({box,block}){
  carpet(-44.2,edge,7.3,18.7)
  carpet(edge,-31.9,7.3,foot)
  carpet(inside,-31.9,foot,18.7)
- const x=(edge+inside)/2,z=(foot+18.7)/2
- const width=inside-edge,length=18.7-foot
- // Seat the two projecting corners at the foot without decking the well.
- for(const u of [edge+.1,inside-.1])box(stone,u,-.14,foot+.1,.2,.28,.2)
- box(umber,x,-3.15,z,width,.3,length)
- box(velvet,x,-3,z,1.44,.02,length)
- for(const s of sides){
-  const u=x+s*(width/2+.06),v=z+s*(length/2+.06)
-  box(stone,u,-1.56,z,.12,3.12,length)
-  box(stone,x,-1.56,v,width,3.12,.12)
-  for(const y of [-.32,-.53,-2.76]){
-   box(shade,u,y,z,.23,.085,length)
-   box(shade,x,y,v,width,.085,.23)
-  }
- }
- // The route follows the carpet around the well, never the roped flight.
+ // The western newel projects over the first tread. The divider carries
+ // the inner post; cap only the small gap between its end and the shoe.
+ box(stone,edge+.1,-.14,foot+.1,.2,.28,.2)
+ box(stone,inside-.18,-.14,foot+.1,.04,.28,.2)
+ // The returning stair meets the gallery beside the roped ascent.
+ // The clear throat at its head is shared by the two walking layers.
  block((edge-31.6)/2,(foot+19)/2,-31.6-edge+.46,19-foot+.46)
 }
 
@@ -136,7 +127,7 @@ function rose(f,u,d,y){
 // Alexander end. Shorten it to keep the present book-room crossing clear.
 function stair(ctx,frame){
  const lower=frame(ctx,inside,foot,-pi/2),upper=frame(ctx,inside,turn,pi)
- const gallery=frame(ctx,edge,foot,-pi/2),end=frame(ctx,edge,foot)
+ const gallery=frame(ctx,edge,foot,-pi/2)
  const lathe=spindle(),width=2.39
  flight(lower,width,0)
  flight(upper,1.64,level)
@@ -148,7 +139,6 @@ function stair(ctx,frame){
  rail(lower,lathe,run,0,level,-width+.116)
  rail(upper,lathe,run,level,level)
  rail(gallery,lathe,18.78-foot,0)
- rail(end,lathe,inside-edge,0)
  for(const d of [0,-width+.116]){
   newel(lower,0,0,d)
   newel(lower,run,level,d)

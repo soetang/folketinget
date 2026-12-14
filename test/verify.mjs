@@ -597,6 +597,40 @@ test('Dronningeporten / exterior backing clears Drabantsalen and the stair turn'
   assert.equal(app.linkHit([-29.2,4.4,-58.6],[0,0,1],2),undefined,'stone inside Kongetrappen')
   assert.equal(app.linkHit([-16.4,4.4,-59],[1,0,0],10.7),undefined,'blocked Kongeporten landing')
 })
+test('Dronningeporten / historical right turn to the reception landing and back',()=>{
+  const branch='Dronningetrappen · historisk forbindelse'
+  const route=[
+    [-42.5,-24.5,'arrival',.65],[-42.5,-21.4,'arrival',.77,branch],
+    [-42.5,-17.8,'arrival',2.73,branch],[-42.5,-12,'arrival',2.73,branch],
+    [-42.5,-3,'arrival',2.73,branch],[-42.5,5.04,'arrival',2.73,branch],
+    [-42.5,7.56,'arrival',3.21,branch],[-37.25,7.56,'arrival',3.21,branch],
+    [-33.06,7.56,'arrival',4.65,branch],[-33.06,13.4,'arrival',5.91,branch],
+    [-33.06,17.85,'arrival',5.91,branch],[-35.725,17.85,'arrival',5.91,branch],
+    [-35.725,15.18,'arrival',7.17,branch],[-35.725,11.65,'royal',8.43,'Dronningetrappen'],
+    [-38.6,11.65,'royal',8.43],[-38.6,21,'royal',8.43,'Alexandersalen']
+  ]
+  app.visit(28)
+  step()
+  for(const p of [...route,...route.slice(0,-1).reverse()]){
+    const s=walk(p,{precise:true})
+    tap('KeyM')
+    const chart=$('chart')
+    assert.equal(chart.dataset.plan,s.upper?'royal':'arrival')
+    assert.match(chart.querySelector('svg').innerHTML,/Dronningetrappen/)
+    tap('Escape')
+    if(s.z>11)assert(s.royal&&s.arrival&&!s.outside,'missing stair layer or exterior backing')
+    if(s.z> -17&&s.z<5){
+      assert(!app.valid(-40.5,-3),'through support')
+      assert(!app.valid(-39,-12),'bypass vestibule')
+      assert(!app.valid(-34.5,14),'through stair divider')
+    }
+    if(s.upper){
+      assert(!app.valid(-33.06,13.4),'through rope')
+      assert(!app.valid(-37.1,15),'over gallery rail')
+    }
+  }
+  walk([-42.5,-33,'arrival',2.73,28])
+})
 trip('Dronningeporten / across Kongetrappen and Tårngalleriet to Tronsalen',royalEntry)
 trip('Kongeporten / across Indre Slotsgård and through the royal wicket',[
  [0,-52,'outside'],[0,-23.84,'outside'],[-27,-23.84,'outside'],[-30.5,-23.84,'outside',.108],
