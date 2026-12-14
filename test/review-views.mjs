@@ -1,5 +1,19 @@
 // [destination index, X, Z, yaw degrees, pitch degrees] at walking eye height.
 export const families={
+  'gallery-runner':{
+    boundary:[30,-40.0477,-55,0,-2.58],
+    above:[30,-40.0477,-55.001,0,-2.58],
+    below:[30,-40.0477,-54.999,0,-2.58],
+    reverse:[30,-40.0477,-54.33,-90,-2.58],
+    across:[30,-38.6,-62.9,-90,-12],
+    threshold:[30,-32.3,-62.9,-90,-26],
+    return:[29,-25,-62.9,90,-18],
+    tower:[29,-15,-62.9,90,-18],
+    landing:[29,-19.9,-61.1,0,-23],
+    head:[29,-19.9,-62.9,180,-25],
+    foot:[28,-20,-53.2,0,12],
+    stair:[28,-19.9,-56,0,13]
+  },
   'royal-banner':{
     ascent:[28,-29.4,-52.7,-59,16],
     close:[28,-24,-53.74,0,20],

@@ -643,7 +643,6 @@ function stair(g){
   carpet(g,u,y,-52.45,2,length,-H)
  }
  carpet(g,-19.9,upper,-60.08,2,3.64)
- carpet(g,-22.8,upper,-62.9,2,17.54,-H)
  g.box(chalk,-21.7,8.94,-59.33,.22,1.06,2.14)
  g.box(g.brass,-21.7,9.49,-59.33,.23,.065,2.14)
 }
@@ -871,8 +870,16 @@ function standard(g){
  g.cyl(g.brass,x,10.59,z,.06,.14,.012)
  kingBanner(g,x,z)
 }
-export function buildRoyalArrival(geometry,timber){
+// The transverse runner is visible from Riddersalen even when the lower
+// stair scene is out of sight. Keep it with the gallery floor.
+export function royalRunners(geometry){
  const braidMap=geometry.paint(512,96,braid)
+ return {
+  arrival:(g,timber)=>buildRoyalArrival(g,timber,braidMap),
+  gallery:g=>carpet({...g,braid:braidMap},-22.8,upper,-62.9,2,17.54,-H)
+ }
+}
+function buildRoyalArrival(geometry,timber,braidMap){
  const g={...geometry,brass:timber.brass,glow:timber.glow,
   checks:geometry.paint(384,384,checker),runner:repeated(braidMap,1,1),braid:braidMap,
   oval:new T.SphereGeometry(1,8,6),rod:rodBuilder(geometry.obj,6),

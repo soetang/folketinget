@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {westAxis} from '../city/west-approach.js'
 import {royalRooms,royalDoors,royalFloor,doorAlongZ} from './plan.js'
-import {buildRoyalArrival,arrivalOpen,arrivalHeight} from './arrival.js'
+import {royalRunners,arrivalOpen,arrivalHeight} from './arrival.js'
 import {atQueenHead} from './queen-route.js'
 import {vestibuleOpen} from './vestibule.js'
 import {buildRoyalShell} from './shell.js'
@@ -83,8 +83,9 @@ export function createRoyalWing(geometry,timber){
   flush()
   batch.scene=previous
  }
- build(arrival,[buildRoyalArrival])
+ const runners=royalRunners(geometry)
+ build(arrival,[runners.arrival])
  build(suite,[buildRoyalShell,buildRoyalSalons,buildRoyalLibrary,buildStateRooms,
-  buildRoyalDining,buildGreatHall,buildTapestries])
+  buildRoyalDining,buildGreatHall,buildTapestries,runners.gallery])
  return {arrival,suite,valid}
 }
