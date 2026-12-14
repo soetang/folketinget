@@ -15,9 +15,11 @@ function pier(rail,{oak,edge,walnut},u,w,inner){
 
 function cases(rail,finish,u,w){
  const {oak,edge,walnut}=finish
- rail(walnut,u,1.36,-1.412,w,2.72,.216)
+ // The oak cheeks run to the back wall at -1.52. Fit the walnut
+ // between their inner faces so the open ends show just the oak.
+ rail(walnut,u,1.36,-1.412,w-.144,2.72,.216)
  rail(0x291e18,u,1.515,-1.291,w-.069,1.947,.039)
- for(const s of [-1,1])rail(oak,u+s*(w/2-.036),1.37,-1.25,.072,2.74,.34)
+ for(const s of [-1,1])rail(oak,u+s*(w/2-.036),1.37,-1.30,.072,2.74,.44)
  for(const y of [.55,1.71,2.136,2.546])rail(edge,u,y,-1.224,w-.075,.06,.308)
  for(let j=1;j<=6;j++)rail(oak,u,.55+j*.166,-1.205,w-.078,.027,.257)
  for(let j=1;j<5;j++)rail(oak,u+w*(j/5-.5),1.13,-1.184,.022,1.097,.253)
@@ -26,7 +28,7 @@ function cases(rail,finish,u,w){
   rail(m,u+w*(i-4.5)/11,1.916,-1.161,w/11-.012,.336,.185)
  }
  rail(0x211c1a,u,.295,-1.294,w-.089,.419,.056)
- rail(edge,u,2.76,-1.236,w+.023,.074,.419)
+ rail(edge,u,2.76,-1.236,w+.01,.074,.419)
 }
 
 function centreDoors(rail,{oak,edge,walnut,brass}){

@@ -257,8 +257,9 @@ function stairApron(strip,turn,side,left,right){
 
 function buildGalleryBacking({box},{cream,white},{wall}){
   // Behind the projecting gallery wall; keep the passage to the hearth.
-  wall(-8.15,-7,6.5,10)
-  wall(8,-7,6.2,10)
+  // The rear of each rail stops behind the lining of Samtaleværelset.
+  wall(-8.15,-7,6.5,10,false,.215)
+  wall(8,-7,6.2,10,false,.215)
   // The new backing below the gallery is the pierced office wall.
   // Above the vaults retain the full nave height and white cornice.
   for(const [a,b] of [[-17.9,-11.4],[11.1,26.5]]){
@@ -275,7 +276,7 @@ function buildGalleryBacking({box},{cream,white},{wall}){
   for(const y of [9.67,9.85])box(white,0,y,-7,6,.135,.5)
 }
 
-function buildLiftRecess({box},{cream,oak,edge,white},{wall},{slab}){
+function buildLiftRecess({box},{cream,oak,edge,white},{wall,wallCourses},{slab}){
   // Leave the west-wall recess open to the two paternoster cabins.
   wall(-15.4,7,5,10)
   wall(-22.2,7,8.6,7.1)
@@ -306,10 +307,9 @@ function buildLiftRecess({box},{cream,oak,edge,white},{wall},{slab}){
   for(const [y,h] of [[5.84,.17],[9.67,.135],[9.85,.135]])
     box(white,-10.98,y,5.28,.32,h,4.17)
   // Thin rear cladding keeps the mouldings inside the landing footprint.
-  box(cream,-12.92,5,5.46,.08,10,4.14)
-  box(oak,-12.92,.84,5.46,.11,1.68,4.14)
-  for(const y of [.14,1.63,1.75,9.67,9.85])
-    box(y<2?edge:white,-12.92,y,5.46,.16,.135,4.14)
+  wallCourses(10,(m,lo,hi,w)=>{
+    box(m,-12.92,(lo+hi)/2,5.46,w,hi-lo,4.14)
+  },{panel:.11,rail:.16,plaster:.08})
   // Fill the narrow strip between the shaft cheek and the marble floor.
   slab(-12.9,-11,3.2,3.6)
 }
@@ -1222,7 +1222,10 @@ function buildWindowArcade(geometry,timber,arcade,windows){
 
   function buildJamb(x,a,centre){
     const u=x+a*2.32
-    box(lime,u,3.09,6.605,.32,2.72,.34)
+    // Over the continuous central wainscot, seat the jamb on the
+    // top of its chair rail. The two end bays have their own plinths.
+    const base=centre?1.8025:1.73
+    box(lime,u,(4.45+base)/2,6.605,.32,4.45-base,.34)
     if(centre){
       // Two steps from the broad plaster arch to the narrower sash.
       box(lime,x+a*2.065,3.177,6.501,.20,2.052,.382)

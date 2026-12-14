@@ -28,22 +28,25 @@ box(brass,x+u*.44,y+.59,z+v*.44,.023,1.63,.023,t,-.54)
 cyl(brass,x+u*.87,y-.2,z+v*.87,.04,.32,.115)
 orb(glow,x+u*.87,y+.02,z+v*.87,.096,.156,.096)}
 let bulb=new T.PointLight(0xffdaa4,26,10);bulb.position.set(x,y-.8,z);batch.scene.add(bulb)}
-function wall(x,z,w,h,side=false){
-  // At exposed returns (notably beside the schedule board), each course
-  // owns its end face. The two overlapping cap rails form one solid band.
+// Plaster, oak and rails meet edge to edge, so only one material
+// closes the end of each course at a doorway or exposed corner.
+function wallCourses(h,course,{panel=.37,rail=.5,plaster=.28}={}){
+  course(oak,0,.0725,panel)
+  course(edge,.0725,.2075,rail)
+  course(oak,.2075,1.5625,panel)
+  course(edge,1.5625,1.8175,rail)
+  course(cream,1.8175,h-.3975,plaster)
+  course(white,h-.3975,h-.2625,rail)
+  course(cream,h-.2625,h-.2175,plaster)
+  course(white,h-.2175,h-.0825,rail)
+  course(cream,h-.0825,h,plaster)
+}
+function wall(x,z,w,h,side=false,back=.25){
   const t=side?P/2:0
-  function course(m,bottom,top,depth){
-    box(m,x,(bottom+top)/2,z,w,top-bottom,depth,t)
-  }
-  course(oak,0,.0725,.37)
-  course(edge,.0725,.2075,.5)
-  course(oak,.2075,1.5625,.37)
-  course(edge,1.5625,1.8175,.5)
-  course(cream,1.8175,h-.3975,.28)
-  course(white,h-.3975,h-.2625,.5)
-  course(cream,h-.2625,h-.2175,.28)
-  course(white,h-.2175,h-.0825,.5)
-  course(cream,h-.0825,h,.28)
+  wallCourses(h,(m,bottom,top,depth)=>{
+    const cut=top<=1.8175?Math.max(0,depth/2-back):0
+    box(m,x+(side?cut/2:0),(bottom+top)/2,z+(side?0:cut/2),w,top-bottom,depth-cut,t)
+  })
   for(let j=-w/2+.24;j<w/2;j+=1.3)
     box(edge,x+(side?0:j),.84,z+(side?j:0),.09,1.59,.43,t)
 }
@@ -55,5 +58,5 @@ function portalWall(x,span,h){
   box(cream,x,(roughHead+h)/2,0,.28,h-roughHead,2*roughHalf)
 }
 return {guardPier,hearthPier,chamberPortal,portalZ,interior,marble,blackMarble,parquet,plaque,
-    chandelier,wall,roughHalf,roughHead,portalWall}
+    chandelier,wall,wallCourses,roughHalf,roughHead,portalWall}
 }

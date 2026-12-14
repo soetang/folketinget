@@ -293,7 +293,10 @@ export function buildGalleryApproach(geometry,timber,{glass,publicGallery}){
  // -3.5..14.5 joins the last gallery riser to the double doors.
  function buildPassage(){
   box(oak,0,base-.132,5.5,3.4,.26,18)
-  box(cream,0,top+.08,5.5,3.4,.16,18)
+  // Butt the ceiling to the partition face at -3.4 below its
+  // 12.82 m head. The upper course continues to the gallery face.
+  box(cream,0,top+.01,5.55,3.4,.02,17.9)
+  box(cream,0,top+.09,5.5,3.4,.14,18)
   const tiles=mosaic.clone()
   tiles.map=mosaic.map.clone()
   tiles.map.wrapT=T.RepeatWrapping

@@ -54,8 +54,10 @@ function proceedings(){
   box(honey,x,1.59,.29,.037,2.73,.014)
   for(const y of [.23,2.92])box(bronze,x,y,.282,.086,.024,.044)
  }
- for(const [y,h,w,d,m] of [[.13,.18,2.8,.64,honey],[.07,.041,2.77,.63,walnut],
-  [.211,.021,2.8,.64,bronze],[3.04,.12,2.78,.6,honey],[3.108,.019,2.8,.63,walnut],
+ // Stop the timber at the bronze strip and butt the upper bead
+ // to the underside of the cap. The ends face the visitor door.
+ for(const [y,h,w,d,m] of [[.12025,.1605,2.8,.64,honey],[.07,.041,2.77,.63,walnut],
+  [.211,.021,2.8,.64,bronze],[3.04,.12,2.78,.6,honey],[3.10425,.0115,2.8,.63,walnut],
   [3.135,.05,2.8,.64,honey]])box(m,0,y,0,w,h,d)
  tablet('FOLKETINGSTIDENDE',1.31,0,3.027,.325)
   boundVolumes()

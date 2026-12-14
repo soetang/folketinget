@@ -29,12 +29,16 @@ function buildTieredDeck({box},{walnut,edge}){
   const y=7.1+i*.34,z=11.42+i*1.25
   for(const [x,w,aisle] of [[-10.8,2.4,true],[-5.25,8.7,false],[0,1.8,true],[5.25,8.7,false],[10.8,2.4,true]]){
    if(aisle){
-    box(tread,x,y+.085,z+.16,w,.17,.32)
+    // Seat the nosing in the front 36 mm of the half step.
+    box(tread,x,y+.0805,z+.16,w,.161,.32)
+    box(tread,x,y+.1655,z+.178,w,.009,.284)
     box(trim,x,y+.166,z+.018,w,.01,.036)
    }
    const front=z+(aisle?.32:0),depth=14.5-front
    box(aisle?tread:walnut,x,y+.16,front+depth/2,w,.32,depth)
-   box(cloth,x,y+.33,front+depth/2,w,.02,depth)
+   // The carpet bed runs through; its pile stops behind the lip.
+   box(cloth,x,y+.3245,front+depth/2,w,.009,depth)
+   box(cloth,x,y+.3345,front+(depth+.04)/2,w,.011,depth-.04)
    box(aisle?trim:edge,x,y+.335,front+.02,w,.012,.04)
   }
  }

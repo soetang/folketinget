@@ -145,7 +145,8 @@ function galleryRail(panel,chamberFinish,w,side){
  for(let x=-w/2;x<w/2;x+=.31)panel(chamberFinish.brass,x,3.55,.8,.034,1.2,.06)
  for(let x=-w/2;x<w/2;x+=4)panel(chamberFinish.wood,x,4.55,.63,.54,3,.55)
  function apron(x,length){
-  panel(chamberFinish.oak,x,3.54,.65,length,1.3,.24)
+  // The oak lands on the upper edge of the projecting apron bead.
+  panel(chamberFinish.oak,x,3.59,.65,length,1.2,.24)
   panel(chamberFinish.edge,x,2.91,.68,length,.16,.4)
  }
 }

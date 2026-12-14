@@ -153,6 +153,7 @@ function glazedReturn({box,obj,face,orb},{walnut,brass},{wall,chamberPortal},{he
   orb(0xbcb4a8,u-.026,3.54,v,.041,.322,.322)
   orb(lime,u-.004,3.54,v,.042,.298,.298)
   const trim=wallParts(box,u+.19,v,P/2)
+  // Rebate the projecting oak head to the face of the solid leaf.
   trim(walnut,0,1.15,-.054,1.68,2.24,.15)
   trim(panelOak,0,1.116,.034,1.48,2.172,.043)
   for(const a of [-1,1]){
@@ -164,7 +165,8 @@ function glazedReturn({box,obj,face,orb},{walnut,brass},{wall,chamberPortal},{he
     for(let i=-2;i<=2;i++)trim(panelOak,a*.352,1.418+i*.226,.083,.569,.024,.038)
   }
   trim(panelOak,0,1.12,.081,.089,2.18,.052)
-  trim(panelOak,0,2.228,.025,1.68,.121,.212)
+  trim(panelOak,0,2.21875,.076,1.68,.1025,.11)
+  trim(panelOak,0,2.27925,.025,1.68,.0185,.212)
   trim(walnut,0,2.301,.04,1.72,.035,.206)
   trim(brass,.062,1.034,.112,.046,.2,.04)
   orb(brass,u+.347,1.072,v-.062,.043,.033,.033)
@@ -210,7 +212,10 @@ function clockPassage(geometry,timber,{wall},{floor,arcade,scroll}){
     sideLeaf(geometry,timber,panelOak,a)
   }
   for(const a of [-1,1])face(scroll,u+a*1.67,2.473,6.567,1.493,.1,-a*P/2)
-  box(lime,u,3.88,7.43,3.46,2.36,.18)
+  // Seat the plaster on the timber heads, leaving the full-depth
+  // returns down to the spring line on either side of the opening.
+  box(lime,u,3.965,7.43,3.46,2.19,.18)
+  for(const a of [-1,1])box(lime,u+a*1.401,2.785,7.43,.658,.17,.18)
   face(scroll,u,3.396,7.33,3.4,1.392,P)
   clockCase(geometry,timber)
   schedule(geometry,timber)

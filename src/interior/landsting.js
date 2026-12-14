@@ -356,8 +356,12 @@ function wallElevations({box,obj,face,orb,paint,sphere,plane},{brass},{roughHalf
    b(pearl,u,2.56,.191,w-.28,4.04,.028)
    pierScrolls(u,w)
    for(const s of [-1,1])b(chalk,u+s*(w/2-.157),2.56,.213,.036,4,.034)
-   for(const [y,h,d] of [[.165,.33,.278],[.37,.085,.228],[4.735,.118,.24],[4.87,.128,.296],[5.01,.082,.318],[5.64,.129,.312],[5.78,.094,.28],[8.045,.159,.3],[8.18,.128,.314]])
-    b(chalk,u,y,d/2,w+.096,h,d)
+   for(const [y,h,d] of [[.165,.33,.278],[.37,.085,.228],[4.735,.118,.24],[4.87,.128,.296],[5.01,.082,.318],[5.64,.129,.312],[5.78,.094,.28],[8.045,.159,.3],[8.18,.128,.314]]){
+    // End the outer window mouldings at the side pier's return.
+    const width=w+.096
+    const cut=windows?Math.max(0,Math.abs(u)+width/2+d-7.5):0
+    b(chalk,u-Math.sign(u)*cut/2,y,d/2,width-cut,h,d)
+   }
    b(relief,u,5.316,.108,w,.59,.22)
    b(chalk,u,5.333,.222,w-.136,.391,.046)
    b(pearl,u,6.89,.084,w-.065,2.14,.19)
@@ -389,13 +393,15 @@ function wallElevations({box,obj,face,orb,paint,sphere,plane},{brass},{roughHalf
   }
 
   function galleryRecess(end){
-   b(pearl,-2.425,4.8,-.112,11.15,9.6,.224)
-   b(pearl,7.675,4.8,-.112,.65,9.6,.224)
-   b(pearl,end,1.22,-.112,4.2,2.44,.224)
-   b(pearl,end,7.12,-.112,4.2,4.96,.224)
+   // Leave the entire reveal to the lining: 100 mm jambs and
+   // 80 mm beds around the clear 4.20 × 2.20 m opening.
+   b(pearl,-2.475,4.8,-.112,11.05,9.6,.224)
+   b(pearl,7.725,4.8,-.112,.55,9.6,.224)
+   b(pearl,end,1.18,-.112,4.4,2.36,.224)
+   b(pearl,end,7.16,-.112,4.4,4.88,.224)
    b(0x484441,end,3.54,-1.69,4.34,2.3,.13)
    for(const s of [-1,1]){
-    b(relief,end+s*2.15,3.54,-.84,.1,2.22,1.68)
+    b(relief,end+s*2.15,3.54,-.84,.1,2.36,1.68)
     b(recess,end,3.54+s*1.14,-.84,4.2,.08,1.68)
    }
   }
@@ -498,8 +504,12 @@ function wallElevations({box,obj,face,orb,paint,sphere,plane},{brass},{roughHalf
     if(door)for(const s of [-1,1])b(chalk,s*4.68,y,.051,5.64,h,d)
     else b(chalk,0,y,.043,L,h,d)
    }
-   for(const [y,h,d] of [[8.18,.107,.194],[8.29,.109,.33],[8.44,.158,.487],[8.65,.21,.682],[8.85,.137,.812],[8.986,.118,.95],[9.18,.272,1.094],[9.407,.186,1.255],[9.555,.102,1.357]])
-    b(chalk,0,y,d/2,L,h,d)
+   for(const [y,h,d] of [[8.18,.107,.194],[8.29,.109,.33],[8.44,.158,.487],[8.65,.21,.682],[8.85,.137,.812],[8.986,.118,.95],[9.18,.272,1.094],[9.407,.186,1.255],[9.555,.102,1.357]]){
+    // The window cornice owns both corners. Shorten the side beds
+    // by their projection, keeping the opposite end at the lobby.
+    const cut=side?d:0
+    b(chalk,-Math.sign(x)*cut/2,y,d/2,L-cut,h,d)
+   }
   }
 
   if(door)lobbyEntrance()

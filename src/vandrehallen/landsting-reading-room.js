@@ -25,6 +25,8 @@ export function buildLandstingReadingRoom(geometry,timber,{parquet},{windowLight
 
 function roomWalls(geometry,{white,brass},light){
   const {box}=geometry,u=clockAxis
+  // Butt the reverse casing to the wall above the clock passage.
+  // Its white head covers the full width of the reveal.
   box(plum,u,3.47,8.76,9,2.06,.2)
   for(const s of [-1,1]){
     box(plum,u+s*2.69,1.22,8.76,3.62,2.44,.2)
@@ -91,11 +93,11 @@ function readingWindow({box,face},white,light,u,v,r){
 
 function casing(part,white,half,h){
   for(const s of [-1,1]){
-    part(white,s*(half+.08),h/2,.055,.16,h,.13)
+    part(white,s*(half+.08),h/2,.06,.16,h,.12)
     part(white,s*(half+.14),h/2,.12,.045,h,.064)
     part(white,s*(half+.025),h/2,.12,.043,h,.042)
   }
-  part(white,0,h+.075,.055,2*half+.32,.15,.13)
+  part(white,0,h+.075,.06,2*half+.32,.15,.12)
   part(white,0,h+.14,.12,2*half+.34,.05,.064)
   part(white,0,h+.025,.12,2*half+.32,.043,.042)
 }

@@ -370,7 +370,8 @@ function courtSashes(Z){
   const z=Z(s)
   box(opal,31.14,2.78,z,.042,3.85,2.86)
   for(const a of [-1,1]){
-   box(alabaster,31.195,2.89,z+a*1.8925,.227,5.78,.965)
+   // Seat the plaster cheeks on the through brick plinth.
+   box(alabaster,31.195,3.0125,z+a*1.8925,.227,5.535,.965)
    box(frame,31.25,2.78,z+a*1.413,.155,3.86,.078)
   }
   for(let i=1;i<12;i++)box(frame,31.195,2.78,z+(i-6)*.234,.071,3.85,i%4?.028:.073)

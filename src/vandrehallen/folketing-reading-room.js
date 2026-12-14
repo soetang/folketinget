@@ -40,7 +40,7 @@ function passage(geometry,timber,{parquet},oak,light,weave){
   face(weave,-38.4,.036,11.225,7.22,6.54,0,-P/2)
   box(white,-38.4,4.84,11.225,8.2,.18,7.45)
   for(const [x,w] of [[-41.05,2.9],[-35.55,2.5]])panel(x,7.5,w,0)
-  box(violet,-38.6,3.8,7.58,2,2.2,.18)
+  box(violet,-38.6,3.885,7.58,2,2.03,.18)
   panel(-42.5,11.225,7.45,P/2)
   panel(-42.265,14.95,.47,P)
   panel(-37.28,14.95,5.96,P)
@@ -48,9 +48,9 @@ function passage(geometry,timber,{parquet},oak,light,weave){
   panel(-34.3,13.525,2.85,-P/2)
   sash(geometry,white,light,-34.3,11.1,-P/2)
   frame(box,white,-41.15,14.95,0,.8)
-  frame(box,white,-38.6,7.682,0,.937)
+  frame(box,white,-38.6,7.682,0,.937,.029)
   frame(box,oak,-38.6,7.3,P,.93)
-  box(painted,-41.15,3.795,14.95,1.76,2.19,.28)
+  box(painted,-41.15,3.88,14.95,1.76,2.02,.28)
   box(timber.brass,-38.6,.044,7.5,1.87,.02,.22)
   for(const s of [-1,1])box(oak,-38.6+s*.94,1.35,8.23,.092,2.62,.93)
   glazedPair(box,timber,oak,-42.29,11.73,P/2)
@@ -64,20 +64,24 @@ function passage(geometry,timber,{parquet},oak,light,weave){
   ceilingLights(geometry,timber,-38.4,11.22,4.75,true)
 
   function panel(x,z,w,r){
-    box(violet,x,2.405,z,w,4.81,.28,r)
+    // Keep the exposed wall end between the skirting and head band.
+    box(violet,x,2.4385,z,w,4.283,.28,r)
     box(white,x,.162,z,w,.27,.371,r)
     box(white,x,4.665,z,w,.17,.472,r)
+    box(violet,x,4.78,z,w,.06,.28,r)
   }
 }
 
-function frame(box,m,u,v,r,half){
+function frame(box,m,u,v,r,half,rebate=0){
   const c=Math.cos(r),s=Math.sin(r)
   for(const a of [-1,1]){
     const x=(half+.068)*a
     box(m,u+x*c,1.36,v-x*s,.136,2.72,.39,r)
     box(m,u+(x+.083*a)*c,1.41,v-(x+.083*a)*s,.04,2.82,.423,r)
   }
-  box(m,u,2.785,v,2*half+.27,.17,.411,r)
+  // The head spans 2.70–2.87 m. Butt the paired heads together
+  // where the white casing meets the oak on the clock side.
+  box(m,u,2.785,v+rebate/2,2*half+.27,.17,.411-rebate,r)
   box(m,u,2.883,v,2*half+.37,.055,.445,r)
 }
 
@@ -226,7 +230,7 @@ function readingShell(geometry,timber,head,light){
   field(room,33.35,11.4,P)
   field(-47,15.675,1.45,-P/2)
   field(-47,25.745,15.21,-P/2)
-  box(painted,-47,3.76,17.25,.285,2.12,1.78)
+  box(painted,-47,3.845,17.25,.285,1.95,1.78)
   // Two high window bays on Slotspladsen, then the second room.
   let start=14.95
   for(const z of [17.12,21.13,25.44,28.35,31.28]){

@@ -97,17 +97,21 @@ function buildDoor(geometry,{walnut,brass,edge,oak},{marble,blackMarble},wood,pa
     box(blackMarble,x,.031,z,1.7,.003,.042)
     box(brass,x,.034,z,1.7,.004,.009)
   }
-  box(wood,x,2.842,-7.045,1.9,.116,.41)
+  box(wood,x,2.842,-7.055,1.9,.116,.39)
   for(const a of sides){
-    box(wood,x+a*.9,1.407,-7.045,.1,2.754,.41)
+    box(wood,x+a*.9,1.407,-7.055,.1,2.754,.39)
     box(edge,x+a*.847,1.407,-7.1,.022,2.754,.023)
     doorLeaf(geometry,{wood,edge,brass,oak},panel,x+a*halfOpening)
     // Architraves on both faces; shoulders step up at the head.
     const z=a<0?-7.25:-6.86
+    // The inner bead owns the full return. Only the outer 37 mm
+    // of the walnut backing remains visible alongside it.
+    for(const b of sides){
+      box(edge,x+b*(.849+.113/2),1.407,z+a*.171/2,.113,2.754,.171)
+      box(walnut,x+b*(.962+.037/2),1.407,z+a*.154/2,.037,2.754,.154)
+    }
     for(const [m,w,d,y,h] of [[wood,.136,.132,2.85,.132],
       [walnut,.15,.154,2.93,.031],[edge,.113,.171,2.958,.027]]){
-      for(const b of sides)
-        box(m,x+b*(.849+w/2),1.407,z+a*d/2,w,2.754,d)
       box(m,x,y,z+a*d/2,1.7+2*w,h,d)
     }
     for(const b of sides){

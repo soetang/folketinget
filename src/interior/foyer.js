@@ -193,7 +193,8 @@ function edging(x,z,w,d){
 function run(x,z,r,w){
  const {board:B,panel}=wallCourses(box,raisedOak,x,z,r)
  B(cream,0,2.92,0,w,5.84,.22)
- B(umber,0,.9,.122,w,1.78,.057)
+ // Butt the backing board to the .11 plaster face at exposed ends.
+ B(umber,0,.9,.13025,w,1.78,.0405)
  const n=Math.max(1,Math.round(w/1.14)),b=w/n
  for(let i=0;i<n;i++){
   const u=(i+.5)*b-w/2
@@ -353,7 +354,11 @@ function finishArch(axis,a){
  for(const [g,m] of courses)obj(g,m,41,springLine,axis,1,1,1)
  for(const side of [-1,1]){
   const x=41+side*2.175
-  box(limestone,x,1.5,axis,.35,springLine,.48)
+  // The plinth and both darker bands pass through to the clear
+  // opening. Fit the limestone between them on the inner reveal.
+  const halfBand=.207/2
+  for(const [lo,hi] of [[.365,1.86-halfBand],[1.86+halfBand,springLine-.09-halfBand]])
+   box(limestone,x,(lo+hi)/2,axis,.35,hi-lo,.48)
   for(const [u,w,d,m] of [[.059,.044,.528,white],[.2875,.057,.514,cream]])
    box(m,41+side*(2+u),1.5,axis,w,springLine,d)
   for(const y of [1.86,springLine-.09])box(voussoir,x+side*.025,y,axis,.40,.207,.57)
@@ -462,7 +467,8 @@ function assemblyLobby(vault){
  }
  box(cream,41,4.55,-52.25,2*half,2.58,.48)
  for(const a of [-1,1]){
-  box(stave,41+a*.96,1.66,-52.25,.12,3.28,.85)
+  // Finish the stave at the underside of the timber head (3.205).
+  box(stave,41+a*.96,1.6125,-52.25,.12,3.185,.85)
   box(limestone,41+a*1.07,1.69,-52.25,.17,3.33,.68)
   box(white,41+a*1.07,.18,-52.25,.22,.31,.76)
  }

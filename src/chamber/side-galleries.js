@@ -207,8 +207,12 @@ export function buildSideGalleries(geometry,timber){
   // posts below it stand farther back, in shadow behind the leading edge.
   for(const [lo,hi,n] of bays){
    const u=(lo+hi)/2,w=hi-lo
-   rail(walnut,u,2.272,.42,w,.666,.742)
-   rail(edge,u,2.272,.778,w,.493,.094)
+   // Run the two projecting lips and the carved face from the same
+   // shoulder at .729. The walnut stops there instead of showing
+   // through the end grain beside the posts.
+   rail(walnut,u,1.9535,.42,w,.029,.742)
+   rail(walnut,u,2.28075,.389,w,.6255,.68)
+   rail(edge,u,2.2775,.777,w,.483,.096)
    for(const y of [2.002,2.553])rail(top,u,y,.796,w,.068,.134)
    rail(top,u,2.616,.638,w,.045,.495)
    for(let j=0;j<n;j++){

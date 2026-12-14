@@ -33,12 +33,13 @@ function hang({face,box,paint},{walnut,brass},{x,y,z,rotation=0,width,height,sub
   const oil=new T.MeshStandardMaterial({map,roughness:.88,emissiveMap:map,emissive:0x464646})
   box(walnut,x+depth*u/2,y,z+depth*v/2,width,height,depth,rotation)
   face(oil,x+(depth+.002)*u,y,z+(depth+.002)*v,width,height,rotation)
-  // Proud outside lip casts a fine line across the cove.
+  // Seat the lip on the frame rather than crossing its end grain.
+  const front=depth+.0055
   const lip=wood?.009:.014
   for(const sign of [-1,1]){
     const d=sign*(width-lip)/2,m=wood?walnut:brass
-    box(m,x+depth*u+d*v,y,z+depth*v-d*u,lip,height,.022,rotation)
-    box(m,x+depth*u,y+sign*(height-lip)/2,z+depth*v,width-2*lip,lip,.022,rotation)
+    box(m,x+front*u+d*v,y,z+front*v-d*u,lip,height,.011,rotation)
+    box(m,x+front*u,y+sign*(height-lip)/2,z+front*v,width-2*lip,lip,.011,rotation)
   }
   if(study.key)pictureKey({face,box,paint},walnut,x-(width/2+.21)*v,y-height/2+.15,z+(width/2+.21)*u,rotation,study)
 }

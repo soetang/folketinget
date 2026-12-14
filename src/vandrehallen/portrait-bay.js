@@ -243,11 +243,12 @@ function buildBayWalls(geometry,timber,rooms,arcade,floor,lunettes){
       fields.push(u+s*.272+c*x,i<2?1.192:5.8,v+c*.272-s*x)
       courses.push((x+w/2)/2.54,i<2?0:1)
     }
-    course(oakField,0,.61,.255,w,1.16,.077)
-    for(const [m,y,h,d] of [[walnut,.107,.154,.344],[edge,.226,.084,.331],
-      [panelOak,1.145,.096,.337],[edge,1.208,.035,.36],
-      [lime,1.512,.035,.311],[ashlar,1.538,.016,.29]])
-      course(m,0,y,d-.065,w,h,.13)
+    // Butt each course to the plaster at .27. On the short returns
+    // the whole section is exposed, including both edges of the oak.
+    for(const [m,lo,hi,front] of [[walnut,.03,.184,.344],[edge,.184,.268,.331],
+      [oakField,.268,1.097,.2935],[panelOak,1.097,1.1905,.337],[edge,1.1905,1.2255,.36],
+      [lime,1.4945,1.5295,.311],[ashlar,1.53,1.546,.29]])
+      course(m,0,(lo+hi)/2,(.27+front)/2,w,hi-lo,front-.27)
     const step=span/n
     for(let j=0;j<n;j++){
       const x=(j+.5)*step-w/2
