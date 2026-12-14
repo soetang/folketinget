@@ -189,3 +189,41 @@ function raisedField(source,fall){
 const oak=panelFinish(0x71442d,.54)
 return {glow,edge,walnut,cream,white,leather,brass,chamberFinish,panelFinish,raisedField,oak}
 }
+
+// Periodic pebble grain for both member-chair pads. Use the same
+// relief for dull hollows and smoother high spots, preserving hide colour.
+export function memberHide(leather,paint){
+ const grain=paint(256,256,c=>{
+  const image=c.createImageData(256,256)
+  for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+   const p=y*256+x
+   const height=hideHeight(x*48/256,y*48/256)
+   image.data[4*p]=64+148*height+42*fibre(p)
+   image.data[4*p+1]=247-86*height
+   image.data[4*p+3]=255
+  }
+  c.putImageData(image,0,0)
+ })
+ grain.colorSpace=T.NoColorSpace
+ grain.wrapS=grain.wrapT=T.RepeatWrapping
+ grain.repeat.set(2,2)
+ const m=leather.clone()
+ m.vertexColors=true
+ m.roughness=.61
+ m.roughnessMap=m.bumpMap=grain
+ m.bumpScale=.00042
+ return m
+}
+
+// Distance to the seam between the nearest two irregular cells.
+function hideHeight(x,y){
+ let first=4,next=4
+ const u=Math.floor(x),v=Math.floor(y)
+ for(let j=v-1;j<=v+1;j++)for(let i=u-1;i<=u+1;i++){
+  const id=((j+48)%48)*48+(i+48)%48
+  const d=(x-i-.12-.76*fibre(2*id))**2+(y-j-.12-.76*fibre(2*id+1))**2
+  next=Math.min(next,Math.max(first,d))
+  first=Math.min(first,d)
+ }
+ return Math.min(1,2.4*(next-first))
+}

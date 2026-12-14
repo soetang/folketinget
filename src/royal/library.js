@@ -3,7 +3,7 @@ import {buildPorcelainCases} from './flora.js'
 import {buildQueensStair} from './queens-stair.js'
 import {oval as ellipse,line,wallFrame} from './decoration.js'
 import * as T from 'three'
-import {libraryFloor,libraryWindows} from './library-finishes.js'
+import {bindings,libraryBindings,libraryFloor,libraryWindows} from './library-finishes.js'
 import {royalFloor as floor,bookRooms} from './plan.js'
 
 const pi=Math.PI,east=pi/2,west=-east,sides=[-1,1]
@@ -13,47 +13,6 @@ const wine=0x80212a,coral=0xaf4120,peacock=0x165461,pearl=0xfff4dd
 // The fine decoration shares one texture sheet in 256px cells.
 function oval(c,x,y,w,h,fill,angle){
  ellipse(c,fill,x,y,w,h,angle)
-}
-
-function volume(c,x,y,w,h,color){
- const g=c.createLinearGradient(x,0,x+w,0)
- g.addColorStop(0,'#170f09')
- g.addColorStop(.28,color)
- g.addColorStop(.42,'#ba9867')
- g.addColorStop(.55,color)
- g.addColorStop(1,'#271713')
- c.fillStyle=g
- c.fillRect(x,y,w-1,h)
- c.fillStyle='#351911ad'
- c.fillRect(x+1,y+h*.17,w-3,h*.24)
- c.fillStyle='#ddbb70'
- for(const t of [.06,.15,.23,.27,.39,.87,.93])c.fillRect(x+1,y+h*t,w-3,1)
- oval(c,x+w/2,y+h*.65,1.3,2,'#ac8045')
-}
-
-function bindings(c,rand){
- c.fillStyle='#211715'
- c.fillRect(0,0,512,512)
- const tones=['#714033','#583323','#75422c','#2e4541','#b58355','#4d2c24','#392421','#724e30']
- for(let y=0;y<512;y+=128){
-  let x=2
-  while(x<506){
-   const count=1+Math.floor(rand()*7),color=tones[Math.floor(rand()*8)]
-   const w=10+rand()*12,h=76+rand()*40
-   for(let j=0;j<count&&x<506;j++){
-    volume(c,x,y+121-h,w,h,color)
-    x+=w
-   }
-  }
-  c.fillStyle='#70442c'
-  c.fillRect(0,y+121,512,7)
-  c.fillStyle='#cda268'
-  c.fillRect(0,y+121,512,2)
- }
- const glass=c.createLinearGradient(0,0,512,190)
- for(const [t,col] of [[0,'#fff0'],[.32,'#fff1'],[.33,'#cde3'],[.44,'#fff1'],[.46,'#fff0'],[1,'#cde2']])glass.addColorStop(t,col)
- c.fillStyle=glass
- c.fillRect(0,0,512,512)
 }
 
 function scrolls(c){
@@ -265,7 +224,8 @@ function reflection(c){
 }
 
 function drawSheet(c){
- let seed=217
+ // Retain the marble and ceiling sequence after decoupling the bindings.
+ let seed=319736665
  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
  function tile(i,draw,w=1,h=1){
   c.save()
@@ -419,18 +379,25 @@ function chandelier(ctx,x,z,h,scale,passage=false){
 }
 
 function bookBay(f,u,w,y,h,first,recess=0){
- const {art,box,face}=f
- face(art(0),u,y,.46-recess,w,h)
+ const {box}=f
+ const opening=w-.104,head=y+h/2
+ f.books(f,u,opening,y,h,recess)
  for(const s of sides){
   // Each stile runs back to the wall. Adjacent bays share the same stile.
   if(first||s===1){
    box(ivory,u+s*w/2,y,.35,.104,h,.46)
    box(gilt,u+s*w/2,y,.587,.023,h,.018)
   }
-  box(gilt,u+s*(w/2-.114),y+h/2-.079,.499,.22,.07,.065,s*pi/4)
+  const edge=u+s*opening/2
+  box(bronze,edge,y,.547,.024,h,.042)
+  box(pearl,edge,y,.57,.014,h,.012)
+  // Stepped shoulders and a gilt leaf curling into the head rail.
+  box(ivory,edge-s*.039,head-.054,.552,.078,.108,.028)
+  box(gilt,edge-s*.067,head-.085,.569,.176,.027,.028,s*pi/4)
+  box(bronze,edge-s*.048,head-.052,.577,.044,.044,.021,pi/4)
+  box(gilt,edge-s*.048,head-.052,.591,.027,.027,.012,pi/4)
  }
- // Return the shelf all the way to the bindings in the deeper passage cases.
- for(let i=-1;i<=1;i++)box(f.timber,u,y+i*h/4,.484-recess/2,w-.1,.037,.055+recess)
+ for(const s of sides)box(gilt,u,y+s*(h/2-.012),.549,opening,.024,.036)
 }
 
 // The sides of the cases form the panelled reveals at windows and doors.
@@ -492,6 +459,9 @@ function bookRun(f,u,w,n,gallery){
  for(let j=0;j<n;j++){
   const x=u-w/2+(j+.5)*w/n
   border(f,x,.51,.641,w/n-.16,.72,bronze,.019)
+  border(f,x,.51,.635,w/n-.23,.65,gilt,.012)
+  box(ivory,x,.51,.64,w/n-.28,.6,.02)
+  box(gilt,x,1.125,.649,.064,.064,.024,pi/4)
   face(art(15),x,1.125,.634,w/n-.14,.18)
   bookBay(f,x,w/n,2.245,1.97,j===0,gallery?0:.066)
   if(gallery)bookBay(f,x,w/n,4.24,1.52,j===0)
@@ -910,7 +880,7 @@ export function buildRoyalLibrary(geometry,timber,block){
   glow:new T.MeshBasicMaterial({color:0xfff0c2}),
   lining:new T.MeshStandardMaterial({color:0xb8a976,emissive:0x706239})}
  buildQueensStair(ctx,frame)
- library(ctx)
+ library({...ctx,books:libraryBindings(geometry,ctx.art(0))})
  princess(ctx)
  alexander(ctx)
  flora(ctx)

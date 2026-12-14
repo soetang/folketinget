@@ -1,21 +1,29 @@
+import {shadedBlock} from './plaster.js'
 import * as T from 'three'
 
 // Dimension the junction with the reading suite and stair in world metres.
-export function buildBoxLanding({box,cyl},finish){
+export function buildBoxLanding({box,cyl,obj,paint},finish){
  const {cream,white,walnut,brass}=finish
  function block(m,x0,x1,y0,y1,z0,z1){
   box(m,(x0+x1)/2-41,(y0+y1)/2-8.4,(z0+z1)/2+73,x1-x0,y1-y0,z1-z0)
  }
  // Reading ceiling ends at X=26.05, top 13.364.
- block(0x832632,23.58,26.06,13.37,13.42,-73.12,-65.5)
+ block(landingRunner(paint),23.58,26.06,13.37,13.42,-73.12,-65.5)
  block(white,23.58,26.06,16.32,16.44,-73.12,-65.5)
  block(cream,23.58,23.70,13.42,16.32,-73,-65.5)
  block(cream,23.58,26.06,13.42,16.32,-73.12,-73)
  block(cream,25.48,26.06,13.42,16.32,-65.62,-65.5)
  // Sheet 09 places a single door on the axis of the seats. Set the
  // partition back over the reading ceiling to clear the rear chair backs.
- block(cream,25.32,25.48,13.42,16.32,-73,-70.58)
- block(cream,25.32,25.48,13.42,16.32,-69.42,-65.5)
+ // Warm lift at the two opals, cooler light wrapping the stair corner.
+ const partition=shadedBlock(obj,cream,(_x,y,z,nx)=>{
+  const wash=Math.exp(-18*((y-.81)**2+(z-.34)**2))
+  const bounce=.83+.24*wash+.26*z**5
+  const shade=1-.49*(1-y)**22-.27*y**14
+  return (nx<0?bounce:.92)*shade
+ },[1,24,12])
+ for(const [lo,hi] of [[-73,-70.58],[-69.42,-65.5]])
+  partition(25.4-41,14.87-8.4,(lo+hi)/2+73,.16,2.9,hi-lo)
  block(cream,25.32,25.48,15.65,16.32,-70.58,-69.42)
  for(const [lo,hi] of [[-73,-72.27],[-67.73,-65.5]])
   block(cream,26.06,26.27,13.225,16.44,lo,hi)
@@ -70,4 +78,22 @@ function centreLeaf(block,{white,cream,brass}){
  block(brass,25.16,25.19,14.31,14.51,-71.68,-71.63)
  block(brass,25.11,25.16,14.42,14.448,-71.68,-71.63)
  block(brass,25.08,25.11,14.42,14.448,-71.68,-71.5)
+}
+
+// BoxGeometry's top is read from the far end toward the stair. Leave the
+// opening to the cross aisle unshaded, including both ends of the jamb.
+function landingRunner(paint){
+ const map=paint(256,512,c=>{
+  c.scale(256/2.48,512/7.62)
+  c.fillStyle='#832632';c.fillRect(0,0,2.48,7.62)
+  for(const [x,dir,z,h] of [[.158,1,0,7.62],[1.74,-1,.12,2.42],[1.74,-1,3.7,3.92]]){
+   const g=c.createLinearGradient(x,0,x+dir*.14,0)
+   g.addColorStop(0,'#1c070ac7')
+   g.addColorStop(.24,'#290d114d')
+   g.addColorStop(1,'#290d1100')
+   c.fillStyle=g;c.fillRect(x-dir*.012,z,dir*.152,h)
+  }
+ })
+ map.anisotropy=4
+ return new T.MeshStandardMaterial({map})
 }

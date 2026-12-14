@@ -137,3 +137,120 @@ export function libraryWindows(g){
   f.object(blind,cloth,u,5.015,.29,w-.17,1,1)
  }
 }
+
+// Individual leather swatches occupy the upper left quarter of the atlas.
+function tooling(c,i){
+ const y=20+i%5*3
+ c.fillStyle=['#331f18','#712d1f','#243433','#472321'][i%4]
+ c.fillRect(4,y,24,20)
+ c.fillStyle=i%3?'#d6ac62':'#bc9156'
+ for(const t of [y+1,y+18])c.fillRect(5,t,22,1)
+ for(let j=0;j<2+i%2;j++){
+  const w=10+(i*3+j*5)%9
+  c.fillRect(16-w/2,y+5+j*4,w,1.5)
+ }
+ for(const t of [8,y-3,y+22,115]){
+  c.fillStyle='#27110688'
+  c.fillRect(2,t+1,28,3)
+  c.fillStyle=i%4?'#c79350':'#875532'
+  c.fillRect(4,t,24,1.6)
+ }
+ if(i%3===0)return
+ c.strokeStyle='#c39855'
+ c.strokeRect(7,68,18,26)
+ for(const s of [-1,1]){
+  c.beginPath()
+  c.ellipse(16,81,3,9,s*.65,0,Math.PI*2)
+  c.stroke()
+ }
+}
+
+export function bindings(c){
+ const tones=['#804535','#633327','#845333','#374948','#bd8a55','#472624',
+  '#582f2e','#795638','#394455','#64312a','#845737','#ae7950','#6c402a']
+ for(let i=0;i<64;i++){
+  c.save()
+  c.translate(i%16*32,Math.floor(i/16)*128)
+  c.fillStyle=tones[i%tones.length]
+  c.fillRect(0,0,32,128)
+  if(i%7)tooling(c,i)
+  const burnish=c.createLinearGradient(0,0,32,0)
+  for(const [t,col] of [[0,'#110802ab'],[.24,'#341d1200'],[.38,'#ffe1af41'],[.59,'#ffdea000'],[1,'#180b0499']])burnish.addColorStop(t,col)
+  c.fillStyle=burnish
+  c.fillRect(0,0,32,128)
+  c.restore()
+ }
+}
+
+// Rolled spine, two boards and a closed head; the tail sits on the shelf.
+function boundVolume(mesh,left,w,h,d,stamp){
+ const {xyz,uv,index,rgb}=mesh
+ const start=xyz.length/3
+ const u=stamp%16*32,v=Math.floor(stamp/16)*128
+ const profile=[[0,-.196,.29],[0,-.009,.61],[.24,0,1],[.76,0,1],[1,-.009,.65],[1,-.196,.29]]
+ for(const [x,z,light] of profile){
+  for(const top of [0,1]){
+   xyz.push(left+w*x,h*top,d+z)
+   uv.push((u+2+28*x)/512,1-(v+(top?3:125))/512)
+   const k=light*(top?1.12-h*.32:.86)
+   rgb.push(k,k,k)
+  }
+  const b=xyz.length/3-2
+  if(b>start)index.push(b-2,b,b+1,b-2,b+1,b-1)
+ }
+ for(let j=3;j<11;j+=2)index.push(start+1,start+j,start+j+2)
+}
+
+function shelfRow(g,count,rand){
+ const mesh={xyz:[],uv:[],index:[],rgb:[]}
+ let x=0
+ while(x<count){
+  const stamp=Math.floor(rand()*64),set=1+Math.floor(rand()*5)
+  const height=.57+rand()*.36,width=.68+rand()*.64
+  for(let i=0;i<set&&x<count;i++){
+   const w=count-x<width+.52?count-x:width
+   boundVolume(mesh,x/count-.5,(w-.028)/count,height+rand()*.025,-rand()*.043,stamp)
+   x+=w
+  }
+ }
+ return g.texturedTriangles(mesh.xyz,mesh.uv,mesh.index,mesh.rgb)
+}
+
+function cabinetGlass(g){
+ const map=g.paint(256,256,c=>{
+  const light=c.createLinearGradient(0,0,256,13)
+  for(const [p,col] of [[0,'#ffd9a232'],[.13,'#fff6de08'],[.58,'#fff6de02'],[.62,'#d4eaff23'],
+   [.71,'#e1f3ff18'],[.72,'#ebffff06'],[.74,'#e3efff1f'],[.84,'#e3efff04'],[1,'#ffc47824']])light.addColorStop(p,col)
+  c.fillStyle=light
+  c.fillRect(0,0,256,256)
+  const glow=c.createLinearGradient(0,222,0,256)
+  glow.addColorStop(0,'#ffce8400')
+  glow.addColorStop(1,'#ffce842c')
+  c.fillStyle=glow
+  c.fillRect(0,222,256,34)
+ })
+ return new T.MeshBasicMaterial({map,transparent:true,depthWrite:false})
+}
+
+export function libraryBindings(g,leather){
+ let seed=217
+ const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+ const rows=Array.from({length:10},(_,i)=>shelfRow(g,i<5?14:20,rand))
+ const glass=cabinetGlass(g)
+ leather.vertexColors=true
+ leather.side=T.FrontSide
+ let next=0
+ return (f,u,w,y,h,recess)=>{
+  f.box(0x291913,u,y,.144,w,h,.02)
+  for(let i=0;i<4;i++){
+   const base=y-h/2+i*h/4
+   if(i){
+    f.box(f.timber,u,base,.33,w,.037,.365)
+    f.box(0x996c42,u,base+.009,.515,w,.009,.009)
+   }
+   const row=rows[next++%5+(w>.9?5:0)]
+   f.object(row,leather,u,base+(i ? .0185 : 0),.46-recess,w,h/4-.038,1)
+  }
+  f.face(glass,u,y,.536,w,h)
+ }
+}

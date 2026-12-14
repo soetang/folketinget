@@ -1,4 +1,4 @@
-import {plasterCast} from './plaster.js'
+import {galleryReturn,plasterCast} from './plaster.js'
 import {buildSoffit,pendantX,pendantZ} from './ceiling.js'
 import * as T from 'three'
 
@@ -310,6 +310,7 @@ function chamberWindows({paint,sky,obj,box,orb,face,cyl},chamberFinish){
    }`
  })
  const reveal=sashReveal(bottom,head),band=fanBand(head)
+ const cast=galleryReturn(obj,chamberFinish.cream)
  sashCurtains(obj,head)
  // Cool reflected light in the reveal, warm backlit rails against the sky.
  const enamel=new T.MeshBasicMaterial({vertexColors:true,color:new T.Color(1.16,1.23,1.29)})
@@ -325,7 +326,7 @@ function chamberWindows({paint,sky,obj,box,orb,face,cyl},chamberFinish){
  })
  for(const x of [-7,0,7]){
   chamberSash(x)
-  upperLight(x,box,face,pane,sash,bead,chamberFinish)
+  upperLight(x,box,face,pane,sash,bead,chamberFinish.white,cast)
   for(const a of [-1,1]){
    cyl(chamberFinish.cream,x+2.01*a,8.82,-4.52,.23,5.51)
    cyl(chamberFinish.white,x+2.01*a,11.61,-4.52,.4,.32)
@@ -407,13 +408,13 @@ function sashCurtains(obj,head){
 
 // Paired casements with a high transom. Leave the
 // blinds up; the projecting box is visible with the earlier tapestry.
-function upperLight(x,box,face,pane,sash,bead,{cream,white}){
+function upperLight(x,box,face,pane,sash,bead,white,cast){
  const y=11.04
  // Build the returns from the backing at -5.01 to the plaster face.
- box(cream,x,9.58,-4.85,4.02,1.24,.34)
+ cast(x,9.58,-4.85,4.02,1.24,.34)
  face(pane,x,y,-4.952,2.52,1.68)
  for(const s of [-1,1]){
-  box(cream,x+s*1.635,y,-4.85,.75,1.68,.34)
+  cast(x+s*1.635,y,-4.85,.75,1.68,.34)
   box(white,x+s*1.31,y,-4.675,.098,1.68,.12)
   box(white,x,y+s*.84,-4.664,2.75,.07,.15)
   box(sash,x+s*1.24,y,-4.89,.082,1.68,.14)
@@ -432,6 +433,7 @@ function upperLight(x,box,face,pane,sash,bead,{cream,white}){
 // (Folketingssalen, 2016). The outer pair follows the proud oak returns.
 function plasterPiers({box,obj},{cream,white,edge,walnut,top}){
  const plaster=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false})
+ const cast=galleryReturn(obj,cream)
  const plasterwork=plasterCast()
  const sprig=leafSprig(plasterwork)
  const arch=nicheArch(plasterwork)
@@ -442,9 +444,9 @@ function plasterPiers({box,obj},{cream,white,edge,walnut,top}){
   const w=outer?1.12:1.26
   // Sink the central ground behind the flanking plaster. Keep the
   // niche returns solid when seen edge-on from the side galleries.
-  box(cream,x,9.074,(z-5.25)/2,2*w,5.64,4.99+z)
+  cast(x,9.074,(z-5.25)/2,2*w,5.64,4.99+z)
   for(const s of [-1,1])
-   box(cream,x+s*(w+.62)/2,9.074,z-.085,w-.62,5.64,.11)
+   cast(x+s*(w+.62)/2,9.074,z-.085,w-.62,5.64,.11)
   obj(arch,plaster,x,6.76,z,1,1,1)
   for(const s of [-1,1]){
    box(white,x+s*(w-.042),9.06,z-.006,.066,5.6,.104)

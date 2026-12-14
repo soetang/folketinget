@@ -1,3 +1,4 @@
+import {palaceWalk,passageCourse} from './palace-walk.js'
 import {sillWash} from '../exterior/vaults.js'
 import {buildWestApproach,westAxis as entryZ,threshold} from './west-approach.js'
 import {buildPrinsFixtures} from '../exterior/prins-wall.js'
@@ -248,8 +249,11 @@ function buildChapelLink(geometry,facades,block,render,wash){
   function buildPiers(){
     for(const s of [-1,1]){
       const x=cx+s*(r+span/2)
-      linkBacking(render,-s,x,6.51,cz,span,13.02,12.5)
-      block(x-s*.08,cz,span+.16,13.02)
+      if(s>0)palaceWalk(geometry,facades,block,{cx,cz,r,render,linkBacking})
+      else{
+        linkBacking(render,-s,x,6.51,cz,span,13.02,12.5)
+        block(x-s*.08,cz,span+.16,13.02)
+      }
       for(let i=0;i<9;i++)obj(bed,linkBed,cx+s*(r+.01),.28+i*.56,cz,.05,.548,12.49)
       for(const z of [-73.23,-67.25,-61.27]){
         box(z===cz?rib:cut,cx+s*r,2.52,z,.15,5.04,.36)
@@ -324,9 +328,9 @@ function buildChapelLink(geometry,facades,block,render,wash){
     // On the street side the courses die against the dressed jamb.
     const run=side<0?span-.44:span
     for(let j=0;j<5;j++)for(let k=0;k<11;k++)
-      B(stones[8+(j+k)%4],s*(r+(k+.5)*span/11),.28+j*.56,.024,span/11-.012,.551,.066)
+      passageCourse(B,stones[8+(j+k)%4],s*(r+(k+.5)*span/11),.28+j*.56,.024,span/11-.012,.551,.066)
     for(const [y,h,d] of [[.22,.44,.17],[2.84,.12,.19],[2.97,.14,.28]])
-      B(sandstone,s*(19-run/2),y,.084,run,h,d)
+      passageCourse(B,sandstone,s*(19-run/2),y,.084,run,h,d)
     // The Slotspladsen elevation is coursed; the court is smooth render.
     if(side<0){
       for(let i=0;i<14;i++){
@@ -338,16 +342,19 @@ function buildChapelLink(geometry,facades,block,render,wash){
     }
   }
 
+  function sidePortal(B,u){
+    if(u<0)B(iron,u,1.25,.094,1.86,2.5,.14)
+    for(const k of [-1,1]){
+      B(cut,u+k*1.01,1.31,.161,.18,2.62,.31)
+      if(u<0)B(0x413b36,u+k*.45,1.22,.179,.86,2.32,.066)
+      B(granite,u+k*.57,2.93,.19,1.24,.13,.43,-k*.216)
+    }
+    B(cut,u,2.65,.18,2.55,.24,.46)
+  }
+
   function bay(B,u,door,court){
-    if(door){
-      B(iron,u,1.25,.094,1.86,2.5,.14)
-      for(const k of [-1,1]){
-        B(cut,u+k*1.01,1.31,.161,.18,2.62,.31)
-        B(0x413b36,u+k*.45,1.22,.179,.86,2.32,.066)
-        B(granite,u+k*.57,2.93,.19,1.24,.13,.43,-k*.216)
-      }
-      B(cut,u,2.65,.18,2.55,.24,.46)
-    }else sash(B,u,court?1.46:1.47,1.76,court?1.02:1.19,3,court)
+    if(door)sidePortal(B,u)
+    else sash(B,u,court?1.46:1.47,1.76,court?1.02:1.19,3,court)
     // The court lights sit lower. Move the jambs, brackets and lintel with the sash.
     const bottom=court?4.44:4.645,top=court?7.3:7.855,mid=(top+bottom)/2
     sash(B,u,mid,1.76,top-bottom,court?6:8,court)

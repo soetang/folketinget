@@ -20,7 +20,9 @@ function crossingLight(x,z){
  const sky=Math.exp(-depth/3.6)*openings
  const shade=1-.14*bell((8.5-offset)/1.32)
  const fill=shade*(.48+.14*bell((x-41)/3.2))
- return [fill+.51*sky,1.04*fill+.75*sky,1.14*fill+1.08*sky]
+ // Soft reflections from the two standards spread across each tiled rest.
+ const pool=bell((offset-5.8)/1.64)*bell((Math.abs(x-41)-1.77)/.91)
+ return [fill+.51*sky+.31*pool,1.04*fill+.75*sky+.2*pool,1.14*fill+1.08*sky+.1*pool]
 }
 
 // About twelve square flags across the clear four metres, inferred from
@@ -32,13 +34,13 @@ function crossing({obj,box,tex,tintedVaultGeometry}){
  const sample=()=>((seed=seed*16807%2147483647)/2147483647)
  function flag(x0,x1,z0,z1,y=0){
   const n=points.length/3,u=sample(),v=sample()
-  const tone=(sample()<.19?1.31:.72)+.32*sample()
+  const warm=sample(),tone=.88+.28*sample()
   for(const [x,z] of [[x0,z0],[x0,z1],[x1,z1],[x1,z0]]){
    points.push(x,y,z)
    normals.push(0,1,0)
    uv.push(u+(x-x0)/1.6,v-(z-z0)/1.6)
    const [r,g,b]=crossingLight(x,z)
-   colors.push(tone*r,tone*g,tone*b)
+   colors.push(tone*r*(1+.085*warm),tone*g,tone*b*(1-.09*warm))
   }
   indices.push(n,n+1,n+2,n,n+2,n+3)
  }
@@ -71,7 +73,7 @@ function crossing({obj,box,tex,tintedVaultGeometry}){
  }
  const floor=tintedVaultGeometry(points,normals,colors,indices)
  floor.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
- const stone=new T.MeshStandardMaterial({map:tex('bridge_marble'),vertexColors:true,roughness:.36})
+ const stone=new T.MeshStandardMaterial({map:tex('bridge_marble'),vertexColors:true,roughness:.31})
  obj(floor,stone,0,.03,0,1,1,1)
 }
 
@@ -377,6 +379,11 @@ const margins=bands.flatMap(([l,r])=>[
  archCourse(0,.37,l,l+.009),archCourse(0,.37,r-.009,r),
  archCourse(.061,.083,l+.009,r-.009),archCourse(.26,.281,l+.009,r-.009)
 ])
+// Plate 2: the cut blocks interrupt both concentric mouldings. Keep
+// their bed joints on the same radial cuts, visible from both sides.
+const joints=bands.flatMap(([l,r])=>[
+ archCourse(0,.35,l-.009,l),archCourse(0,.35,r,r+.009)
+])
 const courses=[
  [stairHead,spandrel,.17],
  [archCourse(0,.35),white,.216],
@@ -384,10 +391,11 @@ const courses=[
  [archCourse(.259,.316),cream,.232],
  [[archCourse(-.014,.38,.67,.79),archCourse(-.014,.38,P-.79,P-.67),
    archCourse(-.022,.385,P/2-.186,P/2+.186)],voussoir,.256,4],
+ [joints,0x927c62,.244,2],
  [margins,edge,.264,3],
- [archCourse(-.063,.44,P/2-.106,P/2+.106),keyStone,.281,4],
+ [archCourse(-.063,.44,P/2-.106,P/2+.106),keyStone,.312,4],
  [[archCourse(.051,.064,P/2-.106,P/2+.106),
-   archCourse(.264,.277,P/2-.106,P/2+.106)],0xae794f,.287,4]
+   archCourse(.264,.277,P/2-.106,P/2+.106)],0xae794f,.322,4]
 ].map(([shape,m,depth,curveSegments=20])=>[
  new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments}).translate(0,0,-depth/2),m
 ])
@@ -432,6 +440,7 @@ function finishArch(axis,a){
   for(const [u,w,d,m] of [[.059,.044,.238,white],[.2875,.057,.232,cream]])
    box(m,41+side*(2+u),springLine/2,axis,w,springLine,d)
   for(const y of [belt,springLine-.09]){
+   box(0x927c62,x+side*.025,y,axis,.39,.229,.244)
    box(voussoir,x+side*.025,y,axis,.40,.207,.256)
    for(const k of [-1,1])box(limestone,x+side*.025,y+k*.09,axis,.40,.022,.264)
   }
@@ -439,6 +448,7 @@ function finishArch(axis,a){
  }
  // Taller key on the stair face.
  box(keyStone,41,5.191,axis+a*.108,.51,.23,.072)
+ box(edge,41,5.29,axis+a*.111,.535,.035,.094)
  box(keyStone,41,5.36,axis+a*.099,.423,.116,.06)
  box(white,41,5.632,axis+a*.095,4.57,.196,.108)
 }

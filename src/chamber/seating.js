@@ -40,7 +40,7 @@ function seatMembers({batch,rand,shadow},seated){
    const k=(a>0?j:n-1-j)+.5
    const t=a*(start+k*pitch),sin=Math.sin(t),cos=Math.cos(t)
    const x=r?r*sin:a*x0,z=r?z0+r*cos:z0-k*width
-   shadow(x,z,1.6*memberScale,1.4*memberScale)
+   shadow(x,z,1.6*memberScale,1.4*memberScale,.003)
    const X=x+.66*memberScale*sin,Z=z+.66*memberScale*cos
    const half=memberScale*(w/2+Math.max(.034,.305*Math.tan(pitch/2)))
    memberBounds.push({x,z,s:sin,c:cos,half})

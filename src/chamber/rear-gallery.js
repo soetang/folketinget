@@ -1,3 +1,4 @@
+import {galleryReturn} from './plaster.js'
 import {chamberHalf,chamberHead} from '../interior/chamber-threshold.js'
 import {buildEndBoxes} from './rear-boxes.js'
 import {galleryBack} from './gallery-seats.js'
@@ -27,7 +28,9 @@ function buildRearBenches({box,obj,cyl},{cream,white,oak,walnut,edge}){
  const back=galleryBack(),bronze=0x392d26
  box(0xb9afa1,0,5.55,11.77,26,2.58,.12)
  box(walnut,0,4.282,10.98,26,.056,1.58)
- box(0xb6ab9a,0,6.78,10.91,26,.12,1.76)
+ // R-audience3: the lower tier falls into shade directly under the pale rail.
+ const soffit=galleryReturn(obj,new T.MeshStandardMaterial({color:0xb6ab9a,roughness:.95}))
+ soffit(0,6.78,10.91,26,.12,1.76,P)
  for(const x of [-6.4,0,6.4]){
   for(const [row,n] of [9,8,7,7].entries()){
    const y=5+row*.36,z=10.44+row*.365,w=n*.534
@@ -61,16 +64,17 @@ function lowerSteps(box,x,s,w,y,z,white){
  }
 }
 
-function buildGalleryPiers({box,face},{cream,white,oak,edge}){
+function buildGalleryPiers({box,face,obj},{cream,white,oak,edge}){
+const cast=galleryReturn(obj,cream)
 for(const x of [-9.6,-3.2,3.2,9.6]){
  box(oak,x,4.75,10.94,1.03,.91,1.57)
  box(edge,x,5.096,10.16,1.15,.106,.56)
- box(cream,x,5.957,10.76,1,1.616,1.94)
+ cast(x,5.957,10.76,1,1.616,1.94,P)
  box(white,x,5.226,10.02,1.11,.15,.56)
  // R-audience3, X31-plaster-public: the same shafts divide both tiers.
  // Stop 5 mm beyond the rail cap to bury its edge and leave 23 cm
  // to the front walk at z=10.27. Depth inferred from the model rail.
- box(cream,x,9.125,9.907,1,4.72,.266)
+ cast(x,9.125,9.907,1,4.72,.266,P)
  for(const s of [-1,1]){
   face(white,x+s*.409,8.429,9.761,.063,6.35,P)
   face(white,x+s*.345,8.429,9.758,.031,6.35,P)

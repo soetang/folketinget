@@ -64,7 +64,7 @@ function stairFinishes(paint){
  const quarter=honey.clone()
  quarter.map=grain.clone();quarter.map.rotation=P/2
  quarter.color.setHex(0x935e38)
- const oak=honey.clone();oak.vertexColors=true;oak.roughness=.43
+ const oak=honey.clone();oak.vertexColors=true;oak.roughness=.34
  return {graphite,border,strip,honey,quarter,oak}
 }
 const shadowLine=0x492c1b,bead=0xa77851
@@ -79,7 +79,9 @@ function turnedSpindle(){
  const tint=[]
  for(let i=0;i<spindle.attributes.position.count;i++){
   const h=spindle.attributes.position.getY(i)
-  const l=h<.12||h>.9?.36:h>.61&&h<.656?.29:.68
+  // Deep shade under the cap, with a little reflected light on each swell.
+  const radius=Math.hypot(spindle.attributes.position.getX(i),spindle.attributes.position.getZ(i))
+  const l=(.29+5.1*radius)*(1-.46*h**4-.32*(1-h)**6)
   tint.push(l,l,l)
  }
  spindle.setAttribute('color',new T.Float32BufferAttribute(tint,3))
@@ -129,7 +131,8 @@ function rail(x,y,z,X,Y,Z,closed=false){
  // Window light catches the polished crown above the darker moulding.
  const point=(t,[v,h,l])=>{
   const crown=Math.max(0,(h-.99)/.083)
-  const light=l*(.91+.64*crown)
+  const ridge=(h-1.055)/.012
+  const light=l*(.86+.68*crown+.27*Math.exp(-ridge*ridge))
   return [x+dx*t-dz*v,y+k*t+h,z+dz*t+dx*v,t,h+v,light]
  }
  function sweep(profile,from=.078,to=run-.095){
@@ -186,8 +189,8 @@ function shadeReveal(g,depth){
  const {position,normal}=g.attributes,colors=[]
  for(let i=0;i<position.count;i++){
   const t=position.getZ(i)/depth
-  const l=normal.getZ(i)>.9?1:.59+.33*t
-  colors.push(l,l,l+.025*(1-t))
+  const l=normal.getZ(i)>.9?1:.46+.38*t
+  colors.push(l,l+.025*(1-t),l+.095*(1-t))
  }
  g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
  return g
@@ -300,7 +303,7 @@ function courtVaults(){
   const face=(...p)=>halfGroin.quad(...(sign<0?p.reverse():p))
   const ring=i=>{
    const angle=i*P/48,a=Math.sin(angle),h=Math.cos(angle)
-   const pt=(x,z)=>[x,4.18+1.3185*h,sign*z,x,z,.68+.28*h]
+   const pt=(x,z)=>[x,4.18+1.3185*h,sign*z,x,z,.46+.46*h]
    return [pt(a,a),pt(1,a),pt(a,1)]
   }
   for(let i=0;i<24;i++){
@@ -576,36 +579,80 @@ const scroll=new T.TorusGeometry(.053,.009,6,16,1.72*P)
 const handgrip=new T.CylinderGeometry(.018,.018,1,12)
 const apronLevel=n=>.03+apronRise*n
 const rest=apronLevel(wideSteps.count),crest=apronLevel(wideSteps.count+stoneApron.count)
-function approachSteps({box,shadow},stone,Z,flight,base){
- const {start,going,count,width}=flight
- for(let i=0;i<count;i++){
-  const s=start+i*going,y=base+(i+1)*apronRise
-  const w=flight===wideSteps?width:[width,5.08,4.62][i]??4
-  box(stone,41,(y+.03)/2-.02,Z(s+going/2),w,y-.07,going)
-  box(stone,41,y-.021,Z(s+going/2-.007),w+.012,.042,going+.014)
-  box(0xa19780,41,y-.003,Z(s-.008),w-.12,.008,.013)
+// Plate 2: light along the leading arris, dark recess beneath. Close
+// both ends of the overhanging slab where the first three courses flare.
+function apronSlabs(){
+ const slabs=relief()
+ function course(s,y,w,d){
+  const edge=w/2+.006
+  const rim=[[-.004,-.042,.44],[-.014,-.034,.72],[-.014,-.007,.96],[-.007,0,1.28]]
+  const section=[...rim,[.025,0,1.06],[d-.065,0,.98],[d,0,.61],[d,-.042,.46],rim[0]]
+  const point=(x,[t,v,l])=>[x,y+v,s+t,x*1.25,(s+t+v)*1.25,l*(1-.18*(x/edge)**4)]
+  const cols=[-edge,-1.51,0,1.51,edge]
+  for(let i=1;i<section.length;i++){
+   const a=section[i-1],b=section[i]
+   for(let j=1;j<cols.length;j++){
+    const u=cols[j-1],v=cols[j]
+    slabs.quad(point(u,a),point(u,b),point(v,b),point(v,a))
+   }
+  }
+  for(const x of [-edge,edge])for(let i=1;i<rim.length;i++){
+   const a=rim[i-1],b=rim[i]
+   const end=[a,b,[d,b[1],.71],[d,a[1],.71]]
+   slabs.quad(...(x<0?end.reverse():end).map(v=>point(x,v)))
+  }
  }
- shadow(41,Z(start),width+.23,.46,base+.005)
+ return {course,finish:slabs.finish}
+}
+
+function approachSteps({box,shadow,obj},stone,graphite){
+ const slabs=apronSlabs()
+ for(const [flight,base] of [[wideSteps,.03],[stoneApron,rest]]){
+  const {start,going,count,width}=flight
+  for(let i=0;i<count;i++){
+   const s=start+i*going,y=base+(i+1)*apronRise
+   const w=flight===wideSteps?width:[width,5.08,4.62][i]??4
+   slabs.course(s,y,w,going)
+   for(const dir of [-1,1])
+    box(stone,41,(y+.03)/2-.02,-18.5+dir*(8.5+s+going/2),w,y-.07,going)
+  }
+  for(const dir of [-1,1])shadow(41,-18.5+dir*(8.5+start),width+.23,.46,base+.005)
+ }
+ const caps=slabs.finish()
+ for(const dir of [-1,1])obj(caps,graphite,41,0,-18.5+dir*8.5,1,1,1,dir===1?0:P)
 }
 
 // A short timber cheek keeps the tiled half-landing distinct from the
 // lower window aisle. Brass follows the four shallow treads into its cap.
-function lowerRail(g,{brass,walnut},Z,side){
- const {box,cyl}=g
+function lowerRail(g,{brass,walnut},Z,side,panel){
+ const {box}=g
  const x=41+side*2.83,rail=41+side*2.69
  const end=stoneApron.start,span=end-tileStart,mid=Z((tileStart+end)/2)
  box(walnut,x,.77,mid,.13,1.48,span)
  box(0x98603f,x,1.494,mid,.17,.073,span+.035)
  box(0x704024,x,rest+.075,mid,.16,.15,span)
+ // Carry the paired fields around to the lower aisle. Its plinth
+ // stands on the crossing rather than the top of the fourth stone.
+ box(0x704024,x+side*.073,.24,mid,.02,.42,span)
+ for(const face of [-1,1])for(const offset of [-1,1])
+  panel(x+face*.065,1.015,mid+offset*span*.22,face*P/2,span*.42,.806)
  for(const s of [tileStart,end]){
   box(walnut,x,.78,Z(s),.18,1.5,.16)
   box(0x98603f,x,1.545,Z(s),.21,.062,.2)
  }
  const toe=wideSteps.start+.12,top=tileStart-.14
- cyl(brass,rail,apronLevel(1)+.41,Z(toe),.017,.82)
- cyl(brass,rail,apronLevel(1)+.016,Z(toe),.043,.032,.025)
+ railPost(g,brass,rail,apronLevel(1),Z(toe))
  grip(g,brass,Z,side,[[2.69,apronLevel(1)+.82,toe],[2.69,rest+.82,top],[2.69,rest+.82,tileStart]])
  box(brass,(x+rail)/2,rest+.82,Z(tileStart),.14,.033,.033)
+}
+
+// Fitted turned shoe and saddle: the broad foot bears on the stone,
+// the neck intersects the centre of the grip on both inclines.
+function railPost({cyl},brass,x,y,z){
+ cyl(brass,x,y+.41,z,.017,.82)
+ for(const [h,r,d,t] of [[.007,.048,.016,.048],[.024,.043,.018,.028],
+  [.047,.026,.031,.021],[.068,.028,.012,.028],[.783,.023,.014,.023],[.801,.021,.022,.03]])
+  cyl(brass,x,y+h,z,r,d,t)
 }
 
 function grip({obj,orb},brass,Z,side,points){
@@ -625,23 +672,24 @@ function apronRail(g,brass,Z,side){
  const {box,cyl}=g,X=u=>41+side*u
  const toe=stoneApron.start+1.5*stoneApron.going
  const foot=rest+2*apronRise
- grip(g,brass,Z,side,[[2.32,foot+.82,toe],[1.69,crest+.38,-1.34],[1.69,crest+.81,-.18]])
- cyl(brass,X(2.32),foot+.41,Z(toe),.017,.82)
- cyl(brass,X(2.32),foot+.016,Z(toe),.044,.032,.026)
+ railPost(g,brass,X(2.32),foot,Z(toe))
  box(brass,X(1.75),crest-.09,Z(-.76),.16,.026,.026)
  cyl(brass,X(1.69),crest+.2525,Z(-.76),.013,.685)
- box(brass,X(1.86),crest+.81,Z(-.18),.36,.033,.033)
+ box(brass,X(1.765),crest-.083,Z(-.76),.022,.054,.078)
+ // The jamb face is at s=-.088. Turn into its flat field between
+ // the two vertical beads, clear of the lamp and its stone coping.
+ grip(g,brass,Z,side,[[2.32,foot+.82,toe],[1.69,crest+.38,-1.34],
+  [1.69,crest+.81,-.18],[2.17,crest+.81,-.18],[2.17,crest+.81,-.08]])
+ box(brass,X(2.17),crest+.81,Z(-.095),.092,.114,.022)
 }
 
-function approach(g,timber,stone,wash,Z){
+function approach(g,timber,stone,wash,Z,panel){
  const {obj,box,cyl,orb,face,shadow}=g
  const {brass,glow}=timber
  const bronze=0x2c2922
- approachSteps(g,stone,Z,wideSteps,.03)
- approachSteps(g,stone,Z,stoneApron,rest)
  shadow(41,Z(-.03),3.58,.54,crest+.005)
  for(const side of [-1,1]){
-  lowerRail(g,timber,Z,side)
+  lowerRail(g,timber,Z,side,panel)
   const post=41+side*2.045,z=Z(lampRun)
   // The plinth starts at the tiled landing and finishes flush with
   // the top of the eighth tread. The standard stays on the arch datum.
@@ -681,6 +729,7 @@ const finishes=stairFinishes(paint),{graphite,border,strip,oak}=finishes
 const wood=joinery(geometry,finishes),{carving,newel,rail}=wood
 const {wells,plaster,wash}=stairWalls(geometry,timber,rooms,finishes,wood)
 const flight=stoneFlight(),soffit=foldedSoffit()
+approachSteps(geometry,border,graphite)
 for(const dir of [-1,1]){
  const Z=s=>-18.5+dir*(8.5+s)
  obj(flight,graphite,41,0,Z(0),1,1,1,dir===1?0:P)
@@ -692,7 +741,7 @@ for(const dir of [-1,1]){
   }
  }
  obj(soffit,plaster,41,0,Z(0),1,1,1,dir===1?0:P)
- approach(geometry,timber,border,wash,Z)
+ approach(geometry,timber,border,wash,Z,wood.panel)
 
  if(dir>0)stairPassages(geometry,timber,folds)
  else{

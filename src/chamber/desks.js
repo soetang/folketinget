@@ -52,8 +52,8 @@ const deskRun=(()=>{
   [1.018,-.268,.08],[1.157,-.268,.29],[1.16,-.26,.66],[1.178,-.26,.7],[1.188,-.269,1.1],
   [1.188,-.297,1.03],[1.18,-.306,.72],[1.16,-.306,.45],[1.155,-.299,.32],
   [.956,-.299,.47],[.95,-.311,.78],[.928,-.311,.58],[.919,-.297,.32],
-  [.919,-.225,.21],[.84,-.225,.39],[.818,-.211,.71],[.165,-.211,.48],
-  [.144,-.231,.72],[.122,-.231,.35],[.116,-.244,.56],[.032,-.244,.38],[0,-.238,.22]
+  [.919,-.225,.21],[.84,-.225,.39],[.818,-.211,.29],[.756,-.211,.49],[.165,-.211,.48],
+  [.144,-.231,.72],[.122,-.231,.35],[.116,-.244,.56],[.032,-.244,.28],[0,-.238,.085]
  ]
  const pos=[],uv=[],color=[],index=[]
  function add(at,i,w,slope,left,right){
@@ -64,7 +64,8 @@ const deskRun=(()=>{
    const u=half+d*slope,b=shade*value
    for(const x of [left?-half:-u,right?half:u]){
     pos.push(...at(x,h,d-.66))
-    uv.push(x+offset,v)
+    // Run grain along the board and around the rolled edge.
+    uv.push(v,x*.48+offset)
     color.push(b,b*.886,b*.79)
    }
   }
@@ -143,7 +144,7 @@ const deskLCD=paint(384,240,c=>{
 })
 // The pale blue LCDs darken towards the sides of each arc. Evaluate
 // incidence at the screen centre so the whole panel changes together.
-const deskDisplay=[0xffffff,0x92a6bd].map(color=>{
+const deskDisplay=[0xffffff,0x536580].map(color=>{
  const m=new T.MeshBasicMaterial({map:deskLCD,color,toneMapped:false})
  m.onBeforeCompile=shader=>{
   const varying='varying float lcdFacing;\n'
@@ -214,7 +215,7 @@ function royalChairs(){
 }
 royalChairs()
 
-const chair=memberChair(chamberFinish),panel=deskField()
+const chair=memberChair(chamberFinish,paint),panel=deskField()
 const {cushion}=chair
 
 function memberDesk(i,[x,z,t,occupied,w,pitch,j,n]){
@@ -226,7 +227,13 @@ function memberDesk(i,[x,z,t,occupied,w,pitch,j,n]){
  obj(chair.frame,chair.wood,...at(0,0,0),k,k,k,t)
  part(chamberFinish.walnut,0,.419,0,.594,.051,.502)
 
- shadow(x,z,1.6*k,1.45*k)
+ // Contact belongs on the carpet beneath each kicked foot and plinth.
+ shadow(x,z,1.6*k,1.45*k,.003)
+ for(const u of [-.274,.274])for(const v of [-.224,.248]){
+  const [a,,b]=at(u,0,v)
+  shadow(a,b,.148*k,.148*k,.002)
+ }
+ face(geometry.shade,...at(0,.003,-.853),1.48*w*k,.33*k,t,-P/2)
  const slope=Math.tan(pitch/2)
  const end=s=>j+s<0||j+s>=n
  deskRun.add(at,i,w,slope,end(-1),end(1))
@@ -275,6 +282,7 @@ function memberDesk(i,[x,z,t,occupied,w,pitch,j,n]){
   part(iron,0,1.101,-.837,.269,.18,.032,-tilt)
   const lcd=deskDisplay[occupied||(ready&&Math.sin(i*4.9)>.36)?0:1]
   face(lcd,...at(0,1.101+.017*Math.sin(tilt),-.837+.017*Math.cos(tilt)),.225*k,.141*k,t,-tilt)
+  face(geometry.shade,...at(0,1.019,-.785),.46*k,.227*k,t,-P/2)
   part(iron,0,1.026,-.781,.249,.016,.047)
   if(i%4!==1)obj(cable,chamberFinish.cream,...at(-.144,1.017,-.805),k,k*bend,k,t)
   // Low, bright voting lamp in its brass bezel below the LCD.

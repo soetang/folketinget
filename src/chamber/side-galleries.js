@@ -1,3 +1,4 @@
+import {galleryReturn} from './plaster.js'
 import * as T from 'three'
 import {buildBoxLanding} from './box-landing.js'
 import {buildRoyalBays} from './royal-box.js'
@@ -11,6 +12,7 @@ export function buildSideGalleries(geometry,timber){
  const {door,light,relief}=upperGalleryFinishes(paint)
  const {white,cream}=chamberFinish
  const back=galleryChairBack()
+ const cast=galleryReturn(obj,cream)
 
  for(let side=0;side<4;side++){
   const a=side*P/2,d=side%2?13:8,w=side%2?16:26
@@ -97,16 +99,17 @@ export function buildSideGalleries(geometry,timber){
  function buildUpperGallery(wall,front){
   const {side,rail,loc,a}=wall
   const inset=(m,u,y,v,w,h)=>face(m,...loc(u,y,v),w,h,a)
-  const frame=(u,b,t,w,trim=rail)=>{
+  const frame=(u,b,t,w,wall)=>{
+   const {loc:position,rail:trim}=wall
    for(const s of [-1,1]){
-    trim(cream,u+s*(w/2+.058),(b+t)/2,.069,.118,t-b,.164)
+    cast(...position(u+s*(w/2+.058),(b+t)/2,.069),.118,t-b,.164,a)
     trim(white,u+s*(w/2+.112),(b+t)/2,.16,.054,t-b,.063)
    }
    trim(white,u,t+.06,.085,w+.28,.12,.207)
-   trim(cream,u,b-.046,.114,w+.32,.092,.252)
+   cast(...position(u,b-.046,.114),w+.32,.092,.252,a)
   }
   const pier=u=>{
-   rail(cream,u,9.06,.048,.96,5.57,.108)
+   cast(...loc(u,9.06,.048),.96,5.57,.108,a)
    for(const s of [-1,1]){
     rail(white,u+s*.259,9.06,.117,.052,5.47,.064)
     inset(relief,u+s*.381,9.08,.111,.18,5.18)
@@ -116,7 +119,7 @@ export function buildSideGalleries(geometry,timber){
   if(side===3){
    for(const u of [-5.4,-1.8,1.8,5.4]){
     inset(light,u,9.22,.002,2.18,4.96)
-    frame(u,6.74,11.7,2.18)
+    frame(u,6.74,11.7,2.18,wall)
     for(const [b,t] of [[6.74,8.02],[9.24,11.7]])rail(cream,u,(b+t)/2,.033,.066,t-b,.061)
     rail(white,u,10.38,.038,2.18,.081,.074)
     rail(white,u,6.65,.177,2.61,.062,.293)
@@ -128,14 +131,14 @@ export function buildSideGalleries(geometry,timber){
   for(const u of [-7.37,-3.58,3.58,7.37])pier(u)
   for(const [u,b,t,w] of [[-5.64,4.96,7.36,1.25],[5.64,4.96,7.36,1.25]]){
    inset(door,u,(b+t)/2,.002,w,t-b)
-   frame(u,b,t,w)
+   frame(u,b,t,w,wall)
   }
   for(const s of [-1,1]){
    rail(white,s*3,9.27,.047,.061,4.93,.114)
    rail(white,s*1.92,11.72,.047,2.21,.061,.114)
   }
   face(door,...front.loc(0,10.265,.002),1.16,2.55,a)
-  frame(0,8.99,11.54,1.16,front.rail)
+  frame(0,8.99,11.54,1.16,front)
   buildPlasterBalcony(front)
  }
 
@@ -144,11 +147,11 @@ export function buildSideGalleries(geometry,timber){
  function buildRoyalSteps({rail,loc,a}){
   const {edge,walnut,brass}=chamberFinish
   const runner=0x791e29
-  rail(cream,0,8.252,-.74,5.24,.104,1.72)
+  cast(...loc(0,8.252,-.74),5.24,.104,1.72,a)
   rail(walnut,0,4.24,-.58,5.24,.24,2.38)
   rail(runner,0,4.54,-1.02,3.2,.36,1.22)
   for(const s of [-1,1]){
-   rail(cream,s*2.56,6.25,-.73,.16,3.96,1.76)
+   cast(...loc(s*2.56,6.25,-.73),.16,3.96,1.76,a)
    rail(white,s*2.548,6.25,.148,.177,3.94,.054)
    rail(runner,s*2.035,4.45,-.985,.87,.18,1.27)
    rail(runner,s*2.035,4.63,-1.18,.87,.18,.86)
@@ -167,7 +170,7 @@ export function buildSideGalleries(geometry,timber){
  function buildPlasterBalcony({rail,loc,a}){
   for(const u of [-1.76,-.71,.71,1.76]){
    for(const [y,w,h,d] of [[8.39,.214,.16,.286],[8.53,.252,.14,.426],[8.67,.285,.15,.592]])
-    rail(cream,u,y,d/2,w,h,d)
+    cast(...loc(u,y,d/2),w,h,d,a)
    rail(white,u,9.445,.647,.214,.818,.192)
   }
   for(const [y,w,h,d] of [[8.78,3.81,.12,.731],[8.91,3.96,.14,.803],[9.02,4.02,.08,.834]])
@@ -384,6 +387,12 @@ function createBalconyCarving(paint){
    c.restore()
   }
   cut('M0 226 V146',10)
+  // Repeated on all four faces, including the clock jambs. Keep light on
+  // the shoulders while the cup disappears under the rail at the neck.
+  const shade=c.createLinearGradient(0,0,0,384)
+  for(const [t,col] of [[0,'#1c100dc7'],[.15,'#2d160d62'],[.41,'#ffe0a918'],[.75,'#502f1917'],[1,'#2c160e80']])
+   shade.addColorStop(t,col)
+  c.fillStyle=shade;c.fillRect(-64,0,128,384)
  })
  cup.flatShading=true
  cup.map.wrapS=T.RepeatWrapping;cup.map.repeat.x=4
@@ -453,15 +462,26 @@ function upperGalleryFinishes(paint){
   for(const [y,col] of [[254,'#aaa8a1'],[261,'#e7e5df'],[357,'#f8f5ee'],[364,'#989894'],[372,'#ccc9c2']]){
    c.fillStyle=col;c.fillRect(0,y,256,7)
   }
+  // The head and two stiles shade the glazing independently of the blind.
+  for(const [x,y] of [[22,0],[0,38]]){
+   const rim=c.createLinearGradient(0,0,x,y)
+   rim.addColorStop(0,'#493f3575');rim.addColorStop(1,'#65564200')
+   c.fillStyle=rim;c.fillRect(0,0,256,512)
+  }
+  const right=c.createLinearGradient(256,0,230,0)
+  right.addColorStop(0,'#554b4269');right.addColorStop(1,'#65564200')
+  c.fillStyle=right;c.fillRect(0,0,256,512)
  },true)
  // Alternating leaf sprays and rosettes in the narrow plaster strips.
  const relief=finish(64,1024,c=>{
-  c.fillStyle='#e3ded6';c.fillRect(0,0,64,1024)
   function leaf(x,y,r,h,a){
    for(const [off,col] of [[5,'#a49d92'],[2,'#c7c0b6'],[0,'#fffaf3']]){
     c.fillStyle=col;c.beginPath();c.ellipse(x,y+off,r,h,a,0,2*P);c.fill()
    }
   }
+  const hollow=c.createLinearGradient(0,0,64,0)
+  for(const [t,col] of [[0,'#92897e'],[.21,'#c7beb2'],[.72,'#e5ded4'],[1,'#aca499']])hollow.addColorStop(t,col)
+  c.fillStyle=hollow;c.fillRect(0,0,64,1024)
   for(let y=32;y<1024;y+=64){
    for(const s of [-1,1])leaf(32+s*13,y+27,7,21,-s*.64)
    for(let j=0;j<6;j++){

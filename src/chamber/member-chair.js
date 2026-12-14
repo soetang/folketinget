@@ -1,3 +1,4 @@
+import {memberHide} from './finishes.js'
 import {texturedRelief} from '../render/mesh-surface.js'
 
 // Section rings run counter-clockwise looking back along the sweep.
@@ -46,15 +47,17 @@ function upholstery(back){
   if(!back)return [.284*u,.237*v,d,tone,u,v]
   // Narrow shoulders follow the underside of the twin-lobed crest.
   const y=.86+v*(.306+(.025-.052*u*u)*Math.max(v,0))
-  return [u*(.26-.009*v),y,d+.012*v-.017*u*u,tone,u,v]
+  const contact=1-.29*Math.abs(u)**6-.21*Math.abs(v)**6
+  return [u*(.26-.009*v),y,d+.012*v-.017*u*u,tone*contact,u,v]
  }
  const profile=back?
   [[.78,-.054,1.08],[.9,-.038,.55],[.918,-.04,1.26],[.935,-.035,.74],
-   [1,-.018,.5],[1,.018,.5],[.93,.031,.74],[.8,.041,1.07]]:
+   [1,-.018,.5],[1,.018,.46],[.969,.026,.64],[.956,.031,1.42],
+   [.94,.032,.51],[.904,.037,.91],[.75,.044,1.23]]:
   [[.92,-.066,.42],[.99,-.045,.64],[1,.017,.84],[.989,.028,.48],
    [1,.033,1.29],[.981,.038,.62],[.83,.061,1.13]]
  const rings=profile.map(([r,d,tone])=>loop.map(([u,v])=>point(r*u,r*v,d,tone)))
- pad.sweep(rings,point(0,0,back?-.063:-.066,back?1.32:.45),point(0,0,back?.049:.07,1.2))
+ pad.sweep(rings,point(0,0,back?-.063:-.066,back?1.32:.45),point(0,0,back?.049:.07,1.34))
  return pad.finish()
 }
 
@@ -98,12 +101,21 @@ function chairSide(frame,side){
   (z,y,x)=>[side*.274-.72*x,y,z],leg)
 }
 
+// R-desks1, right wing: dipped apron between the front knees.
+function apron(frame){
+ const half=[[0,.328],[.056,.337],[.078,.352],[.16,.362],[.225,.351],[.274,.322]]
+ const path=half.slice(1).reverse().map(([x,y])=>[-x,y]).concat(half)
+ rail(frame,path.map(([x,y])=>[x,(y+.401)/2,(.401-y)/2,.016,.61]),
+  (x,y,z)=>[x,y,z-.222],leg)
+}
+
 function chairFrame(){
  const frame=sections('Member oak frame')
  // The lower back rail dies into the two stiles, behind the pad.
  rail(frame,[[-.274,.561,.032,.033,.69],[.274,.561,.032,.033,.69]],
   (x,y,z)=>[x,y,.231+z])
  crest(frame)
+ apron(frame)
  for(const side of [-1,1])chairSide(frame,side)
  return frame.finish()
 }
@@ -114,7 +126,7 @@ function shaded(material){
  return m
 }
 
-export function memberChair({edge,leather}){
- return {frame:chairFrame(),wood:shaded(edge),hide:shaded(leather),
+export function memberChair({edge,leather},paint){
+ return {frame:chairFrame(),wood:shaded(edge),hide:memberHide(leather,paint),
   back:upholstery(true),cushion:upholstery(false)}
 }

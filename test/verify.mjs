@@ -1444,6 +1444,9 @@ const outside = ([x,z,id,y=0]) => [x,z,'outside',y,id]
 const ridebanen = [[0,119,0],[0,104,18],[0,67],[-7,67],[-7,55,17],[-7,44],[0,44]]
 const court = [[0,20,1],[0,-42.25],[0,-52,16],[0,-94,6],[0,-85]]
 const east = [[73,-85],[73,-66,19],[73,-38],[73,-18.5,8],[73,35],[80.98,35],[80.98,44],[73,44]]
+trip('Slotspladsen / palace-side passage to Prins Jørgens Gård and back', [
+  [-56.26,-90],[-56.26,-74],[-56.26,-67.25],[-56.26,-60],[-56.26,-55]
+].map(outside))
 const west = [[-73.5,-85],[-73.5,-68,19],[-73.5,-30],[-83,-30],[-83,44]]
 for (const [name,route] of [['east',east],['west',west]]) {
   trip(`Ridebanen / tower / Kongeporten / Slotspladsen / ${name} loop`,

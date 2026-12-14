@@ -1,3 +1,4 @@
+import {galleryReturn} from './plaster.js'
 import * as T from 'three'
 
 // Rear 2013, Google turn: shallow loggias outside the last two shafts.
@@ -15,7 +16,7 @@ export function buildEndBoxes(geometry,finish,spindle){
  opening.lineTo(.56,5.77);opening.closePath()
  wall.holes.push(opening)
  const panel=new T.ExtrudeGeometry(wall,{depth:.125,bevelEnabled:false})
- const trim=archivolt()
+ const trim=archivolt(),cast=galleryReturn(obj,cream)
  for(const s of [-1,1]){
   const x=s*11.55
   // Return the base over the oak cap. The face above it masks the end
@@ -31,7 +32,7 @@ export function buildEndBoxes(geometry,finish,spindle){
   }
   endStairs(box,finish,s)
   archedDoor(geometry,finish,x,trim)
-  loggia(geometry,finish,x,spindle)
+  loggia(geometry,finish,x,spindle,cast)
  }
 }
 
@@ -75,7 +76,7 @@ function endStairs(box,{cream,white},s){
  }
 }
 
-function loggia({box,obj,orb},{white,cream,brass},x,spindle){
+function loggia({box,obj,orb},{white,cream,brass},x,spindle,cast){
  // Return the plaster reveals on three sides of the little upper door.
  box(0xada699,x,10.124,9.864,1.14,2.152,.055)
  box(cream,x,10.104,9.819,1.014,2.11,.044)
@@ -84,14 +85,14 @@ function loggia({box,obj,orb},{white,cream,brass},x,spindle){
  orb(brass,x+.438,10.046,9.736,.041,.045,.066)
  for(const s of [-1,1]){
   box(white,x+s*.596,10.133,9.807,.085,2.182,.16)
-  box(cream,x+s*1.065,10.33,9.743,.173,2.927,.29)
+  cast(x+s*1.065,10.33,9.743,.173,2.927,.29,Math.PI)
   box(white,x+s*.969,10.375,9.638,.041,2.623,.094)
  }
  box(white,x,11.257,9.798,1.324,.102,.184)
  box(white,x,11.684,9.728,2.01,.102,.314)
  // Fluted centre console beneath a stepped projecting bed.
  for(const u of [-.126,0,.126]){
-  box(cream,x+u,8.554,9.785,.116,.331,.222)
+  cast(x+u,8.554,9.785,.116,.331,.222,Math.PI)
   orb(white,x+u,8.602,9.662,.065,.166,.142)
  }
  for(const [y,w,h,d,m] of [[8.723,.488,.118,.433,cream],[8.832,2.08,.1,.567,white],

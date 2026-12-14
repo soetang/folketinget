@@ -1,3 +1,4 @@
+import {pedestalLamp} from './pedestal-lamp.js'
 import {eastEntry} from './east-entry.js'
 import {buildTingStair} from './ting-stair.js'
 import {westAxis} from '../city/west-approach.js'
@@ -41,7 +42,7 @@ export function buildKongeporten(geometry,facades,{out}){
     block(side*3.13,-41.61,1.45,.78)
     block(side*3.12,-78.86,1.32,.72)
   }
-  addSentryPosts(geometry,facades,block)
+  addSentryPosts(geometry,pedestalLamp(geometry,facades,block),block)
   addRoyalSign(geometry,block)
   addLamps({T,obj:geometry.obj,block})
   return {obstacles,movingObstacles,block,courtLeaf}
@@ -1151,24 +1152,9 @@ function addPassageLanterns({paint,box,orb,obj,cyl}){
 // R-court4-02: open red box, paired scallops, shelf, white bands and crowned M.
 // R-court4-03/04/05, P-02: the two lanterns stand forward of the sentries.
 // Estimated from the 15 m tower face; the passage lights in R-court4-01 are separate.
-function addSentryPosts({paint,shadow,cyl,box,orb,obj,iron,face,sky},{ashMaps},block){
-  const red=0x9c342d,inside=0x471914,white=0xf5eee1,patina=0x58967e
+function addSentryPosts({paint,shadow,cyl,box,orb,obj,face,sky},lampPost,block){
+  const red=0x9c342d,inside=0x471914,white=0xf5eee1
   const enamel=new T.MeshStandardMaterial({color:red,roughness:.57,envMap:sky,envMapIntensity:.35})
-  const cast=new T.MeshStandardMaterial({color:0x353a3d,roughness:.43,metalness:.38,envMap:sky,envMapIntensity:.62})
-  const ash=new T.MeshStandardMaterial({map:ashMaps[1],color:0x807b72,roughness:.92})
-  const glass=new T.MeshStandardMaterial({color:0xb6c1b6,roughness:.19,envMap:sky,envMapIntensity:.7,
-    transparent:true,opacity:.43,depthWrite:false})
-  const turned=(rows,n=16)=>new T.LatheGeometry(rows.map(([r,y])=>new T.Vector2(r,y)),n)
-  // Rolled foot and rounded stone shoulder under the cast iron collars.
-  const plinth=turned([[.275,.29],[.275,.353],[.271,.364],[.257,.368],[.25,.382],
-    [.219,1.493],[.217,1.538],[.208,1.578],[.194,1.61],[.18,1.63],[0,1.63]],24)
-  const stem=turned([[0,1.62],[.18,1.62],[.19,1.65],[.182,1.676],[.13,1.688],[.092,1.748],
-    [.063,1.783],[.091,1.794],[.091,1.815],[.055,1.827],[.047,1.917],[.082,1.993],
-    [.073,2.052],[.054,2.086],[.093,2.096],[.093,2.121],[.059,2.134],[.093,2.174],
-    [.088,2.232],[.052,2.328],[.078,2.339],[.078,2.359],[.053,2.37],[.088,2.414],
-    [.152,2.462],[.206,2.483],[.222,2.51],[.222,2.53],[0,2.53]])
-  const cap=turned([[0,2.98],[.265,2.98],[.28,3.015],[.233,3.05],[.201,3.112],
-    [.124,3.151],[.117,3.233],[.076,3.27],[.076,3.33],[.121,3.354],[.067,3.385],[0,3.41]])
   const hood=new T.Shape()
   hood.moveTo(-.19,1.79)
   hood.bezierCurveTo(-.126,1.8,-.211,2.13,0,2.035)
@@ -1244,27 +1230,5 @@ function addSentryPosts({paint,shadow,cyl,box,orb,obj,iron,face,sky},{ashMaps},b
     hex(white,2.904,.069,.071,.042)
     orb(white,x,2.972,z,.065,.063,.065)
     hex(white,3.065,.104,.04,.008)
-  }
-
-  function lampPost(u,v,y=0){
-    block(u,v,.74,.74);shadow(u,v,1.75,1.75,y+.045)
-    box(ash,u,y+.121,v,.74,.242,.74)
-    box(ash,u,y+.253,v,.702,.022,.702)
-    box(ash,u,y+.282,v,.67,.036,.67)
-    obj(plinth,ash,u,y,v,1,1,1)
-    obj(stem,cast,u,y,v,1,1,1)
-    cyl(glass,u,y+2.75,v,.205,.44,.227,12)
-    orb(white,u,y+2.728,v,.075,.117,.075)
-    for(let j=0;j<6;j++){
-      const a=j*P/3,dx=Math.sin(a),dz=Math.cos(a)
-      orb(cast,u+.105*dx,y+1.745,v+.105*dz,.033,.104,.032,a,-.53)
-      orb(cast,u+.066*dx,y+1.991,v+.066*dz,.022,.079,.025,a,.14)
-      orb(cast,u+.067*dx,y+2.213,v+.067*dz,.022,.091,.026,a,-.21)
-      orb(cast,u+.101*dx,y+2.391,v+.101*dz,.038,.112,.037,a,.7)
-      box(iron,u+.218*dx,y+2.751,v+.218*dz,.016,.453,.018,a,.05)
-    }
-    cyl(iron,u,y+2.958,v,.248,.055)
-    obj(cap,patina,u,y,v,1,1,1)
-    orb(iron,u,y+3.421,v,.043,.055,.043)
   }
 }
