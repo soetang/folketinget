@@ -203,7 +203,8 @@ function royalChairs(){
   obj(royalPad,leather,x,y+.51,z,1,1,1,-P/2,-P/2)
   obj(back,leather,x-.235,y,z,1,1,1,-P/2)
   obj(crest,edge,x-.235,y,z,1,1,1,-P/2)
-  box(walnut,x,y+.419,z,.502,.051,.594)
+  // Recess the seat rail 5 mm behind each rear upright.
+  box(walnut,x,y+.419,z,.502,.051,.584)
   box(edge,x-.244,y+.561,z,.078,.063,.572)
   for(const s of [-1,1]){
    box(edge,x-.237,y+.588,z+s*.274,.062,1.176,.046)
