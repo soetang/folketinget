@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {salonModels,buildSofa} from './conversation-interior.js'
+import {salonModels,buildSofa,makeTub} from './conversation-interior.js'
 import {fittings} from './office-plan.js'
 import {wallParts} from './wall-parts.js'
 
@@ -8,7 +8,7 @@ const cloth=0x46534b,paper=0xe6dcc4
 
 export function furnishOffices(geometry,timber){
   const {box,shadow}=geometry
-  const models=salonModels(geometry),bindings=bookFabric(geometry.paint)
+  const models=officeSalon(geometry),bindings=bookFabric(geometry.paint)
   for(const [kind,u,d,w,l,r=0] of fittings){
     const z=-d,run=wallParts(box,u,z,r)
     shadow(u,z,w*1.52,l*1.52,.036)
@@ -16,14 +16,10 @@ export function furnishOffices(geometry,timber){
       case 'books':case 'files':
         cabinets(geometry,timber,bindings,kind,u,z,r,Math.max(w,l))
         break
-      case 'bench':
-        run(timber.oak,0,.26,0,2.1,.46,.61)
-        run(cloth,0,.49,0,2.07,.113,.62)
-        run(cloth,0,.76,-.23,2.07,.48,.12,-.1)
-        break
+      case 'bench':bench(run,timber);break
       case 'desk':desk(run,timber,shadow,u,z);break
       case 'bureau':dispatchDesk(geometry,timber,u,z);break
-      case 'sofa':buildSofa(geometry,timber,u,z,r);break
+      case 'sofa':buildSofa(geometry,timber,u,z,r,models.fabric);break
       default:
         placeChairOrTable(geometry,timber,models,kind,u,z,r)
     }
@@ -32,9 +28,66 @@ export function furnishOffices(geometry,timber){
   ceilingLights(geometry,timber)
 }
 
+function bench(run,{oak,walnut,edge}){
+  run(walnut,0,.079,0,1.94,.098,.49)
+  run(edge,0,.141,0,2.066,.028,.59)
+  run(oak,0,.286,0,2.044,.264,.571)
+  run(walnut,0,.426,0,2.1,.035,.61)
+  for(const s of sides){
+    run(edge,s*.501,.284,.287,.948,.203,.014)
+    run(oak,s*.501,.284,.295,.914,.169,.012)
+  }
+  // Inset the pad under a piped edge, including the two exposed ends.
+  run(cloth,0,.488,0,2.07,.091,.614)
+  run(0x78816a,0,.531,0,2.078,.009,.62)
+  run(cloth,0,.54,0,2.048,.013,.59)
+  run(cloth,0,.76,-.23,2.07,.48,.12,-.1)
+  run(0x78816a,0,.986,-.253,2.078,.009,.126,-.1)
+}
+
+// Plate 15: a small lozenge on the outside of the tub backs. Use a
+// neutral ground so the vertex tints still describe the rolled edges.
+function officeSalon(geometry){
+  const map=geometry.paint(448,128,c=>{
+    c.fillStyle='#fff';c.fillRect(0,0,448,128)
+    c.strokeStyle='#c1b09c';c.lineWidth=2
+    c.beginPath()
+    for(let y=0;y<128;y+=32){
+      for(let x=0;x<448;x+=32){
+        c.moveTo(x,y+16);c.lineTo(x+16,y);c.lineTo(x+32,y+16)
+        c.lineTo(x+16,y+32);c.closePath()
+      }
+    }
+    c.stroke()
+  })
+  const tub=makeTub([0x99867c,0xad9988,0xa59383,0x726057,
+    0x66544c,0xb7a393,0xc0ad9b,0xa79181])
+  const fabric=new T.MeshStandardMaterial({map,color:0x99867c,roughness:.89})
+  const woven=new T.MeshStandardMaterial({map,vertexColors:true,roughness:.89})
+  return {...salonModels(geometry),tub,fabric,woven}
+}
+
+// Retain the turned table under a darker lip and a shallow inset field.
+// The objects on the small tray in the monochrome plate are indistinct.
+function tableSet({cyl,orb},{brass,walnut},x,z){
+  cyl(walnut,x,.791,z,.7,.005,.69,48)
+  cyl(0x985e3d,x,.795,z,.646,.004,.646,48)
+  cyl(brass,x,.804,z,.188,.014,.195,32)
+  cyl(walnut,x,.813,z,.178,.005,.178,32)
+  for(const s of sides){
+    const u=x+s*.093
+    cyl(paper,u,.847,z,.038,.063,.045)
+    cyl(brass,u,.883,z,.046,.009,.038)
+  }
+  cyl(brass,x,.869,z-.063,.037,.107,.026)
+  orb(brass,x,.929,z-.063,.023,.021,.023)
+}
+
 function placeChairOrTable(geometry,timber,models,kind,u,z,r){
   if(kind==='swivel')return swivelChair(geometry,timber,u,z,r)
-  geometry.obj(models[kind==='chair'?'sideChair':kind],models.finish,u,.03,z,1,1,1,r)
+  if(kind==='table')tableSet(geometry,timber,u,z)
+  const finish=kind==='tub'?models.woven:models.finish
+  geometry.obj(models[kind==='chair'?'sideChair':kind],finish,u,.03,z,1,1,1,r)
 }
 
 function ceilingLights(geometry,timber){

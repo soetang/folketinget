@@ -93,8 +93,10 @@ function entrance({box,orb,shadow},wood,{marble},x,front){
     }
     box(brass,u-a*.054,1.14,v-.33,.046,.2,.063)
     orb(brass,u-a*.119,1.16,v-.33,.066,.042,.044)
+    // Keep the darkest cores under timber, leaving the marble axis clear.
+    shadow(x+a*.865,z,.87,length*1.24,.044)
+    shadow(u,v,.54,.99,.044)
   }
-  shadow(x,z,2.12,length+.41,.047)
 }
 
 // Only the long throats have a full bay beyond the folded doors.

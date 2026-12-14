@@ -1,3 +1,4 @@
+import {consoleCarving,consolePortrait,parquetFields,salonLintel} from './fredensborg.js'
 import {salonCarvings} from './state-relief.js'
 import {salonSeats} from './salon-seats.js'
 import {paintGuest} from './paint-guest.js'
@@ -438,24 +439,26 @@ function chainFrieze(walls,gold){
  }
 }
 function fredensborg({a,south,north,west,east,centre,x,h}){
- const {g,pics}=a
+ const {pics}=a
  north.panel(0,3.56,6.97,4.87,pics[0])
  for(const s of signs){
   bay(south,s*1.98,0xac9f87)
   const side=s<0?west:east
   side.frame(3.43*s,3.53,3.51,4.68)
-  side.panel(3.43*s,3.55,1.994,3.63,pics[s<0?9:10])
+  if(s<0)consolePortrait(side,-3.43)
+  else side.panel(3.43,3.55,1.994,3.63,pics[10])
   side.frame(-4*s,3.53,4.57,4.68)
   side.face(pics[15],-4*s,3.48,.21,1.67,2.51)
   chair(side,-4*s,'pearl',1.85)
   for(const k of signs)chair(side,3.43*s+1.366*k,'pearl',.61)
  }
+ salonLintel(west)
  consoleTable(west,-3.43,1.8)
+ consoleCarving(west,-3.43)
  for(const u of [-4,-2.86])candles(west,u)
  chair(east,3.43,'pearl',1.95)
  pendant(centre,0,.13,h,1.052)
- for(let i=-2;i<=2;i++)g.face(0x51301d,x+i*1.445,F+.013,-71.55,.116,11.86,0,-P/2)
- for(let i=-4;i<=4;i++)g.face(0x51301d,x,F+.014,-71.55+i*1.41,7.48,.116,0,-P/2)
+ parquetFields(a,x)
 }
 function frederik({a,west,east,south,north,centre,h}){
  const wood=a.timber.walnut

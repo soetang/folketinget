@@ -104,9 +104,11 @@ export function buildConversationInterior(geometry,timber,rooms,{windowLight}){
 
 // Build one instanced mesh per design. Each closed section is wound
 // from +z toward +x, bottom to top. Flat ends share no rim normals.
-function joinery(){
+function joinery(mapped=false){
+  const uv=[]
   const pos=[],rgb=[],idx=[],color=new T.Color()
-  function point([x,y,z,tint]){
+  function point([x,y,z,tint,u=.5,v=.5]){
+    if(mapped)uv.push(u,v)
     pos.push(x,y,z)
     color.set(tint).toArray(rgb,rgb.length)
   }
@@ -145,6 +147,7 @@ function joinery(){
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
     g.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+    if(mapped)g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
     g.setIndex(idx)
     g.computeVertexNormals()
     return g
@@ -152,18 +155,23 @@ function joinery(){
   return {loft,turned,rail,finish}
 }
 
-function makeTub(){
-  const {loft,turned,rail,finish}=joinery()
-  turned(20,[[.28,.277,deep],[.324,.28,edge],[.333,.279,deep],[.344,.286,cloth],
-    [.409,.297,0x353544],[.44,.285,cloth],[.452,.235,0x31303c]])
+// A mapped variant unwraps only the outside panel between the wood
+// skirt and the roll. The rest samples the plain centre of the weave.
+export function makeTub(fabric){
+  const [base,seat,top,inside,seam,rollSide,crown,lip]=fabric??
+    [cloth,0x353544,0x31303c,0x1e1e2b,0x141521,0x393844,0x40404b,0x343542]
+  const {loft,turned,rail,finish}=joinery(!!fabric)
+  turned(20,[[.28,.277,deep],[.324,.28,edge],[.333,.279,deep],[.344,.286,base],
+    [.409,.297,seat],[.44,.285,base],[.452,.235,top]])
   // Roll the fabric back into the inner wall of the horseshoe.
-  const roll=[[.248,.696,0x1e1e2b],[.246,.331,cloth],[.284,.286,walnut],
-    [.3,.332,edge],[.304,.343,0x141521],
-    [.322,.666,cloth],[.348,.683,cloth],[.354,.716,0x393844],
-    [.337,.747,0x40404b],[.292,.758,0x343542],[.262,.739,cloth]]
+  const roll=[[.248,.696,inside],[.246,.331,base],[.284,.286,walnut],
+    [.3,.332,edge],[.304,.343,seam,0],
+    [.322,.666,base,1],[.348,.683,base],[.354,.716,rollSide],
+    [.337,.747,crown],[.292,.758,lip],[.262,.739,base]]
   loft(roll.length,Array.from({length:21},(_,i)=>(i-10)*.215),(a,t,i)=>{
-    const [r,h,m]=roll[i]
-    return [r*Math.sin(a),h+.024*Math.cos(a),-r*Math.cos(a),m]
+    const [r,h,m,v]=roll[i]
+    const u=v===undefined?.5:.5+a/4.3
+    return [r*Math.sin(a),h+.024*Math.cos(a),-r*Math.cos(a),m,u,v]
   })
   for(const s of sides){
     rail([[.247*s,0,.203,.013],[.245*s,.317,.156,.021],[.255*s,.688,.161,.018],
@@ -307,15 +315,15 @@ function makeUrn(){
   return finish()
 }
 
-export function buildSofa({box,orb},{oak,walnut,edge},u,v,yaw){
+export function buildSofa({box,orb},{oak,walnut,edge},u,v,yaw,fabric=cloth){
   const c=Math.cos(yaw),s=Math.sin(yaw)
   function block(m,x,y,z,w,h,d){
     box(m,u+x*c+z*s,floor+y,v+z*c-x*s,w,h,d,yaw)
   }
   block(walnut,0,.565,-.313,2.12,.744,.102)
   block(oak,0,.253,0,1.84,.113,.681)
-  block(cloth,0,.372,.03,1.67,.132,.618)
-  block(cloth,0,.653,-.236,1.69,.485,.124)
+  block(fabric,0,.372,.03,1.67,.132,.618)
+  block(fabric,0,.653,-.236,1.69,.485,.124)
   block(edge,0,.914,-.273,1.81,.044,.154)
   for(const a of sides){
     const x=.987*a
@@ -328,7 +336,7 @@ export function buildSofa({box,orb},{oak,walnut,edge},u,v,yaw){
     block(0xdac6a5,x,.953,0,.254,.012,.52)
     block(walnut,x,.618,.337,.263,.408,.022)
     block(oak,x,.618,.353,.232,.37,.017)
-    orb(cloth,u+.676*a*c+.069*s,floor+.564,v+.069*c-.676*a*s,.139,.145,.284,yaw)
+    orb(fabric,u+.676*a*c+.069*s,floor+.564,v+.069*c-.676*a*s,.139,.145,.284,yaw)
   }
 }
 
