@@ -179,7 +179,7 @@ class Element {
   addEventListener() {}
 }
 
-export function boot(hash='', {cull=false}={}) {
+export function boot(hash='', {cull=false,onDraw}={}) {
   const body = new Element('body')
   body.insertAdjacentHTML('beforeend', html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)[1])
   const ids = new Map()
@@ -214,7 +214,7 @@ export function boot(hash='', {cull=false}={}) {
       domElement: new Element('canvas'), shadowMap: {}, scenes: new Set(),
       setPixelRatio() {}, setSize() {},
       clear() { this.scenes.clear() },
-      render(scene) { this.scenes.add(scene) },
+      render(scene,camera) { this.scenes.add(scene); onDraw?.(scene,camera) },
     },
   }
   const execute = new Function('host', 'window', 'globalThis', 'document', program + '\n//# sourceURL=' + (hash ? 'linked' : 'default') + '-world.js')

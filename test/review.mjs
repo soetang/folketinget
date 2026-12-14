@@ -1,18 +1,12 @@
 import assert from 'node:assert/strict'
-import {mkdtemp,readFile,writeFile} from 'node:fs/promises'
+import {mkdtemp,writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {build} from 'esbuild'
+import {setup} from './review-page.mjs'
 import {chromium} from 'playwright'
 import {families} from './review-views.mjs'
 
-// Instrument an in-memory copy only. Exercise the normal camera, floor,
-// collision and layer selection. Never expose a camera API in docs/.
-async function instrument(){
-  const source=await readFile('src/world.js','utf8')
-  const loop='requestAnimationFrame(tick)'
-  assert.equal(source.split(loop).length,3,'Check review hook after frame-loop changes')
-  const contents=source.replaceAll(loop,'0')+`
+const hook=`
 globalThis.reviewView=([stop,x,z,heading,tilt])=>{
  visit(stop)
  C.position.set(x,1.67+height({x,z}),z)
@@ -23,25 +17,6 @@ globalThis.reviewView=([stop,x,z,heading,tilt])=>{
  return {image:canvas.toDataURL(),valid:valid(x,z),position:C.position.toArray(),
   error:gl.getError(),lost:gl.isContextLost()}
 }`
-  const result=await build({stdin:{contents,resolveDir:join(process.cwd(),'src')},bundle:true,write:false})
-  return Buffer.from(result.outputFiles[0].contents)
-}
-
-async function setup(page){
-  const files=new Map([['/bundle.js',await instrument()]])
-  for(const name of ['index.html','load-error.js','assets/horse.glb']){
-    files.set('/'+name,await readFile('docs/'+name))
-  }
-  await page.route('**/*',route=>{
-    const url=new URL(route.request().url()),body=files.get(url.pathname)
-    if(url.origin!=='http://review.local'||!body)return route.abort()
-    const contentType=url.pathname.endsWith('.js')?'text/javascript':
-      url.pathname.endsWith('.html')?'text/html':'model/gltf-binary'
-    return route.fulfill({body,contentType})
-  })
-  await page.goto('http://review.local/index.html')
-  await page.waitForFunction(()=>typeof globalThis.reviewView==='function')
-}
 
 async function capture(page,dir,views){
   const results=[]
@@ -78,7 +53,8 @@ async function main(){
     page.setDefaultTimeout(240000)
     const errors=[]
     page.on('pageerror',error=>errors.push(error.message))
-    await setup(page)
+    await setup(page,hook)
+    await page.waitForFunction(()=>typeof globalThis.reviewView==='function')
     await report(dir,await capture(page,dir,families[family]))
     assert.deepEqual(errors,[])
   }finally{
