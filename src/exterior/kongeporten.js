@@ -754,7 +754,7 @@ function addGateReveals({obj,box,orb},{sand,base,oak}){
 }
 
 // R-court4-02: glazed diamond lights under the two swept stone shoulders.
-function addCourtFanlight({obj,box,sky},{oak}){
+function addCourtFanlight({obj,box,orb,sky},{oak}){
  const crown=x=>Math.abs(x)<1.25?5.85:5.85-Math.sqrt(.85**2-(2.1-Math.abs(x))**2)
  const latticeZ=rear-.163
  const fan=new T.Shape()
@@ -765,6 +765,7 @@ function addCourtFanlight({obj,box,sky},{oak}){
    envMap:sky,envMapIntensity:.91,side:T.DoubleSide})
  obj(new T.ShapeGeometry(fan),smoky,0,0,latticeZ,1,1,1)
  diamondLights()
+ centralStop()
  const curve=Array.from({length:41},(_,j)=>{const x=(j-20)*.105;return new T.Vector3(x,transom(x),0)})
  const sweep=new T.CatmullRomCurve3(curve)
  for(const [m,y,r,d] of [[frame,0,.154,.087],[carving,.124,.046,.163],[rail,-.103,.034,.199],[carving,-.151,.04,.173]])
@@ -776,6 +777,24 @@ function addCourtFanlight({obj,box,sky},{oak}){
  }
  box(oak,0,4.92,latticeZ+.04,.25,1.86,.13)
  box(frame,0,5.806,latticeZ+.051,2.52,.092,.146)
+
+ // R-court4-02: the meeting stile carries a stepped cap and two
+ // rounded drops directly over the high point of the curved transom.
+ function centralStop(){
+  const z=latticeZ+.202
+  for(const [y,w,h,d,m] of [[4.202,.45,.053,.172,rail],[4.252,.39,.047,.155,carving],
+   [4.304,.33,.06,.114,frame],[5.327,.39,.049,.12,rail],[5.379,.458,.056,.165,carving],
+   [5.436,.407,.058,.137,frame]]){
+   box(m,0,y,z,w,h,d)
+  }
+  for(const s of sides){
+   orb(frame,s*.092,4.418,z,.092,.116,.061)
+   orb(carving,s*.092,4.392,z+.041,.06,.079,.034)
+   box(carving,s*.071,4.905,z-.024,.019,.741,.04)
+   orb(carving,s*.071,5.56,z,.086,.129,.072)
+   orb(rail,s*.071,5.571,z+.046,.05,.083,.037)
+  }
+ }
 
  function diamondLights(){
   for(const k of sides)for(let i=-6;i<=12;i++){
@@ -1124,7 +1143,7 @@ function addPassageLanterns({paint,box,orb,obj,cyl}){
 // R-court4-03/04/05, P-02: the two lanterns stand forward of the sentries.
 // Estimated from the 15 m tower face; the passage lights in R-court4-01 are separate.
 function addSentryPosts({paint,shadow,cyl,box,orb,obj,iron,face,sky},{ashMaps},block){
-  const red=0x9c342d,inside=0x70231d,white=0xf5eee1,patina=0x58967e
+  const red=0x9c342d,inside=0x471914,white=0xf5eee1,patina=0x58967e
   const enamel=new T.MeshStandardMaterial({color:red,roughness:.57,envMap:sky,envMapIntensity:.35})
   const cast=new T.MeshStandardMaterial({color:0x353a3d,roughness:.43,metalness:.38,envMap:sky,envMapIntensity:.62})
   const ash=new T.MeshStandardMaterial({map:ashMaps[1],color:0x807b72,roughness:.92})
@@ -1133,7 +1152,7 @@ function addSentryPosts({paint,shadow,cyl,box,orb,obj,iron,face,sky},{ashMaps},b
   const turned=(rows,n=16)=>new T.LatheGeometry(rows.map(([r,y])=>new T.Vector2(r,y)),n)
   // Rolled foot and rounded stone shoulder under the cast iron collars.
   const plinth=turned([[.275,.29],[.275,.353],[.271,.364],[.257,.368],[.25,.382],
-    [.242,1.493],[.237,1.538],[.224,1.578],[.204,1.61],[.18,1.63],[0,1.63]],24)
+    [.219,1.493],[.217,1.538],[.208,1.578],[.194,1.61],[.18,1.63],[0,1.63]],24)
   const stem=turned([[0,1.62],[.18,1.62],[.19,1.65],[.182,1.676],[.13,1.688],[.092,1.748],
     [.063,1.783],[.091,1.794],[.091,1.815],[.055,1.827],[.047,1.917],[.082,1.993],
     [.073,2.052],[.054,2.086],[.093,2.096],[.093,2.121],[.059,2.134],[.093,2.174],
@@ -1194,6 +1213,13 @@ function addSentryPosts({paint,shadow,cyl,box,orb,obj,iron,face,sky},{ashMaps},b
       const edge=t+(i+.5)*P/3
       box(enamel,x+.38*Math.sin(edge),1.15,z+.38*Math.cos(edge),.017,2.12,.014,edge)
     }
+    // Deep red inner lining and narrow front arrises remain visible
+    // past the scallop even on oblique approaches from the apron.
+    for(const s of sides){
+      const a=t+s*P/3
+      box(inside,x+.284*Math.sin(a),1.068,z+.284*Math.cos(a),.323,1.888,.013,a)
+      box(enamel,x+dx*.313+s*dz*.182,.964,z+dz*.313-s*dx*.182,.029,1.74,.048,t)
+    }
     box(inside,x-dx*.155,1.045,z-dz*.155,.366,.069,.29,t)
     box(red,x-dx*.154,1.082,z-dz*.154,.386,.034,.315,t)
     obj(scallop,enamel,x+dx*.292,0,z+dz*.292,1,1,1,t)
@@ -1213,7 +1239,9 @@ function addSentryPosts({paint,shadow,cyl,box,orb,obj,iron,face,sky},{ashMaps},b
 
   function lampPost(u,v,y=0){
     block(u,v,.74,.74);shadow(u,v,1.75,1.75,y+.045)
-    box(ash,u,y+.15,v,.74,.3,.74)
+    box(ash,u,y+.121,v,.74,.242,.74)
+    box(ash,u,y+.253,v,.702,.022,.702)
+    box(ash,u,y+.282,v,.67,.036,.67)
     obj(plinth,ash,u,y,v,1,1,1)
     obj(stem,cast,u,y,v,1,1,1)
     cyl(glass,u,y+2.75,v,.205,.44,.227,12)
