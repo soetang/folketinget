@@ -1,3 +1,4 @@
+import {onStableWalk} from '../ridebanen/stable-plan.js'
 import {onMuseumSquare} from '../city/museum-square.js'
 import {boxPlan,boxMap} from '../chamber/box-seats.js'
 import {folketingZ,landstingZ} from '../vandrehallen/landing-plan.js'
@@ -59,6 +60,7 @@ function walkLayer(){
  return walkState.upper?'upper':'ground'
 }
 function groundsPlace(x,z){
+ if(onStableWalk(x,z)&&Math.abs(x)>=59)return 34
  if(!onMuseumSquare(x,z))return palacePlace(x,z)
  if(z>=224)return 'Stormgade'
  if(z>=198)return 'Stormbroen'

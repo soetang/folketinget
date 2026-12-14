@@ -1,3 +1,5 @@
+import {buildStables} from './ridebanen/stables.js'
+import {stableStop} from './ridebanen/stable-plan.js'
 import {gateOpen,gateSill} from './navigation/gate-route.js'
 import {lowerSill,upperSill,lobbyEntry,lobbyStairOpen,lobbyExit,lobbyStairHeight} from './navigation/lobby-route.js'
 import {boxSeats} from './chamber/box-seats.js'
@@ -214,7 +216,7 @@ buildCycles(geometry,{out,block})
 const {turnX,turnZ}=buildArcades(geometry,facades,{block})
 buildPaddocks(geometry,{mobile,block,railBarrier:railBarrier(obstacles)})
 function addHerd(source){
-  populateHerd(source,geometry,actors,walkState,{C,out,movingObstacles})
+  populateHerd(source,geometry,actors,walkState,{C,out,movingObstacles,onStallHorses:stables.populate})
 }
 const foliage=createLimes(geometry,{block})
 buildHedges(geometry,block,foliage)
@@ -225,6 +227,7 @@ buildMarmorbroen(geometry,facades,{C,out,block})
 buildMainEntrance(geometry,facades,{out,block})
 buildRigsdagsgaarden(geometry,facades,{out,block})
 buildParking(geometry,{out,block})
+const stables=buildStables(geometry,facades,{block,out})
 
 const timber=createTimberFinishes(geometry,{hall})
 const {daylight,glass}=buildHall(geometry,timber,{mobile,hall})
@@ -587,7 +590,7 @@ const stops=[
 ['Læseværelserne',23.75,-67,.36,.04],
 ['Landstingets Læsesal',30,19.75,P/2,.035,'nu mødelokale, formentlig 1-133'],
 ['Prins Jørgens Gård',-77.65,-24.5,-P/2,.169],...royalStops,
-['Snapstinget',39.65,24.28,P,-.045]]
+['Snapstinget',39.65,24.28,P,-.045],stableStop]
 // Links describe the last chosen starting point, not every step.
 const stopIds=stops.map(([name])=>name.toLowerCase().replaceAll('æ','ae').replaceAll('ø','oe').replaceAll('å','aa').replaceAll(' ','-'))
 const stopAliases={logetrappen:'trappe-til-tilhoererpladserne',partigangen:'den-roede-gang',laesesalen:'laesepulten'}
@@ -613,7 +616,7 @@ function stopLayer(i){
  if(visitorLayer)return 'visitor'
  if(i===15)return 'red'
  if([9,10,12,13,33].includes(i))return 'inside'
- if(i>=28){upper=i!==28;return 'royal'}
+ if([28,29,30,31,32].includes(i)){upper=i!==28;return 'royal'}
  return upper?'inside':'outside'
 }
 
@@ -830,6 +833,7 @@ function tick(now){
  updateGrundlov()
  landscapes.update()
  updateAudio()
+ stables.show(C.position)
  contactPass?.begin()
  render(C.position)
  contactPass?.end()

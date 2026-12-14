@@ -1,3 +1,5 @@
+import {stableMap} from './ridebanen/stable-plan.js'
+
 // The map fills the 768 × 768 exterior viewBox. Geometry uses the walk's
 // (x, z) metres; lettering stays upright in screen space above the projection.
 export function outsideMap() {
@@ -38,6 +40,7 @@ export function outsideMap() {
       <path fill="#eed8ac" d="M-37.7 100L-35 97V77L-32 74H32L35 77V97L37.7 100V149A37.7 15 0 0 1 -37.7 149Z"/>
       <g fill="#9eb38d" stroke="#77916c" stroke-width=".7">
         ${wings}
+        ${stableMap()}
         ${row(-164, -75, 0, 11, 24)}
         ${row(116, 45, 0, 10, 8)}
       </g>

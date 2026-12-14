@@ -1,3 +1,4 @@
+import {stallHorseFactory} from './stall-horse.js'
 import {drinkingPose} from './drinking.js'
 import * as T from 'three'
 
@@ -44,7 +45,7 @@ function morphTopology(source){
  return {faces,base:interpolate(bind),interpolate}
 }
 
-export function populateHerd(source,geometry,actors,walkState,{C,out,movingObstacles}){
+export function populateHerd(source,geometry,actors,walkState,{C,out,movingObstacles,onStallHorses}){
  const {paint,shade}=geometry
  const {walkers,movingRoots}=actors
 
@@ -215,8 +216,8 @@ export function populateHerd(source,geometry,actors,walkState,{C,out,movingObsta
   [0xeee9df,0xa69b8a,0x756d66],[0x86422a,0x261d1a,0x37221c],[0x985032,0x251e1c,0x342219],
   [0xe5ddd1,0x938776,0x645d56],[0xd0ceca,0x655f59,0x514b47],[0x7d3b23,0x211c1c,0x342021]
  ]
- function markings(index){
-  const [body,mane,point]=colours[index],bay=index===1||index%3===2
+ function markings(index,palette=colours[index]){
+  const [body,mane,point]=palette,bay=index===1||index%3===2
   const attr=new T.BufferAttribute(new Float32Array(frames[0].length),3)
   const dark=new T.Color(point),white=new T.Color(0xf8f2e7),skin=new T.Color(0x61534e)
   const pointStrength=bay?.97:.66
@@ -364,4 +365,5 @@ export function populateHerd(source,geometry,actors,walkState,{C,out,movingObsta
   }
   update(0);walkers.push(t=>{if(C.position.z>12&&walkState.mode==='outside')update(t)})
  })
+ onStallHorses?.(stallHorseFactory({frames,horn,triangles,uv,coat,markings}))
 }

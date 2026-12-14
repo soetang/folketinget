@@ -189,10 +189,14 @@ function stableFront(g,m,block){
   // Build out from the low riding range at x=74.26, then the hall at 68.
   box(m.wash,76.86,9.12,44.105,5.2,5.22,6.21)
   crossingReturn(g,m,block)
-  box(m.wash,76.86,5.865,(turn+95)/2,5.2,11.73,95-turn)
-  box(m.wash,71.15,5.8,80.9,6.32,11.6,28.2)
-  box(m.wash,73.7,7.19,121.6,11.52,14.38,53.2)
-  block(72.36,(turn+95)/2,14.2,95-turn)
+  // Keep the street skin, hollowing the range behind the marble stalls.
+  box(m.wash,76.86,5.865,(turn+67.6)/2,5.2,11.73,67.6-turn)
+  box(m.wash,76.86,9.115,81.3,5.2,5.23,27.4)
+  box(m.wash,79.03,3.25,101.34,.86,6.5,67.48)
+  box(m.wash,71.15,9.05,80.9,6.32,5.1,28.2)
+  box(m.wash,73.7,10.44,121.6,11.52,7.88,53.2)
+  box(m.wash,73.7,3.25,141.64,11.52,6.5,13.12)
+  block(72.36,(turn+67.6)/2,14.2,67.6-turn)
   stableBays(g,m,block)
   // Return the plinth past the wash at the covered crossing.
   for(const [a,b] of [[41.39,crossStart],[crossEnd,wicket-opening],[wicket+opening,148.2]]){

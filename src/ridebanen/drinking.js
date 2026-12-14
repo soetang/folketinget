@@ -9,7 +9,7 @@ function leg(x,y,z){
  return (z<0?2:0)+Number(x<0)
 }
 
-function planted(frames,horn){
+export function planted(frames,horn){
  const rest=frames[0].slice()
  const keys=[3,0,14,11].map(k=>frames[k])
  const feet=keys.map((key,i)=>{
@@ -32,7 +32,7 @@ function planted(frames,horn){
 
 // Flex at the shoulder and counter-rotate at the poll. The entire muzzle,
 // ears and eye details stay rigid, even at the bottom of the reach.
-function reach(rest){
+export function reach(rest,bend,nod){
  const pose=rest.slice()
  let lip=Infinity
  for(let j=0;j<pose.length;j+=3){
@@ -46,8 +46,8 @@ function reach(rest){
   }
   if(z<10||y<85)continue
   const w=smooth(z+.45*(y-120),12,82)*smooth(y,85,110)
-  const angle=.97*w
-  const turn=-.64*smooth(z,63,97)*smooth(y,96,117)
+  const angle=bend*w
+  const turn=nod*smooth(z,63,97)*smooth(y,96,117)
   const h=y-161,d=z-102
   const rise=36+h*Math.cos(turn)-d*Math.sin(turn)
   const run=74+d*Math.cos(turn)+h*Math.sin(turn)
@@ -59,7 +59,7 @@ function reach(rest){
 }
 
 export function drinkingPose(frames,horn){
- const {pose,lip}=reach(planted(frames,horn))
+ const {pose,lip}=reach(planted(frames,horn),.97,-.64)
  const weights=new Float32Array(pose.length/3)
  for(let j=0;j<pose.length;j+=3){
   const y=frames[0][j+1],z=frames[0][j+2]

@@ -1,0 +1,107 @@
+import * as T from 'three'
+import {stable} from './stable-plan.js'
+import {buildStableHall} from './stable-hall.js'
+import {buildStableBoxes,stallPositions} from './stable-boxes.js'
+import {buildStableCoaches} from './stable-coaches.js'
+
+const {gate}=stable
+const white=0xddd8cc,frame=0x979994,iron=0x383934,oak=0x5c4331
+
+function panelDoor({box},x,z,side){
+  box(iron,x,1.51,z,1.46,2.66,.08)
+  for(const s of [-1,1]){
+    const u=x+s*.35
+    box(white,u,1.5,z-side*.06,.688,2.61,.062)
+    for(const [y,h] of [[.61,.62],[1.83,1.61]]){
+      box(frame,u,y,z-side*.097,.53,h,.022)
+      box(white,u,y,z-side*.12,.49,h-.04,.035)
+    }
+    box(oak,u-s*.27,1.27,z-side*.16,.053,.19,.04)
+  }
+}
+
+function oppositeGate({box,obj,cyl}){
+  const half=new T.CircleGeometry(1,32,0,Math.PI)
+  obj(half,new T.MeshBasicMaterial({color:0xd9d8c8}),78.46,3.54,gate,1.7,1.57,1,-Math.PI/2)
+  for(let i=1;i<12;i++){
+    const a=i*Math.PI/12
+    box(frame,78.423,3.54+.77*Math.sin(a),gate+.84*Math.cos(a),1.69,.035,.05,-Math.PI/2,0,a)
+  }
+  box(iron,78.51,1.86,gate,.12,3.36,3.44)
+  for(const k of [-1,1]){
+    for(let i=0;i<10;i++)box(frame,78.42,1.86,gate+k*(i+.5)*.167,.075,3.31,.161)
+    for(const h of [.3,1.06,3.41])box(frame,78.34,h,gate+k*.84,.092,.13,1.65)
+    const z=gate+k*2
+    box(iron,78.11,.57,z,.69,.78,.69)
+    cyl(0x756e65,78.11,2.37,z,.235,2.86,.206)
+    box(white,78.11,3.85,z,.69,.17,.69)
+  }
+}
+
+function visitorSign({paint,box,face}){
+  const map=paint(512,384,c=>{
+    c.fillStyle='#153756';c.fillRect(0,0,512,384)
+    c.strokeStyle='#c2ab79';c.lineWidth=5;c.strokeRect(12,12,488,360)
+    c.fillStyle='#fff5d5';c.textAlign='center';c.font='42px serif'
+    c.fillText('DE KONGELIGE',256,100)
+    c.font='60px serif';c.fillText('STALDE',256,181)
+    c.font='36px serif';c.fillText('THE ROYAL STABLES',256,258)
+    c.font='66px serif';c.fillText('←',256,342)
+  })
+  const z=gate+2.18
+  box(oak,58.25,1.06,z,.09,.75,.98)
+  face(new T.MeshStandardMaterial({map}),58.198,1.06,z,.935,.704,-Math.PI/2)
+  for(const k of [-1,1]){
+    box(iron,58.25,.78,z+k*.48,.065,1.18,.065)
+    box(iron,58.25,.23,z+k*.48,.57,.07,.07)
+  }
+}
+
+function entrance(g,facades){
+  const {box}=g
+  const stone=facades.stones
+  box(white,71.8,3.34,135.17,13.6,6.32,.18)
+  box(white,71.8,5.51,gate,13.6,.24,5.08)
+  box(white,64.9,4.48,gate,.2,1.72,5.08)
+  box(stone[8],68.8,.078,gate,19.6,.2,2.36)
+  for(const k of [-1,1]){
+    box(white,62,1.9,gate+k*1.56,6,3.44,.08)
+    box(frame,62,.32,gate+k*1.49,6,.28,.09)
+    box(frame,59.65,1.89,gate+k*1.42,1.61,3.39,.088)
+    for(let i=0;i<11;i++)box(0xb4b6b0,58.94+.143*i,1.89,gate+k*1.37,.136,3.34,.023)
+    for(const y of [.42,1.18,3.36])box(frame,59.65,y,gate+k*1.33,1.59,.094,.069)
+    box(stone[10],62,.08,gate+k*1.39,6,.2,.42)
+    box(stone[10],71.8,.08,gate+k*1.86,13.6,.2,1.36)
+    panelDoor(g,62.76,gate+k*1.49,k)
+  }
+  box(white,62,3.54,gate,6,.14,3.2)
+  oppositeGate(g)
+  visitorSign(g)
+}
+
+export function buildStables(g,facades,options){
+  entrance(g,facades)
+  g.flush()
+  const detail=new T.Group()
+  options.out.add(detail)
+  g.batch.scene=detail
+  buildStableHall(g,facades,options)
+  buildStableBoxes(g,facades,options)
+  buildStableCoaches(g,facades,options)
+  g.flush()
+  g.batch.scene=options.out
+  function populate(makeHorse){
+    for(const {x,z,yaw,feeding,variant} of stallPositions){
+      const horse=makeHorse({variant,feeding})
+      horse.position.set(x,.19,z)
+      horse.rotation.y=yaw
+      detail.add(horse)
+      horse.updateWorldMatrix(true,false)
+    }
+  }
+  // The return hides the long aisle behind a solid wall from Ridebanen.
+  function show({x,z}){
+    detail.visible=x>49&&x<79.5&&z>65&&z<141
+  }
+  return {populate,show}
+}

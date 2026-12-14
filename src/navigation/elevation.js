@@ -1,3 +1,4 @@
+import {onStableWalk} from '../ridebanen/stable-plan.js'
 import {landstingFlights} from './landsting-flight.js'
 import {eastWalkHeight} from '../exterior/east-entry.js'
 import {westAxis,westHeight} from '../city/west-approach.js'
@@ -79,6 +80,7 @@ export function outdoorHeight({x,z}){
  // The kerbs lift the side aisles above the carriageway.
  if(inGateAisle(ax,z))return gateHeight(x,z,ax)
  if(z>36&&z<43)return Math.max(galleryHeight(x,z),courtFootwayHeight(x,z))
+ if(onStableWalk(x,z))return .18*MathUtils.clamp((ax-54.42)/.46,0,1)
  if(x< -29.8)return westGateHeight(x,z)
  if(bridgeFootway(ax,z))return .077
  if(x<=31)return eastWalkHeight(x,z)

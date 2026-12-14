@@ -553,7 +553,7 @@ test('destination links and fallback',()=>{
 test('all map buttons / selected stop / plan / dispatch / prompts', () => {
   const levels = {
     royal:[29,30,31,32],arrival:[28],
-    outside:[0,1,6,7,8,16,17,18,19,27], ground:[9,10,12,13,33], red:[15],
+    outside:[0,1,6,7,8,16,17,18,19,27,34], ground:[9,10,12,13,33], red:[15],
     upper:[2,3,4,5,11,14,23,24,25,26], gallery:[20,22], lower:[21],
   }
   assert.equal($('destinations').children.length,app.stops.length)
@@ -565,7 +565,7 @@ test('all map buttons / selected stop / plan / dispatch / prompts', () => {
     $('destinations').children[id].click()
     const s = step()
     assert($('atlas').hidden, 'map stayed open')
-    at(s,level,({royal:8.43,arrival:2.73,outside:0,ground:[12,13,33].includes(id)?3.63:2.43,red:15.53,upper:8.43,lower:2.43,gallery:id===20?15.5:16.21})[level],id)
+    at(s,level,({royal:8.43,arrival:2.73,outside:Number(id===34)*.18,ground:[12,13,33].includes(id)?3.63:2.43,red:15.53,upper:8.43,lower:2.43,gallery:id===20?15.5:16.21})[level],id)
     selection(id)
     assert.equal(s.law,id===14)
     assert.equal(s.art,id===3)
@@ -1447,6 +1447,13 @@ const east = [[73,-85],[73,-66,19],[73,-38],[73,-18.5,8],[73,35],[80.98,35],[80.
 trip('Slotspladsen / palace-side passage to Prins Jørgens Gård and back', [
   [-56.26,-90],[-56.26,-74],[-56.26,-67.25],[-56.26,-60],[-56.26,-55]
 ].map(outside))
+trip('Ridebanen / De Kongelige Stalde / coach gallery and back', [
+  [51,132.54],[54,132.54],[56,132.54,undefined,.18],[62,132.54,34,.18],
+  [71.95,132.54,34,.18],[71.95,128,34,.18],[71.95,100.88,34,.18],[71.95,73,34,.18]
+].map(outside),()=>{
+  for(const [x,z] of [[72,71],[68,110],[75,122],[60,129],[-59,132.54],[61,107.5],[79,132.54]])
+    assert(!app.valid(x,z),`stable boundary at ${x},${z}`)
+})
 const west = [[-73.5,-85],[-73.5,-68,19],[-73.5,-30],[-83,-30],[-83,44]]
 for (const [name,route] of [['east',east],['west',west]]) {
   trip(`Ridebanen / tower / Kongeporten / Slotspladsen / ${name} loop`,

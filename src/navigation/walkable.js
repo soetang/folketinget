@@ -1,3 +1,4 @@
+import {onStableWalk} from '../ridebanen/stable-plan.js'
 import {onMuseumSquare} from '../city/museum-square.js'
 import {stairPassageOpen,folketingPassageOpen} from './stair-passages.js'
 import {cafeOpen} from './snap-cafe.js'
@@ -48,15 +49,15 @@ export function walkableAreas({
  // Outdoors: the perimeter, the routes through the palace, then obstacles.
  function outsideValid(x,z,from){
   const u=Math.abs(x)
-  if(!onArchiveWalk(x,z)&&beyondGrounds(x,z))return false
+  if(!onExtendedWalk(x,z)&&beyondGrounds(x,z))return false
   if(!gatesOpen(x,z)||!footwayOpen(x,z))return false
   const offset=Math.abs(z+18.5)
   if(!palaceOpen(x,z,u,offset)||!terraceOpen(x,offset))return false
   return westKerbOpen(x,z)&&horsesAllowStep(x,z,from)&&!blocked(x,z)
  }
  // Leave room behind the archive lamp bases, short of the downpipes.
- function onArchiveWalk(x,z){
-  return x>90&&x<=91.34&&between(z,-65.15,38.4)
+ function onExtendedWalk(x,z){
+  return onStableWalk(x,z)||x>90&&x<=91.34&&between(z,-65.15,38.4)
  }
  function beyondGrounds(x,z){
   if(onToejhusgade(x,z)||onMuseumSquare(x,z))return false

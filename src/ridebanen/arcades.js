@@ -1,3 +1,4 @@
+import {stable} from './stable-plan.js'
 import {texturedTriangles} from '../render/mesh-surface.js'
 import * as T from 'three'
 import {finishSurface} from '../exterior/vaults.js'
@@ -193,9 +194,9 @@ function arcadeStations({cube,plane,obj,box,face,paint,trim,light,iron,dark},lim
         put(hood,ashlar,u-.075,y+h/2+.26,1,1,1)
       }
     }
-    function portal(){
-      b(iron,3.94,1.98,3.52,3.68,.22)
-      put(plane,door,3.803,1.92,3.26,3.46,1)
+    function portal(open=false){
+      if(!open)b(iron,3.94,1.98,3.52,3.68,.22)
+      if(!open)put(plane,door,3.803,1.92,3.26,3.46,1)
       put(fan,iron,3.818,3.79,1.74,1.64,1)
       // Follow the elliptical head with a second concentric glazing bar.
       for(const r of [.55,1])put(bow,light,3.765,3.79,1.74*r,1.64*r,1)
@@ -214,6 +215,7 @@ function arcadeStations({cube,plane,obj,box,face,paint,trim,light,iron,dark},lim
           b(trim,3.741,y+.033,.055,.022,.063,1.539*k)
         }
       }
+      if(open)return
       // Surface latch with rubbed grip and a keeper across the central seam.
       b(iron,3.784,1.305,.084,.257,.05,-.108)
       b(iron,3.784,1.309,.065,.107,.05,.058)
@@ -608,7 +610,13 @@ export function buildArcades(geometry,facades,{block}){
       }
       function groundWall(){
         if(isGalleryReturn(off))galleryReturn()
-        else wall(recess,3.62,7.24,off?walkEnd:shoulder+1.29)
+        else if(side>0&&!off){
+          const {gate,far:end}=stable
+          run(recess,7,3.62,6,7.24,shoulder+1.29,gate-1.6)
+          run(recess,7,3.62,6,7.24,gate+1.6,end)
+          run(recess,7,5.43,6,3.62,gate-1.6,gate+1.6)
+          run(recess,8.5,3.62,9,7.24,end,far)
+        }else wall(recess,3.62,7.24,off?walkEnd:shoulder+1.29)
       }
       groundWall()
       stretch(trim,2,.09,4.7,.18,off?walkEnd-.025:near)
@@ -711,7 +719,8 @@ export function buildArcades(geometry,facades,{block}){
       const bay=station(x(off),a,rot)
       if(theatreBay(i))bay.opening(basketArch(parts),.18)
       else bay.opening(parts)
-      if(i===4||i===10||i===16)bay.portal()
+      if(side>0&&i===14)bay.portal(true)
+      else if([4,10,16].includes(i))bay.portal()
       else if(hasBackWindow(i))bay.window(4,3.13,2.04,3.36)
       if(i<4||i>16){
         lowWindows(i,off,a,bay)
