@@ -41,3 +41,27 @@ Playwright Chromium:
 Open the printed contact sheet and inspect the PNGs. Run on both revisions for
 comparisons. The tool creates a fresh temporary directory per run. Keep review
 images, reports and photographic references out of the public repository.
+
+# Dimensional review
+
+For each 100-drop campaign, compare the frozen walk revision with the
+published revision using the same measurement code. Run
+`node test/dimensions.mjs /path/to/private/snapshot.json` in each tree.
+Keep reference photos, picked points, snapshots and reports private.
+Extend the probes for newly visited construction types. Record which
+locations had usable landmarks and which could not be measured.
+
+Take photo measurements before looking up model dimensions. Use clear
+edges, nearby same-plane spans, paired or repeated features, and dimensioned
+sections where available. For oblique views fit the camera or rectify the
+plane first. Check for local exceptions and verify outliers independently
+from a second view before changing geometry. Missing or occluded landmarks
+are unmeasured. Keep reference uncertainty separate from discrepancy bands.
+
+Build the private heatmap with
+`python3 test/dimension-review.py checks.json before.json after.json report.html`.
+The private JSON has name, revisions, scope and a checks array. Each check
+has name, measure (section.field), optional over (denominator section.field),
+positive target, uncertainty (fraction), evidence and optional image (local
+annotated JPEG). Record before/after spans over the reference and matched
+walk views. Group related measurements by feature when counting findings.
