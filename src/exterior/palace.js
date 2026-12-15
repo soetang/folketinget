@@ -1,5 +1,6 @@
 import {palaceGlazing} from './palace-glazing.js'
 import {eastEntry,eastSteps} from './east-entry.js'
+import {passageReturn} from '../city/palace-walk.js'
 import {westAxis} from '../city/west-approach.js'
 import {innerDronningeporten} from './dronningeporten.js'
 import {folketingDoor} from './transoms.js'
@@ -329,7 +330,8 @@ function stoneCourse(put,footingTop,origin){
 }
 function bay(x,z,w,t,grand,{door,end,lower}={}){
   const co=Math.cos(t),si=Math.sin(t)
-  function put(g,m,u,y,v,l,h,d,angle=0){obj(g,m,x+u*co+v*si,y,z-u*si+v*co,l,h,d,t,0,angle)}
+  function place(g,m,u,y,v,l,h,d,angle=0){obj(g,m,x+u*co+v*si,y,z-u*si+v*co,l,h,d,t,0,angle)}
+  const put=passageReturn(place,z,westReturn(x,z,t)==='link')
   const trim=returns(put)
   function B(m,u,y,v,l,h,d,angle=0){put(m===chalk?profile:cube,m,u,y,v,l,h,d,angle)}
   function bead(m,u,y,v,l,h,d){put(sphere,m,u,y,v,l,h,d)}

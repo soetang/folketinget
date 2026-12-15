@@ -1,4 +1,4 @@
-import {palaceWalk,passageCourse} from './palace-walk.js'
+import {linkZ,palaceWalk,passageCourse} from './palace-walk.js'
 import {sillWash} from '../exterior/vaults.js'
 import {buildWestApproach,westAxis as entryZ,threshold} from './west-approach.js'
 import {buildPrinsFixtures} from '../exterior/prins-wall.js'
@@ -285,7 +285,7 @@ function buildChapelLink(geometry,facades,block,render,wash,glass){
   const {surface,obj,box,face,cyl,shadow,iron,copper,green}=geometry
   const {linkBed,linkMasonry,stones,sandstone,chalk,panes,seamBox}=facades
   const granite=stones[0]
-  const cx=-73.5,cz=-67.25,r=2.53,spring=5.04,span=19-r
+  const cx=-73.5,cz=linkZ,r=2.53,spring=5.04,span=19-r
   const cut=0xbcb2a3,joint=0x8e867a,lead=0x454846
   const {bed,backing:linkBacking,vault,innerRib}=linkMasonry(12.5,r,.145)
   const rib=innerRib(cut),foot=innerRib(granite)
@@ -498,9 +498,13 @@ function paveCourt({paint,face}){
 
 // South end (views 0 and 7). The three-bay gallery meets the existing
 // riding-ground loggia end to end at z=41, without covering its roof.
-function buildSouthGallery({box,copper,obj},{stones,mould,sandstone,panes,chalk},block,wash){
+function buildSouthGallery({box,copper,obj},{stones,mould,sandstone,panes,chalk,dressedBox,dressedSheet},block,wash){
   const granite=stones[0],plaster=0xd4cbbd
-  const courses=[[1.38,2.76,sandstone,.22],[2.83,.21,granite,.52],[11.68,.19,mould,.46],[11.88,.21,granite,.7],[12.48,1,copper,.35],[13.03,.15,soot,.6]]
+  // Project one stone sheet across the court plinth, lane bands and narrow
+  // window piers. The dressed wing beyond z=31 has its own raised courses.
+  const base=dressedBox(dressedSheet(6,6,.46,'gallery'),sandstone.color)
+  base.roughness=sandstone.roughness
+  const courses=[[1.38,2.76,base,.22],[2.83,.21,granite,.52],[11.68,.19,mould,.46],[11.88,.21,granite,.7],[12.48,1,copper,.35],[13.03,.15,soot,.6]]
   box(plaster,-60.25,6.43,30,11.5,12.86,22)
   // Leave 20 cm for the deep, plain reveals on the museum side.
   box(plaster,port+.1,6.7,23.5,14.8,13.4,15)
@@ -536,14 +540,14 @@ function buildSouthGallery({box,copper,obj},{stones,mould,sandstone,panes,chalk}
   }
 
   function plainReturn(){
-    for(const [b,t,m] of [[0,.89,sandstone],[1.99,2.76,sandstone],[2.76,4.3,plaster],
+    for(const [b,t,m] of [[0,.89,base],[1.99,2.76,base],[2.76,4.3,plaster],
                            [7.3,9.1,plaster],[11.1,13.4,plaster]]){
       box(m,-80.9,(b+t)/2,23.5,.2,t-b,15)
     }
     for(let i=0;i<5;i++){
       const z=17.5+3*i
       for(const [y,h,n] of [[1.44,1.1,3],[5.8,3,6],[10.1,2,4]]){
-        for(const s of [-1,1])box(y<2?sandstone:plaster,-80.9,y,z+s*1.17,.2,h,.66)
+        for(const s of [-1,1])box(y<2?base:plaster,-80.9,y,z+s*1.17,.2,h,.66)
         laneWindow(-80.85,z,y,h,n,i)
       }
     }

@@ -2,8 +2,26 @@ import * as T from 'three'
 
 // RA 94618607: the rectangular way beside the palace opens into a
 // wider room, with short, splayed reveals at both ends. Fitted metres.
-const sideAxis=17.24
+export const linkZ=-67.25
+const sideAxis=17.24,halfRoom=4.69
 const mouth=.9,room=1.55,head=2.52,ceiling=3.12
+
+// The exterior bond and plinth stop inside the granite cheeks. Clip after
+// drawing the stones so the exposed street corner and later bays keep their bond.
+export function passageReturn(put,z,atLink){
+  if(!atLink)return put
+  const left=linkZ-z-halfRoom-.08,right=linkZ-z+halfRoom+.08
+  return function(g,m,u,y,v,w,h,d,angle){
+    const lo=u-w/2,hi=u+w/2
+    if(y-h/2>=ceiling||hi<=left||lo>=right)return put(g,m,u,y,v,w,h,d,angle)
+    if(lo<left)put(g,m,(lo+left)/2,y,v,left-lo,h,d)
+    if(hi>right)put(g,m,(hi+right)/2,y,v,hi-right,h,d)
+    // A shallow split face on the render, starting above the skirting.
+    const bottom=Math.max(.507,y-h/2),top=y+h/2
+    const a=Math.max(lo,left),b=Math.min(hi,right)
+    if(top>.67&&b>a)put(g,m,(a+b)/2,(bottom+top)/2,.223,b-a,top-bottom,d*.11)
+  }
+}
 
 export function passageCourse(B,m,u,y,v,w,h,d){
   const edge=sideAxis-mouth
@@ -29,6 +47,11 @@ export function palaceWalk(geometry,facades,block,frame){
   box(render,right-width/2,6.51,cz,width,13.02,12.5)
   block(right-width/2,cz,width,13.02)
   box(render,x,(ceiling+13.02)/2,cz,2*room,13.02-ceiling,12.5)
+  // One continuous plinth between the splays. Project the courses in
+  // metres so the cap and its end grain stay in scale at either cheek.
+  const base=facades.dressedBox(facades.dressedSheet(2,6,.44),granite.color)
+  box(base,x+room-.03,.22,cz,.08,.44,2*halfRoom+.04)
+  box(base,x+room-.04,.47,cz,.1,.06,2*halfRoom+.04)
   const cheeks=[]
   for(const s of [-1,1]){
     const z=cz+s*6.25
@@ -39,8 +62,8 @@ export function palaceWalk(geometry,facades,block,frame){
       cheek.moveTo(k*room,s*6.25)
       cheek.lineTo(k*mouth,s*6.25)
       cheek.lineTo(k*mouth,s*5.77)
-      cheek.lineTo(k*1.17,s*4.69)
-      cheek.lineTo(k*room,s*4.69)
+      cheek.lineTo(k*1.17,s*halfRoom)
+      cheek.lineTo(k*room,s*halfRoom)
       cheek.closePath()
       cheeks.push(cheek)
       block(x+k*(room+mouth)/2,z-s*.78,room-mouth,1.56)
