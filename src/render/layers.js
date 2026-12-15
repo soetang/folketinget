@@ -19,7 +19,7 @@ const {actorView,actorMatrix,bodyPose,movingRoots}=actors
 
 R.autoClear=false
 const contactPass=contactLighting(R,C)
-prepareRooms()
+const cabins=prepareRooms()
 function prepareRooms(){
  // Fog is blended in linear light when rendering to the HDR target.
  if(contactPass)out.fog.density=.00155
@@ -32,8 +32,13 @@ function prepareRooms(){
   scene.updateMatrixWorld(true)
   scene.matrixWorldAutoUpdate=false
  }
- // Trim moves rigidly with its cabin. Keep its local matrices baked.
- for(const {cabin} of lifts)cabin.traverse(o=>{if(o!==cabin)o.matrixAutoUpdate=false})
+ // Cabin motion is vertical. Keep the baked translation of each fitting
+ // so the matrix update need only change its world height.
+ return lifts.map(({cabin})=>{
+  const parts=[]
+  cabin.traverse(o=>parts.push({matrix:o.matrixWorld.elements,base:o.matrixWorld.elements[13]-cabin.position.y}))
+  return {cabin,parts}
+ })
 }
 
 let galleryShadowPending=false
@@ -48,6 +53,10 @@ function prepareHallShadows(){
 function poseActors(scene){
  // Use the final projection for this layer. Poses are absolute in tm:
  // on re-entry a walker resumes at the current phase before the first draw.
+ if(scene===ground)for(const {cabin,parts} of cabins){
+  cabin.matrix.elements[13]=cabin.position.y
+  for(const {matrix,base} of parts)matrix[13]=base+cabin.position.y
+ }
  if(!movingRoots.get(scene).length)return
  C.updateMatrixWorld()
  actorMatrix.multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse)
@@ -307,10 +316,21 @@ function installExteriorCulling(out,sun){
  // has its own group; walkers and loaded models are independent as well.
  const exteriorBatches=out.children
   .filter(mesh=>mesh.isInstancedMesh&&typeof mesh.userData.tower==='boolean')
-  .map(mesh=>({mesh,geometry:null,box:new T.Box3()}))
+  .map(mesh=>({mesh,geometry:null,box:new T.Box3(),revision:0,position:0,hidden:false,visible:false}))
  const cover=palaceCover()
  const exteriorFrustum=new T.Frustum(),exteriorProjection=new T.Matrix4()
- const hiddenExterior=[]
+ const hiddenExterior=[],lastProjection=new T.Matrix4()
+ const eye=new T.Vector3()
+ let lastPlane,revision=0,position=0,near
+ // The clipping planes are fixed. A stationary camera can reuse the
+ // whole test; a turn keeps only the wall cones, which depend on the eye.
+ function reuse(plane){
+  if(revision&&plane===lastPlane&&lastProjection.equals(exteriorProjection))return true
+  lastPlane=plane
+  lastProjection.copy(exteriorProjection)
+  revision++
+  return false
+ }
  function boundExterior(batch){
   const {mesh,box}=batch,{geometry}=mesh
   // Bound the active relief without changing mesh.boundingBox: its original
@@ -318,28 +338,50 @@ function installExteriorCulling(out,sun){
   includeInstances(box.makeEmpty(),mesh,0,mesh.count)
   box.applyMatrix4(mesh.matrixWorld).expandByScalar(.01)
   batch.geometry=geometry
+  batch.revision=batch.position=0
  }
  // Three has updated world matrices here, for both full and sliced views.
  // Off-camera casters must participate on the initial bake and any rebake.
  function inView(batch,plane){
   return exteriorFrustum.intersectsBox(batch.box)&&
-    (batch.mesh.material.isShaderMaterial||!clipped(batch.box,plane))&&(plane||!hidden(batch))
+    (batch.mesh.material.isShaderMaterial||!clipped(batch.box,plane))&&(!!plane||!hidden(batch))
  }
- function hidden({mesh,box}){
+ function hidden(batch){
+  if(batch.position!==position){
+   batch.hidden=blocked(batch)
+   batch.position=position
+  }
+  return batch.hidden
+ }
+ function blocked({mesh,box}){
   const m=mesh.material
   return m.depthTest&&!m.isShaderMaterial&&!m.polygonOffset&&!m.displacementMap&&cover.hides(box)
  }
+ function prepare(camera,plane){
+  exteriorProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+  if(!reuse(plane)){
+   exteriorFrustum.setFromProjectionMatrix(exteriorProjection)
+   if(!plane&&(near!==camera.near||!eye.equals(camera.position))){
+    position++
+    near=camera.near
+    eye.copy(camera.position)
+    cover.update(eye,near)
+   }
+  }
+ }
  out.onBeforeRender=(renderer,_scene,camera)=>{
   if(sun.shadow.needsUpdate||sun.shadow.autoUpdate)return
-  exteriorProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
-  exteriorFrustum.setFromProjectionMatrix(exteriorProjection)
   const plane=renderer.clippingPlanes[0]
-  if(!plane)cover.update(camera.position,camera.near)
+  prepare(camera,plane)
   for(const batch of exteriorBatches){
    const {mesh}=batch
    if(!mesh.visible||!mesh.frustumCulled)continue
    if(batch.geometry!==mesh.geometry)boundExterior(batch)
-   if(inView(batch,plane))continue
+   if(batch.revision!==revision){
+    batch.visible=inView(batch,plane)
+    batch.revision=revision
+   }
+   if(batch.visible)continue
    mesh.visible=false
    hiddenExterior.push(mesh)
   }

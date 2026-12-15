@@ -1,5 +1,17 @@
 // [destination index, X, Z, yaw degrees, pitch degrees] at walking eye height.
 export const families={
+  'paternoster':{
+    'lower-approach':[13,20.1,-63.7,180,-9],
+    'lower-left':[13,21.01,-62.6,180,-12],
+    'lower-right':[13,19.19,-62.6,180,-12],
+    'lower-up':[13,20.1,-63.1,180,25],
+    'lower-return':[13,20.1,-62.56,0,-12],
+    'upper-approach':[2,20.1,-63.7,180,-9],
+    'upper-left':[2,21.01,-62.6,180,-12],
+    'upper-right':[2,19.19,-62.6,180,-12],
+    'upper-up':[2,20.1,-63.1,180,25],
+    'upper-return':[2,20.1,-62.56,0,-12]
+  },
   'drinking-horses':{
     'east-in':[0,5.5,79.7,-90,-13],
     'east-out':[0,11.6,79.7,90,-13],

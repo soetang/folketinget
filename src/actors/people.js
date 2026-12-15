@@ -821,14 +821,14 @@ function walkerPose({root,mesh,hip,chest,head,limbs,look},contact,actorView,x,z,
   }
 }
 
-export function populateScenes(geometry,rooms,{out,hall,pmPreview,ground,lifts,visitor,redHall}){
+export function populateScenes(geometry,rooms,{out,hall,pmPreview,ground,visitor,redHall}){
   const {rand,plane,shade}=geometry
   const {interior}=rooms
 
   const actorView=new T.Frustum(),actorMatrix=new T.Matrix4()
   const bodyPose=new WeakMap()
   const walkers=[pmPreview]
-  const movingRoots=new Map([[out,[]],[ground,lifts.map(car=>car.cabin)],[interior,[]],[visitor,[]],[hall,[]],[redHall,[]]])
+  const movingRoots=new Map([[out,[]],[ground,[]],[interior,[]],[visitor,[]],[hall,[]],[redHall,[]]])
   const raisedWalk=new T.Group()
   raisedWalk.position.y=.023
   out.add(raisedWalk)

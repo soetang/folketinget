@@ -352,7 +352,7 @@ buildAssembly(geometry,timber,{windowFloor,wellPlaster,windowReturn,ground})
 buildFurniture(geometry,timber,{ground})
 const visitor=buildGalleryStair(geometry,timber,rooms,{glass,visitorStone,visitorBay,visitorPaving})
 const redHall=buildRedHall(geometry,rooms)
-const actors=populateScenes(geometry,rooms,{out,hall,pmPreview,ground,lifts,visitor,redHall})
+const actors=populateScenes(geometry,rooms,{out,hall,pmPreview,ground,visitor,redHall})
 const {walkers}=actors
 const loge=boxSeats({$,look:faceAudience,clearControls,focusView})
 const session=chamberSession(geometry,timber,{
