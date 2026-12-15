@@ -528,15 +528,6 @@ function timepiece(w,u){
  w.image(10,u,1,.734,.445,1.45)
  w.solid(u,.947,.813)
 }
-function plasterRose(g,x,z,petal){
- // Relief on the ceiling around the existing chandelier suspension.
- for(let i=0;i<24;i++){
-  const a=i*pi/12,r=i%2?1.31:1.41
-  g.obj(petal,chalk,x+r*Math.sin(a),floor+6.535,z+r*Math.cos(a),.105,.091,.296,a)
- }
- g.cyl(chalk,x,floor+6.565,z,1.64,.064,1.73,48)
-}
-
 function abildgaard(k){
  const stairs=wall(k,7,pi),greenSide=wall(k,-8.4,0)
  const surround=archedSurrounds(k.g)
@@ -564,11 +555,7 @@ function abildgaard(k){
  casework(side,4.33,1.81,1.04,chalk,10)
  for(const u of [-7.43,-2.16,2.45,6.16])seat(side,u,chalk,claret)
  for(const u of [-43.23,-42.56,-41.89])seat(stairs,u,chalk,claret)
- const petal=new T.SphereGeometry(1,8,5)
- for(const u of [-4.26,2.86]){
-  pendant(k,-38.05,u,1.16,2)
-  plasterRose(k.g,-38.05,u,petal)
- }
+ for(const u of [-4.26,2.86])pendant(k,-38.05,u,1.16,2)
 }
 
 // Faceted drops around graduated brass hoops: long fringe over the table,

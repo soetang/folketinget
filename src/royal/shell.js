@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {stateCove,stateField} from './state-ceilings.js'
 import {stairCeiling} from './queens-stair.js'
 import {abildgaardFloor} from './abildgaard.js'
 import {royalRooms,royalDoors,royalFloor} from './plan.js'
@@ -267,7 +268,7 @@ function side(run,stair){
   portal(run,l,r)
   threshold(run,l,r)
  }
- cornice(run)
+ run.crownFinish(run)
 }
 
 function shellRoom(geometry,materials,room){
@@ -277,13 +278,16 @@ function shellRoom(geometry,materials,room){
  const centre=floorPoint([(x0+x1)/2,0,(z0+z1)/2])
  // Only the stair enclosure rises above the upper threshold.
  const h=room.id==='queen'?stairCeiling:room.h
- const base={...room,h,centre,grid:plaster.grid,plaster:plaster.polygon,wood:wood.polygon,floor:floor.polygon}
+ const decorated=room.id==='table'||room.id==='abildgaard'
+ const crownFinish=decorated?stateCove:cornice
+ const base={...room,h,centre,crownFinish,grid:plaster.grid,plaster:plaster.polygon,wood:wood.polygon,floor:floor.polygon}
  const width=x1-x0,depth=z1-z0
  side(wallRun(base,x0,z0,1,0,width))
  side(wallRun(base,x1,z0,0,1,depth))
  side(wallRun(base,x1,z1,-1,0,width),room.id==='return')
  side(wallRun(base,x0,z1,0,-1,depth))
- ceilingField(base)
+ if(decorated)stateField(base,geometry)
+ else ceilingField(base)
  plaster.submit()
  wood.submit()
  floor.submit()

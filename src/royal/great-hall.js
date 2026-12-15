@@ -3,6 +3,8 @@ import {polished} from './floor-finishes.js'
 import {galleryDoors,galleryBacks,closedPair,hallFields} from './hall-doors.js'
 import {oval} from './decoration.js'
 import * as T from 'three'
+import {hallStools} from './hall-stools.js'
+import {pierCloth} from './pier-cloth.js'
 import {royalFloor as floor,danske,galleryAxis} from './plan.js'
 
 const X=-38.6,Z=-45.4,pi=Math.PI,half=pi/2
@@ -514,23 +516,15 @@ function plafond(g,m){
  }
 }
 
-function stool(g,x,z){
- g.shadow(x,z,.87,.82,8.455)
- g.box(ebony,x,floor+.362,z,.475,.083,.4)
- g.box(0x9a543b,x,floor+.435,z,.51,.092,.441)
- for(const i of [-1,1])for(const j of [-1,1]){
-  g.box(ebony,x+i*.186,floor+.19,z+j*.143,.054,.36,.053,0,j*.144,-i*.13)
- }
-}
-
-function galleryStools(g){
+function galleryStools(stool){
  for(const {offset,width} of hallFields){
   const n=width>4?3:2
-  for(let i=0;i<n;i++)stool(g,-44.95,Z+offset+(i-(n-1)/2)*1.32)
+  for(let i=0;i<n;i++)stool(-44.95,Z+offset+(i-(n-1)/2)*1.32)
  }
 }
 
 function museumEdge(g,block){
+ const stool=hallStools(g)
  // Continuous low barriers enclose the stools. Leave a gap in both
  // end runs and end the long return before the side doorway.
  function rail(x,z,n,length,along){
@@ -538,13 +532,13 @@ function museumEdge(g,block){
   g.box(iron,x,floor+.898,z,length,.047,.034,a)
   for(let i=0;i<=n;i++){
    const u=length*(i/n-.5),px=x+Math.cos(a)*u,pz=z+Math.sin(a)*u
-   g.box(iron,px,floor+.478,pz,.047,.92,.047)
-   g.box(iron,px,floor+.04,pz,.224,.051,.23)
+   g.cyl(iron,px,floor+.478,pz,.023,.92)
+   g.cyl(iron,px,floor+.028,pz,.114,.036,.103,24)
   }
  }
  rail(-44.52,Z,17,37.58,true)
  block(-44.99,Z,1,37.58)
- galleryStools(g)
+ galleryStools(stool)
  for(const s of [-1,1]){
   for(const side of [-1,1]){
    const x=X+3.94*side
@@ -552,7 +546,7 @@ function museumEdge(g,block){
    const width=exit?3.5:4.03,z=Z+(exit?19.14:18.79)*s
    rail(x,z,2,width,false)
    block(x,z+.42*s,width,.94)
-   for(const j of [-1,0,1])stool(g,x+1.25*j,z+(exit ? .39 : .59)*s)
+   for(const j of [-1,0,1])stool(x+1.25*j,z+(exit ? .39 : .59)*s)
   }
  }
 }
@@ -622,55 +616,39 @@ function patina(c,r){
  c.fillRect(0,0,192,192)
 }
 
-function standard(c,k){
- c.fillStyle='#19192a'
- c.fillRect(0,0,192,192)
- const base=['#942d32','#346773','#7d4726','#6b3458'][k-11]
- for(let j=0;j<46;j++){
-  const a=j*pi/23,x=96+78*Math.sin(a),y=94+73*Math.cos(a)
-  oval(c,'#d0a76a',x,y,11,3,-a)
-  oval(c,j%2?base:'#62847c',x,y,7,2,-a)
- }
- oval(c,'#d8ae68',96,83,56,46)
- oval(c,base,96,83,52,43)
- // A contrasting lozenge with a dark perimeter, rather than a flag.
- c.save()
- c.translate(96,83);c.scale(1.23,.84);c.rotate(pi/4)
- c.fillStyle='#2e2131';c.fillRect(-32,-32,64,64)
- c.fillStyle=['#caa047','#92404e','#292439','#ac5e40'][k-11]
- c.fillRect(-29,-29,58,58)
- c.restore()
- for(let i=-2;i<=2;i++){
-  oval(c,'#e7b65a',96+i*15,23+i*i,7,9)
-  oval(c,base,96+i*15,21+i*i,4,6)
- }
- c.fillStyle='#cc9b58'
- c.fillRect(58,126,76,31)
- c.fillStyle=base
- c.fillRect(61,128,70,26)
- for(let j=0;j<4;j++){
-  c.fillStyle='#cea66a'
-  c.fillRect(70,132+j*5,52,1)
- }
-}
-
 function paintings(g){
  let seed=8077
  const r=()=>((seed=seed*16807%2147483647)/2147483647)
  const atlas=g.paint(768,768,c=>{
-  for(let k=0;k<15;k++){
+  for(let k=0;k<11;k++){
    c.save()
    c.translate(k%4*192,Math.floor(k/4)*192)
    c.beginPath()
    c.rect(0,0,192,192)
    c.clip()
-   if(k<11)study(c,k,r)
-   else standard(c,k)
+   study(c,k,r)
    c.restore()
   }
  })
  atlas.anisotropy=4
+ // Portrait cells keep small woven details out of the square painting grid.
+ const cloth=g.paint(640,552,c=>{
+  for(let k=0;k<4;k++){
+   c.save()
+   c.translate(k*160+2,2)
+   c.scale(156/100,548/344)
+   pierCloth(c,k)
+   c.restore()
+  }
+ })
+ cloth.anisotropy=4
  return Array.from({length:15},(_,i)=>{
+  if(i>=11){
+   const map=cloth.clone()
+   map.repeat.set(156/640,548/552)
+   map.offset.set(((i-11)*160+2)/640,2/552)
+   return new T.MeshStandardMaterial({map,roughness:.83})
+  }
   const map=atlas.clone()
   map.repeat.set(188/768,188/768)
   map.offset.set((i%4*192+2)/768,((3-Math.floor(i/4))*192+2)/768)

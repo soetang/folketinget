@@ -6,6 +6,7 @@ import {paintGuest} from './paint-guest.js'
 import {mountedCrossing,procession as mountedProcession,reception} from './christian-murals.js'
 import {oval,line} from './decoration.js'
 import * as T from 'three'
+import {christianRug} from './christian-rug.js'
 import {royalFloor as F,royalRooms} from './plan.js'
 
 const P=Math.PI,signs=[-1,1]
@@ -101,24 +102,6 @@ function scene(c,rand){
   ()=>mountedProcession(c,rand,guest),()=>{court();reception(rand,guest)}]}
 }
 
-function rug(c){
- wash(c,'#233959','#34537a')
- c.fillStyle='#c8a572';c.fillRect(20,20,216,216)
- oval(c,'#b9695c',128,128,106,108);oval(c,'#a8596b',128,128,89,91)
- for(let i=0;i<19;i++){
-  c.save();c.translate(128,128);c.rotate(i*2*P/19)
-  c.strokeStyle=['#893f5c','#cf7966','#476285','#bb5755'][i%4];c.lineWidth=5
-  c.beginPath();c.moveTo(0,-36);c.bezierCurveTo(55,-72,-40,-77,0,-89);c.stroke();c.restore()
- }
- c.fillStyle='#f9cc78';c.fillRect(96,90,64,76)
- for(const x of [98,132])for(const y of [92,132]){
-  c.fillStyle='#7594ba';c.fillRect(x,y,26,32)
-  for(let i=0;i<3;i++)line(c,'#edc473',4,x+3,y+6+9*i,x+22,y+6+9*i)
- }
- line(c,'#b83b33',5,128,90,128,166);line(c,'#b83b33',5,96,128,160,128)
- for(let i=0;i<5;i++)oval(c,'#ffe792',112+i*8,84,5,6)
- for(const s of signs)for(let i=0;i<27;i++)oval(c,'#fce5a4',128+s*(39+6*Math.sin(P*i/27)),90+i*3,2,1.3)
-}
 function sky(c){
  wash(c,'#a6c4df','#e3f0fa','#fffdf1','#becad1')
  for(let x=0;x<256;x+=64){
@@ -143,12 +126,13 @@ function pictures(g){
  let seed=127
  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
  const sheet=g.paint(1024,1024,c=>{
-  const studies=[...scene(c,rand).studies,rug,sky,mirror]
+  // Reserve cell 13 so the sky and mirror keep their original UVs.
+  const studies=[...scene(c,rand).studies,null,sky,mirror]
   let cell=0
   for(const study of studies){
    const n=cell===0?2:1
    c.save();c.translate(cell%4*256,Math.floor(cell/4)*256);c.scale(n,1)
-   c.beginPath();c.rect(0,0,256,256);c.clip();study(c,rand)
+   c.beginPath();c.rect(0,0,256,256);c.clip();study?.(c,rand)
    if(cell<13){
     for(let i=0;i<4200;i++)oval(c,i%2?'#eec98418':'#1b121a14',256*rand(),256*rand(),.9,2,rand())
     const vignette=c.createRadialGradient(122,126,40,122,126,161)
@@ -159,6 +143,7 @@ function pictures(g){
   }
  })
  return Array.from({length:16},(_,i)=>{
+  if(i===13)return new T.MeshStandardMaterial({map:g.paint(1024,1024,christianRug),roughness:.92})
   const map=sheet.clone()
   map.repeat.set((i===0?.5:.25)-.004,.246)
   map.offset.set(i%4*.25+.002,.752-Math.floor(i/4)*.25)
