@@ -86,6 +86,29 @@ function screens(){
   return {spacing:Math.abs(a.x-b.x),width:(l.x+r.x)/2,height:(l.y+r.y)/2,offset:Math.abs(a.y-b.y)}
 }
 
+// Look for the outer boxes, not the circular face or the shutter insert.
+// The passage wall is 340 mm thick; both cases sit on its surface.
+function clockCases(){
+  const m=new T.Matrix4(),parts=[]
+  const inverse=out.matrixWorld.clone().invert()
+  out.traverse(o=>{
+    if(!o.isInstancedMesh||o.geometry.type!=='BoxGeometry')return
+    const parent=inverse.clone().multiply(o.matrixWorld)
+    for(let i=0;i<o.count;i++){
+      o.getMatrixAt(i,m)
+      m.premultiply(parent)
+      const [width,,,,,height,,,,,,,x,y,z]=m.elements
+      if(Math.abs(x-71.95)<.01&&Math.abs(z-100.88)<.3&&Math.abs(y-4.1)<.6&&width>.5)
+        parts.push({width,height,z})
+    }
+  })
+  const clock=parts.filter(p=>p.z>100.88)
+  const shutter=parts.filter(p=>p.z<100.88-.16).sort((a,b)=>b.width-a.width)
+  assert.equal(clock.length,1,'expected a single clock case')
+  assert.equal(shutter.length,2,'expected shutter frame and insert')
+  return {clock:clock[0].width,shutter:shutter[0].width,shutterH:shutter[0].height}
+}
+
 function clockDoor(side){
   const wall=[]
   out.traverse(o=>{if(opaque(o))wall.push(o)})
@@ -255,6 +278,7 @@ measure('right',()=>counter(1))
 measure('screens',screens)
 app.visit(34)
 out.updateMatrixWorld(true)
+measure('cases',clockCases)
 measure('horse',()=>clockDoor(1))
 measure('coach',()=>clockDoor(-1))
 const result=JSON.stringify({unit:'m',counts:'*Count',sections},null,2)+'\n'

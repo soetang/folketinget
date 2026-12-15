@@ -138,8 +138,11 @@ function buildDoorStile(box,x,oak,walnut,edge){
 function buildClocks({obj,cube,sphere,cyl,paint},chamberFinish,balconyCarving){
 // The clocks above the press and in front of the royal seats face each
 // other. Share the dial and case geometry, turning the whole assembly.
-const mount=(geo,m,u,v,d,w,h,b,rx=0,rz=0)=>{
- for(const side of [-1,1])obj(geo,m,side*(12.09-d),4.62+v,3+side*u,w,h,b,-side*P/2,rx,rz)
+const mountSide=(side,geo,m,u,v,d,w,h,b,rx=0,rz=0)=>{
+ obj(geo,m,side*(12.09-d),4.62+v,3+side*u,w,h,b,-side*P/2,rx,rz)
+}
+const mount=(...args)=>{
+ for(const side of [-1,1])mountSide(side,...args)
 }
 const block=(...args)=>mount(cube,...args)
 const bead=(m,u,v,d,w,h,b,r=0)=>mount(sphere,m,u,v,d,w,h,b,0,r)
@@ -149,10 +152,14 @@ for(let s of [-1,1]){
  block(chamberFinish.wood,0,s*.369,-.032,2.6,.084,.207)
  block(chamberFinish.edge,0,s*.333,.043,2.6,.022,.071)
  block(chamberFinish.walnut,0,s*.403,.026,2.6,.015,.096)
- // The six cups framing the case have the gallery's carved leaf pattern.
- for(let j=0;j<3;j++)
-  mount(balconyCarving.spindle,balconyCarving.cup,s*(.516+j*.303),-.327,.012,.222,.654,.208)
 }
+// Royal balcony: four narrower cups per bank. F-e62 shows three at the press.
+function bank(side,count,first,pitch,width){
+ for(const s of [-1,1])for(let j=0;j<count;j++)
+  mountSide(side,balconyCarving.spindle,balconyCarving.cup,s*(first+j*pitch),-.327,.012,width,.654,.208)
+}
+bank(-1,4,.44,.248,.194)
+bank(1,3,.516,.303,.222)
 clockCase(block,mount,chamberFinish)
 for(const s of [-1,1]){
  for(const side of [-1,1])cyl(black,side*11.998,4.62+s*.119,3-side*.255,.005,.081)

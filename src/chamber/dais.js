@@ -3,6 +3,8 @@ import * as T from 'three'
 
 const P=Math.PI
 const centre=2.12,wing=1.89,counter=1.628
+// The speaking lip spans just over half the president’s in the frontal view.
+const lecternWidth=.66
 
 export function buildDais(geometry,timber,{balconyCarving}){
  const {shadow}=geometry
@@ -279,7 +281,7 @@ function daisCounter(sweep,side){
 
 function bookStops(sweep){
  // Curved lips in front of the president and the inclined speaking desk.
- for(const [x,y,z,w,h] of [[0,centre,-1.622,1.18,.091],[1.74,wing,-1.91,.86,.228]]){
+ for(const [x,y,z,w,h] of [[0,centre,-1.622,1.18,.091],[1.74,wing,-1.91,lecternWidth,.228]]){
   const lip=[]
   for(let i=-6;i<=6;i++){
    const t=i/6
@@ -379,11 +381,11 @@ function speakingDesk({box,obj,iron},chamberFinish){
  for(let i=0;i<corners.count;i++)
   corners.setY(i,corners.getY(i)>0?.151+corners.getZ(i)*Math.tan(.32):0)
  cheek.computeVertexNormals()
- for(const s of [-1,1])obj(cheek,chamberFinish.edge,1.74+s*.417,wing,-2.154,1,1,1)
- box(chamberFinish.oak,1.74,wing+.112,-2.15,.813,.052,.47,0,-.32)
- box(chamberFinish.leather,1.74,wing+.139,-2.159,.785,.005,.432,0,-.32)
+ for(const s of [-1,1])obj(cheek,chamberFinish.edge,1.74+s*(lecternWidth/2-.013),wing,-2.154,1,1,1)
+ box(chamberFinish.oak,1.74,wing+.112,-2.15,lecternWidth-.047,.052,.47,0,-.32)
+ box(chamberFinish.leather,1.74,wing+.139,-2.159,lecternWidth-.075,.005,.432,0,-.32)
  box(chamberFinish.white,1.74,wing+.144,-2.161,.45,.006,.292,0,-.32)
- box(chamberFinish.edge,1.74,wing+.044,-2.38,.84,.088,.03)
+ box(chamberFinish.edge,1.74,wing+.044,-2.38,lecternWidth-.02,.088,.03)
  box(chamberFinish.white,2.447,wing+.004,-2.112,.224,.008,.31,-.13)
  box(iron,1.74,wing+.236,-1.989,.165,.105,.023,0,.41)
  // R-dais0: a dark inset on the left with a dim red readout.
