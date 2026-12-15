@@ -75,7 +75,7 @@ export function buildMuseumSquare(geometry,{lay,course,water,quayLamp,block,lime
     course([path],.026,.61,.66,iron)
     for(let z=55.8;z<path.at(-1)[1];z+=2.05)box(iron,edgeAt(path,z),.66,z,.075,.92,.075)
   }
-  buildStormbroen(geometry,paving)
+  buildStormbroen(geometry,course,paving)
   layQuayWalk(geometry,course)
   buildBasin(geometry)
   furnishQuays(geometry,quayLamp,block,lime)
@@ -108,7 +108,7 @@ function streetFinish({paint}){
   return roadSurface(map,1,1)
 }
 
-function buildStormbroen({obj,box,iron,surface},paving){
+function buildStormbroen({obj,box,iron,surface},course,paving){
   // Three low stone arches across the existing 26 m channel.
   const stone=surface('granite_wall',.26,.36,0x948a7c)
   const arch=new T.Shape()
@@ -125,12 +125,25 @@ function buildStormbroen({obj,box,iron,surface},paving){
   arch.lineTo(224,0)
   arch.closePath()
   obj(new T.ExtrudeGeometry(arch,{depth:20,bevelEnabled:false}),stone,-92,0,0,1,1,1,-Math.PI/2)
+  // Use the quay's metre UVs on both footways, including the end faces.
+  const walks=[-1,1].map(s=>shift([[0,198],[0,224]],-102+s*7.5))
+  course(walks,2.48,0,.046,paving)
   for(const s of [-1,1]){
     const x=-102+s*9.84
-    box(paving,-102+s*7.5,.023,211,4.96,.046,26)
-    box(0xa59c90,x,.065,211,.45,.21,26)
+    box(0x756d62,x,.06,211,.438,.2,26)
+    // Break the cap between uprights. Extend the end stones under the feet.
+    let start=197.93
+    for(let i=0;i<=17;i++){
+      const end=i===17?224.07:198.75+i*1.5
+      box(0xa59c90,x,.105,(start+end)/2,.45,.13,end-start-.012)
+      start=end
+    }
     box(iron,x,1.01,211,.082,.08,26)
-    for(let i=0;i<=52;i++)box(iron,x,.58,198+i*.5,.065,.87,.065)
+    for(let i=0;i<=52;i++){
+      const z=198+i*.5
+      box(iron,x,.58,z,.065,.87,.065)
+      box(iron,x,.186,z,.116,.036,.116)
+    }
   }
 }
 

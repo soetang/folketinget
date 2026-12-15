@@ -1,9 +1,10 @@
 import * as T from 'three'
+import {treeGrates} from './tree-grates.js'
 
 const P=Math.PI
 
 export function createLimes(geometry,{block}){
-  const {rand,obj,cyl,paint,shadow,iron}=geometry
+  const {rand,obj,paint,shadow}=geometry
 
   // Shared lime textures and geometry, with a private seed for the foliage.
   let seedL=3917
@@ -195,9 +196,10 @@ export function createLimes(geometry,{block}){
     return (i===8?8.78+lift:7.25+lift)*height
   }
 
-  function lime(x,z,formal=false,spread=1){
+  const grate=treeGrates(geometry)
+  function lime(x,z,formal=false,spread=1,raised=false){
     shadow(x,z,formal?6:13,formal?6:12);block(x,z,.76,.76)
-    cyl(iron,x,.017,z,formal?.85:1.23,.032)
+    grate(x,z,formal,raised)
     stem(x,z,formal?3.1:5.95)
     const phase=tau*rnd(),height=.9+.18*rnd()
     if(formal){

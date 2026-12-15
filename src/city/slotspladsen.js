@@ -424,8 +424,7 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
     const saved=batch.seed
     batch.seed=905
     for(const x of [-76,-64,-53,-42,-31,-18,18,30,43,56,68,76]){
-      lime(x,227.56)
-      cyl(iron,x,.083,227.56,.86,.036,.86,12)
+      lime(x,227.56,false,1,true)
     }
     batch.seed=saved
     // Limes flank the two arch approaches; keep their axes open.
