@@ -246,3 +246,24 @@ function checkChamberThreshold(){
 checkChamberThreshold()
 console.log('Chamber: 12 reciprocal rays, both soffits and walking clearances')
 console.log('Schedule board: 12 oblique rays, one visible wall finish each')
+
+// Photo of the clock wall and RA 94618413: check the opening, not the
+// outer sides of the timber piers or the floor of the upper seats.
+function checkPressOpening() {
+  hall.updateMatrixWorld(true)
+  const solids = hall.children.filter(o => o.isMesh && !o.material.transparent)
+  function recessed(u,y) {
+    const origin = hall.localToWorld(new T.Vector3(11.45,y,3+u))
+    const probe = new T.Raycaster(origin,new T.Vector3(1,0,0),0,4)
+    const hit = probe.intersectObjects(solids,false)[0]
+    assert(hit,'missing press lining')
+    return hit.distance>1.75
+  }
+  for(const s of [-1,1]){
+    assert(recessed(s*.9,2.56) && recessed(s*.9,3.8),'clear centre')
+    assert(!recessed(s*1.04,3.3),'inner jamb')
+    assert(!recessed(s*.5,2.46) && !recessed(s*.5,4.06),'writing ledge and soffit')
+    assert(recessed(s*4.76,3.54) && !recessed(s*4.76,2.35),'side desk')
+  }
+}
+checkPressOpening()

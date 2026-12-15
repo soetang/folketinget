@@ -5,6 +5,11 @@ import {buildRoyalBays} from './royal-box.js'
 
 const P=Math.PI
 
+// RA 94618413 (O.78) shows the tall opening above the sloping desk.
+// Fit the photographed 1.3:1 clear centre between the return stiles,
+// retaining the separate lower door heads and the upper seating datum.
+const pressSoffit=4,deskLip=2.51,clearHalf=.97,faceHalf=1.12
+
 export function buildSideGalleries(geometry,timber){
  const {obj,box,face,cyl,paint}=geometry
  const {chamberFinish}=timber
@@ -36,19 +41,20 @@ export function buildSideGalleries(geometry,timber){
  function buildFrieze({side,rail,loc,a,w}){
   const {wood,edge,walnut,top}=chamberFinish
   if(side===3){
-   rail(wood,0,3.951,.433,w,.397,.794)
+   rail(wood,0,(4.31+pressSoffit)/2,.433,w,4.31-pressSoffit,.794)
   }else if(side===1){
    rail(wood,0,3.91,.73,w,.46,.2)
   }else{
    // Return the underside over the recessed plaster and the paintings.
    rail(wood,0,4.14,.59,w,.253,.586)
   }
-  const centre=side===2?4.142:3.935
-  rail(walnut,0,centre-.175,.86,w,.064,.136)
-  rail(edge,0,centre,.84,w,.288,.15)
-  for(let p=-w/2;p<w/2;p++)face(balconyCarving.scroll,...loc(p+.5,centre,.92),1,.25,a)
-  rail(top,0,centre+.152,.86,w,.047,.13)
-  if(side!==2)rail(wood,0,4.212,.69,w,.144,.364)
+  const scale=side===3?(4.296-pressSoffit)/.383:1
+  const centre=side===3?pressSoffit+.207*scale:side===2?4.142:3.935
+  rail(walnut,0,centre-.175*scale,.86,w,.064*scale,.136)
+  rail(edge,0,centre,.84,w,.288*scale,.15)
+  for(let p=-w/2;p<w/2;p++)face(balconyCarving.scroll,...loc(p+.5,centre,.92),1,.25*scale,a)
+  rail(top,0,centre+.152*scale,.86,w,.047*scale,.13)
+  if(side===1)rail(wood,0,4.212,.69,w,.144,.364)
   rail(walnut,0,4.313,.711,w,.032,.347)
   rail(0x302018,0,4.617,.447,w,.64,.04)
   rail(walnut,0,4.99,.64,w,.105,.48)
@@ -188,7 +194,7 @@ export function buildSideGalleries(geometry,timber){
  // five more. The two tiers fit between the oak backing and the frieze.
  function buildPressGallery({rail,loc,a}){
   const {oak,edge,walnut,top}=chamberFinish
-  const bays=[[-7,-2.21,5],[-1.31,1.31,2],[2.21,7,5]]
+  const bays=[[-7,-2.21,5],[-faceHalf,faceHalf,2],[2.21,7,5]]
   const lamp=readingLamp()
   const bronze=new T.MeshStandardMaterial({vertexColors:true,roughness:.43,metalness:.22})
   function pressDesks(u,w){
@@ -198,7 +204,7 @@ export function buildSideGalleries(geometry,timber){
    rail(edge,u,3.094,.224,run+.048,.044,.318)
    rail(oak,u,3.019,.348,run-.05,.042,.044)
    for(let j=-5;j<=5;j++)rail(oak,u+j*run/11,2.821,.347,.047,.352,.034)
-   for(const [count,y,v] of [[7,2.6385,.76],[6,3.116,.232]]){
+   for(const [count,y,v] of [[7,deskLip,.76],[6,3.116,.232]]){
     for(let i=0;i<count;i++)obj(lamp,bronze,...loc(u+((i+.5)/count-.5)*run,y,v),1,1,1)
    }
   }
@@ -206,7 +212,7 @@ export function buildSideGalleries(geometry,timber){
   // F-e62 and the Skejten turn: visible returns behind the second rank.
   // Keep the new lining within the existing lower room and upper deck.
   const recess=1.32
-  face(new T.MeshBasicMaterial({map:deep}),...loc(0,2.85,-recess),16,1.82,a)
+  face(new T.MeshBasicMaterial({map:deep}),...loc(0,(pressSoffit+1.94)/2,-recess),16,pressSoffit-1.94,a)
   pressRoom({rail,loc,a},geometry,chamberFinish,recess)
   // Recessed desk fronts and the lower carved gallery rail. The flanking
   // posts below it stand farther back, in shadow behind the leading edge.
@@ -216,29 +222,48 @@ export function buildSideGalleries(geometry,timber){
    // shoulder at .729. The walnut stops there instead of showing
    // through the end grain beside the posts.
    rail(walnut,u,1.9535,.42,w,.029,.742)
-   rail(walnut,u,2.28075,.389,w,.6255,.68)
-   rail(edge,u,2.2775,.777,w,.483,.096)
-   for(const y of [2.002,2.553])rail(top,u,y,.796,w,.068,.134)
-   rail(top,u,2.616,.638,w,.045,.495)
+   const field=deskLip-2.149,mid=2.036+field/2
+   rail(walnut,u,(deskLip+1.923)/2,.389,w,deskLip-2.013,.68)
+   rail(edge,u,mid,.777,w,field,.096)
+   for(const y of [2.002,deskLip-.079])rail(top,u,y,.796,w,.068,.134)
+   rail(top,u,deskLip-.0225,.638,w,.045,.495)
    for(let j=0;j<n;j++){
     const p=lo+(j+.5)*w/n
-    face(balconyCarving.pressField,...loc(p,2.273,.833),w/n-.104,.437,a)
+    face(balconyCarving.pressField,...loc(p,mid,.833),w/n-.104,field-.032,a)
    }
    if(n===5)pressDesks(u,w)
   }
+  pressReturns(rail,chamberFinish)
   for(const u of [-7.5,-1.76,1.76,7.5]){
    const w=Math.abs(u)>7?1:.9
    // Butt the oak facing to the post so the return shows one timber at a time.
-   rail(walnut,u,1.885,.375,w,3.77,.676)
-   rail(oak,u,1.885,.746,w,3.77,.066)
-   for(const [y,h] of [[.559,.768],[1.487,.884],[2.29,.544],[3.131,.983]]){
+   rail(walnut,u,pressSoffit/2,.375,w,pressSoffit,.676)
+   rail(oak,u,pressSoffit/2,.746,w,pressSoffit,.066)
+   for(const [y,h] of [[.559,.768],[1.487,.884],[(deskLip+1.94)/2,deskLip-2.10],
+     [(pressSoffit+deskLip)/2,pressSoffit-deskLip-.21]]){
     rail(walnut,u,y,.782,w-.159,h,.024)
     rail(oak,u,y,.796,w-.219,h-.063,.026)
    }
-   for(const y of [.089,1,1.974,2.602,3.668])
+   for(const y of [.089,1,1.974,deskLip-.037,pressSoffit-.07])
     rail(edge,u,y,.751,w-.036,.069,.132)
   }
   rail(edge,0,.012,.59,2.62,.024,.424)
+ }
+}
+
+// The centre has two carved fields but a narrower light between the
+// posts. The jambs sit behind the lip, not on the writing surface.
+function pressReturns(rail,{oak,edge,walnut}){
+ for(const s of [-1,1]){
+  const half=1.31
+  rail(walnut,s*(half+faceHalf)/2,(deskLip+1.939)/2,.38,half-faceHalf,deskLip-1.939,.676)
+  rail(oak,s*(half+faceHalf)/2,(deskLip+1.939)/2,.751,half-faceHalf,deskLip-1.939,.066)
+  rail(walnut,s*(half+clearHalf)/2,(pressSoffit+deskLip)/2,.177,
+   half-clearHalf,pressSoffit-deskLip,.596)
+  const u=s*(clearHalf+.083)
+  rail(oak,u,(pressSoffit+deskLip)/2,.546,.166,pressSoffit-deskLip,.142)
+  rail(edge,u,pressSoffit-.047,.556,.22,.094,.201)
+  rail(oak,u,pressSoffit-.112,.541,.192,.036,.168)
  }
 }
 
@@ -634,28 +659,30 @@ function cornerInserts({box,loc,a,side},{walnut,edge}){
 // closed shutters instead. This partial opening is a bounded room set:
 // only the dais end receives daylight; no through route is inferred.
 function pressRoom(wall,geometry,finish,recess){
- const {rail}=wall,{walnut,oak,edge}=finish
+ const {rail,loc}=wall,{walnut,oak,edge}=finish
  rail(walnut,0,1.904,-.781,16,.07,2.634)
  rail(0x39271f,0,.94,-2.14,16,1.88,.12)
- rail(0x302018,0,2.86,-recess-.04,16,1.88,.066)
- rail(0x302018,0,3.94,(.05-recess)/2,16,.4,recess+.05)
+ rail(0x302018,0,(pressSoffit+1.92)/2,-recess-.04,16,pressSoffit-1.92,.066)
+ rail(0x302018,0,(pressSoffit+4.1)/2,(.05-recess)/2,16,4.1-pressSoffit,recess+.05)
  for(const u of [-7.5,-1.76,1.76,7.5]){
   const w=Math.abs(u)>7?1:.9
   rail(walnut,u,.97,-.167,w,1.94,.408)
-  rail(walnut,u,2.84,(.037-recess)/2,w,1.8,recess+.037)
+  rail(walnut,u,(pressSoffit+1.94)/2,(.037-recess)/2,w,pressSoffit-1.94,recess+.037)
   rail(oak,u,.933,-1.328,w,1.866,1.914)
  }
  for(const u of [-3.45,4.14]){
   rail(0x444444,u,.935,-.335,.302,1.87,.305)
   rail(0x67706b,u,.94,-.178,.221,1.708,.016)
   for(const y of [.054,1.812])rail(0x333333,u,y,-.335,.36,.108,.36)
+  const [x,,z]=loc(u,0,-.335)
+  geometry.shadow(x,z,.63,.63,u<0?.006:.002)
  }
  rail(0x3e443f,0,-.018,-1.04,16,.036,2.08)
  rail(walnut,0,.152,.39,2.62,.304,.177)
  rail(edge,0,.336,.39,2.62,.064,.272)
  pressLeaves(rail,finish,0,-1.35,2.62)
  pressLeaves(rail,finish,6.248,-.274,1.504)
- pressScreen(rail,finish)
+ pressScreen(wall,geometry,finish)
  pressLight(wall,geometry,finish)
  pressFurniture(wall,geometry,finish)
 }
@@ -673,7 +700,7 @@ function pressLeaves(rail,{oak,edge,walnut,brass},center,v,w){
  }
 }
 
-function pressScreen(rail,{oak,edge,walnut,leather}){
+function pressScreen({rail,loc,a},{face,shade,shadow},{oak,edge,walnut,leather}){
  rail(walnut,3.85,.424,.198,3.28,.848,.122)
  rail(edge,3.85,.883,.196,3.346,.07,.208)
  for(let i=0;i<5;i++){
@@ -685,18 +712,30 @@ function pressScreen(rail,{oak,edge,walnut,leather}){
   rail(oak,u,.551,-.932,.51,1.102,.062)
   rail(leather,u,.825,-.886,.42,.457,.069)
   rail(leather,u,.477,-.621,.48,.116,.52)
-  for(const s of [-1,1])rail(oak,u+s*.205,.212,-.411,.047,.424,.047)
+  for(const du of [-.12,.12])face(shade,...loc(u+du,.002,-.932),.45,.155,a,-P/2)
+  for(const s of [-1,1]){
+   const [x,,z]=loc(u+s*.205,0,-.411)
+   rail(oak,u+s*.205,.212,-.411,.047,.424,.047)
+   shadow(x,z,.142,.142,.002)
+  }
  }
 }
 
 function pressLight({rail,loc,a},{face,paint},{edge,oak,walnut}){
  // Cool light on the pile falls off toward the opening and both jambs.
- const pile=paint(128,96,c=>{
-  const pool=c.createRadialGradient(49,19,3,49,19,91)
+ const pile=paint(512,384,c=>{
+  const pool=c.createRadialGradient(196,76,12,196,76,364)
   pool.addColorStop(0,'#acd5d5')
   pool.addColorStop(.52,'#689c9f')
   pool.addColorStop(1,'#303d3b')
-  c.fillStyle=pool;c.fillRect(0,0,128,96)
+  c.fillStyle=pool;c.fillRect(0,0,512,384)
+  // Keep the pile independent of the random stream used for occupants.
+  let seed=217
+  const rand=()=>(seed=seed*16807%2147483647)/2147483647
+  for(const tint of ['#1523220f','#e8fafa0d']){
+   c.fillStyle=tint
+   for(let i=0;i<42000;i++)c.fillRect(Math.floor(rand()*512),Math.floor(rand()*384),1,1)
+  }
  })
  face(new T.MeshBasicMaterial({map:pile}),...loc(-4.605,.004,-.658),4.79,2.844,a,-P/2)
  const daylight=new T.MeshBasicMaterial({color:0xfff4db})
@@ -713,12 +752,15 @@ function pressLight({rail,loc,a},{face,paint},{edge,oak,walnut}){
  rail(edge,-6.176,.73,-1.955,1.616,.062,.197)
 }
 
-function pressFurniture({rail,loc,a},{obj,box,shadow},{oak,walnut,leather}){
+function pressFurniture({rail,loc,a},{obj,box,shadow,face,shade},{oak,walnut,leather}){
  // Short bench on the window return. Two tub chairs turn in towards it.
  rail(walnut,-6.72,.33,-.77,.54,.106,1.91)
  rail(leather,-6.685,.431,-.77,.594,.108,1.89)
  rail(leather,-6.911,.688,-.77,.11,.41,1.88)
- for(const v of [-1.57,.026])rail(oak,-6.72,.141,v,.494,.282,.076)
+ for(const v of [-1.57,.026]){
+  rail(oak,-6.72,.141,v,.494,.282,.076)
+  for(const du of [-.119,.119])face(shade,...loc(-6.72+du,.006,v),.445,.181,a,-P/2)
+ }
  const pad=new T.CylinderGeometry(.331,.311,.126,18).scale(1,1,.92)
  const wrap=new T.Shape()
  wrap.absarc(0,0,.367,-.37,Math.PI+.37,false)
@@ -741,7 +783,9 @@ function pressFurniture({rail,loc,a},{obj,box,shadow},{oak,walnut,leather}){
   for(const s of [-1,1])for(const t of [-1,1]){
    const du=.222*s*Math.cos(turn)+.211*t*Math.sin(turn)
    const dv=.211*t*Math.cos(turn)-.222*s*Math.sin(turn)
-   box(oak,...loc(u+du,.155,v+dv),.047,.31,.047,a+turn)
+   const [fx,,fz]=loc(u+du,0,v+dv)
+   box(oak,fx,.155,fz,.047,.31,.047,a+turn)
+   shadow(fx,fz,.142,.142,.006)
   }
  }
 }

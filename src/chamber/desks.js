@@ -259,6 +259,7 @@ function memberDesk(i,[x,z,t,occupied,w,pitch,j,n]){
    const u=s*w/2
    part(oak,u,.544,-.66,.044,.98,.628)
    part(walnut,u,.052,-.66,.066,.104,.649)
+   for(const v of [-.815,-.505])face(geometry.shade,...at(u,.003,v),.157*k,.542*k,t,-P/2)
    part(edge,u,.116,-.66,.059,.024,.641)
    obj(panel,chair.wood,...at(u+s*.021,.551,-.66),k*.534,k*.732,k*.8,t+s*P/2)
    part(walnut,u,.975,-.66,.058,.032,.64)
