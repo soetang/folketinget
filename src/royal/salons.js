@@ -18,24 +18,19 @@ function wash(c,...colors){
  c.fillStyle=g;c.fillRect(0,0,256,256)
 }
 function scene(c,rand){
- const coat=['#282832','#97372c','#bd9968','#363942','#29313c','#442b2b']
- function figure(x,y,h,i,gown=false){
-  c.save();c.translate(x,y);c.scale(h/100,h/100)
-  paintGuest(c,coat[i%coat.length],i,gown,rand)
+ let breadth=1
+ function figure(x,y,h,i,gown=false,pose=[0,3,1,0,5,3,0][i%7],direction=x<126?1:-1,width=.84){
+  c.save();c.translate(x,y);c.scale(direction*breadth*width*h/100,h/100)
+  paintGuest(c,i,gown,rand,pose)
   c.restore()
  }
- function guest(x,y,h,i,gown=false){
-  c.save();c.translate(x,y);c.scale((x<120?1:-1)*h/100,h/100)
-  figure(0,0,100,i,gown)
-  const silk=coat[i%coat.length]
-  line(c,silk,8,-8,-76,-11,-55,9,-59)
-  line(c,'#fff1c14d',1.6,-10,-76,-14,-53,8,-56)
-  oval(c,'#d1ad70',-8,-77,6,2)
-  oval(c,'#d49d76',12,-59,4,2.7)
-  for(let j=0;j<5;j++)oval(c,'#d1ad70',7,-73+j*5,1,1)
-  oval(c,gown?'#d7c3a9':'#27222a',-3,-97,8,5)
-  line(c,'#ffdfaf',1.8,5,-95,8,-90,5,-90)
-  c.restore()
+ function group(people){
+  for(const person of people)figure(...person)
+ }
+ function light(x,y,r){
+  const g=c.createRadialGradient(x,y,0,x,y,r)
+  g.addColorStop(0,'#ffe1a34b');g.addColorStop(.58,'#b3a59109');g.addColorStop(1,'#21152284')
+  c.fillStyle=g;c.fillRect(0,0,256,256)
  }
  function court(){
   wash(c,'#312a25','#877760','#494338','#832e22')
@@ -47,10 +42,15 @@ function scene(c,rand){
   for(let i=0;i<110;i++)oval(c,'#fff0c271',128+(rand()-.5)*rand()*50,25+65*rand(),1,3)
  }
  function family(){
+  breadth=.78
   court()
-  for(let i=0;i<16;i++)figure(18+i*15,195-rand()*12,72+rand()*28,i,i%3===0)
-  ;[0,2,3,4,0,1,2].forEach((v,i)=>figure(26+i*32,215,75+rand()*29,v,i%3!==0))
-  for(let i=0;i<8;i++)figure(42+rand()*175,226,32+rand()*26,i,i%2===1)
+  for(let i=0;i<16;i++)figure(18+i*15,186-rand()*12,64+rand()*28,i,i%3===0)
+  group([[28,208,112,3],[46,198,98,0,true],[97,208,99,4],[131,202,105,6,true],
+   [170,207,114,7],[204,205,105,0,true],[227,208,99,5,false,5],
+   [36,220,89,5,false,4],[73,218,87,2,true,4],[155,222,102,1,true,4]])
+  for(let i=0;i<5;i++)figure(63+i*30,225+rand()*8,32+rand()*26,i,i%2===1)
+  breadth=1
+  light(137,133,132)
  }
  function landscape(){
   wash(c,'#91a7ad','#e6ce9f','#706d44','#483c28')
@@ -61,22 +61,40 @@ function scene(c,rand){
  }
  function crossing(){
   landscape()
-  for(let i=0;i<15;i++)figure(i*18,164,50+rand()*34,i)
+  for(let i=0;i<15;i++)figure(i*18,164+rand()*17,52+rand()*41,i,i%4===1)
   for(let i=0;i<3;i++){
    line(c,'#ece3cd',2,170+i*32,131,166+i*32,29)
    line(c,'#b53823',16,167+i*32,38,194+i*32,45)
    line(c,'#efdeb2',2,167+i*32,38,194+i*32,45)
   }
   mountedCrossing(c,figure)
+  light(158,94,172)
  }
  function steps(){
-  wash(c,'#ad9879','#eed5a9','#64594c')
+  wash(c,'#ac9478','#ead3ac','#756a5d')
   for(let x=10;x<256;x+=56){
-   c.fillStyle='#43454a';c.fillRect(x,0,35,72)
-   line(c,'#ad9b7f',3,x+17,0,x+17,72)
+   const y=x*.08
+   c.fillStyle='#504c47';c.fillRect(x,y,31,53)
+   for(const dx of [0,10,21,31])line(c,'#c7af8c',2,x+dx,y,x+dx,y+53)
+   for(const dy of [0,15,34,53])line(c,'#b7a283',2,x,y+dy,x+31,y+dy)
+   line(c,'#816c53',4,x-5,y+55,x+36,y+55)
+   line(c,'#f1dab0',2,x-6,y+52,x+37,y+52)
   }
-  for(let i=0;i<14;i++)line(c,'#746453',5,0,102+i*11,255,90+i*11)
-  for(let i=0;i<10;i++)guest(25+i*24,137+i*10,66+i*6,i)
+  for(let j=0;j<13;j++){
+   const y=96+j*10+j*j*.35
+   line(c,'#665b50',6+j*.27,0,y,256,y+23-j*4)
+   line(c,'#dac7a4',1.8,0,y-4,256,y+19-j*4)
+  }
+  group([[9,161,75,1],[27,154,64,5,true],[42,154,70,6],[203,148,64,7],
+   [218,158,80,5],[243,153,67,0,true]])
+  const mist=c.createLinearGradient(0,84,0,187)
+  mist.addColorStop(0,'#b9ac9780');mist.addColorStop(1,'#b9ac9700')
+  c.fillStyle=mist;c.fillRect(0,0,256,187)
+  group([[48,174,88,6,false,0],[157,159,80,3,false,0],[176,162,86,7,false,3],
+   [210,180,99,4,false,1],[119,186,118,12,false,2,-1],[78,201,101,4,false,3],
+   [151,199,112,12,false,1],[18,227,132,5,false,5],[192,226,131,7,false,5],
+   [235,232,144,3,false,3]])
+  light(103,97,161)
  }
  function history(n){
   if(n===0) court()
@@ -86,20 +104,32 @@ function scene(c,rand){
    for(let x=70;x<200;x+=56)line(c,'#50362a',3,x,122,x,19,x+12,24)
   }
   if(n===3)line(c,'#c8b994',14,88,157,96,39,104,157)
-  for(let i=0;i<11;i++)figure(20+i*21,190+rand()*35,58+rand()*44,n+i)
+  for(let i=0;i<11;i++)figure(20+i*21,190+rand()*35,58+rand()*44,n+i,i%4===n)
+  light(84+25*n,110,162)
  }
- function dynasty(group=false){
-  court();oval(c,'#ae8242',128,132,46,74);oval(c,'#742b25',128,136,39,67)
-  if(group){
-   for(let i=0;i<12;i++)guest(12+i*21,174+rand()*19,62+rand()*24,i)
-   guest(22,234,119,1);guest(230,232,114,2,true)
+ function dynasty(crowd=false){
+  court()
+  // Swag and upholstered seat behind the three generations.
+  for(const s of [-1,1])for(let j=0;j<7;j++){
+   c.beginPath();c.moveTo(128,0);c.quadraticCurveTo(128+s*(72+j*3),55+j*4,128+s*98,0)
+   c.strokeStyle=j%2?'#78362b':'#9d5739';c.lineWidth=7;c.stroke()
   }
-  figure(60,221,160,0);figure(192,225,171,4)
-  figure(130,201,112,3);figure(119,231,69,2)
+  c.fillStyle='#722f28';c.fillRect(98,109,60,82)
+  for(const x of [98,158]){
+   line(c,'#b88c4f',4,x,105,x,207)
+   oval(c,'#e1ba76',x,104,4,5)
+  }
+  if(crowd){
+   for(let i=0;i<12;i++)figure(12+i*21,174+rand()*19,62+rand()*24,i,i%4===2)
+   group([[20,218,114,5,false,5],[230,220,107,6,true,0]])
+  }
+  group([[66,222,156,3,false,3],[180,208,161,8,false,0],
+   [108,215,144,15,false,4],[134,232,81,2,false,0,-1]])
+  light(105,109,148)
  }
  return {panorama:()=>dynasty(true),studies:[family,crossing,steps,()=>dynasty(),...[0,1,2,3].map(n=>()=>history(n)),
-  ...[0,2].map(n=>()=>{court();figure(130,223,181,n,n===2)}),
-  ()=>mountedProcession(c,rand,guest),()=>{court();reception(rand,guest)}]}
+  ...[0,2].map(n=>()=>{court();figure(130,223,198,n,n===2,0,1,1.3);light(103,83,184)}),
+  ()=>{mountedProcession(c,rand,figure);light(145,110,170)},()=>{court();reception(rand,figure);light(121,118,175)}]}
 }
 
 function sky(c){
@@ -121,6 +151,10 @@ function mirror(c){
  for(let i=0;i<56;i++)oval(c,'#f7d67f',128+107*Math.cos(i*P/28),128+104*Math.sin(i*P/28),4,4)
  for(const s of signs)for(let i=0;i<6;i++)oval(c,'#d5a047',128+s*i*8,10+4*i,5,10,s*.6)
 }
+function pigment(c,rand,count){
+ for(let i=0;i<count;i++)oval(c,i%2?'#eec98418':'#1b121a14',256*rand(),256*rand(),.9,2,rand())
+}
+
 // The large group gets two cells, remaining miniatures one each.
 function pictures(g){
  let seed=127
@@ -134,7 +168,7 @@ function pictures(g){
    c.save();c.translate(cell%4*256,Math.floor(cell/4)*256);c.scale(n,1)
    c.beginPath();c.rect(0,0,256,256);c.clip();study?.(c,rand)
    if(cell<13){
-    for(let i=0;i<4200;i++)oval(c,i%2?'#eec98418':'#1b121a14',256*rand(),256*rand(),.9,2,rand())
+    pigment(c,rand,4200)
     const vignette=c.createRadialGradient(122,126,40,122,126,161)
     vignette.addColorStop(0,'#0000');vignette.addColorStop(1,'#140c0a99')
     c.fillStyle=vignette;c.fillRect(0,0,256,256)
@@ -145,6 +179,7 @@ function pictures(g){
  return Array.from({length:16},(_,i)=>{
   if(i===13)return new T.MeshStandardMaterial({map:g.paint(1024,1024,christianRug),roughness:.92})
   const map=sheet.clone()
+  if(i<13)map.anisotropy=4
   map.repeat.set((i===0?.5:.25)-.004,.246)
   map.offset.set(i%4*.25+.002,.752-Math.floor(i/4)*.25)
   if(i===14)return new T.MeshBasicMaterial({map})
@@ -391,8 +426,10 @@ function christian({a,south,north,west,east,centre,x,h}){
  const panorama=g.paint(512,384,c=>{
   let seed=97
   c.scale(2,1.5)
-  const {panorama:draw}=scene(c,()=>((seed=seed*16807%2147483647)/2147483647))
+  const random=()=>((seed=seed*16807%2147483647)/2147483647)
+  const {panorama:draw}=scene(c,random)
   draw()
+  pigment(c,random,5500)
  })
  north.panel(0,3.51,5.73,4.63,new T.MeshStandardMaterial({map:panorama}))
  for(const [s,u,w,mural,tapestry] of [[1,4,4.54,3,11],[-1,-3.45,3.62,2,12]]){

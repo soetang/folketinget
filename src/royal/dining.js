@@ -178,12 +178,27 @@ function mirror(c){
  shape(c,'#ffffff3d','M0 170L120 0H198L41 200H0M132 200L200 93V148L161 200')
 }
 function panel(c){
- wash(c,'#45221b','#89503a')
- for(const [a,col] of [[9,'#301613'],[12,'#b38760'],[15,'#653326'],[19,'#41211a'],[22,'#86442c']]){
+ wash(c,'#472218','#77412a')
+ // The light catches the top of the bevel and the lower lip of the rebate.
+ for(const [a,col] of [[5,'#301711'],[8,'#935635'],[11,'#5b291a'],[15,'#341812'],[18,'#743b25']]){
   c.fillStyle=col;c.fillRect(a,a,200-2*a,200-2*a)
  }
- shape(c,'#673124','M23 45L45 23H155L177 45V155L155 177H45L23 155Z')
- line(c,'#bf8153',2,'M23 154L45 177H155L177 154')
+ line(c,'#be8353',1.5,'M9 191V9H191M16 184H184V16')
+ shape(c,'#361911','M20 45L45 20H155L180 45V155L155 180H45L20 155Z')
+ shape(c,'#492014','M23 46L46 23H154L177 46V154L154 177H46L23 154Z')
+ shape(c,'#a15e39','M23 46L46 23H154L177 46L166 51L149 34H51L34 51V149L23 154Z')
+ shape(c,'#743820','M23 46L34 51V149L23 154Z')
+ shape(c,'#65311e','M154 23L177 46L166 51L149 34Z')
+ shape(c,'#3b1a13','M46 177L51 166H149L154 177Z')
+ const field=c.createLinearGradient(36,40,164,50)
+ field.addColorStop(0,'#67311e');field.addColorStop(.42,'#88472b');field.addColorStop(1,'#602a19')
+ shape(c,field,'M34 51L51 34H149L166 51V149L149 166H51L34 149Z')
+ line(c,'#d49560',1.2,'M34 149V51L51 34H149M23 154L46 177H154L177 154')
+ for(let j=0;j<230;j++){
+  const x=j*.88,y=100+34*Math.sin(j*.21)
+  line(c,j%3?'#220e091d':'#ffce8b20',.4+j%5*.26,
+   `M${x} 0Q${x+4} ${y-30} ${x} ${y}T${x+1} 200`)
+ }
 }
 function clock(c){
  wash(c,'#956336','#efce8c')
@@ -192,6 +207,30 @@ function clock(c){
   c.rotate(pi/30);c.fillStyle='#46362a';c.fillRect(-1,-82,2,j%5?5:15)
  }
  line(c,'#241d17',5,'M-43 -28L0 0 57 -41');oval(c,'#af792c',0,0,8,8)
+}
+// One instanced profile for the timber study. Map each facet back to
+// its painted bevel; duplicate the mitres for crisp changes of normal.
+function raisedPanel(g){
+ const xyz=[],uv=[],index=[]
+ function vertex([x,y,z]){
+  xyz.push(x/200-.5,y/200-.5,z)
+  uv.push(x/200,y/200)
+ }
+ let outer
+ for(const [l,c,z] of [[0,1,0],[9,10,.009],[17,18,0],[23,46,.002],[34,51,.024]]){
+  const r=200-l,t=200-c
+  const ring=[[c,l,z],[t,l,z],[r,c,z],[r,t,z],[t,r,z],[c,r,z],[l,t,z],[l,c,z]]
+  if(outer)for(let i=0;i<8;i++){
+   const j=(i+1)%8,k=xyz.length/3
+   for(const p of [outer[i],outer[j],ring[j],ring[i]])vertex(p)
+   index.push(k,k+1,k+2,k,k+2,k+3)
+  }
+  outer=ring
+ }
+ const k=xyz.length/3
+ outer.forEach(vertex)
+ for(let i=1;i<7;i++)index.push(k,k+i,k+i+1)
+ return g.texturedTriangles(xyz,uv,index)
 }
 function studies(g){
  const motifs=[rider,rider,court,vision,audience,coast,coast,silk,filigree,filigree,birds,court,view,mirror,panel,clock]
@@ -205,8 +244,8 @@ function studies(g){
  const paint=new T.MeshStandardMaterial({map,roughness:.65})
  const daylight=new T.MeshBasicMaterial({map})
  return motifs.map((_,i)=>{
-  const plane=new T.PlaneGeometry(),uv=plane.attributes.uv
-  for(let j=0;j<4;j++)uv.setXY(j,(i%4+.012+.976*uv.getX(j))/4,(3-Math.floor(i/4)+.012+.976*uv.getY(j))/4)
+  const plane=i===14?raisedPanel(g):new T.PlaneGeometry(),uv=plane.attributes.uv
+  for(let j=0;j<uv.count;j++)uv.setXY(j,(i%4+.012+.976*uv.getX(j))/4,(3-Math.floor(i/4)+.012+.976*uv.getY(j))/4)
   return (x,y,z,w,h,r)=>g.obj(plane,i===12?daylight:paint,x,y,z,w,h,1,r)
  })
 }
@@ -325,26 +364,36 @@ function candelabrum(w,u,y,d){
   w.turn(w.glow,u+.23*j,y+1.052,d,.034,.185,.021,5)
  }
 }
-function darkPanels(w,a,b){
+// Run the side rails into the plaster; butt each end course against
+// the matching face, including the projecting cap and skirting.
+function darkPanels(w,a,b,end=false){
+ const u=(a+b)/2
+ for(const [y,h,front] of [[.565,1.13,.261],[.052,.104,.29],[.119,.03,.277],
+  [1.046,.043,.273],[1.079,.024,.289],[1.129,.076,.304]]){
+  w.box(w.wood,u,y,(front+.12)/2,b-a-(end?2*front:0),h,front-.12)
+ }
+}
+function fields(w,a,b){
  const n=Math.ceil((b-a)/1.35),width=(b-a)/n
- w.box(w.wood,(a+b)/2,.565,.235,b-a,1.13,.052)
- w.box(w.wood,(a+b)/2,1.129,.25,b-a,.075,.107)
- for(let j=0;j<n;j++)w.image(14,a+(j+.5)*width,.56,.264,width-.046,.88)
+ for(let j=0;j<n;j++)w.image(14,a+(j+.5)*width,.58,.264,width-.046,.86)
 }
 function closed(w,u,m,id){
  w.box(m,u,1.75,.265,2.36,3.5,.098)
  for(const s of sides){
   w.box(m,u+1.19*s,1.76,.29,.135,3.52,.13)
+  if(id===14)w.box(m,u+1.153*s,1.734,.36,.043,3.468,.04)
   for(const y of [.64,1.74,2.84])w.image(id,u+.55*s,y,.32,.94,.88)
   w.box(gilt,u+s*.086,1.38,.36,.065,.24,.1)
  }
  w.box(m,u,3.56,.295,2.65,.15,.16)
+ if(id===14)w.box(m,u,3.49,.36,2.35,.043,.04)
  w.box(bronze,u,1.75,.32,.018,3.5,.02)
 }
 function swedish(k){
  for(const [z,r] of [[-25.4,0],[-20.4,pi]]){
   const w=wall(k,z,r)
   darkPanels(w,-53.5,-40.26);darkPanels(w,-36.94,-31.9)
+  for(const [a,b] of [[-53.5,-52.68],[-50.16,-48.12],[-45.6,-40.26],[-36.94,-31.9]])fields(w,a,b)
   w.frame(9,-38.6,4.98,2.94,1.83,chalk)
   for(const [u,id] of [[-42.4,0],[-34.42,1]]){
    w.frame(id,u,3.52,3.52,4.48,bronze)
@@ -426,7 +475,8 @@ function tableReflection(c){
  shape(c,'#fff4db36','M0 108L126 0H178L0 166M120 200L200 133V155L152 200')
 }
 function diningEnd(w,reflection){
- darkPanels(w,-53.49,-44.81)
+ darkPanels(w,-53.8,-44.5,true)
+ for(const [a,b] of [[-53.49,-52.98],[-50.46,-47.84],[-45.32,-44.81]])fields(w,a,b)
  for(const u of [-51.72,-46.58]){
   closed(w,u,w.wood,14)
   w.frame(8,u,4.87,2.38,1.98,chalk)
@@ -452,12 +502,24 @@ function relief(w,u,y,width,height){
  }
 }
 
+function windowPanels(windows){
+ darkPanels(windows,-20.28,4.48)
+ for(let j=0;j<6;j++){
+  const u=-17.9+j*4
+  bay(windows,u,claret)
+  fields(windows,u-1.34,u+1.34)
+  if(j<5)fields(windows,u+1.34,u+2.66)
+ }
+ for(const u of [-19.66,3.86])windows.image(14,u,.58,.264,.75,.86)
+ for(let j=0;j<5;j++)relief(windows,-15.9+j*4,3.6,.97,4.54)
+}
 function diningWalls(k){
  const windows=wall(k,-53.8,half),inside=wall(k,-44.5,-half)
- darkPanels(windows,-20.08,4.28)
- for(let j=0;j<6;j++)bay(windows,-17.9+j*4,claret)
- for(let j=0;j<5;j++)relief(windows,-15.9+j*4,3.6,.97,4.54)
- for(const [a,b] of [[-20.08,-16.47],[-13.53,-1.07],[1.87,4.28]])darkPanels(inside,a,b)
+ windowPanels(windows)
+ for(const [a,b] of [[-20.28,-16.45],[-13.55,-1.05],[1.85,4.48]]){
+  darkPanels(inside,a,b)
+  fields(inside,Math.max(a,-20.08),Math.min(b,4.28))
+ }
  for(const u of [-15,.4]){
   inside.frame(8,u,4.99,2.87,1.75,chalk)
   for(const s of sides)inside.box(inside.wood,u+1.336*s,1.78,.289,.24,3.56,.082)
@@ -528,7 +590,58 @@ function timepiece(w,u){
  w.image(10,u,1,.734,.445,1.45)
  w.solid(u,.947,.813)
 }
+// Abildgaardsalen, guide p.46. Pale open backs and red seats;
+// the small carving and turned section are fitted to the photograph.
+function salonChair(){
+ const boss=new T.SphereGeometry(1,10,6)
+ const seat=new T.ExtrudeGeometry(new T.Shape([
+  [-.214,-.208],[.214,-.208],[.2,.208],[-.2,.208]
+ ].map(([x,y])=>new T.Vector2(x,y))),{
+  depth:.044,bevelSize:.026,bevelThickness:.023,bevelSegments:3
+ }).rotateX(-half)
+ const shape=new T.Shape()
+ shape.moveTo(-.161,-.157)
+ shape.quadraticCurveTo(-.13,-.055,-.065,0)
+ shape.quadraticCurveTo(-.12,.047,-.176,.145)
+ shape.lineTo(.176,.145)
+ shape.quadraticCurveTo(.12,.047,.065,0)
+ shape.quadraticCurveTo(.13,-.055,.161,-.157)
+ shape.closePath()
+ for(const s of sides){
+  const cut=new T.Path()
+  cut.absellipse(0,s*.088,.082,.026,0,2*pi,false,0)
+  shape.holes.push(cut)
+ }
+ const splat=new T.ExtrudeGeometry(shape,{depth:.026,bevelSize:.003,bevelThickness:.003,bevelSegments:1,curveSegments:6})
+ return (w,u)=>{
+  w.box(chalk,u,.417,.57,.465,.06,.437)
+  w.mesh(seat,claret,u,.468,.57,1,1)
+  for(const s of sides){
+   const x=u+s*.196
+   for(const z of [.38,.75]){
+    w.turn(chalk,x,.163,z,.017,.32,.028)
+    w.turn(gilt,x,.323,z,.034,.028)
+    w.turn(chalk,x,.366,z,.032,.058)
+    w.turn(gilt,x,.398,z,.036,.012)
+   }
+   w.box(chalk,x,.676,.38,.033,.52,.039)
+  }
+  w.box(chalk,u,.581,.38,.397,.068,.04)
+  w.box(chalk,u,.928,.38,.43,.062,.047)
+  w.box(gilt,u,.944,.405,.41,.008,.006)
+  w.mesh(splat,chalk,u,.767,.37,1,1)
+  w.mesh(boss,0xc0a37c,u,.766,.397,.056,.056,.015)
+  for(let i=0;i<8;i++){
+   const a=i*pi/4
+   w.mesh(boss,chalk,u+.032*Math.sin(a),.766+.032*Math.cos(a),.409,.014,.014,.007)
+  }
+  w.mesh(boss,bronze,u,.766,.411,.018,.018,.01)
+  w.solid(u,.51,.81)
+ }
+}
+
 function abildgaard(k){
+ const chair=salonChair()
  const stairs=wall(k,7,pi),greenSide=wall(k,-8.4,0)
  const surround=archedSurrounds(k.g)
  surround(stairs,-38.6,1.3)
@@ -546,15 +659,15 @@ function abildgaard(k){
   pier(window,u,1.4)
   casework(window,u,1.32,.94,chalk,10)
   urn(window,u,.98,gilt)
-  for(const s of sides)seat(window,u+s*1.24,chalk,claret)
+  for(const s of sides)chair(window,u+s*1.24)
  }
  const side=wall(k,-44.5,half)
  side.frame(11,-4.76,3.52,3.77,4.42)
  surround(side,.4,1.2)
  pier(side,4.33,1.73)
  casework(side,4.33,1.81,1.04,chalk,10)
- for(const u of [-7.43,-2.16,2.45,6.16])seat(side,u,chalk,claret)
- for(const u of [-43.23,-42.56,-41.89])seat(stairs,u,chalk,claret)
+ for(const u of [-7.43,-2.16,2.45,6.16])chair(side,u)
+ for(const u of [-43.23,-42.56,-41.89])chair(stairs,u)
  for(const u of [-4.26,2.86])pendant(k,-38.05,u,1.16,2)
 }
 

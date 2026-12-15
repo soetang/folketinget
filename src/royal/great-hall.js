@@ -1,3 +1,4 @@
+import {allegories} from './allegories.js'
 import {daylight,meetingBars} from './sash.js'
 import {polished} from './floor-finishes.js'
 import {galleryDoors,galleryBacks,closedPair,hallFields} from './hall-doors.js'
@@ -117,29 +118,79 @@ function balusters(c){
 
 // Paired patterned curtains within the lower court wells (Binu 11).
 function curtains(c){
- for(const s of [-1,1]){
-  c.save()
-  c.translate(128,0);c.scale(s,1)
-  c.beginPath()
-  c.moveTo(9,0);c.lineTo(128,0);c.lineTo(128,256);c.lineTo(108,256)
-  c.quadraticCurveTo(45,150,9,0);c.clip()
-  for(let i=0;i<16;i++){
-   c.fillStyle=['#382128','#56322b','#734734','#4b2824'][i%4]
-   c.fillRect(i*8,0,8,256)
-   for(let j=0;j<20;j++)oval(c,'#b48655',i*8+4,j*13+i%2*6,1.8,2.4,.46)
-  }
-  c.restore()
+ c.fillStyle='#60342c'
+ c.fillRect(0,0,256,512)
+ for(let i=0;i<14;i++){
+  for(let j=0;j<20;j++)oval(c,'#b48655',9+i*18,j*25+8+i%2*12,4,4.6,.46)
  }
+ c.fillStyle='#392025'
+ c.fillRect(0,504,256,8)
+ c.fillStyle='#955b40'
+ c.fillRect(0,504,256,1)
+}
+
+// The folds gather just above the sill, then relax into a short hem.
+function drop(side){
+ const mesh=new T.PlaneGeometry(1,1,36,12)
+ const {position,uv}=mesh.attributes
+ for(let i=0;i<position.count;i++){
+  const t=1-uv.getY(i),u=side>0?uv.getX(i):1-uv.getX(i)
+  const width=.24+.87*(1-t)**1.65+.062*t**16
+  const phase=12*pi*u+.56*Math.sin(5*t+7*u)
+  const fold=Math.cos(phase)
+  const x=side*(1.2-width*(1-u))
+  const y=4.16-3.022*t+.004*fold*t
+  position.setXYZ(i,x,y,.426+(.018+.024*width)*fold+.036*t*t)
+ }
+ mesh.computeVertexNormals()
+ return mesh
+}
+
+// Bed joints wrap onto the narrower sash reveals at the same elevations.
+function pierStone(g,marble){
+ const map=g.paint(256,512,c=>{
+  for(let i=0;i<5;i++){
+   const y=Math.round(i*512/5)
+   c.drawImage(marble,28*i,52*i,220,102,0,y,256,103)
+   c.fillStyle=['#ffe9ad10','#7e492225','#915d2710','#fff0c319','#75462320'][i]
+   c.fillRect(0,y,256,103)
+  }
+  for(let i=1;i<5;i++){
+   const y=Math.round(i*512/5)
+   c.fillStyle='#34251b65'
+   c.fillRect(0,y,256,1)
+   c.fillStyle='#fff7da60'
+   c.fillRect(0,y+1,256,1)
+  }
+ })
+ map.anisotropy=6
+ const ochre=new T.MeshStandardMaterial({map,roughness:.48})
+ ochre.color.setRGB(1.81,1.01,.31)
+ const reveal=ochre.clone()
+ reveal.map=map.clone()
+ reveal.map.repeat.y=3.1/3.39
+ reveal.map.offset.y=(1.09-.985)/3.39
+ const base=g.paint(384,384,c=>{
+  c.drawImage(marble,0,0,384,384)
+  c.globalCompositeOperation='multiply'
+  c.globalAlpha=.52
+  c.drawImage(marble,0,0,384,384)
+ })
+ base.anisotropy=6
+ const plinth=new T.MeshStandardMaterial({map:base,roughness:.48})
+ plinth.color.setRGB(1.94,1.98,2.1)
+ return {ochre,reveal,plinth}
 }
 
 function finishes(g){
+ const fabric=g.paint(256,512,curtains)
+ fabric.anisotropy=6
  const glass=[daylight(g,-1),daylight(g,1),daylight(g,0,true)]
  const marble=new T.MeshStandardMaterial({map:g.tex('bridge_marble'),roughness:.48})
  marble.color.setRGB(1.95,1.9,1.83)
- const ochre=marble.clone()
- ochre.color.setRGB(1.85,1.02,.29)
  return {
-  marble,ochre,glass,art:paintings(g),curtains:pattern(g,256,curtains,1,1,true),
+  marble,...pierStone(g,marble.map.image),glass,art:paintings(g),
+  curtains:new T.MeshStandardMaterial({map:fabric,side:T.DoubleSide}),
   gilding:new T.MeshStandardMaterial({color:0xe1b76c,metalness:.28,roughness:.36}),
   grille:pattern(g,128,lattice,4,5),
   casting:pattern(g,256,balusters,3,1,true)
@@ -219,17 +270,21 @@ function shellFan(g,m,z,s){
 
 function courtPiers(g,m,block){
  const court=wall(g,-31.6,Z,-half)
+ const pair=[drop(-1),drop(1)]
  upperReturn(court,m)
  for(let k=-2;k<=4;k++){
   const u=k*4.18
   sash(court,m,u,1.12,3.03)
-  court.panel(m.curtains,u,2.635,.426,2.4,3.05)
-  for(const s of [-1,1])court.trim(m.ochre,u+s*1.275,2.64,.716,.164,3.1,.98)
+  for(const cloth of pair)g.obj(cloth,m.curtains,-31.6,floor,Z+u,1,1,1,-half)
+  for(const s of [-1,1]){
+   g.shadow(-32.052,Z+u+s*1.04,.17,.4,floor+1.135)
+   court.trim(m.reveal,u+s*1.275,2.64,.716,.164,3.1,.98)
+  }
  }
  for(let k=-4;k<=4;k++){
   const u=(k+.5)*4.18,z=Z+u
   court.trim(m.ochre,u,2.68,.61,1.47,3.39,1.12)
-  court.trim(m.marble,u,.52,.63,1.53,.99,1.17)
+  court.trim(m.plinth,u,.52,.63,1.53,.99,1.17)
   court.trim(ivory,u,1,.65,1.61,.086,1.24)
   court.trim(ivory,u,4.24,.62,1.65,.18,1.22)
   court.trim(m.gilding,u,4.115,1.18,1.36,.039,.043)
@@ -491,7 +546,8 @@ function crossField(g){
  return c.finish()
 }
 
-function plafond(g,m){
+function plafond(g){
+ const panels=allegories(g)
  const chandelier=venetian(g),ends=cartouche(g,false),centre=cartouche(g,true)
  const plaster=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.88})
  const foliage=bayFoliage(g),cross=crossField(g)
@@ -500,7 +556,7 @@ function plafond(g,m){
   for(const s of [-1,1])chandelier(X+s*3.67,z)
   g.obj(rim,plaster,X,floor,z,1,1,1)
   g.obj(foliage,plaster,X,floor,z,1,1,1)
-  g.obj(art,m.art[i*2+2],X,floor+9.912,z,1,1,1)
+  g.obj(art,panels[i+1],X,floor+9.912,z,1,1,1)
  }
  for(const s of [-1,1]){
   g.box(ivory,X+s*5.61,floor+9.818,Z,.24,.24,38)
@@ -730,7 +786,7 @@ export function buildGreatHall(geometry,timber,block){
  }
  galleryDoors(g,wall(g,X-7,Z,half),m)
  courtPiers(g,m,block)
- plafond(g,m)
+ plafond(g)
  museumEdge(g,block)
  danskeGalleri(g,m,timber.walnut,block)
 }

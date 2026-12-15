@@ -85,8 +85,12 @@ function flight(g,[x,z,dx,dz,w,y,n,t,r],carpet){
  for(const s of sides){
   const d=s*(w/2-.205)
   g.rod(g.brass,at(0,.94,d),at(n*t,n*r+.94,d),.047)
-  for(const i of [0,Math.floor(n/2),n-1])
-   g.cyl(bronze,...at((i+.5)*t,(i+.5)*r+.47,d),.031,.94,.031,8)
+  for(const i of [0,Math.floor(n/2),n-1]){
+   const u=(i+.5)*t,h=(i+1)*r
+   g.cyl(bronze,...at(u,h+.47-r/4,d),.031,.94-r/2,.031,8)
+   g.cyl(bronze,...at(u,h+.027,d),.052,.054,.052,12)
+   g.cyl(g.brass,...at(u,h+.061,d),.042,.016)
+  }
  }
 }
 
@@ -133,6 +137,11 @@ function vaultedHall(g,pendant){
   if(i%2===(x===axis?0:1))pendant(g,x,6.23,z,7.97)
  }
  supports(g)
+ // Return the aisle dado into the two masonry jambs.
+ for(const [z,s] of [[5.8,-1],[-12,1]]){
+  g.box(g.grey,-38.57,3.11,z+s*.07,3.86,.76,.14)
+  g.box(cream,-38.5825,3.53,z+s*.0825,3.835,.09,.165)
+ }
  flags(g,-44.5,-36.5,-12,5.04,2.73)
  flags(g,-41,-36.5,5.04,5.8,2.73)
  flags(g,-44.5,-44,5.04,5.8,2.73)
@@ -150,6 +159,46 @@ function supports(g){
  for(const x of [-44.43,-36.57]){
   g.box(g.grey,x,3.11,-3,.14,.76,18)
   g.box(cream,x,3.53,-3,.19,.09,18)
+ }
+}
+
+// A shallow return under the low soffit; stop at the open stair well.
+// Runs go in positive X or Z. The sign points into the room.
+function stairTrim(g){
+ function run(x,z,dx,dz,side,y,top){
+  function strip(m,h,t,d){
+   const offset=side*(d-.004)/2
+   g.box(m,x+dx/2+(dz?offset:0),y+h+(dz?.002:0),z+dz/2+(dx?offset:0),
+    dx||d+.004,t,dz||d+.004)
+  }
+  if(top){
+   strip(shade,-.146,.024,.036)
+   strip(cream,-.098,.072,.053)
+   strip(g.lime,-.047,.03,.072)
+   strip(cream,-.015,.034,.096)
+  }else{
+   strip(g.grey,.096,.2,.043)
+   strip(cream,.209,.026,.059)
+  }
+ }
+ // Stop the mouldings 10 mm short of the exposed divider end.
+ for(const wall of [[-44.5,6.09,3.5,0,1],[-41,6.3,9.23,0,1],[-44.5,8.82,10.15,0,-1],
+  [-44.5,6,0,2.82,1],[-31.77,6.3,0,12.58,-1],[-34.35,8.82,0,8.17,1],
+  [-34.35,18.88,2.58,0,-1]])run(...wall,8.02,true)
+ run(-41,6.3,3.75,0,1,3.21)
+ run(-44.5,8.82,7.25,0,-1,3.21)
+ run(-44.5,6,0,2.82,1,3.21)
+ run(-34.69,6.3,2.92,0,1,4.65)
+ run(-31.77,6.3,0,3.25,-1,4.65)
+ run(-34.35,8.82,0,.73,1,4.65)
+ run(-31.77,11.79,0,7.09,-1,5.91)
+ run(-34.35,11.79,0,5.2,1,5.91)
+ run(-37.1,18.88,5.33,0,-1,5.91)
+ run(-37.1,17,0,1.88,1,5.91)
+ // Follow the tread ends between the two turns.
+ for(const [x,z,dx,dz,w,y,n,t,r] of flights.slice(2,4)){
+  for(const s of sides)for(let i=0;i<n;i++)
+   run(x+dx*i*t-dz*s*w/2,z+dz*i*t-dx*s*w/2,dx*t,dz*t,s,y+(i+1)*r)
  }
 }
 
@@ -182,7 +231,12 @@ function stairFoot(g,pendant){
   g.box(wine,x,y+.009,z,w,.018,d)
  }
  pendant(g,-42.5,6.42,7.6,8.02)
- for(const [x,z,y] of [[-38,8.72,5.86],[-31.88,10.94,6.91],[-32.61,18.77,7.36]]){
+ stairTrim(g)
+ for(const [x,z,y,dx,dz] of [[-38,8.72,5.86,0,1],[-31.88,10.94,6.91,1,0],
+  [-32.61,18.77,7.36,0,1]]){
+  g.orb(bronze,x+dx*.101,y-.084,z+dz*.101,dx?.024:.102,.164,dz?.024:.102)
+  g.cyl(g.brass,x,y-.078,z,.12,.021)
+  g.orb(g.brass,x,y-.176,z,.046,.039,.046)
   g.cyl(bronze,x,y-.12,z,.114,.098)
   g.orb(g.glow,x,y,z,.092,.15,.092)
  }

@@ -2,7 +2,7 @@ import * as T from 'three'
 import {officeWings,partitions} from './office-plan.js'
 import {furnishOffices} from './office-interior.js'
 
-const P=Math.PI,plaster=0xd0c8b7,ivory=0xefe9dc,putty=0xc9bdab
+const P=Math.PI,ivory=0xefe9dc,putty=0xc9bdab
 const sides=[-1,1]
 
 export function buildOffices(geometry,timber,rooms,windowLight){
@@ -12,7 +12,7 @@ export function buildOffices(geometry,timber,rooms,windowLight){
   lining.emissive.setHex(0x241811)
   const joinery={...timber,lining,field:timber.raisedField(lining,.46)}
   const carpet=officeCarpet(geometry.paint)
-  const crown=officeCornice(geometry)
+  const crown=officeCornice(geometry),wall=officeWall(geometry)
   for(const wing of officeWings){
     const {front,doors,rooms:row}=wing
     const start=row[0].from,end=row.at(-1).to,mid=(start+end)/2
@@ -22,20 +22,20 @@ export function buildOffices(geometry,timber,rooms,windowLight){
     crown(7.33,start,end,true,-1)
     crown(13.3,start,end,true,1)
     for(const x of [start,end]){
-      wall(box,x,7.3,13.3,false)
+      wall(x,7.3,13.3,false)
       crown(x,7.33,13.3,false,x===start?1:-1)
     }
     let left=start
     for(const x of doors){
-      wall(box,7.33,left,x-1,true)
-      entrance(geometry,joinery,rooms,x,front)
+      wall(7.33,left,x-1,true)
+      entrance(wall,geometry,joinery,rooms,x,front)
       left=x+1
     }
-    wall(box,7.33,left,end,true)
-    for(const room of row)windowWall(geometry,windowLight,room)
+    wall(7.33,left,end,true)
+    for(const room of row)windowWall(wall,geometry,windowLight,room)
   }
   for(const part of partitions){
-    partition(box,timber,part)
+    partition(wall,box,timber,part)
     for(const side of sides)crown(part.at,part.start,part.end,part.cross,side)
   }
   furnishOffices(geometry,joinery)
@@ -68,40 +68,71 @@ function officeCornice({obj,texturedTriangles}){
   }
 }
 
-// Pale field and low painted dado.
-// The same section returns into the smaller offices and the two vestibules.
-function wall(box,at,start,end,cross){
-  const w=end-start,mid=(start+end)/2
-  const x=cross?mid:at,z=cross?-at:-mid,r=cross?0:P/2
-  box(plaster,x,2.5,z,w,5,.16,r)
-  box(ivory,x,.515,z,w,.97,.18,r)
-  for(const [m,y,h,d] of [[putty,.11,.16,.23],[putty,.974,.052,.216],
-    [ivory,1.027,.058,.254]])box(m,x,y,z,w,h,d,r)
+// Plate 19: keep the plaster bare above the cupboards. Let the light
+// fall away at the cornice and rail, fading to the header colour at seams.
+function officeWall({paint,box}){
+  const map=paint(256,256,c=>{
+    c.fillStyle='#d0c8b7';c.fillRect(0,0,256,256)
+    const light=c.createRadialGradient(128,117,0,128,117,128)
+    light.addColorStop(0,'#fff6df38')
+    light.addColorStop(.8,'#fff6df0c')
+    light.addColorStop(1,'#fff6df00')
+    c.fillStyle=light;c.fillRect(0,0,256,256)
+    const edge=c.createLinearGradient(0,26,0,203)
+    for(const [p,a] of [[0,.22],[.06,.08],[.23,0],[.8,0],[.96,.06],[1,.15]])
+      edge.addColorStop(p,`rgba(89,68,46,${a})`)
+    c.fillStyle=edge;c.fillRect(0,0,256,256)
+  })
+  const finish=new T.MeshStandardMaterial({map,roughness:1})
+  // Sample the upper half of the same wash across the door heads.
+  const upper=map.clone()
+  upper.repeat.y=.47;upper.offset.y=.53
+  const head=new T.MeshStandardMaterial({map:upper,roughness:1})
+  return (at,start,end,cross,headHeight=0)=>{
+    const w=end-start,mid=(start+end)/2
+    const x=cross?mid:at,z=cross?-at:-mid,r=cross?0:P/2
+    if(headHeight)return box(head,x,5-headHeight/2,z,w,headHeight,.16,r)
+    box(finish,x,2.5,z,w,5,.16,r)
+    box(ivory,x,.515,z,w,.97,.18,r)
+    box(putty,x,.974,z,w,.052,.216,r)
+    box(ivory,x,1.027,z,w,.058,.254,r)
+    skirting(box,x,z,w,r)
+  }
 }
 
-function partition(box,{oak,edge},{at,start,end,cross,gap}){
-  if(gap===undefined)return wall(box,at,start,end,cross)
-  wall(box,at,start,gap-.82,cross)
-  wall(box,at,gap+.82,end,cross)
+// The solid apron shares the pier axis. Run the shoe and cap through
+// below each sill, stopping the higher dado courses at the sash trim.
+function skirting(box,x,z,w,r){
+  box(putty,x,.11,z,w,.16,.23,r)
+  box(0xb8aa95,x,.051,z,w,.042,.252,r)
+  box(ivory,x,.197,z,w,.026,.244,r)
+}
+
+function partition(wall,box,{oak,edge},{at,start,end,cross,gap}){
+  if(gap===undefined)return wall(at,start,end,cross)
+  wall(at,start,gap-.82,cross)
+  wall(at,gap+.82,end,cross)
   const x=cross?gap:at,z=cross?-at:-gap,r=cross?0:P/2
-  box(plaster,x,3.8,z,1.64,2.4,.16,r)
+  wall(at,gap-.82,gap+.82,cross,2.4)
   box(oak,x,2.61,z,1.74,.146,.271,r)
   box(edge,x,2.704,z,1.94,.054,.312,r)
   for(const a of sides){
     const u=x+(cross?.777*a:0),v=z+(cross?0:.777*a)
-    box(oak,u,1.29,v,.115,2.58,.266,r)
-    box(edge,u,1.29,v,.055,2.58,.287,r)
+    box(oak,u,1.42,v,.115,2.32,.266,r)
+    box(edge,u,1.42,v,.055,2.32,.287,r)
+    box(oak,u,.13,v,.115,.21,.314,r)
+    box(edge,u,.2475,v,.115,.025,.326,r)
   }
 }
 
-function entrance({box,orb,shadow},wood,{marble},x,front){
+function entrance(wall,{box,orb,shadow},wood,{marble},x,front){
   const {oak,walnut,brass,edge}=wood
   // Both hall slabs end at depth 7. The jambs run from the arched
   // opening through the old backing and meet the inside architrave.
   const near=front+.49,far=7.43,z=-(near+far)/2,length=far-near
   box(marble,x,.034,z,2,.016,length)
   for(const d of [near,far])box(brass,x,.043,-d,1.69,.005,.026)
-  box(plaster,x,3.85,-7.33,2,2.3,.16)
+  wall(7.33,x-1,x+1,true,2.3)
   box(walnut,x,2.61,z,2,.18,length)
   reveal(box,wood,x,near,far)
   for(const d of [near,far]){
@@ -154,11 +185,12 @@ function reveal(box,{lining,walnut,edge,field},x,near,far){
   for(const d of [near,far,start])box(edge,x,2.502,-d,1.638,.034,.054)
 }
 
-function windowWall({box,face},windowLight,{from,to,windows}){
+function windowWall(wall,{box,face},windowLight,{from,to,windows}){
   let left=from
   for(const x of windows){
-    wall(box,13.3,left,x-1.11,true)
+    wall(13.3,left,x-1.11,true)
     left=x+1.11
+    skirting(box,x,-13.3,2.22,0)
     box(ivory,x,.35,-13.48,2.22,.7,.52)
     box(ivory,x,4.64,-13.48,2.22,.72,.52)
     box(putty,x,2.49,-13.73,2.22,3.58,.08)
@@ -173,7 +205,7 @@ function windowWall({box,face},windowLight,{from,to,windows}){
     box(putty,x,.638,-13.18,2.29,.061,.147)
     sashTrim(box,x)
   }
-  wall(box,13.3,left,to,true)
+  wall(13.3,left,to,true)
 }
 
 // Both dado courses end against the outer step. Return the plaster

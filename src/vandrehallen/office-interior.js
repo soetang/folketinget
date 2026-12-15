@@ -247,6 +247,53 @@ function desk(run,wood,shadow,x,z){
   run(brass,.15,.847,0,.012,.014,.2)
 }
 
+// Plate 19: separate packets rest at different depths in each tray.
+// Ruled notices and buff covers suggest stationery without invented text.
+function stationery(paint){
+  function sheet(draw){
+    const map=paint(192,192,c=>{
+      c.fillStyle='#efe5cc'
+      c.fillRect(0,0,192,192)
+      draw(c)
+    })
+    map.anisotropy=4
+    return new T.MeshStandardMaterial({map,roughness:.94})
+  }
+  const notice=sheet(c=>{
+    c.fillStyle='#8c7560'
+    c.fillRect(54,22,84,4)
+    for(let i=0;i<14;i++){
+      const width=i%5===4?72:138+13*Math.sin(i*8)
+      c.fillRect(20,41+i*9,width,1)
+    }
+    c.strokeStyle='#ad8865'
+    c.strokeRect(12,12,168,168)
+  })
+  const edge=sheet(c=>{
+    for(let i=0;i<192;i++){
+      const shade=.09+.07*Math.sin(i*3)+.05*Math.cos(i*.07)
+      c.fillStyle='rgba(76,46,22,'+(i%17?shade:.42)+')'
+      c.fillRect(0,i,192,1)
+    }
+    const shade=c.createLinearGradient(0,0,0,192)
+    shade.addColorStop(0,'#422a1522')
+    shade.addColorStop(.58,'#422a1500')
+    shade.addColorStop(1,'#422a1555')
+    c.fillStyle=shade
+    c.fillRect(0,0,192,192)
+  })
+  function packet(run,x,y,z,w,h,d,index){
+    const n=Math.ceil(h/.054),step=h/n
+    for(let i=0;i<n;i++){
+      const j=index*17+i*13,dx=.009*Math.cos(j),lip=.014*Math.sin(j)
+      const bottom=y+step*i
+      run(edge,x+dx,bottom+step/2,z+lip,w,step,d)
+      if(j%3!==1)run(j%3?cloth:0xae8054,x+dx,bottom+.003,z+lip+d/2,w+.004,.005,.006)
+    }
+  }
+  return {notice,packet}
+}
+
 // Plate 19: the left panel holds notices. Files stand under the two
 // short trays; taller piles occupy the wide bank on the right.
 function dispatchDesk(g,timber,x,z){
@@ -258,16 +305,17 @@ function dispatchDesk(g,timber,x,z){
   box(walnut,x,1.335,z,2.83,1.01,.04)
   box(edge,x,1.867,z,2.9,.054,.59)
   // Narrow crosswise pockets visible end-on in plate 19.
+  const {notice,packet}=stationery(g.paint)
   const end=wallParts(box,x+1.423,z,P/2)
   for(const a of sides)end(oak,a*.251,1.335,.078,.024,1.01,.156)
   for(let i=0;i<9;i++){
     const y=.841+i*.111
     end(edge,0,y,.077,.478,.022,.154)
-    if(i!==3)end(paper,.012*(i%3-1),y+.032,.096,.409,.042,.156)
+    if(i!==3)packet(end,.012*(i%3-1),y+.011,.096,.409,.042,.156,i)
   }
   for(const a of sides){
     const run=wallParts(box,x,z,a<0?P:0)
-    dispatchFiles(run,timber)
+    dispatchFiles(run,timber,notice,packet)
     for(const s of sides){
       const u=s*.78
       run(cloth,u,.834,.53,.73,.008,.42)
@@ -320,11 +368,11 @@ function ledgerEnd({box,shadow},{walnut,oak,field},x,z){
   }
 }
 
-function dispatchFiles(run,{oak,walnut,brass}){
+function dispatchFiles(run,{oak,walnut,brass},notice,packet){
   for(const u of [-1.4,-.54,.26,1.4])run(oak,u,1.335,.15,.046,1.01,.26)
   run(walnut,-.97,1.335,.257,.81,1.01,.042)
   for(const [x,y,w,h] of [[-1.17,1.53,.32,.48],[-.78,1.5,.28,.46],[-.97,1.05,.68,.26]]){
-    run(paper,x,y,.282,w,h,.006)
+    run(notice,x,y,.282,w,h,.006)
     run(brass,x,y+h/2-.022,.29,.018,.018,.01)
   }
   for(const y of [1.47,1.66])run(oak,-.14,y,.15,.75,.03,.26)
@@ -337,19 +385,18 @@ function dispatchFiles(run,{oak,walnut,brass}){
     run([cloth,walnut,0x76513a][i%3],u,.83+h/2,.154,.073,h,.242)
     run(paper,u,1.15,.278,.047,.075,.005)
   }
-  dispatchTrays(run,oak)
+  dispatchTrays(run,oak,packet)
 }
 
-function dispatchTrays(run,oak){
+function dispatchTrays(run,oak,packet){
   const shelves=[.83,1.079,1.234,1.36,1.625]
   for(const [i,y] of shelves.entries()){
     run(oak,.83,y+.015,.15,1.09,.03,.26)
     for(const s of sides){
       const u=.83+s*(.25+.009*i),w=.47-.018*((i+s+2)%4)
       const h=[.172,.076,.056,.184,.128][i]*(s===1?.71:1)
-      run(paper,u,y+.03+h/2,.165,w,h,.255)
+      packet(run,u,y+.03,.165,w,h,.255,i*2+s+1)
       run(cloth,u,y+.035+h,.17,w+.012,.009,.26)
-      if(h>.1)run(0xb69b77,u+.013,y+.03+h*.58,.294,w-.009,.006,.008)
     }
   }
 }
@@ -412,6 +459,13 @@ function portrait({paint,face,box},{brass,walnut}){
   for(const a of sides){
     panel(0xefe9dc,1.73*a,2.73,.014,.044,3.22,.028)
     panel(0xefe9dc,0,2.73+1.588*a,.014,3.416,.044,.028)
+  }
+  // Narrow companion fields visible above the bookcases in plate 15.
+  for(const a of sides){
+    for(const b of sides){
+      panel(0xefe9dc,2.32*a+.4*b,2.73,.014,.044,3.22,.028)
+      panel(0xefe9dc,2.32*a,2.73+1.588*b,.014,.756,.044,.028)
+    }
   }
   // The framed portrait spans just over half the sofa in plate 15.
   // Leave the canvas recessed behind both the gilt lip and dark outer rail.

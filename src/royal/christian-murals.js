@@ -25,7 +25,7 @@ function mount(c,figure,x,y,scale,coat){
  c.fillStyle='#75342a';c.fillRect(-21,-64,30,24)
  line(c,'#d7ac63',2,-21,-62,-21,-40,9,-40,9,-62)
  c.save();c.beginPath();c.rect(-30,-144,61,83);c.clip()
- figure(-4,-25,97,4)
+ figure(-4,-25,97,4,false,1,1)
  c.restore()
  line(c,'#191a23',7,-7,-65,5,-53,1,-31,10,-31)
  line(c,'#e3bf81',1,-8,-64,3,-53,0,-34)
@@ -54,7 +54,7 @@ export function procession(c,rand,figure){
   for(const dy of [15,32,49])line(c,'#bba888',2,x,y+dy,x+25,y+dy)
   line(c,'#796854',5,x-4,y+54,x+29,y+54)
  }
- for(let i=0;i<24;i++)figure(rand()*256,151+rand()*12,38+rand()*18,i%5)
+ for(let i=0;i<24;i++)figure(rand()*256,151+rand()*12,38+rand()*18,i,i%5===1)
  for(let i=0;i<6;i++)line(c,'#f4dfbb55',3,0,176+i*15,256,166+i*15)
  mount(c,figure,192,194,.81,'#61564e')
  mount(c,figure,115,226,1.18,'#39363a')
@@ -63,7 +63,7 @@ export function procession(c,rand,figure){
 }
 
 export function reception(rand,figure){
- for(let i=0;i<19;i++)figure(8+i*14,166+rand()*18,51+rand()*20,i%6)
+ for(let i=0;i<19;i++)figure(8+i*14,166+rand()*18,51+rand()*20,i,i%4===1)
  for(const [x,y,h,color,gown] of [
   [15,207,104,0],[49,208,99,1],[82,212,90,2,true],
   [165,205,105,5],[192,207,96,1],[233,211,110,3],
