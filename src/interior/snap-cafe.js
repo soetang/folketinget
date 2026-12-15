@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {cafePrints} from './snap-prints.js'
 import {snapClock} from './snap-clock.js'
 
 // Google tour, October 2013: 35/42 outside the two arches, 40 looking
@@ -22,7 +23,7 @@ export function buildSnapCafe(geometry,timber){
  const wash=new T.MeshStandardMaterial({color:0xc2cbca,emissive:0x566367,roughness:.36})
  const chrome=new T.MeshStandardMaterial({color:0xc7cacc,metalness:.39,roughness:.29})
  const label=lettering(paint,face)
- const tools={wood:geometry.wood,box,cyl,orb,face,shadow,glass,chrome,brass,glow,wash,label,paint,surface}
+ const tools={obj,wood:geometry.wood,box,cyl,orb,face,shadow,glass,chrome,brass,glow,wash,label,paint,surface}
  const parquet=blockFloor(paint)
  const stoneFloor=terrazzo(paint)
  const cast=(shape,m,x,y,z,d,r=0)=>{
@@ -286,46 +287,13 @@ function members({box,slab,face,parquet,label,glass,cyl,brass}){
  }
 }
 
-// Frame 40: the backlit band runs continuously behind the counters.
-// Small monochrome studies stand in for the historical photographs.
-function gallery(paint){
- return [0,1,2,3,4].map(n=>{
-  const map=paint(320,216,c=>{
-   c.fillStyle='#787b7c';c.fillRect(0,0,320,216)
-   c.fillStyle='#b8bdbd';c.fillRect(0,0,320,49)
-   c.fillStyle='#494b4e';c.fillRect(0,145,320,71)
-   const count=3+n%3
-   const gap=320/count
-   for(let i=0;i<count;i++){
-    const x=gap*(i+.5)-23
-    c.fillStyle='#323637';c.fillRect(x,54,46,87)
-    c.fillStyle='#dcdddd';c.fillRect(x+4,58,38,78)
-    c.fillStyle='#65696a';c.fillRect(x+21,58,4,78);c.fillRect(x,81,46,5)
-    c.fillStyle='#babcb9';c.fillRect(x-9,24,10,141)
-    c.fillStyle='#363a3b';c.fillRect(x+8,137,19,43)
-    c.fillStyle='#e8e7df';c.fillRect(x-9,151+n*7,gap-6,18+n*4)
-    if((n+i)%3===1){
-     c.fillStyle='#353336';c.beginPath();c.arc(x+19,127,10,0,2*P);c.fill()
-     c.beginPath();c.ellipse(x+19,154,17,22,0,0,2*P);c.fill()
-    }
-   }
-   for(let i=0;i<=n;i++){
-    const x=160+(i-n/2)*94
-    c.fillStyle='#404447';c.fillRect(x,0,3,44)
-    c.fillStyle='#f0eee3';c.beginPath();c.arc(x,44,13,0,2*P);c.fill()
-   }
-  })
-  return new T.MeshBasicMaterial({map})
- })
-}
-
 // Set the print back from the lip, inside a separate lit metal channel.
-function printCase({box,face,glass,glow},print,x,z,r,w){
+function printCase({box,glass,glow},prints,x,z,r,w){
  const u=Math.cos(r),v=-Math.sin(r)
  const part=(m,k,y,d,b,h,t)=>box(m,x+u*k-v*d,y,z+v*k+u*d,b,h,t,r)
  part(ink,0,1.49,.059,w+.078,.594,.016)
  part(ivory,0,1.49,.069,w+.041,.548,.008)
- face(print,x-v*.074,1.49,z+u*.074,w,.48,r)
+ prints.push({x:x-v*.074,z:z+u*.074,w,r})
  for(const a of sides){
   part(steel,a*(w/2+.033),1.49,.088,.012,.577,.069)
   part(a>0?steel:ink,0,1.49+a*.286,.088,w+.078,.014,.069)
@@ -336,12 +304,12 @@ function printCase({box,face,glass,glow},print,x,z,r,w){
 
 function counters(g){
  const {box,wash,glow,paint,label}=g
- const prints=gallery(paint)
+ const prints=[]
  // The high table meets a single backlit print between the glass arches.
  box(wash,41,1.49,12.348,1.94,1.032,.056)
  box(glow,41,1.978,12.416,1.94,.034,.18)
  box(steel,41,2.035,12.432,1.94,.079,.224)
- printCase(g,prints[0],41,12.32,0,.82)
+ printCase(g,prints,41,12.32,0,.82)
  // Shelf axes point into the café. Leave the west arch and both dining
  // room jambs clear, even at the ends of the bar tops.
  function shelf(x,z,r,w,n){
@@ -353,7 +321,7 @@ function counters(g){
   B(honey,1.006,.226,w,.045,.452)
   for(let i=0;i<n;i++){
    const k=((i+.5)/n-.5)*w
-   printCase(g,prints[(i+Math.round(z))%5],x+u*k,z+v*k,r,.72)
+   printCase(g,prints,x+u*k,z+v*k,r,.72)
    stool(g,x+u*k-v*.719,z+v*k+u*.719)
   }
  }
@@ -362,6 +330,7 @@ function counters(g){
  shelf(36.969,22,P,1.99,2)
  shelf(44.05,22,P,4.79,5)
  shelf(45.96,13.43,-P/2,1.99,2)
+ cafePrints(paint,g.obj,prints,floor+1.49)
  box(plum,46.24,1.02,13.43,.52,2.04,2.04)
  label('CAFÉ',46.476,2.48,15.87,1.27,.299,-P/2)
  label('KABINETTER',46.476,2.48,19.5,1.74,.239,-P/2)

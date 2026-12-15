@@ -468,7 +468,11 @@ function buildColonnade(geometry,timber,{guardPier,hearthPier},{vault,halfVault}
     // On the 1926 plan, the Landsting aisles stay clear right up to
     // the portrait return. Spring only from the actual wall corbels.
     const [jamb,back]=wallReturn(a,left,right)
-    obj(halfVault,groins,x,4.73,a*2.72,r,1.88,jamb-2.72,a>0?0:P)
+    // Stop at the two faces of the full hearth arch. The wall heads
+    // still follow the original imposts, including the narrower end bays.
+    const start=left===hearthPier?left+.31:left
+    const end=right===hearthPier?right-.31:right
+    obj(halfVault,groins,(start+end)/2,4.73,a*2.72,(end-start)/2,1.88,jamb-2.72,a>0?0:P)
     const front=jamb-.015
     obj(arch,bayPlaster,x,4.73,a>0?front:-back,1,1,(back-front)/.54)
   }
@@ -504,16 +508,27 @@ function buildColonnade(geometry,timber,{guardPier,hearthPier},{vault,halfVault}
     shadow(x,z,1.49,1.49,.052)
   }
 
+  // Leave a continuous reveal below the groins, even at the crown.
+  function forkProfile(hearth){
+    const span=new T.Shape()
+    // Yaw +pi/2 turns negative shape X toward the courtyard.
+    const rise=hearth?1.67:1.79,edge=hearth?arcadeFront:2.72
+    span.moveTo(-edge,1.96)
+    if(hearth){
+      span.lineTo(-edge,0)
+      span.absellipse(-2.72,0,edge-2.72,rise,P,P/2,true)
+    }else span.lineTo(-edge,rise)
+    span.absellipse(-2.72,0,2.41,rise,P/2,0,true)
+    span.lineTo(.31,0)
+    span.absellipse(2.72,0,2.41,rise,P,P/2,true)
+    if(hearth)span.absellipse(2.72,0,outside-2.72,rise,P/2,0,true)
+    span.lineTo(hearth?outside:edge,1.96);span.closePath()
+    return new T.ExtrudeGeometry(span,{depth:.62,bevelEnabled:false,curveSegments:20})
+  }
+
   function buildGuardForks(){
-    // The colonnade above the lattice does not continue through the
-    // walks. Fork each guard pier to the gallery.
-    const fork=new T.Shape()
-    fork.moveTo(-2.87,1.96);fork.lineTo(-2.87,1.88)
-    fork.absellipse(-2.72,0,2.41,1.88,P/2,0,true)
-    fork.lineTo(.31,0)
-    fork.absellipse(2.72,0,2.41,1.88,P,P/2,true)
-    fork.lineTo(2.87,1.88);fork.lineTo(2.87,1.96);fork.closePath()
-    const springer=new T.ExtrudeGeometry(fork,{depth:.62,bevelEnabled:false,curveSegments:20})
+    // Stop at the turned soffit; the walks remain open on both sides.
+    const springer=forkProfile(false)
     for(const x of [-guardPier,guardPier]){
       pier(x,0)
       placeTransverseArch(springer,x)
@@ -521,23 +536,10 @@ function buildColonnade(geometry,timber,{guardPier,hearthPier},{vault,halfVault}
   }
 
   function buildHearthSpan(){
-    // One centreline shaft at the Landsting edge of Rigets midte.
-    // The next fork towards the chamber is the far stair guard. Carry
-    // both haunches all the way to the wall corbels: the outer quadrants
-    // follow the half-vaults from the gallery edge to the springing line.
+    // Only the raised Rigets midte shaft carries full outer quadrants
+    // to the court and hearth corbels.
     pier(hearthPier,0,true)
-    const span=new T.Shape()
-    // Yaw +pi/2 turns negative shape X toward the courtyard.
-    span.moveTo(-arcadeFront,1.96)
-    span.lineTo(-arcadeFront,0)
-    span.absellipse(-2.72,0,arcadeFront-2.72,1.88,P,P/2,true)
-    span.absellipse(-2.72,0,2.41,1.88,P/2,0,true)
-    span.lineTo(.31,0)
-    span.absellipse(2.72,0,2.41,1.88,P,P/2,true)
-    span.absellipse(2.72,0,outside-2.72,1.88,P/2,0,true)
-    span.lineTo(outside,1.96);span.closePath()
-    const transverse=new T.ExtrudeGeometry(span,{depth:.62,bevelEnabled:false,curveSegments:16})
-    placeTransverseArch(transverse,hearthPier)
+    placeTransverseArch(forkProfile(true),hearthPier)
   }
 
   function placeTransverseArch(arch,x){
@@ -547,6 +549,9 @@ function buildColonnade(geometry,timber,{guardPier,hearthPier},{vault,halfVault}
   }
 
   function buildLandingArches(){
+    // The lower Folketing groin ends against the well. Close its
+    // arched end to the deck; the Landsting landing has a flat soffit.
+    obj(head(7,1.71,.01,.12,1.94,16),bayPlaster,-26.5,4.76,0,1,1,1,P/2)
     // R-landing2, Q-pict-stair-oblique: a raised die and twin arches on
     // the transverse floor band, separate from the far guard support.
     buildLandingColumns(geometry,shaft)
@@ -1063,10 +1068,11 @@ function makeArmchair(){
 // the chamber approach; this lining belongs to the nave alone.
 function buildUpperGalleries({box,obj,cyl},{guardPier,hearthPier},{halfVault,groins}){
   // The paired half groins fall to a common longitudinal arch between
-  // shafts. Their opposite, level crowns meet the existing aisle cells.
+  // shafts. Spring from the faces of the .62 m transverse arches,
+  // keeping each leaf arris whole back to its abacus.
   for(const [a,b] of [[-guardPier,hearthPier],[hearthPier,guardPier]]){
     for(const side of [-1,1])
-      obj(halfVault,groins,(a+b)/2,4.73,side*2.72,(b-a)/2,1.88,2.72,side>0?P:0)
+      obj(halfVault,groins,(a+b)/2,4.73,side*2.72,(b-a)/2-.31,1.88,2.72,side>0?P:0)
   }
 
   // Set the well ceilings apart from the lighter passage behind the

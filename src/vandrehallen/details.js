@@ -315,6 +315,8 @@ function buildNaveScreens({box,cyl,cream,white},guardPier){
       else box(m,u,y,v,w,h,d)
     }
     for(const [m,y,h,d] of [
+      // Turn the plaster soffit around the opening below the stone sill.
+      [white,6.54,.04,.54],[cream,6.57,.02,.58],[white,6.59,.02,.62],
       [stone,6.65,.10,.55],[cream,6.735,.07,.63],[reveal,6.79,.04,.65],
       [white,6.84,.06,.71],[rail,6.895,.05,.66],[stone,6.97,.10,.6],
       [cream,8.005,.09,.62],[reveal,8.07,.04,.64],[rail,8.13,.08,.69],

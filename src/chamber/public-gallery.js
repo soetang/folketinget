@@ -1,4 +1,4 @@
-import {galleryBack,galleryPlaces} from './gallery-seats.js'
+import {galleryPlaces} from './gallery-seats.js'
 import {tintedSurface} from '../render/mesh-surface.js'
 import * as T from 'three'
 
@@ -77,12 +77,26 @@ function cushionPoint(j,w,d,r){
 
 // Rounded seat sections: darker roll under the seam, softly crowned top.
 function seatCushion(){
- const vertices=[],colors=[],faces=[]
- const rings=[
+ return upholstery([
   [.398,.239,.214,.051,.37],[.422,.26,.24,.062,.68],
   [.43,.262,.241,.062,.46],[.437,.263,.244,.064,.85],
   [.473,.255,.237,.068,1],[.493,.224,.205,.07,1],[.5,.143,.126,.06,1]
- ]
+ ])
+}
+
+// Sweep the same rolled edge round the upright pad. The narrow dark
+// groove lies between the rear boxing and the rounded face.
+function backCushion(){
+ return upholstery([
+  [-.036,.205,.197,.038,.52],[-.029,.227,.212,.04,.74],
+  [-.009,.231,.215,.041,.86],[.004,.229,.213,.041,.45],
+  [.01,.232,.217,.042,.94],[.037,.224,.211,.045,1],
+  [.052,.196,.185,.049,1],[.06,.132,.11,.047,1]
+ ]).rotateX(-P/2)
+}
+
+function upholstery(rings){
+ const vertices=[],colors=[],faces=[]
  for(const [k,[h,w,d,r,shade]] of rings.entries()){
   for(let j=0;j<16;j++){
    const [x,z]=cushionPoint(j,w,d,r)
@@ -98,10 +112,15 @@ function seatCushion(){
  return tintedSurface(vertices,colors,faces)
 }
 
-// Rear 2013: continuous runs of brown backs. Keep the low crest and
-// original seat crown so seated sightlines and visitor poses still fit.
+// Rear 2013: chestnut backs above the murals. The open green chairs
+// belong to the side banks. Keep the .50 seat crown and low crest.
 function buildSeating({box,obj,shadow},chamberFinish){
- const back=galleryBack()
+ const back=backCushion()
+ // Raked stiles overlap the rear knees and cradle the pad at its widest.
+ const stile=new T.ExtrudeGeometry(new T.Shape(points([
+  [.164,.367],[.214,.367],[.285,.914],[.281,.939],
+  [.262,.948],[.245,.936],[.195,.552]
+ ])),{depth:.034,bevelSize:.003,bevelThickness:.003,bevelSegments:1}).translate(0,0,-.017)
  // One swept knee and tapered ankle, turned out to the front and rear.
  const leg=new T.ExtrudeGeometry(new T.Shape(points([
   [.009,.003],[.034,.003],[.012,.154],[.019,.257],[.037,.331],
@@ -115,12 +134,14 @@ function buildSeating({box,obj,shadow},chamberFinish){
   for(const [i,u] of galleryPlaces.entries()){
    const x=side*u,m=leather[(i*7+row+(side+1))%3]
    shadow(x,z,.88,.77,y+.003)
-   box(chamberFinish.edge,x,y+.378,z-.02,.51,.054,.46)
+   box(chamberFinish.walnut,x,y+.393,z-.021,.49,.032,.455)
+   box(chamberFinish.edge,x,y+.364,z-.216,.45,.048,.03)
    obj(cushion,m,x,y,z-.022,1,1,1)
-   box(chamberFinish.walnut,x,y+.663,z+.253,.533,.532,.076,0,.11)
-   obj(back,0x855339,x,y+.46,z+.16,1.055,1.21,.85,0,.11)
+   obj(back,m,x,y+.75,z+.235,1,1,1,0,.11)
    for(const s of [-1,1]){
     const foot=x+s*.226
+    box(chamberFinish.edge,foot,y+.364,z-.014,.032,.048,.392)
+    obj(stile,chamberFinish.walnut,foot,y,z,1,1,1,-P/2)
     obj(leg,chamberFinish.edge,foot,y,z-.208,1,1,1,P/2)
     obj(leg,chamberFinish.edge,foot,y,z+.183,1,1,1,-P/2)
    }

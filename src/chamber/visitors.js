@@ -1,3 +1,4 @@
+import {seatedHead} from '../actors/people.js'
 import {galleryPlaces,occupied} from './gallery-seats.js'
 import * as T from 'three'
 
@@ -9,6 +10,7 @@ const {cream,white,brass,glow,walnut}=timber
 
 flush()
 batch.scene=publicGallery
+const complexion=new T.MeshStandardMaterial({vertexColors:true,roughness:.83})
 
 // Public gallery, local measurements in metres; the caller batches these into hall.
 function galleryVisitor(x,y,z,t,i){
@@ -34,12 +36,14 @@ function galleryVisitor(x,y,z,t,i){
     oval(m,(a+e)/2,(b+f)/2,(d+g)/2,width,hypot(dx,dy,dz)/2+width*.48,depth,atan2(dx,dz),atan2(hypot(dx,dz),dy))
   }
   // The vertical radius turns a horizontal section up around the knee.
-  function profile(rows,sides=16,phase=0){
+  function profile(rows,sides=16,phase=0,shape){
     const vertices=[],faces=[]
     rows.forEach(([b,u,v,d,rise=0],k)=>{
       for(let j=0;j<sides;j++){
         const a=(j+phase)*2*P/sides,n=k*sides+j,q=k*sides+(j+1)%sides
-        vertices.push(sin(a)*u,b-cos(a)*rise,d+cos(a)*v)
+        const p=[sin(a)*u,b-cos(a)*rise,d+cos(a)*v]
+        if(shape)shape(p,a,k)
+        vertices.push(...p)
         if(k)faces.push(n-sides,q-sides,n,n,q-sides,q)
       }
     })
@@ -49,8 +53,32 @@ function galleryVisitor(x,y,z,t,i){
     return g
   }
   const geo=galleryVisitor.geo??={
-    body:profile([[.014,.01,.01,0],[.05,.17,.126,0],[.105,.171,.128,0],[.21,.15,.111,0],[.395,.176,.129,0],[.485,.19,.107,0],[.525,.155,.09,0],[.565,.065,.065,0],[.57,.01,.01,0]]),
-    face:profile([[-.116,.016,.018,-.042],[-.103,.044,.05,-.029],[-.067,.066,.079,-.012],[-.02,.079,.095,0],[.035,.08,.096,.003],[.084,.066,.079,.008],[.113,.036,.047,.01],[.119,.002,.003,.01]]),
+    body:profile([[.014,.01,.01,0],[.05,.17,.126,0],[.105,.171,.128,0],[.18,.158,.118,0],
+      [.197,.15,.11,0],[.22,.156,.118,0],[.255,.15,.11,0],[.395,.176,.129,0],
+      [.485,.19,.107,0],[.525,.155,.09,0],[.565,.065,.065,0],[.57,.01,.01,0]],24,0,(p,a,k)=>{
+        const gather=sin(a*5+k*.46)+.66*cos(a*8-k*.25)
+        const ease=sin(a)**2*(k<7?.006:.003)
+        p[0]+=sin(a)*ease*gather;p[2]+=cos(a)*ease*gather
+        p[1]+=ease*(2*sin(a+k)+gather)
+      }),
+    collar:profile([[-.038,.089,.084,0],[-.016,.087,.082,0],[-.011,.081,.077,0],
+      [.007,.08,.075,0],[.011,.076,.071,0],[.008,.056,.055,0]],20,0,(p,a)=>{
+        p[1]+=.019*cos(a)+.004*sin(3*a)
+      }),
+    // Shape the shirt and folded revers in the same tilted frame as the coat.
+    bib:profile([[.297,.004,.004,-.122],[.395,.043,.009,-.126],[.485,.064,.012,-.104],
+      [.525,.061,.013,-.089],[.555,.038,.013,-.068]],12),
+    lapels:[-1,1].map(side=>profile([[.296,.002,.003,-.124],[.395,.024,.009,-.123],[.474,.031,.011,-.104],
+      [.492,.019,.01,-.102],[.499,.031,.008,-.099],[.54,.014,.009,-.081],
+      [.555,.007,.006,-.067]],10,0,(p,a,k)=>{
+        p[2]+=side*p[0]*.37
+        p[0]+=side*[.003,.042,.071,.066,.078,.067,.053][k]
+      })),
+    sleeve:profile([[-.025,.028,.03,0],[0,.042,.042,0],[.013,.044,.044,0],[.016,.041,.041,0],
+      [.024,.047,.046,0],[.055,.052,.047,0],[.083,.049,.045,0],[.135,.059,.054,0],
+      [.18,.055,.051,0],[.201,.06,.053,0],[.228,.054,.05,0],[.25,.04,.04,0]],12,0,(p,a,k)=>{
+        if(k>4)p[1]+=.009*sin(a+k)
+      }),
     // Cuff to hip in one sweep. The inside bend clears the cushion roll;
     // the thigh rests on its .50 m crown. Shoes start on the row carpet.
     trousers:profile([
@@ -62,18 +90,17 @@ function galleryVisitor(x,y,z,t,i){
     shoe:profile([
       [.001,.065,.146,-.394],[.02,.068,.15,-.394],[.057,.064,.142,-.391],
       [.079,.054,.062,-.336],[.118,.044,.047,-.332]
-    ],8,.5),
-    rim:new T.TorusGeometry(1,.078,4,14)
+    ],8,.5)
   }
   function dressVisitor(){
     const tilt=-atan2(lean,.51*h)
     put(geo.body,coat,0,.49,.085,w,h/cos(tilt),w,0,tilt)
     oval(pants,0,.5725,.036,.178*w,.072,.148)
     oval(skin,0,neck,back-.019,.054,.093,.055)
-    oval(jacket?cloth:coat,0,neck-.018,back-.01,.082,.038,.079)
+    put(geo.collar,jacket?cloth:coat,0,neck-.012,back-.014,1,1,1,0,tilt)
     if(jacket){
-      oval(cloth,0,shoulder-.071,back-.106*w,.066,.146*h,.025,0,tilt)
-      for(const a of [-1,1])block(coat,a*.061,shoulder-.072,back-.124*w,.046,.215*h,.016,0,tilt,-a*.36)
+      put(geo.bib,cloth,0,.49,.085,w,h/cos(tilt),w,0,tilt)
+      for(const lapel of geo.lapels)put(lapel,coat,0,.49,.085,w,h/cos(tilt),w,0,tilt)
       for(let k=0;k<3;k++)oval(ink,0,shoulder-.214-k*.062,back-.118*w+lean*(.42+.12*k),.007,.007,.005)
     }else if(i%3===0){
       oval(coat,0,shoulder-.025,back+.081,.143,.082,.075)
@@ -88,33 +115,11 @@ function galleryVisitor(x,y,z,t,i){
   }
   const pitch=pose==='paper'?-.44:-.1-r()*.18
   const headY=neck+.112,headZ=back-.052
-  function head(g,m,a,b,d,u,v,l,roll=0){
-    const f=d*cos(pitch)+b*sin(pitch)
-    put(g,m,a*cos(turn)+f*sin(turn),headY+b*cos(pitch)-d*sin(pitch),headZ+f*cos(turn)-a*sin(turn),u,v,l,turn,pitch,roll)
-  }
-  const detail=(...args)=>head(sphere,...args)
   function faceAndHair(){
-    head(geo.face,skin,0,0,0,1,1,1)
-    detail(skin,0,-.023,-.094,.012,.026,.014)
-    detail(0x965f53,0,-.062,-.091,.021,.003,.0025)
-    detail(hair,0,.034,.044,.085,.092,.068)
-    if(style!=='thin'){
-      detail(hair,0,.083,.001,.087,.053,.104)
-      if(style!=='crop')detail(hair,.025,.076,-.06,.062,.032,.048,-.31)
-    }
-    if(style==='bun')detail(hair,0,.093,.104,.053,.051,.056)
-    if(style==='long'||style==='bob')detail(hair,0,style==='long'?-.091:-.034,.079,.102,style==='long'?.22:.139,.054)
-  }
-  function faceDetails(a){
-    detail(skin,a*.077,-.019,.001,.014,.025,.016)
-    detail(hair,a*.071,.036,.008,.016,.049,.058)
-    if(style==='long'||style==='bob')detail(hair,a*.081,-.042,.002,.023,style==='long'?.167:.093,.054,a*.063)
-    detail(ink,a*.032,-.009,-.088,.011,.0036,.003)
-    detail(0x594338,a*.034,.007,-.087,.018,.0036,.003,-a*.1)
-    if(glasses){
-      head(geo.rim,ink,a*.034,-.01,-.104,.025,.018,.022)
-      head(cube,ink,a*.059,-.005,-.05,.004,.004,.11)
-    }
+    const look={skin,hair,glasses,coat,receding:style==='thin',phase:i*2.4,rest:turn,breadth:w,
+      slim:style==='bun'||style==='bob'||style==='long',longHair:style==='bob'||style==='long',
+      style:style==='bob'?2:style==='bun'||style==='part'?1:0}
+    put(seatedHead(look),complexion,0,headY,headZ,1,1,1,turn,pitch)
   }
   function seatedLeg(a){
     // Stagger the feet without changing either heel's height.
@@ -134,7 +139,8 @@ function galleryVisitor(x,y,z,t,i){
     const [wrist,palm]=handPose(a,raised)
     oval(coat,a*.155*w,shoulder-.035,back,.067*w,.064,.082)
     limb(coat,[a*.154*w,shoulder-.004,back],elbow,.064*w)
-    limb(coat,elbow,wrist,.054*w,.048)
+    const dx=elbow[0]-wrist[0],dy=elbow[1]-wrist[1],dz=elbow[2]-wrist[2]
+    put(geo.sleeve,coat,...wrist,w,hypot(dx,dy,dz)/.25,w,atan2(dx,dz),atan2(hypot(dx,dz),dy))
     oval(coat,...elbow,.055,.055,.055)
     limb(skin,wrist,palm,.031,.023)
     oval(skin,...palm,.036,.022,.036)
@@ -149,9 +155,7 @@ function galleryVisitor(x,y,z,t,i){
   dressVisitor()
   readingPaper()
   faceAndHair()
-  if(glasses)head(cube,ink,0,-.006,-.104,.022,.003,.003)
   for(const a of [-1,1]){
-    faceDetails(a)
     seatedLeg(a)
     arm(a)
   }

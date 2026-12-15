@@ -8,7 +8,7 @@ export function occupied(side,row,i){
  return i>=2&&(row*19+i*7+side*3)%11<4
 }
 
-// A short upholstered back with rounded shoulders, shared by both tiers.
+// A short upholstered back with rounded shoulders for the compressed lower tier.
 export function galleryBack(){
  const pad=new T.Shape()
  pad.moveTo(-.25,0);pad.lineTo(-.25,.36)

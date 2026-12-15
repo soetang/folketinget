@@ -103,13 +103,9 @@ function skinBuilder(mesh){
     })
   }
 
-  function bind(chest,limbs){
-    const g=mesh.geometry
-    for(const [name,data,size] of [['position',pos,3],['color',rgb,3],['uv',uv,2],['skinWeight',weights,4]])
-      g.setAttribute(name,new T.Float32BufferAttribute(data,size))
-    // Joint slots are unsigned, unnormalized integers (0–12 on this rig).
-    const Joints=bones.length<=256?T.Uint8BufferAttribute:T.Uint16BufferAttribute
-    g.setAttribute('skinIndex',new Joints(joints,4))
+  function surface(g){
+    g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+    g.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
     g.setIndex(idx);g.computeVertexNormals()
     // UVs wrap on the centre front. Share the normals there, including across the face.
     const normals=g.attributes.normal,v0=new T.Vector3(),v1=new T.Vector3()
@@ -118,6 +114,15 @@ function skinBuilder(mesh){
       v0.fromBufferAttribute(normals,l).add(v1.fromBufferAttribute(normals,r)).normalize()
       normals.setXYZ(l,v0.x,v0.y,v0.z);normals.setXYZ(r,v0.x,v0.y,v0.z)
     }
+  }
+  function bind(chest,limbs){
+    const g=mesh.geometry
+    surface(g)
+    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+    g.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4))
+    // Joint slots are unsigned, unnormalized integers (0–12 on this rig).
+    const Joints=bones.length<=256?T.Uint8BufferAttribute:T.Uint16BufferAttribute
+    g.setAttribute('skinIndex',new Joints(joints,4))
     mesh.bind(new T.Skeleton(bones))
     mesh.boundingSphere=new T.Sphere(new T.Vector3(0,900,0),1100)
     mesh.castShadow=false;mesh.receiveShadow=true
@@ -149,7 +154,7 @@ function skinBuilder(mesh){
       rgb[i+2]*=1-.055*flush-.67*shadow
     }
   }
-  return {bone,cut,oval,piping,bind,complexion}
+  return {bone,cut,oval,piping,bind,complexion,surface}
 }
 
 // Tailored waist, folded hems, dropped shoulders and a raised collar.
@@ -715,6 +720,38 @@ function buildLimbs({bone,cut},hip,chest,{shoulder,breadth,pack,coat,skin,pants,
   return limbs
 }
 
+// A short horseshoe fading into the scalp above the ears. Follow the
+// actual cranial sections so the exposed dome has no second shell.
+function recedingHair({cut},head,hair,skull){
+  const rows=skull.filter(([y])=>y>=1556&&y<=1736)
+  cut(head,hair,0,rows,36,(p,s,f,r,q)=>{
+    const edge=1709-46*f-17*s*s+3*sin(7*q)
+    const nape=1558+69*T.MathUtils.smoothstep(f,-.94,0)
+    const band=min(p[1]-nape,edge-p[1],(.43-f)*115)
+    const grain=cos(15*q+.29*r)+.45*sin(9*q-.34*r)
+    const lift=T.MathUtils.clamp(band*.48,-12,6)+grain
+    p[0]+=s*lift;p[2]+=f*lift+max(0,f)*s*s*12
+    p[3]*=.87+.25*grain
+  })
+}
+
+function modelHead(builder,head,look){
+  const skull=sculptSkull(builder,head,look)
+  facialFeatures(builder,head,look)
+  builder.complexion(head,look)
+  if(look.receding)recedingHair(builder,head,look.hair,skull)
+  else combHair(builder,head,look,skull)
+}
+
+// Static cast of the same head, without a skeleton or an animation callback.
+// Centre the millimetre bind coordinates on the gallery's head pivot, facing -Z.
+export function seatedHead(look){
+  const builder=skinBuilder(),g=new T.BufferGeometry()
+  modelHead(builder,{slot:0},look)
+  builder.surface(g)
+  return g.translate(0,-1629,-27).rotateY(P).scale(.001,.001,.001)
+}
+
 // Only the finished rig survives construction. The builder owns all scratch arrays.
 function buildRig(cloth,rand,speaker){
   const root=new T.Group(),mesh=new T.SkinnedMesh(new T.BufferGeometry(),cloth)
@@ -724,10 +761,7 @@ function buildRig(cloth,rand,speaker){
   const look=chooseLook(rand,speaker)
   cut(hip,look.pants,0,[[847,156,95,-7],[914,192,132,-10],[1025,168,113]],16)
   tailorCoat(builder,chest,look,speaker)
-  const skull=sculptSkull(builder,head,look)
-  facialFeatures(builder,head,look)
-  builder.complexion(head,look)
-  combHair(builder,head,look,skull)
+  modelHead(builder,head,look)
   const limbs=buildLimbs(builder,hip,chest,look)
   builder.bind(chest,limbs)
   return {root,mesh,hip,chest,head,limbs,look}

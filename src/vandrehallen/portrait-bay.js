@@ -77,6 +77,8 @@ function buildLandstingEntrance({box,obj,paint,face},{cream,walnut,oak,brass},{w
   })
   face(new T.MeshStandardMaterial({map:inscription}),42.12,4.61,0,3.45,.665,-P/2)
   box(brass,42.5,.035,0,.088,.012,3.4)
+  const moulding=entrancePanels()
+  const enamel=new T.MeshStandardMaterial({color:cream,vertexColors:true})
   // The pale faces open onto the landing, oak backs toward the walls.
   for(const {s,r,x,z} of landstingLeaves){
     function panel(m,y,d,w,h,b){
@@ -84,11 +86,40 @@ function buildLandstingEntrance({box,obj,paint,face},{cream,walnut,oak,brass},{w
     }
     panel(oak,2,0,1.09,3.88,.08)
     panel(cream,2,.04,1.086,3.876,.012)
-    for(const [y,h] of [[.64,.73],[2.442,2.416]]){
-      panel(ashlar,y,.049,.826,h,.013)
-      panel(cream,y,.055,.741,h-.085,.013)
-    }
+    obj(moulding,enamel,z+18.5,0,41-x,1,1,1,s>0?r+P:r)
   }
+}
+
+// Sweep a single section around each field. Adjacent runs share the
+// mitre line but keep separate normals, including at the short bottom panel.
+function entrancePanels(){
+  const positions=[],colours=[],indices=[]
+  const profile=[
+    [0,.045,.72],[.003,.054,.92],[.007,.058,1],[.012,.058,1],
+    [.017,.054,.8],[.019,.05,.54],[.024,.05,.54],[.038,.059,.92],[.0425,.0615,1]
+  ]
+  function quad(...points){
+    const i=positions.length/3
+    for(const [x,y,z,k] of points){
+      positions.push(x,y,z)
+      colours.push(k,k,k)
+    }
+    indices.push(i,i+1,i+2,i,i+2,i+3)
+  }
+  for(const [y,h] of [[.64,.73],[2.442,2.416]]){
+    let outer
+    for(const [inset,d,k] of profile){
+      const x=.413-inset,b=h/2-inset
+      const ring=[[-x,y-b,d,k],[x,y-b,d,k],[x,y+b,d,k],[-x,y+b,d,k]]
+      if(outer)for(let i=0;i<4;i++){
+        const j=(i+1)%4
+        quad(outer[i],outer[j],ring[j],ring[i])
+      }
+      outer=ring
+    }
+    quad(...outer)
+  }
+  return tintedSurface(positions,colours,indices)
 }
 
 function buildTwinVaults({obj,face},{head,vault,groins,bayPlaster},{mosaic}){
@@ -234,10 +265,14 @@ function buildBayWalls(geometry,timber,rooms,arcade,floor,lunettes){
   field(42.49,3.27,-P/2,3.06,{jamb:true})
   // One broad panel between the hall-side respond and the passage jamb.
   field(33.455,4.8,P,1.91)
-  field(35.73,4.8,P,2.64,{n:1})
+  // End the wall courses at the finished face of each clock reveal.
+  // The plaster axes are 260 mm beyond the wall ends, not 270.
+  const clockEnd=front=>front-.26
+  field(35.73,4.8,P,2.64,{n:1,left:clockEnd})
   buildBayGrilles(geometry,arcade)
-  field(40.975,4.8,P,3.05)
-  for(const s of [-1,1])field(clockAxis+s*1.46,4.748,-s*P/2,.432)
+  field(40.975,4.8,P,3.05,{right:clockEnd})
+  for(const s of [-1,1])field(clockAxis+s*1.46,4.748,-s*P/2,.432,
+    s>0?{left:.002}:{right:.002})
   buildPosts()
   buildClockPassage(geometry,timber,arcade,floor)
   buildLandstingReadingRoom(geometry,timber,rooms,lunettes)
@@ -256,7 +291,7 @@ function buildBayWalls(geometry,timber,rooms,arcade,floor,lunettes){
 
   // Each room-facing finish starts on its wall axis. Run the brick and
   // floral frieze at a fixed scale through the raised oak returns.
-  function field(u,v,r,w,{span=w,n=Math.max(1,Math.round(span/1.26)),jamb}={}){
+  function field(u,v,r,w,{span=w,n=Math.max(1,Math.round(span/1.26)),jamb,left,right}={}){
     const s=Math.sin(r),c=Math.cos(r)
     function course(m,x,y,d,b,h,t){
       box(m,u+s*d+c*x,y,v+c*d-s*x,b,h,t,r)
@@ -270,8 +305,13 @@ function buildBayWalls(geometry,timber,rooms,arcade,floor,lunettes){
     const [centre,width]=dadoSpan(v,w,jamb)
     for(const [m,lo,hi,front] of [[walnut,.03,.184,.344],[edge,.184,.268,.331],
       [oakField,.268,1.097,.2935],[panelOak,1.097,1.1905,.337],[edge,1.1905,1.2255,.36],
-      [lime,1.4945,1.5295,.311],[ashlar,1.53,1.546,.29]])
-      course(m,centre,(lo+hi)/2,(.27+front)/2,width,hi-lo,front-.27)
+      [lime,1.4945,1.5295,.311],[ashlar,1.53,1.546,.29]]){
+      // Butt returns against the back of the through course. Keep the
+      // panel centres fixed and leave the plaster/frieze span alone.
+      const extend=end=>lo>=1.2255?0:typeof end==='function'?end(front):end??0
+      const l=extend(left),r=extend(right)
+      course(m,centre+(r-l)/2,(lo+hi)/2,(.27+front)/2,width+l+r,hi-lo,front-.27)
+    }
     const step=span/n
     for(let j=0;j<n;j++){
       const x=(j+.5)*step-w/2
@@ -281,18 +321,25 @@ function buildBayWalls(geometry,timber,rooms,arcade,floor,lunettes){
     }
   }
 
+  function postEnd(ends,r){
+    return ends.includes(r)?front=>front+.085-.36:0
+  }
+
   function buildPosts(){
     // Wrap the post on all four faces. The smaller projecting responds
     // return into the long walls with the same cap and dado.
     for(const [u,ends] of [[34.6,[P/2]],[mid,[P/2,-P/2]],[42.2,[-P/2]]]){
-      for(const r of [0,P,...ends]){
-        field(u+.085*Math.sin(r),post+.085*Math.cos(r),r,.72)
-      }
+      const left=postEnd(ends,-P/2),right=postEnd(ends,P/2)
+      field(u,post+.085,0,.72,{left,right})
+      field(u,post-.085,P,.72,{left:right,right:left})
+      for(const r of ends)field(u+.085*Math.sin(r),post,r,.72,{left:-.005,right:-.005})
       cap(u,post)
       shadow(u,post,1.8,1.8)
     }
-    field(34.05,4.545,P,.72)
-    for(const a of [-1,1])field(34.05+a*.088,4.418,a*P/2,.3)
+    const end=front=>front+.088-.36
+    field(34.05,4.545,P,.72,{left:end,right:end})
+    for(const a of [-1,1])field(34.05+a*.088,4.418,a*P/2,.3,
+      a>0?{right:-.007}:{left:-.007})
     cap(34.05,4.53)
     cap(34.6,-12)
     for(const v of [-12,4.53])cap(42.2,v)

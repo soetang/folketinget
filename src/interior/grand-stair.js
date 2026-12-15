@@ -139,14 +139,19 @@ function rail(x,y,z,X,Y,Z,closed=false){
  const point=(t,[v,h,l])=>{
   const crown=Math.max(0,(h-.99)/.083)
   const ridge=(h-1.055)/.012
-  const light=l*(.86+.68*crown+.27*Math.exp(-ridge*ridge))
+  const glint=Math.exp(-((t/run-.55)**2)/.022)
+  const light=l*(.86+(.68+.46*glint)*crown+.27*Math.exp(-ridge*ridge))
   return [x+dx*t-dz*v,y+k*t+h,z+dz*t+dx*v,t,h+v,light]
  }
  function sweep(profile,from=.078,to=run-.095){
   const outline=[...profile,...profile.slice().reverse().map(([v,h,l])=>[-v,h,l])]
   for(let i=0;i<outline.length;i++){
    const a=outline[i],b=outline[(i+1)%outline.length]
-   carving.quad(point(from,a),point(from,b),point(to,b),point(to,a))
+   const cuts=k&&a[1]>=.99&&b[1]>=.99?[from,.32*run,.55*run,.78*run,to]:[from,to]
+   for(let j=1;j<cuts.length;j++){
+    const u=cuts[j-1],v=cuts[j]
+    carving.quad(point(u,a),point(u,b),point(v,b),point(v,a))
+   }
   }
  }
  sweep([[-.101,k?-.19:-.011,.56],[-.101,.153,.86],[-.095,.169,.48],
@@ -193,10 +198,10 @@ function guardTop(carving,{cyl},{honey},Z,dir,side,lip){
  function face(...points){
   carving.quad(...(side===dir?points.reverse():points))
  }
- function station(u,plan){
+ function station(u,plan,glint=0){
   const ring=section.map(([v,h,l])=>{
    const [x,s]=plan(v)
-   return [x,6.03+h,Z(s),u,v+h,l]
+   return [x,6.03+h,Z(s),u,v+h,l+glint*Math.max(0,(h-1.056)/.022)]
   })
   if(last)for(let i=0;i<ring.length;i++){
    const j=(i+1)%ring.length
@@ -212,6 +217,14 @@ function guardTop(carving,{cyl},{honey},Z,dir,side,lip){
    const r=.114
    return [lip+side*(v-r+r*Math.sin(a)),start-v+r-r*Math.cos(a)]
   })
+ }
+ // Narrow pools of window light along the polished top only.
+ for(let i=0;i<4;i++){
+  const s=start+1.75+3.5*i
+  for(const [offset,light] of [[-.94,0],[-.17,.48],[0,.91],[.52,0]]){
+   const t=s+offset
+   station(2.15+t,v=>[lip+side*v,t],light)
+  }
  }
  // Q-pict-stair-head: flare over the wider post and roll the
  // moulding round both exposed corners, flush with the long top.
@@ -587,8 +600,8 @@ function course(s,top,depth,step){
  const profile=step?[
   [0,-h,.34],[.017,-h+.011,.52],[.017,-h+.037,.82],
   [.017,-.071,.77],[.017,-.055,.33],[.003,-.047,.47],
-  [.001,-.043,.97],[.001,-.006,.98],[.006,0,1.25],
-  [.027,0,1.02],[depth-.075,0,.93],[depth-.016,0,.66],[depth,0,.38]
+  [.001,-.043,.97],[.001,-.006,1.14],[.006,0,1.73],
+  [.018,0,1.54],[.043,0,1.02],[depth-.075,0,.93],[depth-.016,0,.66],[depth,0,.38]
  ]:[[0,0,.68],[.026,0,.99],[depth-.075,0,1],[depth,0,.42]]
  const pt=([x,weight],[t,v,l])=>[x,top+v,s+t,x*1.25,(s+t+v)*1.25,l*weight]
  function band(cols){
@@ -656,8 +669,11 @@ function apronSlabs(){
  const slabs=relief()
  function course(s,y,w,d){
   const edge=w/2+.006
-  const rim=[[-.004,-.042,.44],[-.014,-.034,.72],[-.014,-.007,.96],[-.007,0,1.28]]
-  const section=[...rim,[.025,0,1.06],[d-.065,0,.98],[d,0,.61],[d,-.042,.46],rim[0]]
+  const rim=[[-.004,-.042,.44],[-.014,-.034,.72],[-.014,-.007,1.16],[-.007,0,1.91]]
+  // Same stone around the exposed ends. Let the worn lip fade
+  // into the tread, with a short contact shadow at the next riser.
+  const section=[...rim,[.008,0,1.62],[.035,0,1.01],[d-.065,0,.96],
+   [d-.014,0,.55],[d,0,.34],[d,-.042,.46],rim[0]]
   const point=(x,[t,v,l])=>[x,y+v,s+t,x*1.25,(s+t+v)*1.25,l*(1-.18*(x/edge)**4)]
   const cols=[-edge,-1.51,0,1.51,edge]
   for(let i=1;i<section.length;i++){
@@ -754,6 +770,22 @@ function apronRail(g,brass,Z,side){
  box(brass,X(2.17),crest+.81,Z(-.095),.092,.114,.022)
 }
 
+// Q-pict-foyer-arch: the standards light the plaster on the sides
+// of the openings. Crop the existing radial falloff at the cheek ends
+// and spring course, keeping its centre opposite the pear bulbs.
+function cheekLight({obj},wash){
+ const spill=relief()
+ for(const dir of [-1,1])for(const side of [-1,1]){
+  const point=(s,y)=>[41+side*2.328,y,-18.5+dir*(8.5+s),
+   .5+(s-lampRun)/2.1,.5+(y-crest-2.101)/2.1,1]
+  const corners=[point(-1.51,2.25),point(-.11,2.25),point(-.11,3.524),point(-1.51,3.524)]
+  spill.quad(...(side===dir?corners:corners.reverse()))
+ }
+ const light=wash.clone()
+ light.opacity=.38
+ obj(spill.finish(),light,0,0,0,1,1,1)
+}
+
 function approach(g,timber,stone,wash,Z,panel){
  const {obj,box,cyl,orb,face,shadow}=g
  const {brass,glow}=timber
@@ -801,6 +833,7 @@ const wood=joinery(geometry,finishes),{carving,newel,rail}=wood
 const {wells,plaster,wash}=stairWalls(geometry,timber,rooms,finishes,wood)
 const flight=stoneFlight(),soffit=foldedSoffit()
 approachSteps(geometry,border,graphite)
+cheekLight(geometry,wash)
 for(const dir of [-1,1]){
  const Z=s=>-18.5+dir*(8.5+s)
  obj(flight,graphite,41,0,Z(0),1,1,1,dir===1?0:P)
