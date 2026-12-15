@@ -185,8 +185,7 @@ function deskJoinery({obj},chamberFinish){
    indices.push(start+c,start+b,start+a)
  }
  bowedDesks(sweep)
- clerksCounter(sweep)
- stairEnclosure(sweep)
+ for(const side of [-1,1])daisCounter(sweep,side)
  bookStops(sweep)
  const joinery=relief.finish()
  const timber=new T.MeshStandardMaterial({map:chamberFinish.oak.map,color:0xb17440,
@@ -256,34 +255,26 @@ function counterPaths(left,right,z){
  return {outer,apron,returnPath}
 }
 
-function clerksCounter(sweep){
- // The shared counter stands outside the left landing. A hollow apron
- // leaves space under the desktop for knees, shoes and the raised rests.
- const {outer,apron,returnPath}=counterPaths(-6.14,-3.555,-2.99)
- sweep(outer,[[0,0,.37],[.075,0,.79],[.09,.012,1.22],[.108,0,.88],
+function daisCounter(sweep,side){
+ // The two oak fronts flank the steps at equal height. The right
+ // enclosure is empty in the October 2025 chamber photographs.
+ const left=side<0?-6.14:3.555,right=side<0?-3.555:6.14
+ const {outer,apron,returnPath}=counterPaths(left,right,-2.99)
+ sweep(outer,[
+  [0,0,.37],[.075,0,.79],[.09,.012,1.22],[.108,0,.88],
   [.458,0,.86],[.48,0,1.07]])
  sweep(apron,[
   [.48,0,.85],[counter-.128,0,.92],[counter-.108,.015,1.23],
   [counter-.09,0,.66],[counter+.111,0,.99],[counter+.127,.012,1.24],
   [counter+.148,.012,1.43]])
- sweep(returnPath(.055,-3.205),[[counter-.053,0,.54],[counter-.012,0,.94],[counter,0,1.21]])
-}
-
-function stairEnclosure(sweep){
- // R-desks1: about 3½ tread widths beyond the speaker's stair. Pull
- // the bead back to z=-3.40 to keep the passage behind the ministers.
- const {apron}=counterPaths(3.575,5.685,-3.595)
- sweep(apron,[
-  [0,0,.32],[.074,0,.76],[.09,.012,1.22],[.108,0,.81],[.18,0,.94],
-  [1.453,0,.96],[1.497,0,.57],[1.512,.015,1.14],[1.526,.015,1.39],
-  [1.541,0,.71],[1.568,0,.97],[1.724,0,.98],[1.739,0,.6],
-  [1.753,.012,1.16],[1.768,.012,1.44],[1.776,.006,1.53]
- ])
- // The higher ledge spans the two returns, leaving the well open.
- sweep([[3.45,-3.85,.89],[5.81,-3.85,.89],[5.81,-3.94,.72,0,0],[3.45,-3.94,.72,0,0]],[
-  [0,0,.3],[1.72,0,.52],[1.795,0,.88],[1.816,.014,1.21],[1.83,0,.54],
+ // The back rail is higher than the curved front and spans the returns.
+ const l=left-.125,r=right+.125
+ sweep([[l,-3.89,.89],[r,-3.89,.89],[r,-3.94,.72,0,0],[l,-3.94,.72,0,0]],[
+  [.48,0,.3],[1.72,0,.52],[1.795,0,.88],[1.816,.014,1.21],[1.83,0,.54],
   [1.858,.011,.92],[1.873,.034,1.18],[1.898,.034,1.36],[1.91,.023,1.49]
  ])
+ if(side<0)sweep(returnPath(.055,-3.205),[
+  [counter-.053,0,.54],[counter-.012,0,.94],[counter,0,1.21]])
 }
 
 function bookStops(sweep){

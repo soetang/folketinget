@@ -267,3 +267,23 @@ function checkPressOpening() {
   }
 }
 checkPressOpening()
+
+// Both curved oak fronts flank the steps, even when only the left
+// counter is staffed. Check the bead, the clear aisle and both returns.
+function checkDaisCounters(){
+  app.visit(5)
+  hall.updateMatrixWorld(true)
+  const oak=hall.children.filter(o=>o.isMesh&&o.material.map===app.furniture.oak)
+  for(const side of [-1,1]){
+    for(const x of [3.58,4.85,6.12]){
+      const origin=hall.localToWorld(new T.Vector3(side*x,1.76,-2.4))
+      const probe=new T.Raycaster(origin,new T.Vector3(0,0,-1),0,.45)
+      const hit=probe.intersectObjects(oak,false)[0]
+      assert(hit&&Math.abs(hit.distance-.398)<.005,'missing rounded counter rim')
+      assert(!app.valid(41+side*x,-75.76),'walked into the dais counter')
+    }
+    for(let i=0;i<=120;i++)
+      assert(app.valid(41+side*(3.6+i*.025),-75.5),'blocked cross aisle below the counter')
+  }
+}
+checkDaisCounters()

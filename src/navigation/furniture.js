@@ -10,7 +10,7 @@ export function roomClearances({questionTable,memberBounds,memberScale,windowPla
     if(onSpeakerRoute(x,q))return true
     // The stone sills project to q=-3.955 and end at |x|=8.955.
     if(u>11.94||q<(u<9.20?-3.72:-3.99)||(q>9.48&&u>=1.38))return false
-    return !behindDais(x,q,u)&&!atWorkstation(x,q)
+    return !behindDais(q,u)&&!atWorkstation(x,q)
   }
 
   function atQuestionTable(u,q){
@@ -65,14 +65,13 @@ function touchesDesk(side,out,w,d){
   return Math.max(0,side-w)**2+Math.max(0,Math.abs(out)-d)**2<.23**2
 }
 
-function behindDais(x,q,u){
-  // Continue the left landing around the two-place counter.
+function behindDais(q,u){
+  // Keep the speaker route between the counters.
   if((u<2.96&&q< -1.06)||(u<3.58&&q< -1.21))return true
   // The bottom two nosings flare past the side of each landing.
   if(touchesDesk(Math.abs(u-3.06),q+1.99,.425,.28))return true
-  // Include the rounded oak enclosure and its projecting bead on the right.
-  if(touchesDesk(Math.abs(x-4.63),q+3.67,1.25,.27))return true
-  return x< -3.13&&x> -6.565&&q< -2.565
+  // Both rounded fronts project to q=-2.795, including the bead.
+  return u>3.13&&u<6.565&&q< -2.565
 }
 
 // Keep the rug and both aisles walkable between the table and tub chairs.
