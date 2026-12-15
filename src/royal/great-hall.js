@@ -316,6 +316,9 @@ function upperReturn(w,m){
  w.panel(m.marble,u,3.76,.29,1.84,.591)
 }
 
+// Keep each suspension on the centre of its ceiling rose.
+const lampOffset=4.48
+
 // Fluted Venetian bowls and scrolls, instanced together rather than
 // submitting each prism or each of the sixty candle sockets separately.
 function venetian(g){
@@ -362,11 +365,11 @@ function venetian(g){
   }
  }
  const warm=0xd4ad75,clear=0x9e9384
- lathe([[0,3.54,ivory],[.135,3.72,stone],[.047,3.89,warm],[.26,4.01,stone],
-  [.32,4.12,ivory],[.16,4.22,clear],[.23,4.48,ivory],[.14,4.61,warm],
-  [.27,4.82,stone],[.14,4.92,ivory],[.19,5.08,warm],[.11,5.32,stone],
-  [.075,5.56,ivory],[.14,5.67,stone],[.055,5.78,warm],[.082,5.93,ivory],
-  [.06,6.11,stone],[.18,6.2,warm],[0,6.38,ivory]],9)
+ lathe([[0,3.32,ivory],[.135,3.5,stone],[.047,3.67,warm],[.26,3.79,stone],
+  [.32,3.94,ivory],[.16,4.04,clear],[.23,4.3,ivory],[.14,4.43,warm],
+  [.27,4.64,stone],[.14,4.74,ivory],[.19,4.9,warm],[.11,5.14,stone],
+  [.075,5.38,ivory],[.14,5.5,stone],[.055,5.62,warm],[.082,5.82,ivory],
+  [.06,6.21,stone],[.18,6.36,warm],[0,6.54,ivory]],9)
  // Cut the pendants as two triangular pyramids meeting at the girdle.
  function drop(a,r,top,waist,tip,w){
   const n=xyz.length/3
@@ -399,13 +402,14 @@ function venetian(g){
   strip([[.05,5.81,.023,warm],[.18,5.87,.031,ivory],[.264,6,.035,clear],
    [.241,6.087,.031,ivory],[.153,6.105,.031,stone],[.13,6.035,.023,clear],
    [.172,6.002,.02,ivory]],a)
-  strip([[.104,3.73,.021,warm],[.28,3.79,.035,clear],[.41,3.93,.032,ivory],
-   [.408,4.03,.024,stone],[.354,4.076,.022,ivory],[.29,4.05,.026,clear]],a)
+  strip([[.104,3.51,.021,warm],[.28,3.57,.035,clear],[.41,3.71,.032,ivory],
+   [.408,3.81,.024,stone],[.354,3.856,.022,ivory],[.29,3.83,.026,clear]],a)
  }
- tier(24,1.005,4.44,0)
- tier(18,.72,4.81,.5)
- tier(12,.575,5.17,0)
- tier(6,.345,5.44,.5)
+ // The broad lower tier spans about 23% of the transverse pair spacing.
+ tier(24,.93,4.25,0)
+ tier(18,.66,4.6,.5)
+ tier(12,.53,4.93,0)
+ tier(6,.325,5.22,.5)
  const mesh=g.texturedTriangles(xyz,uv,idx,rgb)
  const glass=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.14,
   emissive:0xffe6bc,emissiveIntensity:.065,flatShading:true})
@@ -419,7 +423,7 @@ function venetian(g){
   depthWrite:false,side:T.DoubleSide})
  return (x,z)=>{
   g.obj(mesh,glass,x,floor,z,1,1,1)
-  for(const angle of [0,half])g.face(flare,x,floor+5.08,z,2.98,2.28,angle)
+  for(const angle of [0,half])g.face(flare,x,floor+4.87,z,2.74,2.16,angle)
   g.cyl(iron,x,floor+8,z,.024,3.64,.024,6)
   g.cyl(ivory,x,floor+9.81,z,.17,.24,.63,16)
   g.cyl(0xb79866,x,floor+9.69,z,.14,.12,.19,12)
@@ -511,13 +515,13 @@ function rose(c,x,z,r,h){
 function bayFoliage(g){
  const c=stucco(g)
  for(const s of [-1,1]){
-  rose(c,s*3.67,0,.65,9.925)
+  rose(c,s*lampOffset,0,.65,9.925)
   for(const k of [-1,1]){
    rose(c,s*4.32,k*3.4,.82,9.948)
    function stem(points){
     c.sprig(points.map(([x,z,w])=>[x*s,z*k,w]),9.997,.103)
    }
-   stem([[3.85,.31,.05],[4.14,.86,.077],[4.23,1.52,.07],[4.08,1.95,.062],
+   stem([[lampOffset-.12,.31,.05],[4.14,.86,.077],[4.23,1.52,.07],[4.08,1.95,.062],
     [3.77,2.07,.062],[3.53,1.86,.057],[3.58,1.58,.052],[3.76,1.56,.017]])
    stem([[4.19,1.34,.04],[4.62,1.73,.125],[4.92,1.68,.012]])
    stem([[4.16,1.17,.03],[4.48,1.24,.118],[4.82,1.09,.009]])
@@ -553,7 +557,7 @@ function plafond(g){
  const foliage=bayFoliage(g),cross=crossField(g)
  for(let i=-1;i<=1;i++){
   const z=Z+i*12.32,{art,rim}=i===0?centre:ends
-  for(const s of [-1,1])chandelier(X+s*3.67,z)
+  for(const s of [-1,1])chandelier(X+s*lampOffset,z)
   g.obj(rim,plaster,X,floor,z,1,1,1)
   g.obj(foliage,plaster,X,floor,z,1,1,1)
   g.obj(art,panels[i+1],X,floor+9.912,z,1,1,1)

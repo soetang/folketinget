@@ -63,14 +63,19 @@ function stoneReturns(cube){
   }
   shape.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   const shaded=new Map()
-  return put=>(m,...args)=>{
-    if(!m.isMaterial)return put(cube,m,...args) // plain painted eaves
+  return put=>(m,u,y,v,w,h,d,...args)=>{
+    if(!m.isMaterial)return put(cube,m,u,y,v,w,h,d,...args) // plain painted eaves
     if(!shaded.has(m)){
       const trim=m.clone()
       trim.vertexColors=true
       shaded.set(m,trim)
     }
-    put(shape,shaded.get(m),...args)
+    // Each ash map includes the bevel of one block. Divide the plinth
+    // before clipping it to the passage mouths, including rotated returns.
+    const n=y===.275||y===.61?Math.max(1,Math.round(w/1.1)):1
+    const width=w/n
+    for(let i=0;i<n;i++)
+      put(shape,shaded.get(m),u+(i-(n-1)/2)*width,y,v,width,h,d,...args)
   }
 }
 
@@ -1061,7 +1066,10 @@ function ridingGroundsEnd(k){
   // another 1.3 m behind it. The dressed face of its flank is at |x|=18.
   box(stone,k*40.5,12.5,25,28,25,32)
   box(stone,k*22.44,11.15,17.65,8.12,22.3,17.3)
-  endFace(k*40.5,41,28,0,[-9.7,-4.85,0,4.85,9.7])
+  endFace(k*40.5,41,28,0,[-10.1,-4.85,0,4.85,10.1])
+  // The wider outer intervals change the block count. Resume the
+  // original stone and glazing sequence on the perpendicular returns.
+  batch.seed=k<0?992552859:504455454
   endFace(k*26.5,33.65,14.7,-k*P/2,[-4.5,0,4.5])
   endFace(k*22.25,26.3,8.5,0,[k*1.25],true)
   endFace(k*18.38,17.65,17.3,-k*P/2,[-5.2,0,5.2],true)
