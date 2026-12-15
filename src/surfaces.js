@@ -24,18 +24,24 @@ function context(w, h = w, options) {
 // along the axes give either mineral clouds or long fibres and water stains.
 function field(w, h, rand, ...layers) {
   const out = new Float32Array(w * h)
+  const cell = new Uint16Array(w), mix = new Float64Array(w)
   for (const [nx, ny, gain] of layers) {
     const grid = new Float32Array(nx * ny)
     for (let i = 0; i < grid.length; i++) grid[i] = (rand() * 2 - 1) * gain
+    for (let x = 0; x < w; x++) {
+      const u = x * nx / w
+      cell[x] = Math.floor(u)
+      mix[x] = u - cell[x]
+    }
     const row = new Float32Array(nx + 1)
     for (let y = 0; y < h; y++) {
       const v = y * ny / h, top = Math.floor(v), t = v - top
       const a = top * nx, b = ((top + 1) % ny) * nx
       for (let j = 0; j < nx; j++) row[j] = grid[a+j] * (1-t) + grid[b+j] * t
       row[nx] = row[0]
-      for (let x = 0; x < w; x++) {
-        const u = x * nx / w, i = Math.floor(u)
-        out[y*w+x] += row[i] + (row[i+1] - row[i]) * (u-i)
+      for (let x = 0, p = y*w; x < w; x++, p++) {
+        const i = cell[x]
+        out[p] += row[i] + (row[i+1] - row[i]) * mix[x]
       }
     }
   }
