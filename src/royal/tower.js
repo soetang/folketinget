@@ -1,3 +1,4 @@
+import {daylight,meetingBars} from './sash.js'
 import {towerCarvings} from './state-relief.js'
 import {oval as ellipse,line as stroke,wallFrame} from './decoration.js'
 import * as T from 'three'
@@ -265,7 +266,11 @@ function torch(p){
 
 function casement(p,h,tower=false){
  const {box,gem,glass}=p,w=1.94
- box(glass,0,(h+1.12)/2,.055,w,h-1.12,.05)
+ if(tower)box(glass,0,(h+1.12)/2,.055,w,h-1.12,.05)
+ else{
+  p.g.face(p.daylight,...p.at(0,(h+1.12)/2,.08),w,h-1.12,p.a)
+  meetingBars(box,0,(h+1.12)/2,.162,w,h-1.12,h*.62)
+ }
  box(ivory,0,.6,.07,w,1.08,.085)
  for(const x of [-.94,0,.94])box(ivory,x,h/2,.12,.08,h,.09)
  for(let y=1.14;y<h;y+=.56)box(ivory,0,y,.12,w,.036,.055)
@@ -723,7 +728,7 @@ function gallery(ctx){
 
 export function buildStateRooms(geometry,timber,block){
  const atlas=studies(geometry)
- const ctx={g:geometry,carvings:towerCarvings(),timber:timber.oak,block,panel:atlas.panel,bead:new T.SphereGeometry(1,6,4),
+ const ctx={g:geometry,daylight:daylight(geometry),carvings:towerCarvings(),timber:timber.oak,block,panel:atlas.panel,bead:new T.SphereGeometry(1,6,4),
   glow:new T.MeshStandardMaterial({emissive:0xffe6bc,emissiveIntensity:2}),
   glass:new T.MeshStandardMaterial({color:0xbfcfdb,emissive:0xbecedd,emissiveIntensity:.75})}
  oval({...ctx,arm:torchArm()})

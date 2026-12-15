@@ -1,3 +1,4 @@
+import {daylight,meetingBars} from './sash.js'
 import {consoleCarving,consolePortrait,parquetFields,salonLintel} from './fredensborg.js'
 import {salonCarvings} from './state-relief.js'
 import {salonSeats} from './salon-seats.js'
@@ -242,14 +243,18 @@ function wall(a,x,z,r=0){
  }
  return {...a,box,face,shape,solid,frame,panel}
 }
+function bayBars(box,u,width,meeting){
+ for(let i=-1;i<=1;i++)box(i?ivory:meeting,u+i*width/4,3.37,.193,i?.036:.085,4.54,.063)
+ for(let i=1;i<8;i++)box(i===5?meeting:ivory,u,1.11+i*.565,.187,width,i===5?.1:.035,.064)
+}
 function bay(w,u,cloth,arched=false){
  const {box,face,frame,pics}=w
  const width=arched?2.96:2.04
- face(pics[14],u,3.37,.157,width,4.52)
+ face(arched?pics[14]:w.daylight,u,3.37,.157,width,4.52)
+ if(!arched)meetingBars(box,u,3.37,.222,width,4.52,3.935)
  frame(u,3.37,width,4.52,.13,ivory,.23)
  box(ivory,u,1.076,.305,width+.4,.084,.36)
- for(let i=-1;i<=1;i++)box(ivory,u+i*width/4,3.37,.193,i?.036:.085,4.54,.063)
- for(let i=1;i<8;i++)box(ivory,u,1.11+i*.565,.187,width,i===5?.1:.035,.064)
+ bayBars(box,u,width,arched?ivory:0xafa593)
  drapes(w,u,width,cloth)
  w.solid(u,.34,width,.246)
  if(arched){
@@ -586,7 +591,7 @@ function materials(g,timber,block){
  })})
  const urn=lathe([[.13,0],[.13,.052],[.051,.105],[.183,.28],[.174,.36],[.081,.47],[.13,.59],[0,.59]])
  const bowl=lathe([[0,0],[.17,0],[.38,.312],[.93,.783],[1,1],[0,1]])
- return {g,timber,block,seats:salonSeats(),carvings:salonCarvings(),pics:pictures(g),swag:textile(g,gatheredSilk,1,1),gold,halo,urn,bowl,
+ return {g,timber,block,daylight:daylight(g),seats:salonSeats(),carvings:salonCarvings(),pics:pictures(g),swag:textile(g,gatheredSilk,1,1),gold,halo,urn,bowl,
   band:new T.CylinderGeometry(1,1,1,12),gem:new T.OctahedronGeometry(1),
   glow:new T.MeshBasicMaterial({color:0xfff3cf,toneMapped:false}),ball:new T.SphereGeometry(1,9,6)}
 }

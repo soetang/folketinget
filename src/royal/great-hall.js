@@ -1,3 +1,4 @@
+import {daylight,meetingBars} from './sash.js'
 import {polished} from './floor-finishes.js'
 import {galleryDoors,galleryBacks,closedPair,hallFields} from './hall-doors.js'
 import {oval} from './decoration.js'
@@ -112,40 +113,6 @@ function balusters(c){
  }
 }
 
-function windowView(c){
- const sky=c.createLinearGradient(0,0,0,256)
- sky.addColorStop(0,'#bcd4ed')
- sky.addColorStop(.58,'#fffdf3')
- sky.addColorStop(1,'#e1d3bd')
- c.fillStyle=sky
- c.fillRect(0,0,256,256)
- c.fillStyle='#c2cec9'
- c.fillRect(0,119,256,26)
- c.fillStyle='#f9efdc'
- c.fillRect(0,145,256,111)
- for(let x=-10;x<256;x+=45){
-  c.fillStyle='#b9c3c0'
-  c.fillRect(x,161,19,30)
-  c.fillRect(x,204,19,46)
-  c.fillStyle='#ede8dd'
-  c.fillRect(x+8,160,2,91)
-  c.fillRect(0,198,256,4)
- }
- const haze=c.createLinearGradient(0,0,256,0)
- haze.addColorStop(0,'#bfae9370')
- haze.addColorStop(.3,'#ffffff3c')
- haze.addColorStop(.8,'#ffffff9c')
- haze.addColorStop(1,'#bfae9394')
- c.fillStyle=haze
- c.fillRect(0,0,256,256)
- for(let i=1;i<8;i++){
-  c.fillStyle='#867863'
-  c.fillRect(0,i*32,256,2)
-  c.fillStyle='#fffbef'
-  c.fillRect(0,i*32,256,1)
- }
-}
-
 // Paired patterned curtains within the lower court wells (Binu 11).
 function curtains(c){
  for(const s of [-1,1]){
@@ -164,9 +131,7 @@ function curtains(c){
 }
 
 function finishes(g){
- const glass=pattern(g,256,windowView)
- glass.emissiveMap=glass.map
- glass.emissive.setHex(0xcfd8e2)
+ const glass=[daylight(g,-1),daylight(g,1),daylight(g,0,true)]
  const marble=new T.MeshStandardMaterial({map:g.tex('bridge_marble'),roughness:.48})
  marble.color.setRGB(1.95,1.9,1.83)
  const ochre=marble.clone()
@@ -182,11 +147,16 @@ function finishes(g){
 function sash(w,m,u,bottom,height,width=2.15){
  const y=bottom+height/2
  w.trim(stone,u,y,.165,width+.32,height+.29,.08)
- w.panel(m.glass,u,y,.214,width,height)
- for(const i of [-2,-1,0,1,2]){
-  w.trim(ivory,u+i*width/4,y,.246,i%2 ? .037 : .09,height+.11,.075)
+ const pane=bottom>5?2:Math.abs(Math.round(u/4))%2
+ w.panel(m.glass[pane],u,y,.214,width,height)
+ for(const i of [1,2,3,4,6,7]){
+  w.trim(0xc4b9a7,u,bottom+height*i/8,.238,width,.026,.041)
  }
- for(const i of [-.5,.125,.5])w.trim(ivory,u,y+i*height,.25,width+.12,.105,.1)
+ meetingBars(w.trim,u,y,.282,width,height,y+height*.125)
+ for(const i of [-2,-1,0,1,2]){
+  w.trim(i?ivory:0xafa593,u+i*width/4,y,.246,i%2 ? .037 : .09,height+.11,.075)
+ }
+ for(const i of [-.5,.125,.5])w.trim(i===.125?0xafa593:ivory,u,y+i*height,.25,width+.12,.105,.1)
  w.trim(m.marble,u,bottom-.055,.33,width+.36,.138,.42)
  w.trim(ivory,u,bottom+height+.14,.27,width+.48,.1,.24)
 }
