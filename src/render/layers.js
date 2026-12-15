@@ -4,6 +4,7 @@ import {behindRearWall,chamberFloorView} from '../chamber/sightlines.js'
 import {includeInstances} from './instance-bounds.js'
 import {approachRooms} from './approach.js'
 import {clipped,cullRoom,revealForBake} from '../visibility.js'
+import {upperFloorCover} from './upper-floor.js'
 import {contactLighting} from '../lighting.js'
 import * as T from 'three'
 import {createOpenings,behindGateWing} from './openings.js'
@@ -184,7 +185,7 @@ function drawMainFloors(x,z,outside){
  const foyer=nearFoyer(walkState,z)
  if(!outside&&foyer)drawLayer(out,false,courtyardClip)
  if(!outside&&nearGateLobby(walkState,x,z))drawGateView(x,z)
- drawLayer(ground,false)
+ drawLayer(ground,false,undefined,groundCover(walkState,C,x,z))
  // A narrow view through both stair wells reaches the chamber on the first step.
  const showHall=hallInReach(walkState,x,z)
  // From the east vestibule the full visitor stair is visible. Its upper
@@ -347,6 +348,12 @@ function installExteriorCulling(out,sun){
   for(const mesh of hiddenExterior)mesh.visible=true
   hiddenExterior.length=0
  }
+}
+
+function groundCover(walkState,C,x,z){
+ // Upper main-floor views always draw the interior without westClip.
+ // The chamber has its own wall and floor sections.
+ if(walkState.upper&&!atChamber(walkState,x,z))return upperFloorCover(C)
 }
 
 function nearFoyer(walkState,z){

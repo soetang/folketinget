@@ -1,5 +1,6 @@
+import {slabs,finishes,upperFloorCover} from '../src/render/upper-floor.js'
 import assert from 'node:assert/strict'
-import {Matrix4} from 'three'
+import {BackSide,Matrix4} from 'three'
 import {behindRearWall} from '../src/chamber/sightlines.js'
 
 // Only opaque, axis-aligned solids can certify a section of the rear wall.
@@ -9,7 +10,13 @@ function opaque({geometry,material}){
   material.visible&&!material.transparent&&material.depthWrite&&!material.alphaTest
 }
 
-function solids(scene,low=8.39,high=12.4){
+function validInstance(mesh,matrix,floors){
+ if(!floors)return true
+ return mesh.userData.tower===false&&mesh.material.side!==BackSide&&!mesh.material.displacementMap&&
+  (mesh.geometry.type!=='PlaneGeometry'||matrix.elements[9]>0)
+}
+
+function solids(scene,low=8.39,high=12.4,floors=false){
  const result=[],matrix=new Matrix4()
  scene.traverseVisible(mesh=>{
   if(!mesh.isInstancedMesh||!opaque(mesh))return
@@ -18,6 +25,7 @@ function solids(scene,low=8.39,high=12.4){
   for(let i=0;i<mesh.count;i++){
    mesh.getMatrixAt(i,matrix)
    matrix.premultiply(mesh.matrixWorld)
+   if(!validInstance(mesh,matrix,floors))continue
    const box=geometry.boundingBox.clone().applyMatrix4(matrix)
    if(box.max.y<low||box.min.y>high)continue
    if(matrix.elements.slice(0,12).filter(n=>Math.abs(n)>1e-8).length===3)result.push(box)
@@ -64,4 +72,23 @@ export function checkGateWing({out}){
  // (.039 / (85 - 54.499)) * (8.079 - 3) > .006.
  cover(boxes,'x',54.499,'z',-78.4,-25.6,'y',.1,8.079)
  cover(boxes,'x',54.46,'z',-78.4,-25.6,'y',8.081,24.9)
+}
+
+export function checkUpperFloors({interior}){
+ const boxes=solids(interior,8.39,8.431,true)
+ // Check half the runtime inset to avoid outer-edge transform roundoff.
+ for(const [l,r,n,s] of slabs)cover(boxes,'y',8.4,'x',l+.04,r-.04,'z',n+.04,s-.04)
+ const thin=boxes.filter(({min,max})=>min.y>=8.429&&max.y<=8.431)
+ for(const [l,r,n,s] of finishes){
+  assert(thin.some(({min,max})=>min.x<=l&&max.x>=r&&min.z<=n&&max.z>=s),
+   'Missing upper finish at '+[l,n])
+ }
+ const position={x:41,y:10.1,z:-18.5}
+ const camera={position,near:.095,projectionMatrix:new Matrix4()}
+ const hidden=upperFloorCover(camera)
+ const batch=(x,z,y=7)=>hidden({min:{x,y,z},max:{x:x+.1,y:y+.1,z:z+.1}},position)
+ assert(batch(41,-18))
+ assert(!batch(41,-18,8.4),'batch straddles floor')
+ assert(!batch(41,-48)&&!batch(41,11),'open stair wells')
+ assert(!upperFloorCover({...camera,near:1}),'near plane cuts the floor')
 }

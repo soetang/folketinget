@@ -1,7 +1,7 @@
 import {checkPalaceCover} from './palace-cover.mjs'
 import {bakeExterior} from '../src/render/bake-exterior.js'
 // Exercise the actual simulation and controls in a minimal DOM without WebGL.
-import {checkSightlines,checkGateWing} from './speaker-sightlines.mjs'
+import {checkSightlines,checkGateWing,checkUpperFloors} from './speaker-sightlines.mjs'
 import assert from 'node:assert/strict'
 import { prepareRoom, cullRoom, revealForBake } from '../src/visibility.js'
 import {groundFloor} from '../src/navigation/assembly.js'
@@ -149,6 +149,7 @@ function push(angle, axis, limit) {
 app = boot('#folketingssalen')
 test('Exterior / wall coverage and unobstructed tower passage',()=>checkPalaceCover(app.doors.out))
 test('Rigsdagsgården / continuous gate-side backing',()=>checkGateWing(app.doors))
+test('Upper rooms / opaque floors and open wells',()=>checkUpperFloors(app.doors))
 test('Talerstolen / continuous opaque wall and floor sections',()=>checkSightlines(app.doors))
 test('direct hash before first frame and after late assets', () => {
   assert(state().loading)

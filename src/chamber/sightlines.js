@@ -1,3 +1,5 @@
+import {belowFloor} from '../render/floor-cover.js'
+
 // Keep the near plane clear of the carpet and rear panelling. Both
 // occlusion tests require positive depths from the chamber floor.
 export function chamberFloorView(camera){
@@ -15,17 +17,11 @@ function high(origin,value,a,b){
  return origin+(value-origin)*(value>origin?a:b)
 }
 
-function belowFloor({min,max},{x,y,z}){
- const a=(y-8.4)/(y-max.y),b=(y-8.4)/(y-min.y)
- const left=low(x,min.x,a,b),right=high(x,max.x,a,b)
- const north=low(z,min.z,a,b),south=high(z,max.z,a,b)
- // Carpet, then marble landing. Never bridge the threshold or stair wells.
- if(north> -77.92&&south< -62.08)return left>28.08&&right<53.92
- return north> -60.92&&south< -45.08&&left>34.08&&right<47.92
-}
+// Carpet, then marble landing. Never bridge the threshold or stair wells.
+const floors=[[28.08,53.92,-77.92,-62.08],[34.08,47.92,-60.92,-45.08]]
 
 export function behindRearWall(box,eye){
- return box.max.y<8.34&&belowFloor(box,eye)||behindPanels(box,eye)||behindEndBay(box,eye)
+ return box.max.y<8.34&&belowFloor(floors,box,eye,8.4)||behindPanels(box,eye)||behindEndBay(box,eye)
 }
 
 function behindPanels({min,max},{x,y,z}){
