@@ -91,21 +91,64 @@ function placeChairOrTable(geometry,timber,models,kind,u,z,r){
 }
 
 function ceilingLights(geometry,timber){
+  const hang=pendant(geometry,timber)
   for(const [x,z] of [[-31.4,-11.3],[-26.9,-11.3],[-20.2,-10.6],[-13.6,-10.2],
     [13.15,-10.45],[17.42,-10.3],[21.5,-11.4],[25.45,-10.3],[30.8,-10.6]])
-    pendant(geometry,timber,x,z)
+    hang(x,z)
 }
 
-function pendant({box,orb,cyl},{brass,glow},x,z){
-  box(brass,x,4.35,z,.028,1.3,.028)
-  orb(brass,x,3.69,z,.27,.15,.27)
-  for(let i=0;i<5;i++){
-    const t=i*2*P/5,s=Math.sin(t),c=Math.cos(t)
-    box(brass,x+.29*s,3.68,z+.29*c,.03,.044,.47,t)
-    if(x===17.42){
-      cyl(brass,x+.5*s,3.624,z+.5*c,.077,.069,.038)
-      cyl(glow,x+.5*s,3.482,z+.5*c,.065,.22,.092)
-    }else orb(glow,x+.5*s,3.56,z+.5*c,.083,.15,.083)
+// Plates 19 and 15: the five drops share their frame, but the glass over
+// the president's salon table has a longer, narrow skirt and turned lip.
+function pendant({obj,paint},{brass}){
+  const turned=(profile,n=16)=>new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),n)
+  const bent=(points,r,n)=>new T.TubeGeometry(new T.CatmullRomCurve3(
+    points.map(([d,h])=>new T.Vector3(0,h,d))),n,r,6)
+  const opal=new T.MeshMatcapMaterial({toneMapped:false,vertexColors:true,
+    matcap:paint(64,64,c=>{
+      const g=c.createRadialGradient(30,34,0,32,32,32)
+      g.addColorStop(0,'#fffef8');g.addColorStop(.68,'#fff6df')
+      g.addColorStop(1,'#d7b783')
+      c.fillStyle=g;c.fillRect(0,0,64,64)
+    })})
+  function glass(profile){
+    const g=turned(profile),colors=[]
+    for(let i=0;i<=16;i++)for(const [,,tone=0xffffff] of profile)
+      new T.Color(tone).toArray(colors,colors.length)
+    g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+    return g
+  }
+  const globe=glass([[0,3.407],[.041,3.414],[.063,3.436,0xffebce],
+    [.061,3.453],[.081,3.493],[.092,3.546],[.086,3.581],[.064,3.612,0xf5dfbe],[0,3.62,0xbb925e]])
+  const skirt=glass([[0,3.372],[.054,3.372,0xffe6bc],[.062,3.379,0xe9c690],
+    [.057,3.398],[.065,3.456],[.092,3.535],[.09,3.571],[.062,3.612,0xefd4ae],[0,3.62,0xb08b59]])
+  const cap=turned([[0,3.602],[.074,3.602],[.076,3.616],[.048,3.63],
+    [.024,3.659],[.027,3.674],[.013,3.68],[0,3.68]],12)
+  const stem=turned([[0,3.48],[.026,3.51],[.021,3.54],[.053,3.565],
+    [.047,3.61],[.102,3.64],[.105,3.668],[.034,3.69],[.014,3.73],
+    [.014,4.59],[.065,4.65],[.072,4.68],[.024,4.716],[.016,4.87],
+    [.045,4.899],[.047,4.93],[.132,4.974],[.134,5.005]])
+  // Light shows through the ribs between the lower cup and the double rail.
+  const bowl=turned([[0,3.65],[.128,3.65],[.181,3.68],[.207,3.718],
+    [.224,3.722],[.227,3.74],[.202,3.751],[.145,3.721],[0,3.704]],24)
+  const rail=new T.TorusGeometry(.396,.014,6,36)
+  const rib=bent([[.176,3.714],[.242,3.787],[.29,3.831],[.396,3.866]],.013,6)
+  const stay=bent([[.04,4.66],[.182,4.303],[.396,3.961],
+    [.478,3.923],[.5,3.86],[.5,3.663]],.012,13)
+  const scroll=bent([[.389,3.864],[.45,3.886],[.466,3.961],[.517,3.988],
+    [.556,3.952],[.544,3.91],[.514,3.915],[.517,3.944]],.011,14)
+  return (x,z)=>{
+    const place=(g,m,t=0,d=0)=>obj(g,m,x+d*Math.sin(t),0,z+d*Math.cos(t),1,1,1,t)
+    place(stem,brass)
+    place(bowl,0x79502c)
+    for(const y of [3.866,3.96])obj(rail,brass,x,y,z,1,1,1,0,P/2)
+    for(let i=0;i<15;i++)place(rib,0x80562e,i*2*P/15)
+    for(let i=0;i<5;i++){
+      const t=i*2*P/5
+      place(stay,0x735033,t)
+      place(scroll,brass,t)
+      place(cap,brass,t,.5)
+      place(x===17.42?skirt:globe,opal,t,.5)
+    }
   }
 }
 
