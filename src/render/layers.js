@@ -1,6 +1,6 @@
 import {palaceCover} from './palace-cover.js'
 import {bakeExterior} from './bake-exterior.js'
-import {behindRearWall,speakerView} from '../chamber/sightlines.js'
+import {behindRearWall,chamberFloorView} from '../chamber/sightlines.js'
 import {includeInstances} from './instance-bounds.js'
 import {approachRooms} from './approach.js'
 import {clipped,cullRoom,revealForBake} from '../visibility.js'
@@ -65,7 +65,7 @@ const litRooms=new Set([ground,interior,hall,royal.suite])
 function roomOcclusion(scene,override){
  if(override)return override
  if(scene!==ground&&scene!==interior)return
- if(walkState.upper&&!walkState.visitorLayer&&speakerView(C))return behindRearWall
+ if(walkState.upper&&!walkState.visitorLayer&&chamberFloorView(C))return behindRearWall
 }
 
 function drawLayer(scene,final,planes,occluded){

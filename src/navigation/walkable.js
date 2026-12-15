@@ -33,6 +33,41 @@ function touchesRail(x,z,rail){
  return (u-t*rail.dx)**2+(v-t*rail.dz)**2<clearance**2
 }
 
+// A tangent touches the edge but does not enter the obstacle.
+function insideBox(x,z,cx,cz,halfWidth,halfDepth){
+ return Math.abs(x-cx)<halfWidth&&Math.abs(z-cz)<halfDepth
+}
+
+function staticObstacles(obstacles){
+ // Static boxes are appended during construction. Index every touched 8 m cell,
+ // including both sides of a boundary. Moving horses use separate live bounds.
+ const buckets=new Map()
+ let indexed=0
+ function indexObstacles(){
+  while(indexed<obstacles.length){
+   const box=obstacles[indexed++],[x,z,w,h]=box
+   for(let u=Math.floor((x-w)/8);u<=Math.floor((x+w)/8);u++){
+    for(let v=Math.floor((z-h)/8);v<=Math.floor((z+h)/8);v++){
+     const key=u*1024+v
+     if(!buckets.has(key))buckets.set(key,[])
+     buckets.get(key).push(box)
+    }
+   }
+  }
+ }
+ return function blocked(x,z){
+  if(indexed!==obstacles.length)indexObstacles()
+  const nearby=buckets.get(Math.floor(x/8)*1024+Math.floor(z/8))
+  if(!nearby)return false
+  for(let i=0;i<nearby.length;i++){
+   const box=nearby[i]
+   if(!insideBox(x,z,box[0],box[1],box[2],box[3]))continue
+   if(!box[4]||touchesRail(x,z,box[4]))return true
+  }
+  return false
+ }
+}
+
 // The three plans use world coordinates. Keep the obstacle arrays live:
 // the herd joins asynchronously and its bounds move throughout the walk.
 export function walkableAreas({
@@ -41,10 +76,7 @@ export function walkableAreas({
 }){
 
 
- // A tangent touches the edge but does not enter the obstacle.
- function insideBox(x,z,cx,cz,halfWidth,halfDepth){
-  return Math.abs(x-cx)<halfWidth&&Math.abs(z-cz)<halfDepth
- }
+ const blocked=staticObstacles(obstacles)
 
  // Outdoors: the perimeter, the routes through the palace, then obstacles.
  function outsideValid(x,z,from){
@@ -129,14 +161,6 @@ export function walkableAreas({
    if(!from||u<Math.abs(from.x-box[0])||v<Math.abs(from.z-box[1]))return false
   }
   return true
- }
- function blocked(x,z){
-  for(let i=0;i<obstacles.length;i++){
-   const box=obstacles[i]
-   if(!insideBox(x,z,box[0],box[1],box[2],box[3]))continue
-   if(!box[4]||touchesRail(x,z,box[4]))return true
-  }
-  return false
  }
 
  function groundValid(x,z){

@@ -47,6 +47,8 @@ export function checkSightlines({hall,interior}){
  cover(walls,'z',-62.48,'x',31.96,39.82,'y',8.46,12.35)
  cover(walls,'z',-62.48,'x',42.18,50.04,'y',8.46,12.35)
  cover(walls,'z',-62.48,'x',39.82,42.18,'y',11.07,12.35)
+ cover(walls,'z',-61.93,'x',28.1,37.9,'y',8.46,12.35)
+ cover(walls,'z',-61.93,'x',44.1,53.9,'y',8.46,12.35)
  cover(walls,'y',8.4,'x',28.08,53.92,'z',-77.92,-62.08)
  cover(solids(interior),'y',8.4,'x',34.08,47.92,'z',-60.92,-45.08)
  const eye={x:41,y:10.87,z:-76}
