@@ -61,23 +61,23 @@ export function createLimes(geometry,{block}){
   const shoots=new T.MeshLambertMaterial({map:spray,vertexColors:true,side:T.DoubleSide,alphaTest:.36})
 
   // Make a single reusable bough, not a solid shell around the whole tree.
-  // The clipped ones spread just under the cut; the street ones taper to a tip.
+  // The clipped ones spread just under the cut; leave room for loose sprays on the street trees.
   function bough(clipped,formal=false){
     const rings=formal?
       [[1,0],[1,.56],[.98,.93],[.91,1],[.6,1],[.26,1],[-.12,1],[-.49,1],[-.87,.99],[-.97,.94],[-1,.54],[-1,0]]:
       clipped?
       [[1,0],[.97,.78],[.82,.97],[.27,1],[-.21,1],[-.74,.99],[-.94,.83],[-1,0]]:
-      [[1,0],[.65,.58],[.18,.92],[-.29,1],[-.72,.71],[-1,0]]
+      [[1,0],[.65,.58],[.24,.63],[-.19,.57],[-.6,.33],[-1,0]]
     const sides=formal?32:clipped?12:8
     const core=new T.SphereGeometry(1,sides,rings.length-1)
     const {position,normal,uv}=core.attributes
     const colors=[],points=[],normals=[],tints=[],coords=[],indices=[]
 
-    function addShoot(p,n,dx,dz,light){
+    function addShoot(p,n,dx,dz,light,extension=1){
       // Fan out from the normal, with some shoots hanging below the skirt.
       const side=new V(dz,0,-dx).applyAxisAngle(n,tau*rnd()).normalize()
       const up=new V().crossVectors(n,side).normalize().addScaledVector(n,.55+rnd()).normalize()
-      const scale=formal?.36:1,w=(.19+rnd()*.14)*scale,h=(.23+rnd()*.11)*scale,k=points.length/3
+      const scale=formal?.36:extension,w=(.19+rnd()*.14)*scale,h=(.23+rnd()*.11)*scale,k=points.length/3
       for(const [s,t] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
         const q=p.clone().addScaledVector(side,s*w).addScaledVector(up,(t+.14)*h)
         points.push(q.x,q.y,q.z);normals.push(n.x,n.y,n.z)
@@ -114,7 +114,29 @@ export function createLimes(geometry,{block}){
       addShoot(p,n,dx,dz,light)
     }
 
+    // Put open forks of leaves around the narrow leafy cores.
+    // The pair grows from one attachment but fans out on different planes.
+    function feather(){
+      if(clipped)return
+      const saved=seedL
+      for(let row=1;row<rings.length-1;row++)for(let col=0;col<sides;col++){
+        const i=row*(sides+1)+col
+        const p=new V().fromBufferAttribute(position,i)
+        const radial=new V(p.x,0,p.z).normalize()
+        const reach=row===1?.13:.17
+        const light=.97+.21*p.y+.17*rnd()
+        const fork=p.clone().addScaledVector(radial,reach)
+        for(const side of [-1,1]){
+          const n=radial.clone().applyAxisAngle(new V(0,1,0),side*.56)
+          n.y=row===1?.04:p.y*.77
+          addShoot(fork,n.normalize(),n.x,n.z,light,row===1?.75:1.48)
+        }
+      }
+      seedL=saved
+    }
+
     for(let i=0;i<position.count;i++)shapeVertex(i)
+    feather()
     // Looking up between the trunks exposes the bottom of the clipped
     // canopy. Map its two caps in plan instead of stretching every leaf
     // towards the pole of a sphere. The side skirts keep their own UVs.
@@ -215,12 +237,26 @@ export function createLimes(geometry,{block}){
       const y=branchHeight(i,lift,height,formal)
       growWood(i,start,dx,y,dz)
       const depth=1.55+.58*rnd(),tilt=.13+rnd()*.28
-      if(!formal)free(x+dx,y,z+dz,(1.54+.7*width)*spread,(1.89+.83*length)*height*spread,depth*spread,a,tilt)
+      if(formal)return
+      const breadth=spread*(1+.19*Math.sin(phase*3+i*1.7))
+      free(x+dx,y,z+dz,(1.54+.7*width)*breadth,(1.89+.83*length)*height*spread,depth*spread,a,tilt)
     }
 
     function growWood(i,start,dx,y,dz){
       if(i<6){
         const u=x+.61*dx+.22*rnd(),v=start+.47+rnd()*.48,w=z+.52*dz
+        if(!formal){
+          // Round the elbow through a rising fork; carry its finer side
+          // shoot out under the leaves rather than through the centre.
+          const bx=.61*x+.39*u,bz=.61*z+.39*w,by=start+.32*(v-start)
+          const cx=.66*u+.34*(x+dx),cz=.66*w+.34*(z+dz),cy=.73*v+.27*y
+          wood(x,start,z,bx,by,bz,.14)
+          wood(bx,by,bz,cx,cy,cz,.108)
+          wood(cx,cy,cz,x+dx,y,z+dz,.076)
+          const s=i%2?.37:-.37
+          wood(cx,cy,cz,x+dx-dz*s,.4*cy+.6*y,z+dz+dx*s,.046)
+          return
+        }
         wood(x,start,z,u,v,w,.14)
         wood(u,v,w,x+dx,y,z+dz,.091)
         if(i%2)wood(u,v,w,x+dx*.72-dz*.43,y+.14,z+dz*.72+dx*.43,.057)

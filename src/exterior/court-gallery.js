@@ -97,12 +97,11 @@ function streetPlinth({box,iron},f){
 
 // F-detail3s: square lintel at the lower end; from the bicycle court the
 // entrance is round-headed and offset towards the archive.
-function archivePassage(g,f,block,wash,red){
+function archivePassage(g,f,block,wash,vault,red){
   const {box}=g
   const head=2.19
   const lining=[0x887368,0x806956,0x91786d].map((color,i)=>
     new T.MeshStandardMaterial({color,map:f.ashMaps[i],roughness:.94}))
-  const reveal=f.limewash(0x514540,.97,true)
   for(const s of [-1,1]){
     const edge=80.2+s*2.24,jamb=wicket+s*half
     const x=(edge+jamb)/2,w=Math.abs(edge-jamb)
@@ -119,7 +118,8 @@ function archivePassage(g,f,block,wash,red){
     for(let i=0;i<4;i++)for(let j=0;j<n;j++)
       box(red[(i+j)%4],x+(j-(n-1)/2)*run,(i+.5)*head/4,39.934,run-.014,head/4-.014,.078)
   }
-  soffit(g,reveal,wicket,head,39.95,half,half,3.3,.91)
+  // Match the flat shoulders to the wall. Only the curved return is shaded.
+  soffit(g,vault,wicket,head,39.95,half,half,3.3,.91)
   const angle=Math.PI/11
   const cut=new T.Shape()
   cut.absarc(0,0,half-.01,-angle*.48,angle*.48)
@@ -247,7 +247,7 @@ export function buildCourtGallery(geometry,facades,block,red){
   const wash=facades.limewash(0x897b6b,.96)
   const vault=facades.limewash(0x897b6b,.96,true)
   stairFlights(geometry)
-  archivePassage(geometry,facades,block,wash,red)
+  archivePassage(geometry,facades,block,wash,vault,red)
   middleBay(geometry,facades,block,wash,vault)
   lowArcade(geometry,facades,block,wash,vault)
   pendants(geometry)

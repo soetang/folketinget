@@ -1,3 +1,5 @@
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {roadSurface} from '../exterior/asphalt.js'
 import {buildMuseumSquare} from './museum-square.js'
 import {reflectedGlass} from './skyline.js'
 import {buildHolmensKirke} from './holmens-kirke.js'
@@ -30,11 +32,14 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
 
   // Street, quay and canal. The road continues past both ends of the frontage.
   const road=-142,canal=road-18
+  const asphalt=streetFinish(paint,false)
+  const markings=[]
   buildCanalRoad()
   const water=new T.MeshStandardMaterial({color:0x527775,roughness:.27,envMap:sky,envMapIntensity:.5})
   const museumWater=water.clone()
   box(water,0,.024,canal,350,.03,15)
   buildChapelJunction()
+  obj(mergeGeometries(markings),streetFinish(paint,true),0,0,0,1,1,1)
   buildQuayRails()
   parkCars()
   buildWaterfront()
@@ -482,17 +487,21 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
     box(glass,x,6.95,z+.61,.25,.02,.41)
   }
 
+  function stripe(x,y,z,w,h,d,yaw){
+    markings.push(streetBlock(x,y,z,w,h,d,yaw))
+  }
+
   function buildCanalRoad(){
-    box(slate,0,.007,road,350,.014,12)
+    layThroughLanes(obj,asphalt,road)
     for(let s of [-1,1]){
       // Leave the junction throat open through the kerb and cycle-lane lines.
       for(const [a,b] of s>0?[[-175,-74],[-48,175]]:[[-175,175]]){
         const x=(a+b)/2
         box(ash,x,.045,road+s*6,b-a,.09,.32)
-        box(chalk,x,.019,road+s*5.4,b-a,.006,.12)
-        box(chalk,x,.019,road+s*4.05,b-a,.006,.09)
+        stripe(x,.019,road+s*5.4,b-a,.006,.12)
+        stripe(x,.019,road+s*4.05,b-a,.006,.09)
       }
-      for(let i=0;i<10;i++)box(chalk,s*(8+i*.87),.021,road,.45,.008,10)
+      for(let i=0;i<10;i++)stripe(s*(8+i*.87),.021,road,.45,.008,10)
       for(let i=0;i<6;i++){
         let x=s*(12+i*18)
         quayLamp(x,road-8)
@@ -500,7 +509,7 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
       }
     }
     plantBank()
-    for(let i=-34;i<=34;i++)if(Math.abs(i)!==2&&Math.abs(i)!==3)box(chalk,i*5,.019,road,2,.006,.13)
+    for(let i=-34;i<=34;i++)if(Math.abs(i)!==2&&Math.abs(i)!==3)stripe(i*5,.019,road,2,.006,.13)
   }
 
   function plantBank(){
@@ -534,7 +543,7 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
     ])
     lay(water,[bank],-1.42)
     lay(water,[flank],-1.9)
-    lay(slate,[[[-48,-136],...chapelKerb,...reverse(turn),...reverse(island),[-74,-136]]],.014)
+    lay(asphalt,[[[-48,-136],...chapelKerb,...reverse(turn),...reverse(island),[-74,-136]]],.014)
     // Mitre the kerbs and coping stones at the same vertices as the paving.
     function strip(path,r){
       const p=path.map(([x,z])=>new T.Vector2(x,-z))
@@ -581,17 +590,17 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
     // Crossings across both arms of the junction. The bridge has a pair
     // of pedestrian walks outside the two traffic lanes.
     for(let i=0;i<7;i++){
-      box(chalk,-115-i*.78,.027,-93.8,.4,.014,10.3)
-      box(chalk,-127,.027,-79+i*.78,7.3,.014,.4)
+      stripe(-115-i*.78,.027,-93.8,.4,.014,10.3)
+      stripe(-127,.027,-79+i*.78,7.3,.014,.4)
     }
     const axis=[[-61,-136],[-89,-116],[-102,-103],[-114,-94]]
     for(let i=1;i<axis.length;i++){
       const [a,b]=axis[i-1],[x,z]=axis[i],dx=x-a,dz=z-b
       const n=Math.round(Math.hypot(dx,dz)/5)
       for(let j=.5;j<n;j++)
-        box(chalk,a+dx*j/n,.027,b+dz*j/n,2,.014,.12,Math.atan2(-dz,dx))
+        stripe(a+dx*j/n,.027,b+dz*j/n,2,.014,.12,Math.atan2(-dz,dx))
     }
-    for(const z of [-92.13,-91.87])box(chalk,-152,.027,z,44,.014,.09)
+    for(const z of [-92.13,-91.87])stripe(-152,.027,z,44,.014,.09)
   }
 
   function lightBridge(){
@@ -1119,4 +1128,68 @@ function pathNormals(path){
     normals.push([(b-z)/l,(x-a)/l])
   }
   return normals
+}
+
+function layThroughLanes(obj,asphalt,road){
+  const deck=streetBlock(0,.007,road,350,.014,12,0,96)
+  // Soft wheel paths in the two through lanes, fading out before the
+  // cycle lanes. Leave the turning traffic on the mottled base finish.
+  const light=[]
+  const {position}=deck.attributes
+  for(let i=0;i<position.count;i++){
+    const d=Math.abs(position.getZ(i)-road)
+    const wear=1+.095*Math.exp(-8*(d-1.2)**2)+.12*Math.exp(-7*(d-2.85)**2)
+    light.push(wear,wear,wear)
+  }
+  deck.setAttribute('color',new T.Float32BufferAttribute(light,3))
+  const lanes=asphalt.clone()
+  lanes.vertexColors=true
+  obj(deck,lanes,0,0,0,1,1,1)
+}
+
+// Match ShapeGeometry's (x,-z) metre coordinates through the throat.
+// Project only the horizontal faces; keep the narrow returns uncollapsed.
+function streetBlock(x,y,z,w,h,d,yaw=0,segments=1){
+  const g=new T.BoxGeometry(w,h,d,1,1,segments).rotateY(yaw).translate(x,y,z)
+  const {position,normal,uv}=g.attributes
+  for(let i=0;i<position.count;i++){
+    if(normal.getY(i))uv.setXY(i,position.getX(i),-position.getZ(i))
+  }
+  return g
+}
+
+// Periodic patches keep some tonal variation after the fine grit mips out.
+// Local seed: road finishing must not move any street furniture or traffic.
+function streetFinish(paint,marking){
+  const size=marking?256:512
+  const map=paint(size,size,c=>{
+    let seed=48271
+    const random=()=>(seed=seed*16807%2147483647)/2147483647
+    function patches(n){
+      const samples=Float32Array.from({length:n*n},()=>random()-.5)
+      const at=(x,y)=>samples[(y%n)*n+x%n]
+      return (x,y)=>{
+        const u=x*n/size,v=y*n/size,i=Math.floor(u),j=Math.floor(v)
+        const row=k=>at(i,k)*(1-u+i)+at(i+1,k)*(u-i)
+        return row(j)*(1-v+j)+row(j+1)*(v-j)
+      }
+    }
+    const broad=patches(7),fine=patches(43)
+    const image=c.createImageData(size,size)
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+      const tone=14*broad(x,y)+11*fine(x,y)+28*(random()-.5)
+      const v=marking?219+tone-(random()<.09?83:0):64+tone
+      const i=4*(y*size+x)
+      image.data[i]=v
+      image.data[i+1]=v+(marking?-9:6)
+      image.data[i+2]=v+(marking?-33:10)
+      image.data[i+3]=255
+    }
+    c.putImageData(image,0,0)
+  })
+  map.wrapS=map.wrapT=T.RepeatWrapping
+  map.repeat.setScalar(marking?1/3:1/12)
+  const finish=roadSurface(map,1,1)
+  if(marking)finish.normalScale.setScalar(.29)
+  return finish
 }
