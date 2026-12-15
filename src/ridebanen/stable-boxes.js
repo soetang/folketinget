@@ -28,8 +28,8 @@ export const stallPositions=[
   place(0,6,1.61,-.12,P-.74,9)
 ]
 
-function turned(profile){
-  return new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),12)
+function turned(profile,segments=12){
+  return new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),segments)
 }
 
 function wire(points,r=.012,n=10){
@@ -67,28 +67,83 @@ function shoulderPieces(){
   profile.lineTo(.46,.82)
   profile.closePath()
   const edge=new T.ExtrudeGeometry(profile,{depth:.087,bevelEnabled:false}).translate(0,0,-.0435)
+  // Extruded faces start with XY coordinates; run the grain along X.
+  const uv=edge.attributes.uv
+  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getY(i)/.2,uv.getX(i)/3)
   const rail=new T.TubeGeometry(new T.CubicBezierCurve3(
     new T.Vector3(0,.83,0),new T.Vector3(.36,.87,0),
     new T.Vector3(.27,1.44,0),new T.Vector3(.46,1.44,0)),10,.052,8)
   return {edge,rail}
 }
 
-function fittings({surface,tex}){
+// Stagger two courses around the turned core. Each section gives height,
+// half-width and the radii of the buried margins and raised midrib.
+function foliage(sections){
+  const vertices=[],indices=[],uv=[]
+  for(const [y,w,r,crest] of sections){
+    const i=vertices.length/3
+    vertices.push(-w,y,r,0,y,crest,w,y,r)
+    uv.push(-w*3,y*3,0,y*3,w*3,y*3)
+    if(i)for(const j of [i-3,i-2])indices.push(j,j+1,j+3,j+1,j+4,j+3)
+  }
+  const leaf=new T.BufferGeometry()
+  leaf.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+  leaf.setIndex(indices)
+  leaf.computeVertexNormals()
+  leaf.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  return leaf
+}
+
+function finial(){
+  const core=turned([[.105,2.32],[.11,2.36],[.066,2.4],[.056,2.45],
+    [.079,2.463],[.079,2.48],[.12,2.508],[.151,2.56],[.162,2.63],
+    [.153,2.7],[.12,2.752],[.072,2.783],[.058,2.8],[.065,2.826],
+    [.078,2.833],[.078,2.849],[.058,2.858],[.061,2.875],[.036,2.905],
+    [.018,2.949],[.009,3.006],[.015,3.021],[.011,3.034],[0,3.04]],24)
+  const lower=foliage([[2.48,.012,.066,.081],[2.54,.053,.12,.161],
+    [2.598,.068,.14,.186],[2.64,.046,.15,.182],[2.69,.003,.149,.158]])
+  const upper=foliage([[2.593,.008,.15,.16],[2.647,.055,.145,.186],
+    [2.695,.061,.137,.178],[2.737,.039,.12,.147],[2.78,.003,.067,.078]])
+  const parts=[core]
+  for(let j=0;j<8;j++){
+    const a=j*P/4
+    parts.push(lower.clone().rotateY(a),upper.clone().rotateY(a+P/8))
+  }
+  return mergeGeometries(parts)
+}
+
+function fittings({tex,paint}){
   let seed=381
   const rnd=()=>(seed=seed*16807%2147483647)/2147483647
-  const timber=[0xffffff,0xdfd5c6,0xffefd4].map(color=>{
-    const m=surface('wood_table',.28,1,color)
-    m.map.offset.x=m.normalMap.offset.x=rnd()
-    return stableDaylight(m)
+  // Soften the broad growth rings only on stall timber. Keep the fine
+  // pores registered with the normal map on both lengths of stock.
+  const source=tex('wood_tablediff').image
+  const grain=paint(source.width,source.height,c=>{
+    c.drawImage(source,0,0)
+    c.fillStyle='rgba(134,82,47,.58)'
+    c.fillRect(0,0,source.width,source.height)
+  })
+  grain.wrapS=grain.wrapT=T.RepeatWrapping
+  grain.anisotropy=8
+  const timber=[0xffffff,0xe5d6c9,0xf6e6ce].map(color=>{
+    const offset=rnd()
+    function board(u,v){
+      const map=grain.clone(),normalMap=tex('wood_tablenor_gl',u,v)
+      map.repeat.set(u,v)
+      map.offset.set(offset,offset*.73)
+      normalMap.offset.copy(map.offset)
+      const m=new T.MeshStandardMaterial({map,normalMap,color,roughness:.79})
+      m.normalScale.setScalar(.28)
+      return stableDaylight(m)
+    }
+    return {short:board(.55,.83),long:board(.92,2.42)}
   })
   const stone=new T.MeshStandardMaterial({map:tex('bridge_marble'),color:0xbab7b2})
   const metal=new T.MeshStandardMaterial({color:0x575958,roughness:.48,metalness:.27})
   const brass=new T.MeshStandardMaterial({color:0xc39a55,metalness:.38,roughness:.39})
   const post=turned([[.139,.55],[.139,.59],[.11,.61],[.105,.66],[.099,2.01],
     [.12,2.03],[.122,2.08],[.16,2.12],[.16,2.16],[.14,2.18]])
-  const urn=turned([[.105,2.32],[.11,2.36],[.066,2.4],[.056,2.45],[.118,2.49],
-    [.16,2.57],[.166,2.68],[.14,2.75],[.08,2.8],[.112,2.815],[.11,2.84],
-    [.053,2.87],[.022,2.97],[.036,2.99],[0,3.04]])
+  const urn=finial()
   return {...shoulderPieces(),stone,metal,brass,timber,rnd,post,urn,rack:basket(),scroll:bracket(),
     ring:new T.TorusGeometry(.056,.009,5,12),arch:new T.TorusGeometry(.12,.009,5,9,P),
     tuft:new T.DodecahedronGeometry(1),bowl:turned([[0,0],[.1,.02],[.14,.12],[.146,.16],
@@ -109,15 +164,11 @@ function tack({obj,box,shadow},{metal,ring,brass},front,side,z){
 
 function standard(g,k,{front,side},z,harness){
   const {obj,box,shadow}=g
-  const {stone,post,urn,ring,scroll,metal,tuft}=k
+  const {stone,post,urn,ring,scroll,metal}=k
   box(stone,front,.46,z,.306,.56,.306)
   obj(post,stone,front,floor,z,1,1,1)
   box(stone,front,2.42,z,.296,.18,.296)
   obj(urn,stone,front,floor,z,1,1,1)
-  for(let j=0;j<8;j++){
-    const a=P*j/4
-    obj(tuft,stone,front+.15*Math.sin(a),2.82,z+.15*Math.cos(a),.041,.094,.035,a)
-  }
   obj(scroll,metal,front-side*.09,2.13,z,1,1,1,side>0?P:0)
   obj(ring,metal,front-side*.14,1.88,z,1,1,1)
   if(harness)tack(g,k,front,side,z)
@@ -131,7 +182,7 @@ function leaf({box,obj,shadow},k,x,z,s){
   // the wider stone bases and span the gaps above with hinge straps.
   const mid=at(.9)
   for(let j=0;j<12;j++){
-    box(timber[Math.floor(rnd()*3)],x,.795,at(.24+j*.12),.048,1.04,.119)
+    box(timber[Math.floor(rnd()*3)].short,x,.795,at(.24+j*.12),.048,1.04,.119)
   }
   for(const u of [.18,1.62])box(metal,x,1.267,at(u),.078,2.025,.052)
   for(const y of [.275,1.31,2.14])box(metal,x,y,mid,.076,.055,1.45)
@@ -157,13 +208,13 @@ function partition({obj,box,shadow},k,row,z,grille,centrePost){
   const shoulder=centrePost||grille?0:.46
   for(let j=0;j<6;j++){
     const a=start+(j<3?0:shoulder)
-    box(k.timber[Math.floor(k.rnd()*3)],x((a+end)/2),.316+j*.202,z,.2,end-a,.087,0,0,P/2)
+    box(k.timber[Math.floor(k.rnd()*3)].long,x((a+end)/2),.316+j*.202,z,.2,end-a,.087,0,0,P/2)
   }
   const cap=0x9c6a45
   box(cap,x(mid+shoulder/2),1.44,z,end-start-shoulder,.05,.11)
   if(shoulder){
     const yaw=(1-side)*P/2
-    obj(k.edge,k.timber[0],x(start),0,z,1,1,1,yaw)
+    obj(k.edge,k.timber[0].long,x(start),0,z,1,1,1,yaw)
     obj(k.rail,cap,x(start),0,z,1,1,1,yaw)
   }
   if(grille){

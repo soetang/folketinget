@@ -9,6 +9,9 @@ const {gate}=stable
 const white=0xddd8cc,frame=0x979994,iron=0x383934,oak=0x5c4331
 
 function panelDoor({box},x,z,side){
+  // Painted stops sit just forward of the panel faces.
+  for(const k of [-1,1])box(white,x+k*.765,1.512,z-side*.079,.088,2.655,.142)
+  box(white,x,2.896,z-side*.079,1.62,.114,.154)
   box(iron,x,1.51,z,1.46,2.66,.08)
   for(const s of [-1,1]){
     const u=x+s*.35
@@ -44,7 +47,7 @@ function gateLeaves({box,paint,face}){
 }
 
 function oppositeGate(g){
-  const {box,obj,cyl}=g
+  const {box,obj}=g
   gateLeaves(g)
   const half=new T.CircleGeometry(1,32,0,Math.PI)
   obj(half,new T.MeshBasicMaterial({color:0xd9d8c8}),78.46,3.54,gate,1.7,1.57,1,-Math.PI/2)
@@ -55,10 +58,6 @@ function oppositeGate(g){
   box(iron,78.51,1.86,gate,.12,3.36,3.44)
   for(const k of [-1,1]){
     for(const h of [.3,1.06,3.41])box(frame,78.34,h,gate+k*.84,.092,.13,1.65)
-    const z=gate+k*2
-    box(iron,78.11,.57,z,.69,.78,.69)
-    cyl(0x756e65,78.11,2.37,z,.235,2.86,.206)
-    box(white,78.11,3.85,z,.69,.17,.69)
   }
 }
 
@@ -92,7 +91,7 @@ function passageFan({box,obj}){
     obj(band,frame,65.065,spring,gate,radius,1.34,1,Math.PI/2)
   }
   for(const k of [-1,1]){
-    box(white,65.08,1.908,gate+k*1.61,.14,3.444,.18)
+    box(white,65.08,2.958,gate+k*1.61,.14,1.344,.18)
     box(frame,65.09,3.53,gate+k*1.61,.18,.1,.24)
   }
   const rim=new T.RingGeometry(1,1.08,32,1,0,Math.PI)
@@ -130,11 +129,9 @@ function entrance(g,facades){
 
 export function buildStables(g,facades,options){
   entrance(g,facades)
-  g.flush()
   const detail=new T.Group()
   options.out.add(detail)
-  g.batch.scene=detail
-  buildStableHall(g,facades,options)
+  buildStableHall(g,stable,detail)
   buildStableBoxes(g,facades,options)
   buildStableCoaches(g,facades,options)
   g.flush()

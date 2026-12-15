@@ -213,7 +213,10 @@ function stableFront(g,m,block){
   // Keep the street skin, hollowing the range behind the marble stalls.
   box(m.wash,76.86,5.865,(turn+67.6)/2,5.2,11.73,67.6-turn)
   box(m.wash,76.86,9.115,81.3,5.2,5.23,27.4)
-  box(m.wash,79.03,3.25,101.34,.86,6.5,67.48)
+  // Leave the street face at 79.46; allow for the deep stable lights
+  // behind it, stopping at the transverse entrance.
+  box(m.wash,79.29,3.25,101.34,.34,6.5,67.48)
+  box(m.wash,78.86,3.25,132.54,.52,6.5,5.08)
   box(m.wash,71.15,9.05,80.9,6.32,5.1,28.2)
   box(m.wash,73.7,10.44,121.6,11.52,7.88,53.2)
   box(m.wash,73.7,3.25,141.64,11.52,6.5,13.12)

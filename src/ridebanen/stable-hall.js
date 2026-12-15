@@ -1,7 +1,8 @@
+import {stable} from './stable-plan.js'
 import {stableDaylight} from './stable-daylight.js'
 import * as T from 'three'
 
-const P=Math.PI,axis=71.95,pitch=4.16,partition=100.88,spring=3.96
+const P=Math.PI,axis=stable.aisle,pitch=4.16,spring=3.96
 const aisles=[[65,68.9],[68.9,75],[75,78.6]]
 const plaster=0xf5f2ea,frame=0xc4c2b9,slate=0x57595a,metal=0x373534
 
@@ -61,6 +62,33 @@ function pavement(paint,rnd,coach){
   return stableDaylight(new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:coach ? .018:.007,roughness:.88}))
 }
 
+// The pale pedestal blocks are cut across a darker, near-vertical bed.
+function pedestal(paint,source,cut){
+  const map=paint(320,232,c=>{
+    c.drawImage(source,cut*184,cut*104,320,232,0,0,320,232)
+    let seed=1271+cut
+    const rnd=()=>(seed=seed*16807%2147483647)/2147483647
+    for(let i=0;i<13;i++){
+      let x=rnd()*320
+      const drift=(rnd()-.5)*3
+      c.beginPath();c.moveTo(x,0)
+      for(let y=4;y<=232;y+=4){
+        x+=drift+(rnd()-.5)*5
+        c.lineTo(x,y)
+      }
+      for(const [w,color] of [[15,'#41383210'],[5,'#463c3224'],[1,'#362e2859']]){
+        c.lineWidth=w;c.strokeStyle=color;c.stroke()
+      }
+    }
+    const shade=c.createLinearGradient(0,0,0,232)
+    for(const [y,color] of [[0,'#372e2859'],[.06,'#372e2800'],[.78,'#372e2800'],[1,'#372e2877']])
+      shade.addColorStop(y,color)
+    c.fillStyle=shade;c.fillRect(0,0,320,232)
+  })
+  map.anisotropy=8
+  return new T.MeshStandardMaterial({map,color:0xd9d3c7,roughness:.55})
+}
+
 function materials({paint,tex}){
   // Start at the original first sett, independent of the stone finish.
   let seed=1123351443
@@ -74,7 +102,7 @@ function materials({paint,tex}){
   return {
     paving:[pavement(paint,rnd,false),pavement(paint,rnd,true)],
     marble:stone(0xa6a7a9),base:stone(base),dado:stone(dado),
-    dies:[stone(base,.54,.39),stone(base,.54,.39,.45)],
+    dies:[0,1].map(i=>pedestal(paint,tex('stable_marblediff').image,i)),
     slabs:[base,dado,dado].map((t,i)=>stone(t,.84,.42,i*.33)),
     glass:new T.MeshBasicMaterial({color:0xe9f3fa}),
     opal:new T.MeshStandardMaterial({color:0xfffdf3,emissive:0xfff2d3,emissiveIntensity:.72}),
@@ -161,12 +189,12 @@ function profiles(g){
 
 function column({box,obj,shadow},m,p,x,z,entry){
   const depth=entry ? .5:1
-  const die=m.dies[(Math.round((130-z)/pitch)+Number(x>axis))%2]
+  const die=m.dies[(Math.abs(Math.round((130-z)/pitch))+Number(x>axis))%2]
   for(const [w,y,h,stone] of [[.88,.5,.64,die],[.8,.885,.13,m.marble],[.78,3.9,.12,m.marble]])
     box(stone,x,y,z-(1-depth)*w/2,w,h,w*depth)
   obj(p.columns[Number(entry)],m.marble,x,0,z,1,1,1)
-  if(entry)obj(p.back,m.marble,x,0,z,1,1,1)
-  else shadow(x,z,1.85,1.85,.182)
+  if(!entry)shadow(x,z,1.85,1.85,.182)
+  else if(z===130)obj(p.back,m.marble,x,0,z,1,1,1)
 }
 
 function transverse(g,m,p,i,z){
@@ -219,19 +247,19 @@ function pendant({box,obj},m,p,z,coach){
 
 function windowBay({box},m,z){
   box(slate,78.561,1.24,z,.074,2.12,pitch)
-  box(m.glass,78.565,3.57,z,.028,1.9,2.04)
+  const rear=79.11,depth=rear-78.385,x=rear-depth/2
+  // Carry plaster to the sash on all four sides, above the marble cap.
+  for(const s of [-1,1])box(plaster,x,4.16,z+s*1.52,depth,3.94,1.12)
+  box(plaster,x,5.29,z,depth,1.67,1.92)
+  box(plaster,x,2.47,z,depth,.63,1.92)
+  box(m.glass,rear-.012,3.62,z,.024,1.68,1.92)
   for(const s of [-1,1]){
-    box(plaster,78.49,4.16,z+s*1.52,.21,3.94,1.12)
-    box(frame,78.44,3.48,z+s*.984,.30,2.15,.095,s*.21)
-    box(frame,78.52,3.57,z+s*.953,.069,1.85,.075)
+    box(frame,rear-.055,3.62,z+s*.925,.07,1.68,.07)
+    box(frame,rear-.055,3.62+s*.8,z,.07,.08,1.78)
+    box(frame,rear-.043,3.62,z+s*.47,.041,1.52,.025)
+    box(frame,rear-.045,3.62+s*.253,z,.045,.026,1.78)
   }
-  box(plaster,78.49,5.29,z,.21,1.67,1.94)
-  box(plaster,78.49,2.47,z,.21,.63,1.94)
-  box(frame,78.42,2.768,z,.325,.08,2.05,0,0,.32)
-  for(let j=-2;j<=2;j++){
-    box(frame,78.494,3.62,z+j*.31,.07,1.73,j ? .028:.081)
-    box(frame,78.487,3.62+j*.412,z,.074,j ? .032:.055,1.9)
-  }
+  box(frame,rear-.06,3.62,z,.08,1.52,.088)
 }
 
 function galleryGate({box,obj},p,z){
@@ -257,14 +285,19 @@ function lining(g,m,p,i,z){
   if(i!==12)dado(box,m,78.6,-1,i,z)
 }
 
-function dado(box,m,x,s,i,z){
+function dado(box,m,x,s,i,z,length=pitch,count=3,across=false){
+  const panel=(stone,inset,y,offset,depth,h,w)=>{
+    if(across)box(stone,x+offset,y,z+s*inset,depth,h,w,P/2)
+    else box(stone,x+s*inset,y,z+offset,depth,h,w)
+  }
+  const span=length/count
   for(let j=0;j<3;j++){
-    for(let k=-1;k<=1;k++){
+    for(let k=0;k<count;k++){
       // Every third slab is pale; the two warm cuts sample different areas.
-      box(m.slabs[(i+j+k+3)%3],x+s*.087,.525+.69*j,z+k*pitch/3,.16,.686,pitch/3-.005)
+      panel(m.slabs[(i+j+k+2)%3],.087,.525+.69*j,span*(k-(count-1)/2),.16,.686,span-.005)
     }
   }
-  box(m.base,x+s*.1,2.25,z,.174,.075,pitch)
+  panel(m.base,.1,2.25,0,.174,.075,length-(across ? .356:0))
 }
 
 function dial({paint}){
@@ -289,19 +322,23 @@ function dial({paint}){
 }
 
 function clockWall(g){
-  const {box,face}=g,z=partition
-  for(const [a,b] of [[65,69.55],[74.35,78.6]])
+  const {box,face}=g,{partition:z,passage}=stable
+  const head=2.58,half=passage/2
+  for(const [a,b] of [[65,axis-half],[axis+half,78.6]])
     box(plaster,(a+b)/2,3.19,z,b-a,6.02,.34)
-  box(plaster,axis,4.55,z,4.8,3.3,.34)
+  box(plaster,axis,(6.2+head)/2,z,passage,6.2-head,.34)
   for(const s of [-1,1]){
-    box(frame,axis+2.46*s,1.54,z,.12,2.72,.42)
-    box(frame,axis,2.978,z+s*.185,5.1,.156,.105)
+    box(slate,axis+s*(half+.024),1.38,z,.048,2.4,.352)
+    box(frame,axis+s*(half+.05),1.38,z-.176,.1,2.4,.028)
   }
-  box(metal,axis,4.06,z+.245,1.33,1.33,.16)
-  face(dial(g),axis,4.06,z+.327,1.29,1.29)
-  box(slate,axis,4.04,z-.183,.81,1.08,.04)
-  box(frame,axis,4.04,z-.212,.735,1,.04)
-  for(const y of [3.7,4.38])box(slate,axis-.27,y,z-.24,.2,.04,.026)
+  box(slate,axis,head+.025,z,passage+.2,.05,.38)
+  // The horse-side clock case spans about 72% of the passage;
+  // the square shutter on the gallery side spans about 64%.
+  box(metal,axis,4.34,z+.245,1.15,1.15,.16)
+  face(dial(g),axis,4.34,z+.327,1.11,1.11)
+  box(slate,axis,4.18,z-.183,1.03,1.03,.04)
+  box(frame,axis,4.18,z-.212,.95,.95,.04)
+  for(const y of [3.86,4.5])box(slate,axis-.38,y,z-.24,.2,.04,.026)
 }
 
 function galleryEnd({box}){
@@ -321,8 +358,36 @@ function drain({box,cyl},x,z){
   for(let j=-3;j<=3;j++)box(frame,x+j*.032,.184,z,.014,.002,.24-.035*Math.abs(j))
 }
 
-export function buildStableHall(geometry){
+function crossingStone(g,m,p,{gate,far}){
+  const {box,obj}=g
+  dado(box,m,71.8,-1,0,far,13.58,10,true)
+  crossArches(g,p,far-.203,false)
+  for(const x of [68.9,75]){
+    column(g,m,p,x,far-.01,true)
+    box(plaster,x,4.046,far-.203,.64,.18,.37)
+  }
+  for(const s of [-1,1]){
+    // Short returns between each opening and the ends of the crossing.
+    box(m.base,65.076,1.197,gate+s*1.61,.164,2.03,.19)
+    box(m.dado,65.083,2.25,gate+s*1.61,.19,.079,.202)
+    const length=s>0 ? .673:.84
+    const z=gate+s*(1.7+length/2)
+    dado(box,m,65,1,1,z,length,1)
+    dado(box,m,78.6,-1,2,z,length,1)
+    const at=gate+s*2
+    box(m.dies[Number(s>0)],78.11,.5005,at,.69,.639,.69)
+    box(m.marble,78.11,.89,at,.64,.14,.64)
+    obj(p.columns[0],m.marble,78.11,0,at,.84,1,.84)
+    box(0xddd8cc,78.11,3.89,at,.69,.17,.69)
+  }
+}
+
+export function buildStableHall(geometry,plan,detail){
   const g=geometry,{box,face,obj}=g,m=materials(g),p=profiles(g)
+  // The crossing remains visible through the portal when the aisle is culled.
+  crossingStone(g,m,p,plan)
+  g.flush()
+  g.batch.scene=detail
   box(slate,71.8,.085,98.8,13.6,.17,62.4)
   for(let i=0;i<15;i++){
     const z=130-pitch*(i+.5),coach=i>=7
