@@ -22,13 +22,22 @@ export function tingStairOpen(x,z){
  return offset<1.2
 }
 
-export function buildTingStair(geometry,{ashMaps}){
+export function buildTingStair(geometry,{ashMaps,dressedBox,dressedSheet}){
  function stone(tint,light,i=0){
   const color=new T.Color(tint).multiplyScalar(light)
   return new T.MeshStandardMaterial({color,map:ashMaps[i],roughness:.87})
  }
  const ash=stone(0xc9b79e,.26),edge=stone(0xdfceb7,.31,2)
  const base=stone(0x9b8a78,.23,1),pale=stone(0xe6ded0,.23,3)
+ // Keep the grain on the long runs at the same scale as the flight.
+ function grain(stone){
+  const map=stone.map.clone()
+  map.repeat.set(.5,.5)
+  return dressedBox(map,stone.color)
+ }
+ // Fitted beds run through both walls and the short returns above the door.
+ const wall=dressedBox(dressedSheet(17,6,.45),pale.color)
+ const band=grain(ash),lip=grain(edge),skirt=grain(base)
  const {box}=geometry
  function landing(a,b,y,n){
   const dx=(b-a)/n
@@ -41,12 +50,12 @@ export function buildTingStair(geometry,{ashMaps}){
  landing(top,portal,high,3)
  for(const s of sides){
   const x=(seam+portal)/2,w=portal-seam
-  box(pale,x,(spring+1)/2,axis+s*1.72,w,spring-1,.24)
-  box(ash,x,spring-.13,axis+s*1.56,w,.18,.16)
-  box(edge,x,spring-.035,axis+s*1.53,w,.07,.22)
+  box(wall,x,(spring+1)/2,axis+s*1.72,w,spring-1,.24)
+  box(band,x,spring-.13,axis+s*1.56,w,.18,.16)
+  box(lip,x,spring-.035,axis+s*1.53,w,.07,.22)
   for(const [a,b,y] of [[seam,foot,low],[top,portal,high]]){
-   box(base,(a+b)/2,y+.18,axis+s*1.566,b-a,.36,.068)
-   box(ash,(a+b)/2,y+.38,axis+s*1.55,b-a,.04,.1)
+   box(skirt,(a+b)/2,y+.18,axis+s*1.566,b-a,.36,.068)
+   box(band,(a+b)/2,y+.38,axis+s*1.55,b-a,.04,.1)
   }
   for(const center of pairs)for(const t of sides){
    shaft(geometry,center+t*.27,axis+s*1.55,ash,edge,base)
@@ -54,7 +63,7 @@ export function buildTingStair(geometry,{ashMaps}){
  }
  flight(geometry,ashMaps[0])
  vault(geometry,ashMaps[3])
- doorway(box,ash,edge,base,pale)
+ doorway(box,band,lip,skirt,wall)
 }
 
 function shaft({box,cyl},x,z,ash,edge,base){
