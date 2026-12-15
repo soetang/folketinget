@@ -263,27 +263,6 @@ export function populateHerd(source,geometry,actors,walkState,{C,out,movingObsta
   return attr
  }
  const triangles=new T.BufferAttribute(new Uint16Array(faces),1)
- // The two drinking horses bend between keys. Their attributes are
- // packed xyz triples. Match Three's indexed normals exactly: accumulate
- // (C-B) × (A-B) in face order, rounding to float32 at each corner.
- function drinkingNormals(position,normal){
-  const index=triangles.array
-  normal.fill(0)
-  for(let i=0;i<index.length;i+=3){
-   const a=3*index[i],b=3*index[i+1],c=3*index[i+2]
-   const x=position[c]-position[b],y=position[c+1]-position[b+1],z=position[c+2]-position[b+2]
-   const u=position[a]-position[b],v=position[a+1]-position[b+1],w=position[a+2]-position[b+2]
-   const nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u
-   normal[a]+=nx;normal[a+1]+=ny;normal[a+2]+=nz
-   normal[b]+=nx;normal[b+1]+=ny;normal[b+2]+=nz
-   normal[c]+=nx;normal[c+1]+=ny;normal[c+2]+=nz
-  }
-  for(let i=0;i<normal.length;i+=3){
-   const x=normal[i],y=normal[i+1],z=normal[i+2]
-   const scale=1/(Math.sqrt(x*x+y*y+z*z)||1)
-   normal[i]=x*scale;normal[i+1]=y*scale;normal[i+2]=z*scale
-  }
- }
  // Reuse key normals for the runners. Only the two bending necks need
  // to recompute their normals each tick.
  const normals=frames.map(frame=>{
@@ -291,7 +270,7 @@ export function populateHerd(source,geometry,actors,walkState,{C,out,movingObsta
   g.setIndex(triangles);g.setAttribute('position',new T.BufferAttribute(frame,3))
   g.computeVertexNormals();return g.attributes.normal.array
  })
- const drinkAtTub=drinkingPose(frames,horn)
+ const drinkAtTub=drinkingPose(frames,horn,triangles.array)
  const shadowMat=shade.clone();shadowMat.vertexColors=true
  herd.forEach(([x,z,a,k,drink],i)=>{
   const geom=new T.BufferGeometry(),p=new T.BufferAttribute(new Float32Array(frames[0].length),3)
@@ -322,7 +301,7 @@ export function populateHerd(source,geometry,actors,walkState,{C,out,movingObsta
   let obstruction=[0,0,.8,1.3];movingObstacles.push(obstruction)
 
   function poseVertices(t,m,n,f){
-   if(drink)drinkAtTub(p.array,t,i,horse.scale.x)
+   if(drink)drinkAtTub(p.array,normal.array,t,i,horse.scale.x)
    else for(let j=0;j<m.length;j++)p.array[j]=m[j]+(n[j]-m[j])*f
    p.needsUpdate=true
   }
@@ -355,8 +334,7 @@ export function populateHerd(source,geometry,actors,walkState,{C,out,movingObsta
    obstruction[0]=x;obstruction[1]=z;obstruction[2]=.66+.89*Math.abs(Math.sin(a));obstruction[3]=.66+.89*Math.abs(Math.cos(a))
    const m=drink?frames[0]:frames[idx],n=drink?m:frames[(idx+1)%frames.length]
    poseVertices(t,m,n,f)
-   if(drink)drinkingNormals(p.array,normal.array)
-   else{
+   if(!drink){
     const a=normals[idx],b=normals[(idx+1)%frames.length]
     for(let j=0;j<a.length;j++)normal.array[j]=a[j]+(b[j]-a[j])*f
    }

@@ -1,3 +1,4 @@
+import {checkDrinkingNormals} from './drinking-normals.mjs'
 import {checkPalaceCover} from './palace-cover.mjs'
 import {bakeExterior} from '../src/render/bake-exterior.js'
 // Exercise the actual simulation and controls in a minimal DOM without WebGL.
@@ -1962,6 +1963,8 @@ test('backing out of a lift queue cancels waiting',()=>{
   up('KeyS')
   assert(!s.riding&&!s.waiting&&s.z<start.z,'unable to back away from the lift')
 })
+
+test('both drinking poses retain exact full-mesh normals',checkDrinkingNormals)
 
 test('a moving horse cannot pin the walker or be walked through',()=>{
   app.visit(0)

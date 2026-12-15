@@ -58,14 +58,59 @@ export function reach(rest,bend,nod){
  return {pose,lip}
 }
 
-export function drinkingPose(frames,horn){
+// Include every face contributing to an affected vertex, even if none
+// of that face's own corners move. Preserve face order for Float32 sums.
+function adjacent(index,mask,visit){
+ for(let j=0;j<index.length;j+=3){
+  const a=index[j],b=index[j+1],c=index[j+2]
+  if(mask[a]||mask[b]||mask[c])visit(a,b,c)
+ }
+}
+
+function normalUpdates(index,weights){
+ const affected=new Uint8Array(weights.length),faces=[],offsets=[]
+ adjacent(index,weights,(a,b,c)=>{affected[a]=affected[b]=affected[c]=1})
+ adjacent(index,affected,(a,b,c)=>faces.push(a,b,c))
+ for(let i=0;i<affected.length;i++)if(affected[i])offsets.push(3*i)
+ const subset=new Uint16Array(faces),normal=new Float32Array(weights.length*3)
+ const initialized=new WeakSet()
+ return (position,out)=>{
+  // Each horse retains its own static normals; only scratch sums are shared.
+  const first=!initialized.has(out)
+  accumulate(position,normal,first?index:subset)
+  if(first)initialized.add(out)
+  const count=first?weights.length:offsets.length
+  for(let j=0;j<count;j++){
+   const i=first?3*j:offsets[j]
+   const x=normal[i],y=normal[i+1],z=normal[i+2]
+   const scale=1/(Math.sqrt(x*x+y*y+z*z)||1)
+   out[i]=x*scale;out[i+1]=y*scale;out[i+2]=z*scale
+  }
+ }
+}
+
+function accumulate(position,normal,index){
+ normal.fill(0)
+ for(let i=0;i<index.length;i+=3){
+  const a=3*index[i],b=3*index[i+1],c=3*index[i+2]
+  const x=position[c]-position[b],y=position[c+1]-position[b+1],z=position[c+2]-position[b+2]
+  const u=position[a]-position[b],v=position[a+1]-position[b+1],w=position[a+2]-position[b+2]
+  const nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u
+  normal[a]+=nx;normal[a+1]+=ny;normal[a+2]+=nz
+  normal[b]+=nx;normal[b+1]+=ny;normal[b+2]+=nz
+  normal[c]+=nx;normal[c+1]+=ny;normal[c+2]+=nz
+ }
+}
+
+export function drinkingPose(frames,horn,index){
  const {pose,lip}=reach(planted(frames,horn),.97,-.64)
  const weights=new Float32Array(pose.length/3)
  for(let j=0;j<pose.length;j+=3){
   const y=frames[0][j+1],z=frames[0][j+2]
   weights[j/3]=smooth(z,20,91)*smooth(y,86,111)
  }
- return function drink(out,t,i,scale){
+ const updateNormals=normalUpdates(index,weights)
+ return function drink(out,normal,t,i,scale){
   // Take several sips at water level before a brief, uneven pause.
   const phase=t*(i?.69:.58)+i*2.7
   const pause=smooth(Math.cos(phase+.17*Math.sin(phase*2)),.54,.99)
@@ -78,5 +123,6 @@ export function drinkingPose(frames,horn){
    out[j+1]=pose[j+1]+w*lift
    out[j+2]=pose[j+2]-w*pause*2
   }
+  updateNormals(out,normal)
  }
 }
