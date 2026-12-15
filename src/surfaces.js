@@ -221,6 +221,20 @@ function marble(n, rand, put) {
   }
 }
 
+// The stable shafts have cloudy inclusions and broken pale seams rather
+// than the continuous bed lines of the other palace marbles.
+function stableMarble(n, rand, put) {
+  const bed = field(n,n,rand,[4,5,21],[10,9,18],[24,31,11],[69,58,8],[154,150,6])
+  const fault = field(n,n,rand,[6,5,1],[14,12,.46],[41,37,.21],[114,108,.1])
+  for (let i = 0; i < bed.length; i++) {
+    const seam = clamp(1-10*Math.abs(fault[i]))*clamp(.65+bed[i]/22)
+    const inclusion = clamp((fault[i]-.24)*3)
+    const grit = rand()-.5
+    const v = 188+.64*bed[i]+33*seam-18*inclusion+grit*23
+    put(i,v+6,v+3,v-3-inclusion*5,.025*grit)
+  }
+}
+
 function bridgeMarble(n, image) {
   const c = context(n), p = image.data
   let seed = 7819
@@ -549,6 +563,7 @@ const finishes = new Map([
   ['cobblestone_floor_01', [512, 7187, masonry]],
   ['sandy_gravel', [384, 1307, gravel]],
   ['marble_01', [384, 2221, marble, bridgeMarble]],
+  ['stable_marble', [512, 6509, stableMarble]],
   ['wood_table', [384, 3571, timber]],
   ['herringbone_parquet', [512, 1171, parquet]]
 ])

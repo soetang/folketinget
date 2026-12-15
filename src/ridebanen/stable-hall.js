@@ -1,3 +1,4 @@
+import {stableDaylight} from './stable-daylight.js'
 import * as T from 'three'
 
 const P=Math.PI,axis=71.95,pitch=4.16,partition=100.88,spring=3.96
@@ -9,26 +10,6 @@ function mottling(c,rnd,w,h,n){
     c.fillStyle=i%2?'#fff5df38':'#251c1738'
     c.fillRect(rnd()*w,rnd()*h,1+rnd()*2,1+rnd())
   }
-}
-
-function marble(paint,rnd){
-  const map=paint(512,512,c=>{
-    c.fillStyle='#c2bfb7'
-    c.fillRect(0,0,512,512)
-    for(let i=0;i<190;i++){
-      const y=rnd()*760-220
-      c.strokeStyle=['#413f3930','#fffae554','#473c323c'][i%3]
-      c.lineWidth=.6+15*rnd()**4
-      c.beginPath()
-      for(let x=0;x<=512;x+=4){
-        const wave=24*Math.sin(x/86+y/53)+6*Math.sin(x/19+y/13)
-        c.lineTo(x,y+.31*x+wave+rnd()*4)
-      }
-      c.stroke()
-    }
-    mottling(c,rnd,512,512,23000)
-  })
-  return color=>new T.MeshStandardMaterial({map,color,roughness:.47})
 }
 
 function setts(c,rnd,left,right,rows,cols,rough){
@@ -77,19 +58,27 @@ function pavement(paint,rnd,coach){
     c.fillStyle=sun;c.fillRect(1028,0,504,500)
   })
   map.anisotropy=8
-  return new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:coach ? .018:.007,roughness:.88})
+  return stableDaylight(new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:coach ? .018:.007,roughness:.88}))
 }
 
-function materials({paint}){
-  let seed=1746
+function materials({paint,tex}){
+  // Start at the original first sett, independent of the stone finish.
+  let seed=1123351443
   const rnd=()=>(seed=seed*16807%2147483647)/2147483647
-  const stone=marble(paint,rnd)
+  function stone(color,w=1,h=1,offset=0){
+    const map=tex('stable_marblediff',w,h)
+    map.offset.set(offset,.7*offset)
+    return new T.MeshStandardMaterial({map,color,roughness:.47})
+  }
+  const base=0xe2dacb,dado=0xbeb09f
   return {
     paving:[pavement(paint,rnd,false),pavement(paint,rnd,true)],
-    marble:stone(0xa6a7a9),base:stone(0xe4d7bf),dado:stone(0xc5ac91),
+    marble:stone(0xa6a7a9),base:stone(base),dado:stone(dado),
+    dies:[stone(base,.54,.39),stone(base,.54,.39,.45)],
+    slabs:[base,dado,dado].map((t,i)=>stone(t,.84,.42,i*.33)),
     glass:new T.MeshBasicMaterial({color:0xe9f3fa}),
     opal:new T.MeshStandardMaterial({color:0xfffdf3,emissive:0xfff2d3,emissiveIntensity:.72}),
-    shell:new T.MeshStandardMaterial({vertexColors:true,roughness:1})
+    shell:stableDaylight(new T.MeshStandardMaterial({vertexColors:true,roughness:1}))
   }
 }
 
@@ -142,11 +131,18 @@ function columnShape(half){
     [.286,1.12],[.28,1.16],[.27,1.17],[.268,1.84],[.239,3.54],[.265,3.55],
     [.27,3.58],[.25,3.61],[.25,3.66],[.29,3.69],[.32,3.74],[.33,3.8],
     [.36,3.81],[.36,3.85]]
-  if(half===null){
-    const outline=[...points,...points.slice().reverse().map(([r,y])=>[-r,y])]
-    return new T.ShapeGeometry(new T.Shape(outline.map(([x,y])=>new T.Vector2(x,y))))
+  const outline=[...points,...points.slice().reverse().map(([r,y])=>[-r,y])]
+  const shape=half===null
+    ? new T.ShapeGeometry(new T.Shape(outline.map(([x,y])=>new T.Vector2(x,y))))
+    : turned(points,half?10:20,half)
+  // Lathe V follows profile indices: only two intervals cover the long
+  // shaft. Match its height and the flat back to the 1.65 m girth.
+  const {uv,position}=shape.attributes
+  for(let i=0;i<uv.count;i++){
+    const u=half===null ? .5+position.getX(i)/1.65 : uv.getX(i)*(half ? .5:1)
+    uv.setXY(i,u,position.getY(i)/1.65)
   }
-  return turned(points,half?10:20,half)
+  return shape
 }
 
 function profiles(g){
@@ -165,7 +161,8 @@ function profiles(g){
 
 function column({box,obj,shadow},m,p,x,z,entry){
   const depth=entry ? .5:1
-  for(const [w,y,h,stone] of [[.88,.5,.64,m.base],[.8,.885,.13,m.marble],[.78,3.9,.12,m.marble]])
+  const die=m.dies[(Math.round((130-z)/pitch)+Number(x>axis))%2]
+  for(const [w,y,h,stone] of [[.88,.5,.64,die],[.8,.885,.13,m.marble],[.78,3.9,.12,m.marble]])
     box(stone,x,y,z-(1-depth)*w/2,w,h,w*depth)
   obj(p.columns[Number(entry)],m.marble,x,0,z,1,1,1)
   if(entry)obj(p.back,m.marble,x,0,z,1,1,1)
@@ -263,7 +260,8 @@ function lining(g,m,p,i,z){
 function dado(box,m,x,s,i,z){
   for(let j=0;j<3;j++){
     for(let k=-1;k<=1;k++){
-      box((i+j+k)%3?m.dado:m.base,x+s*.087,.525+.69*j,z+k*pitch/3,.16,.686,pitch/3-.005)
+      // Every third slab is pale; the two warm cuts sample different areas.
+      box(m.slabs[(i+j+k+3)%3],x+s*.087,.525+.69*j,z+k*pitch/3,.16,.686,pitch/3-.005)
     }
   }
   box(m.base,x+s*.1,2.25,z,.174,.075,pitch)
@@ -375,7 +373,7 @@ export function crossing(g,gate){
     mottling(c,rnd,1600,416,78000)
   })
   map.anisotropy=8
-  const surface=new T.MeshStandardMaterial({map,roughness:.89})
+  const surface=stableDaylight(new T.MeshStandardMaterial({map,roughness:.89}))
   box(slate,68.8,.076,gate,19.6,.2,2.36)
   box(slate,71.8,.076,gate-1.86,13.6,.2,1.36)
   box(slate,71.8,.076,gate+1.86,13.6,.2,1.36)

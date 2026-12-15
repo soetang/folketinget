@@ -1,9 +1,14 @@
+import {stableDaylight} from './stable-daylight.js'
 import * as T from 'three'
 
 const P=Math.PI,sides=[-1,1]
-const black=0x17171c,lacquer=0x28272d,claret=0x571629,oak=0x512e2c,
+const black=0x17171c,lacquer=0x28272d,claret=0x571629,oak=0x603834,
       brass=0xbd8b44,leaf=0xe5b95e,cream=0xf0dfbb,lining=0xc4a884,
       red=0xcc3734,walnut=0x744c36
+
+// Paint catches the windows; tyres, springs, hood and hammercloth stay matte.
+const enamel=stableDaylight(new T.MeshStandardMaterial({color:0x24242a,roughness:.32}),true)
+const rim=stableDaylight(new T.MeshStandardMaterial({color:0x38383c,roughness:.39}),true)
 
 // Profiles are cut in elevation, with the box on the left. Keep mirrored
 // vehicles right-handed so the gilded reveals shade like their near faces.
@@ -56,12 +61,12 @@ function frame(g,parts,X,Z,turn,size=1){
 }
 
 function wheel(f,x,r,side,paint,child){
- const {parts,put,box,shade}=f,z=.79*side
+ const {parts,put,box,shade}=f,z=.79*side,finish=paint===black?rim:paint
  put(parts.tyre,child?red:black,x,r,z,r,r,1.48*r)
- put(parts.felloe,paint,x,r,z,r,r,1.25*r)
+ put(parts.felloe,finish,x,r,z,r,r,1.25*r)
  const count=child?8:r>.55?16:12
- for(let i=0;i<count/2;i++)box(paint,x,r,z,1.84*r,child?.031:.021,.029,i*2*P/count)
- put(parts.drum,paint,x,r,z,.091,.091,.236)
+ for(let i=0;i<count/2;i++)box(finish,x,r,z,1.84*r,child?.031:.021,.029,i*2*P/count)
+ put(parts.drum,finish,x,r,z,.091,.091,.236)
  put(parts.drum,child?red:black,x,r,z+side*.119,.07,.07,.034)
  put(parts.drum,child?red:brass,x,r,z+side*.14,.04,.04,.017)
  shade(x,z,.58,.21)
@@ -179,7 +184,7 @@ function upholstery({box,bud}){
 
 function cabin(f,gilt,royal){
  const {box,put,parts,trace,line,bud}=f
- const body=gilt?leaf:black,trim=gilt?brass:lacquer
+ const body=gilt?leaf:enamel,trim=gilt?brass:rim
  put(parts.tub,body,0,0,0,1,1,1.18)
  box(trim,.3,1.464,0,1.58,.048,1.236)
  box(black,.3,2.237,0,1.63,.068,1.28)
@@ -238,17 +243,17 @@ function canopy(f){
 function openCar(f,top,raised,paint){
  const {box,put,parts,line,trace}=f
  underframe(f,-1,1.027,paint)
- put(parts.tub,black,0,.143,0,1,.822,1.135)
+ put(parts.tub,enamel,0,.143,0,1,.822,1.135)
  box(top?cream:oak,.633,1.345,0,.503,.133,1.065)
  box(top?lining:oak,.883,1.477,0,.109,.36,1.067,-.21)
  const h=raised?1.693:1.291
- put(parts.taper,lacquer,-.845,(h+.786)/2,0,.68,h-.786,1.09)
+ put(parts.taper,enamel,-.845,(h+.786)/2,0,.68,h-.786,1.09)
  box(black,-.845,h,0,.631,.075,1.202)
  box(oak,-.845,h+.068,0,.531,.089,1.083)
  for(const s of sides){
   const z=s*.571
   trace(black,z,[[-1.435,h-.17],[-1.24,h-.334],[-.736,.721],[-.34,.917]],.038)
-  trace(lacquer,z,[[-.48,1.316],[-.127,1.114],[.124,1.097],[.431,1.32],[1.054,1.346]],.042)
+  trace(rim,z,[[-.48,1.316],[-.127,1.114],[.124,1.097],[.431,1.32],[1.054,1.346]],.042)
   line(black,z,-.591,h,-.549,h+.373,.032)
   if(raised)lamp(f,-1.147,h+.132,s,false)
   if(!top)trace(black,z,[[.307,1.29],[.411,1.528],[1.008,1.528],[1.066,1.314]],.031)
@@ -343,14 +348,14 @@ function display(g,f,count,spacing,labels){
 function nursery(f){
  const {box,trace,line,shade}=f
  shade(0,0,1.55,1.14)
- box(black,0,.4,0,1.01,.102,.63)
+ box(enamel,0,.4,0,1.01,.102,.63)
  box(oak,.18,.506,0,.563,.141,.56)
  box(lacquer,.463,.645,0,.07,.456,.6,-.13)
  for(const x of [-.47,.45]){
   box(black,x,.25,0,.045,.045,.82)
   for(const s of sides){
    const z=s*.41
-   f.put(f.parts.tyre,black,x,.25,z,.25,.25,.44)
+   f.put(f.parts.tyre,rim,x,.25,z,.25,.25,.44)
    for(let i=0;i<5;i++)box(black,x,.25,z,.484,.015,.017,i*P/5)
    f.bud(brass,x,.25,s*.44,.027,.027,.018)
    line(black,s*.267,x,.25,x*.6,.397,.036)

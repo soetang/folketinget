@@ -1,3 +1,4 @@
+import {stableDaylight} from './stable-daylight.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -78,7 +79,7 @@ function fittings({surface,tex}){
   const timber=[0xffffff,0xdfd5c6,0xffefd4].map(color=>{
     const m=surface('wood_table',.28,1,color)
     m.map.offset.x=m.normalMap.offset.x=rnd()
-    return m
+    return stableDaylight(m)
   })
   const stone=new T.MeshStandardMaterial({map:tex('bridge_marble'),color:0xbab7b2})
   const metal=new T.MeshStandardMaterial({color:0x575958,roughness:.48,metalness:.27})
