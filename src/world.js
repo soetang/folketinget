@@ -814,6 +814,7 @@ function showAction(label){
  if(button.textContent!==label)button.textContent=label
 }
 
+let shownX,shownZ
 function moveFromInput(dt){
  const {dx,dz}=controls.sample(dt)
  const p=C.position,bx=p.x,bz=p.z
@@ -821,7 +822,11 @@ function moveFromInput(dt){
  updateAction(p,dt,dx,dz)
  walk+=Math.hypot(p.x-bx,p.z-bz)
  p.y=eyeHeight(p)
- canvas.dataset.position=[p.x,p.z].map(v=>v.toFixed(2)).join(',')
+ if(p.x!==shownX||p.z!==shownZ){
+  shownX=p.x
+  shownZ=p.z
+  canvas.dataset.position=shownX.toFixed(2)+','+shownZ.toFixed(2)
+ }
  C.rotation.set(pitch,yaw,0,'YXZ')
 }
 

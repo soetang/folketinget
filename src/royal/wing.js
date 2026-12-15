@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {staticObstacles} from '../navigation/walkable.js'
 import {westAxis} from '../city/west-approach.js'
 import {royalRooms,royalDoors,royalFloor,doorAlongZ} from './plan.js'
 import {royalRunners,arrivalOpen,arrivalHeight} from './arrival.js'
@@ -67,13 +68,14 @@ function litRoom(){
 export function createRoyalWing(geometry,timber){
  const {batch,flush}=geometry
  const arrival=litRoom(),suite=litRoom(),furniture=[]
+ const blocked=staticObstacles(furniture)
  function block(x,z,width,depth){
   furniture.push([x,z,width/2+.27,depth/2+.27])
  }
  function valid(upper,x,z){
   if(!upper)return atRoyalGate(x,z)||lowerRoute(x,z)
   if(atQueenHead(x,z))return true
-  return (inRoom(x,z)||inBounds(passages,x,z))&&!inBounds(furniture,x,z)
+  return (inRoom(x,z)||inBounds(passages,x,z))&&!blocked(x,z)
  }
  function build(scene,builders){
   const previous=batch.scene

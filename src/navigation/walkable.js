@@ -38,7 +38,7 @@ function insideBox(x,z,cx,cz,halfWidth,halfDepth){
  return Math.abs(x-cx)<halfWidth&&Math.abs(z-cz)<halfDepth
 }
 
-function staticObstacles(obstacles){
+export function staticObstacles(obstacles){
  // Static boxes are appended during construction. Index every touched 8 m cell,
  // including both sides of a boundary. Moving horses use separate live bounds.
  const buckets=new Map()

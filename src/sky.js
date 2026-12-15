@@ -1,34 +1,39 @@
 // A small tile of turbulence, amortized over all the samples through the cloud layer.
 function turbulence() {
-  const field = new Float32Array(256 * 256)
+  const field = new Float32Array(257 * 257)
   let seed = 7167
   let amplitude = 1
-  for (let step = 32; step >= 1; step /= 2) {
-    const n = 256 / step
+  for (let shift = 5; shift >= 0; shift--) {
+    const step = 1 << shift, n = 256 >> shift
     const lattice = new Float32Array(n * n)
     for (let i = 0; i < lattice.length; i++) {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
       lattice[i] = (seed / 2147483648 - 1) * amplitude
     }
     for (let y = 0; y < 256; y++) {
-      const row = Math.floor(y / step) * n, next = (row + n) % lattice.length
-      const t = (y % step) / step, v = t * t * (3 - 2 * t)
+      const row = (y >> shift) * n, next = (row + n) % lattice.length
+      const t = (y & (step - 1)) / step, v = t * t * (3 - 2 * t)
       for (let x = 0; x < 256; x++) {
-        const i = Math.floor(x / step), j = (i + 1) % n
-        const s = (x % step) / step, u = s * s * (3 - 2 * s)
-        field[y * 256 + x] += (lattice[row + i] * (1 - u) + lattice[row + j] * u) * (1 - v)
+        const i = x >> shift, j = (i + 1) & (n - 1)
+        const s = (x & (step - 1)) / step, u = s * s * (3 - 2 * s)
+        field[y * 257 + x] += (lattice[row + i] * (1 - u) + lattice[row + j] * u) * (1 - v)
           + (lattice[next + i] * (1 - u) + lattice[next + j] * u) * v
       }
     }
     amplitude *= 0.62
   }
-  return (x, y) => {
-    const i = Math.floor(x), j = Math.floor(y)
-    const u = x - i, v = y - j
-    const a = i & 255, b = (i + 1) & 255, c = (j & 255) << 8, d = ((j + 1) & 255) << 8
-    return (field[c + a] * (1 - u) + field[c + b] * u) * (1 - v)
-      + (field[d + a] * (1 - u) + field[d + b] * u) * v
-  }
+  // Duplicate the wrapping edges so each sample has four fixed offsets.
+  for (let y = 0; y < 256; y++) field[y * 257 + 256] = field[y * 257]
+  field.copyWithin(256 * 257, 0, 257)
+  return field
+}
+
+function noise(field, x, y) {
+  const i = Math.floor(x), j = Math.floor(y)
+  const u = x - i, v = y - j
+  const p = (j & 255) * 257 + (i & 255)
+  return (field[p] * (1 - u) + field[p + 1] * u) * (1 - v)
+    + (field[p + 257] * (1 - u) + field[p + 258] * u) * v
 }
 
 const clamp = x => Math.max(0, Math.min(1, x))
@@ -36,7 +41,7 @@ const clamp = x => Math.max(0, Math.min(1, x))
 function drawUpperSky(ctx, width, rows) {
   const image = ctx.createImageData(width, rows)
   const pixels = image.data
-  const noise = turbulence()
+  const field = turbulence()
   const east = new Float32Array(width), north = new Float32Array(width)
   for (let x = 0; x < width; x++) {
     const angle = 2 * Math.PI * ((x + 0.5) / width - 0.5)
@@ -65,22 +70,22 @@ function drawUpperSky(ctx, width, rows) {
 
       const u = radius * dx, v = radius * dz
       // Thin, wind-stretched streaks above the broken cloud deck.
-      const streak = noise(0.65 * u + 0.48 * v, 2.8 * v - 1.4 * u + 70)
+      const streak = noise(field, 0.65 * u + 0.48 * v, 2.8 * v - 1.4 * u + 70)
       const veil = clamp(0.42 + 0.64 * streak) * (0.102 - 0.088 * haze)
       red += (236 - red) * veil
       green += (242 - green) * veil
       blue += (249 - blue) * veil
 
       // Bend the banks on two scales to break up regular shapes along the wind.
-      const weather = noise(0.54 * u - 0.36 * v + 80, 0.36 * u + 0.54 * v - 40)
-      const detail = noise(3.2 * u + 2.6 * v, 3.2 * v - 2.6 * u)
+      const weather = noise(field, 0.54 * u - 0.36 * v + 80, 0.36 * u + 0.54 * v - 40)
+      const detail = noise(field, 3.2 * u + 2.6 * v, 3.2 * v - 2.6 * u)
       const a = u + 21 + 5 * weather + 1.45 * detail
       const b = v + 88 + 2.3 * detail
-      const mass = noise(a, b)
+      const mass = noise(field, a, b)
       const density = mass + 0.41 * weather + 0.10 * detail - 0.37 + 0.47 * haze
       if (density > 0) {
         // Estimate self-shadowing toward the light, with cool, denser undersides.
-        const base = noise(a - 5 * dx * r - 1.6, b - 5 * dz * r - 4.9)
+        const base = noise(field, a - 5 * dx * r - 1.6, b - 5 * dz * r - 4.9)
         const lit = clamp(0.83 + 0.51 * (mass - base) - 0.53 * density + 0.17 * glow)
         const depth = clamp(density * 1.65)
         const opacity = depth * (2 - depth) * (1 - 0.79 * haze)
