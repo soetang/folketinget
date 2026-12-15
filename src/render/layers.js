@@ -316,19 +316,24 @@ function installExteriorCulling(out,sun){
  // has its own group; walkers and loaded models are independent as well.
  const exteriorBatches=out.children
   .filter(mesh=>mesh.isInstancedMesh&&typeof mesh.userData.tower==='boolean')
-  .map(mesh=>({mesh,geometry:null,box:new T.Box3(),revision:0,position:0,hidden:false,visible:false}))
+  .map(mesh=>{
+   // Only the relief geometry changes. Materials stay fixed after flush.
+   const m=mesh.material
+   const occludable=m.depthTest&&!m.isShaderMaterial&&!m.polygonOffset&&!m.displacementMap
+   return {mesh,occludable,geometry:null,box:new T.Box3(),position:0,hidden:false,visible:false}
+  })
  const cover=palaceCover()
  const exteriorFrustum=new T.Frustum(),exteriorProjection=new T.Matrix4()
  const hiddenExterior=[],lastProjection=new T.Matrix4()
  const eye=new T.Vector3()
- let lastPlane,revision=0,position=0,near
+ let lastPlane,ready=false,position=0,near
  // The clipping planes are fixed. A stationary camera can reuse the
  // whole test; a turn keeps only the wall cones, which depend on the eye.
  function reuse(plane){
-  if(revision&&plane===lastPlane&&lastProjection.equals(exteriorProjection))return true
+  if(ready&&plane===lastPlane&&lastProjection.equals(exteriorProjection))return true
   lastPlane=plane
   lastProjection.copy(exteriorProjection)
-  revision++
+  ready=true
   return false
  }
  function boundExterior(batch){
@@ -338,7 +343,7 @@ function installExteriorCulling(out,sun){
   includeInstances(box.makeEmpty(),mesh,0,mesh.count)
   box.applyMatrix4(mesh.matrixWorld).expandByScalar(.01)
   batch.geometry=geometry
-  batch.revision=batch.position=0
+  batch.position=0
  }
  // Three has updated world matrices here, for both full and sliced views.
  // Off-camera casters must participate on the initial bake and any rebake.
@@ -348,43 +353,40 @@ function installExteriorCulling(out,sun){
  }
  function hidden(batch){
   if(batch.position!==position){
-   batch.hidden=blocked(batch)
+   batch.hidden=batch.occludable&&cover.hides(batch.box)
    batch.position=position
   }
   return batch.hidden
  }
- function blocked({mesh,box}){
-  const m=mesh.material
-  return m.depthTest&&!m.isShaderMaterial&&!m.polygonOffset&&!m.displacementMap&&cover.hides(box)
- }
  function prepare(camera,plane){
   exteriorProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
-  if(!reuse(plane)){
-   exteriorFrustum.setFromProjectionMatrix(exteriorProjection)
-   if(!plane&&(near!==camera.near||!eye.equals(camera.position))){
-    position++
-    near=camera.near
-    eye.copy(camera.position)
-    cover.update(eye,near)
-   }
+  if(reuse(plane))return false
+  exteriorFrustum.setFromProjectionMatrix(exteriorProjection)
+  if(!plane&&(near!==camera.near||!eye.equals(camera.position))){
+   position++
+   near=camera.near
+   eye.copy(camera.position)
+   cover.update(eye,near)
+  }
+  return true
+ }
+ // Test every fixed batch, including temporarily hidden roof seams.
+ // Their cached results must be current when they become visible again.
+ function filterBatches(plane,changed){
+  for(const batch of exteriorBatches){
+   const {mesh}=batch
+   const swapped=batch.geometry!==mesh.geometry
+   if(swapped)boundExterior(batch)
+   if(changed||swapped)batch.visible=inView(batch,plane)
+   if(batch.visible||!mesh.visible||!mesh.frustumCulled)continue
+   mesh.visible=false
+   hiddenExterior.push(mesh)
   }
  }
  out.onBeforeRender=(renderer,_scene,camera)=>{
   if(sun.shadow.needsUpdate||sun.shadow.autoUpdate)return
   const plane=renderer.clippingPlanes[0]
-  prepare(camera,plane)
-  for(const batch of exteriorBatches){
-   const {mesh}=batch
-   if(!mesh.visible||!mesh.frustumCulled)continue
-   if(batch.geometry!==mesh.geometry)boundExterior(batch)
-   if(batch.revision!==revision){
-    batch.visible=inView(batch,plane)
-    batch.revision=revision
-   }
-   if(batch.visible)continue
-   mesh.visible=false
-   hiddenExterior.push(mesh)
-  }
+  filterBatches(plane,prepare(camera,plane))
  }
  out.onAfterRender=()=>{
   for(const mesh of hiddenExterior)mesh.visible=true

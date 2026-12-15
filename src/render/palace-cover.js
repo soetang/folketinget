@@ -24,45 +24,56 @@ function within(lo,hi,min,max,near,far){
  return lo>min*(min>0?far:near)&&hi<max*(max<0?far:near)
 }
 
-function behind(f,a,b,left,right,bottom,top){
- const near=f.sign===1?a:-b
- if(near<f.depth)return false
- const far=f.sign===1?b:-a
- return within(left,right,f.l,f.r,near,far)&&within(bottom,top,f.b,f.t,near,far)
+// Each direction has the same near and far box coordinates for all
+// its walls. Visit nearer walls first and stop beyond the box.
+function direction(){
+ const faces=[]
+ let count=0
+ function clear(){count=0}
+ function add(depth,l,r,b,t){
+  const f=faces[count]??={}
+  let i=count++
+  while(i&&faces[i-1].depth>depth){
+   faces[i]=faces[i-1]
+   i--
+  }
+  faces[i]=f
+  f.depth=depth;f.l=l;f.r=r;f.b=b;f.t=t
+ }
+ function hides(near,far,left,right,bottom,top){
+  for(let i=0;i<count;i++){
+   const f=faces[i]
+   if(near<f.depth)break
+   if(within(left,right,f.l,f.r,near,far)&&within(bottom,top,f.b,f.t,near,far))return true
+  }
+  return false
+ }
+ return {clear,add,hides}
 }
 
 export function palaceCover(){
- const faces=[]
- let count=0,x,y,z
- function add(swapped,eye,u,a,b,left,right,bottom,top){
-  const sign=eye<a?1:-1,w=sign===1?a+.05:b-.05
-  const depth=sign*(w-eye)
+ const east=direction(),west=direction(),south=direction(),north=direction()
+ let x,y,z
+ function add(pos,neg,eye,u,a,b,left,right,bottom,top){
+  const forward=eye<a
+  const depth=forward?a+.05-eye:eye-(b-.05)
   if(depth<1.6)return
-  const f=faces[count]??={}
-  count++
-  f.swap=swapped;f.sign=sign;f.depth=depth+.5
-  f.l=(left+.1-u)/depth
-  f.r=(right-.1-u)/depth
-  f.b=(bottom+.1-y)/depth
-  f.t=(top-.1-y)/depth
+  const side=forward?pos:neg
+  side.add(depth+.5,(left+.1-u)/depth,(right-.1-u)/depth,(bottom+.1-y)/depth,(top-.1-y)/depth)
  }
  function update(p,near=.095){
-  count=0
+  east.clear();west.clear();south.clear();north.clear()
   if(near>.1)return
   x=p.x;y=p.y;z=p.z
   for(const [a,b,l,h,v,t] of backings){
-   add(false,x,z,a,b,l,h,v,t)
-   add(true,z,x,l,h,a,b,v,t)
+   add(east,west,x,z,a,b,l,h,v,t)
+   add(south,north,z,x,l,h,a,b,v,t)
   }
  }
  function hides({min,max}){
-  const west=min.x-x,east=max.x-x,north=min.z-z,south=max.z-z
-  for(let i=0;i<count;i++){
-   const f=faces[i]
-   if(f.swap?behind(f,north,south,west,east,min.y-y,max.y-y):
-     behind(f,west,east,north,south,min.y-y,max.y-y))return true
-  }
-  return false
+  const a=min.x-x,b=max.x-x,l=min.z-z,r=max.z-z,v=min.y-y,t=max.y-y
+  return east.hides(a,b,l,r,v,t)||west.hides(-b,-a,l,r,v,t)||
+    south.hides(l,r,a,b,v,t)||north.hides(-r,-l,a,b,v,t)
  }
  return {update,hides}
 }

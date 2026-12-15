@@ -42,4 +42,13 @@ export function checkPalaceCover(scene){
  assert(!hidden(36,55,-58),'Over the roof')
  cover.update(p,48)
  assert(!hidden(36,5,-58),'Raised near plane must bypass wall tests')
+ // Change direction on the same cover, crossing wall depths and the gate.
+ cover.update(p.set(80,2,-40))
+ assert(hidden(40,1,-40)&&!hidden(60,1,-40),'East backing separates the two sides')
+ cover.update(p.set(80,2,-18))
+ assert(!hidden(40,1,-18),'Old wall cannot linger across the entrance')
+ cover.update(p.set(20,2,-40))
+ assert(hidden(60,1,-40)&&!hidden(40,1,-40),'Reverse approach to east backing')
+ cover.update(p.set(40,2,70))
+ assert(hidden(40,1,0)&&!hidden(40,1,45),'Court range from the south')
 }
