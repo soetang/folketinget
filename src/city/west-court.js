@@ -1,3 +1,4 @@
+import {passagePlaster} from './passage-plaster.js'
 import {linkZ,palaceWalk,passageCourse} from './palace-walk.js'
 import {sillWash} from '../exterior/vaults.js'
 import {buildWestApproach,westAxis as entryZ,threshold} from './west-approach.js'
@@ -313,7 +314,9 @@ function buildChapelLink(geometry,facades,block,render,wash,glass){
   }
 
   function buildPassage(){
-    vault(render,cx,cz,spring,13.02)
+    const barrel=passagePlaster(geometry.paint,render,12.5,P*r,'barrel')
+    const arch=vault(barrel.material,cx,cz,spring,13.02)
+    barrel.project(arch,(p,n,i)=>n.getY(i)<0&&[p.getZ(i)-6.25,r*Math.acos(T.MathUtils.clamp(p.getX(i)/r,-1,1))])
     for(const z of [-73.23,-67.25,-61.27])for(let i=0;i<30;i++){
       const a=(i+.5)*P/30
       box(z===cz?rib:cut,cx+r*Math.cos(a),spring+r*Math.sin(a),z,.142,.27,.36,0,0,a)

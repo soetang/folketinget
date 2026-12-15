@@ -75,7 +75,9 @@ export function vaultFinishes({tex,mat,obj},dressedSheet,dressedBox){
       })
     }
     function backing(material,side,...args){
-      obj(course(side),passageFinish(material),...args)
+      const g=course(side)
+      obj(g,passageFinish(material),...args)
+      return g
     }
     // One solid for the barrel and attic; only the curve faces down.
     function vault(material,cx,cz,spring,top){
@@ -89,6 +91,7 @@ export function vaultFinishes({tex,mat,obj},dressedSheet,dressedBox){
         return new T.Color(f,f,f)
       })
       obj(g,passageFinish(material),cx,0,cz-depth/2,1,1,1)
+      return g
     }
     function innerRib(material){
       const m=mat(material).clone()

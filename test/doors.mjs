@@ -287,3 +287,40 @@ function checkDaisCounters(){
   }
 }
 checkDaisCounters()
+
+// A clear opening can still flicker when its lining shares a face with
+// the plaster. Check the first visible surface from both approaches.
+function checkStoneLining(){
+  app.visit(34)
+  app.step()
+  out.updateMatrixWorld(true)
+  const meshes=solids(out)
+  function check(x,y,z){
+    const target=new T.Vector3(x,y,z)
+    const [first,...rest]=cast(target.clone().sub(camera.position),meshes,6)
+    assert(first&&first.point.distanceTo(target)<.001,`missing lining at ${target.toArray()}`)
+    assert(!rest.some(hit=>hit.distance-first.distance<.00005&&hit.object.material!==first.object.material),
+      `overlapping finishes at ${target.toArray()}`)
+  }
+  for(const side of [-1,1]){
+    camera.position.set(71.95,1.85,100.88+side*2)
+    for(const z of [100.8,100.96]){
+      check(71.15,1.53,z)
+      check(72.75,1.53,z)
+      check(72,2.58,z)
+    }
+  }
+  for(const side of [-1,1]){
+    camera.position.set(71.95+side*1.25,1.5,100.707)
+    check(71.95+side*.9,1.5,100.707)
+  }
+  app.visit(8)
+  app.step()
+  for(const center of [61.31,71.19])for(const side of [-1,1]){
+    camera.position.set(89,.75,center+side*1.62)
+    check(91.8,.75,center+side*1.62)
+    camera.position.set(89,1.67,center+side)
+    for(const x of [91.93,92.15,92.4])check(x,.78,center+side*.8)
+  }
+}
+checkStoneLining()

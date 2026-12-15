@@ -579,11 +579,23 @@ function buildArchiveReturns({box,iron},{panes}){
   }
 }
 
+// Extrusion Z becomes height. Measure each splay along its own tangent.
+function footwayCheeks(shapes,head,run,rise){
+  const g=new T.ExtrudeGeometry(shapes,{depth:head,bevelEnabled:false})
+  const {position:p,normal:n,uv}=g.attributes
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i)
+    if(n.getZ(i))uv.setXY(i,x/run,y/rise)
+    else uv.setXY(i,(x*n.getY(i)-y*n.getX(i))/run,p.getZ(i)/rise)
+  }
+  return g
+}
+
 // Rigsdagsgården 05 (rig23, rig30). Both elevations share a through vault.
 // The square face is set 1.25 m behind the palace front at z = -78.5.
 function buildGate(geometry,facades,block){
   const {rand,tex,obj,box,orb,cyl,shadow,iron}=geometry
-  const {ashMaps,linkBed,linkBand,linkMasonry,stones,granite,mould,chalk,panes,footway}=facades
+  const {dressedBox,linkBed,linkBand,linkMasonry,stones,granite,mould,chalk,panes,footway}=facades
   const {x:door,z:cz,end,mouth,room,neck,pier}=footway
   const left=54.5,right=92,cx=73,depth=end*2,r=2.6,spring=5.44
   const cream=0xe0dcd2,joint=0x877e71,cut=0xcabda6
@@ -612,12 +624,14 @@ function buildGate(geometry,facades,block){
   // returns lead into two plastered spaces with a narrower cross-wall.
   function buildFootway(){
     const ceiling=3,cheeks=[]
-    const plaster=new T.MeshStandardMaterial({map:ashMaps[2],color:0xb6ac9c,roughness:.92})
+    // Map by metres, including the narrow pier ends and horizontal returns.
+    // The ashlar source spans 256 × 160 pixels; limewash is square.
+    const rise=.8,run=rise*256/160
+    const stone=i=>dressedBox(tex('ash'+i%4,1/run,1/rise),stones[i].color)
+    const granite=stone(0),mould=stone(7),pierStone=stone(9)
+    const plaster=dressedBox(tex('limewash',.75,.75),0xa49b8d)
     box(cream,door,(ceiling+13.2)/2,cz,room*2,13.2-ceiling,depth)
-    // Five 1.5 m courses keep the 256 × 160 stone grain nearly square across 2.32 m.
-    const soffit=stones[7].clone()
-    soffit.map=tex('ash3',1,5)
-    box(soffit,door,ceiling,cz,room*2,.06,depth-2)
+    box(mould,door,ceiling,cz,room*2,.06,depth-2)
     for(const s of [-1,1]){
       const a=s<0?left:door+room,b=s<0?door-room:cx-r
       if(s>0)linkBacking(cream,1,(a+b)/2,6.6,cz,b-a,13.2,depth)
@@ -625,9 +639,9 @@ function buildGate(geometry,facades,block){
       block((a+b)/2,cz,b-a,depth)
       const x=door+s*room
       box(plaster,x+s*.04,1.5,cz,.09,3,depth-1)
-      for(const [y,h,w,m] of [[.14,.28,.05,mould],[.3,.04,.06,granite],[2.86,.09,.07,stones[9]]])
+      for(const [y,h,w,m] of [[.14,.28,.05,mould],[.3,.04,.06,granite],[2.86,.09,.07,pierStone]])
         box(m,x,y,cz,w,h,depth-1)
-      box(stones[9],door+s*(room+neck)/2,1.5,pier,room-neck,3,.8)
+      box(pierStone,door+s*(room+neck)/2,1.5,pier,room-neck,3,.8)
       box(mould,door+s*(room+neck)/2,.16,pier,room-neck+.04,.32,.84)
       for(const side of [-1,1]){
         // The angled cheek runs from the inner jamb to the full wall.
@@ -640,8 +654,8 @@ function buildGate(geometry,facades,block){
         cheeks.push(cheek)
       }
     }
-    obj(new T.ExtrudeGeometry(cheeks,{depth:head,bevelEnabled:false}),granite,door,0,cz,1,1,1,0,-P/2)
-    box(stones[7],door,2.85,pier,neck*2,.3,.8)
+    obj(footwayCheeks(cheeks,head,run,rise),stones[0],door,0,cz,1,1,1,0,-P/2)
+    box(mould,door,2.85,pier,neck*2,.3,.8)
     for(const side of [-1,1]){
       const z=cz+side*end
       box(granite,door,(ceiling+head)/2,z-side*.62,room*2,ceiling-head,1.24)
@@ -746,10 +760,17 @@ function buildGate(geometry,facades,block){
     }
 
     function sash(x,y,w,h,rows,bar){
-      B(iron,x,y,.048,w+.12,h+.12,.11)
-      B(panes[Math.floor(rand()*3)],x,y,.11,w,h,.03)
-      for(let i=-3;i<=3;i++)B(bar,x+i*w/6,y,.15,i%3===0?.077:.027,h+.05,.06)
-      for(let i=0;i<=rows;i++)B(bar,x,y-h/2+h*i/rows,.151,w,i===0||i===rows||rows===8&&i===4?.076:.028,.062)
+      // Bed the outer frame into the wall. Keep the glass just clear of
+      // the upper stone panel and the thinner bars on the glass face.
+      B(panes[Math.floor(rand()*3)],x,y,.094,w,h,.02)
+      for(let i=-3;i<=3;i++){
+        const depth=Math.abs(i)===3?.18:.06
+        B(bar,x+i*w/6,y,.155-depth/2,i%3===0?.077:.027,h+.05,depth)
+      }
+      for(let i=0;i<=rows;i++){
+        const edge=i===0||i===rows,depth=edge?.182:.062
+        B(bar,x,y-h/2+h*i/rows,.157-depth/2,w,edge||i===rows/2?.076:.028,depth)
+      }
     }
 
     function buildBay(s,i){

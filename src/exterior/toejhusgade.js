@@ -108,9 +108,17 @@ function plinthWear(paint,rnd){
     function patch(z,height){
       const x=(z-41)*w/108
       for(let j=0;j<52;j++){
-        const d=rnd()-.5,rise=height*(1-1.6*Math.abs(d))*(.36+.64*rnd())
-        c.fillStyle=j%4?'#302e2711':'#d7cdb91a'
-        c.fillRect(x+32*d,h-rise-rnd()*9,2+rnd()*4,rise)
+        // Break up the tide line without changing the roof tile seed.
+        const u=x+44*(rnd()-.5),rise=height*(.18+.65*rnd()**2)
+        const foot=h-1-12*rnd()**3,width=.7+2.6*rnd()
+        c.fillStyle=j%4?'#302e2715':'#e7deca26'
+        c.beginPath()
+        for(const side of [-1,1])for(let i=0;i<=10;i++){
+          const t=side<0?i/10:1-i/10
+          const edge=width*(1-.64*t+.42*Math.sin(u*side+i*13.7))
+          c.lineTo(u+side*edge+1.6*Math.sin(x+t*4),foot-rise*t)
+        }
+        c.fill()
       }
     }
     for(let i=0;i<148;i++)patch(41+108*rnd(),9+85*rnd()**3)
@@ -345,6 +353,12 @@ function stableGate({box},z,block){
   block(west+.42,z,.84,3.12)
 }
 
+// dressedBox selects the projection from the geometry normal, before
+// instancing. Turn both pierced walls into their final axes here.
+function plasterShell(wall,depth){
+  return new T.ExtrudeGeometry(wall,{depth,bevelEnabled:false,curveSegments:18}).rotateY(-P/2)
+}
+
 // Tøjhusgade 04: one deep, plain plaster arch. The short and tall
 // casements are cut through the same outer leaf as the door reveal.
 function museumFront(g,m){
@@ -372,8 +386,7 @@ function museumFront(g,m){
     box(m.base,east,.205,51+z*1.03,.095,.41,3.9)
   }
   box(m.white,99+depth/2,6.1,51,14-depth,12.2,11)
-  const shell=new T.ExtrudeGeometry(wall,{depth,bevelEnabled:false,curveSegments:18})
-  obj(shell,m.white,east+depth,0,51,1,1,1,-P/2)
+  obj(plasterShell(wall,depth),m.white,east+depth,0,51,1,1,1)
   museumDoors(g,east+depth,51,r,head)
   archiveReturn(g,m)
 }
@@ -429,17 +442,40 @@ function archiveReturn({box,cyl,iron,green},m){
   for(let i=0;i<6;i++)box(shade,east-.031,1.13+2.1*i,45.55,.32,.058,.198)
 }
 
+// S5/S7: the two low sills return into the plaster, below the string.
+const lights=[61.31,71.19],sill=.78
+
+function roundLight(path,z,b,y,r){
+  path.moveTo(z-r,b);path.lineTo(z-r,y)
+  path.absarc(z,y,r,P,0,true)
+  path.lineTo(z+r,b)
+  path.closePath()
+  return path
+}
+
+function museumWall({box,obj},m){
+  const depth=.64
+  const wall=new T.Shape()
+  wall.moveTo(56.5,0);wall.lineTo(76,0)
+  wall.lineTo(76,10.98);wall.lineTo(56.5,10.98);wall.closePath()
+  for(const z of lights)wall.holes.push(roundLight(new T.Path(),z,sill-.08,3.64,1.54))
+  obj(plasterShell(wall,depth),m.grey,east+depth,0,0,1,1,1)
+  box(m.grey,106+depth/2,5.49,66.25,28-depth,10.98,19.5)
+  // Bed the projecting stone sills above the base and rough openings.
+  const baseHeight=sill-.06
+  box(m.base,91.98,baseHeight/2,66.25,.28,baseHeight,19.5)
+}
+
 function museum(g,m){
   const {box}=g
   museumFront(g,m)
-  box(m.grey,106,5.49,66.25,28,10.98,19.5)
-  box(m.base,91.98,.98,66.25,.28,1.96,19.5)
+  museumWall(g,m)
   // The stringcourse on the museum side stops at the paired arches (03).
   for(const [a,b] of [[56.5,59.61],[63.01,69.49],[72.89,76]])
     box(coping,91.88,3.64,(a+b)/2,.39,.17,b-a)
-  for(const z of [61.31,71.19]){
-    arch(g,91.84,z,1.28,3.64,1.54,shade,coping)
-    for(const a of [-1,1])arch(g,91.78,z+a*.69,1.32,3.1,.56,slate,coping)
+  for(const z of lights){
+    // Carry the sill beneath both stone jambs.
+    box(coping,92.24,sill-.05,z,.88,.1,3.4)
     pairedHead(g,z)
     arch(g,east,z,7.49,9.05,.53,slate,shade)
   }
@@ -455,9 +491,24 @@ function museum(g,m){
 
 // S5/S7 resolve a round light above the pair and a projecting key.
 function pairedHead({box,obj,orb},z){
-  obj(new T.CylinderGeometry(.43,.43,.06,24),slate,91.76,4.15,z,1,1,1,0,0,P/2)
-  obj(new T.TorusGeometry(.45,.066,6,24),coping,91.68,4.15,z,1,1,1,P/2)
-  box(coping,91.7,5.48,z,.32,.56,.27)
+  const screen=roundLight(new T.Shape(),0,sill-.04,3.64,1.54)
+  for(const s of [-1,1])screen.holes.push(roundLight(new T.Path(),s*.69,sill-.01,3.1,.56))
+  const eye=new T.Path()
+  eye.absarc(0,4.15,.43,0,2*P)
+  screen.holes.push(eye)
+  const stone=(shape,x,depth)=>{
+    const mesh=new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:18})
+    obj(mesh,coping,x,0,z,1,1,1,-P/2)
+  }
+  stone(screen,92.55,.24)
+  box(slate,92.62,2.95,z,.05,4.4,3.12)
+  const rim=new T.Shape()
+  rim.absarc(0,3.64,1.7,0,P)
+  rim.absarc(0,3.64,1.54,P,0,true)
+  stone(rim,92,.15)
+  for(const s of [-1,1])box(coping,91.925,2.21,z+s*1.62,.15,2.86,.16)
+  obj(new T.TorusGeometry(.45,.066,6,24),coping,92.3,4.15,z,1,1,1,P/2)
+  box(coping,91.77,5.48,z,.48,.56,.27)
   for(const s of [-1,1])orb(shade,91.49,5.29,z+s*.082,.116,.107,.079)
   orb(coping,91.43,5.19,z,.135,.118,.098)
 }
@@ -497,7 +548,7 @@ function connectingGate(g,m){
 function gable({obj},mat,x,z,w,y,h,yaw){
   const shape=new T.Shape()
   shape.moveTo(-w/2,0);shape.lineTo(0,h);shape.lineTo(w/2,0)
-  obj(new T.ShapeGeometry(shape),mat,x,y,z,1,1,1,yaw)
+  obj(new T.ShapeGeometry(shape).rotateY(yaw),mat,x,y,z,1,1,1)
 }
 
 function roof({obj},tile,x,z,w,d,y,h,yaw=0){

@@ -30,20 +30,41 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
   buildBalustrades()
   placeBollards()
 
-  // Quayside houses. A repeated sash bay keeps the distant fenestration inexpensive.
-  const sash=new T.MeshStandardMaterial({map:paint(128,192,c=>{
-    const rect=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
-    rect('#69574b',0,0,128,192);rect('#dfd4bf',5,6,120,185)
-    // Keep the reflection continuous behind all six rows of small panes.
-    reflectedGlass(c,12,13,106,171,.47,.51)
-    for(const x of [12,109])rect('#d5c9ae73',x,70,9,114)
-    for(const x of [36,62,92])rect('#dfd4bf',x,13,x===62?6:2,171)
-    for(const y of [39,67,100,128,156]){
-      const h=y===67?7:2
-      rect('#dfd4bf',12,y,106,h)
-      rect('#19263066',12,y+h,106,2)
-    }
-  })})
+  // Keep the reflection continuous across each sash, but let neighbouring
+  // bays catch different amounts of sky without advancing the city seed.
+  const panes=Array.from({length:4},(_,k)=>paintSash(k))
+  // B-25: short three-row upper lights, with blinds at different heights.
+  const attic=Array.from({length:4},(_,k)=>paintSash(k,true))
+  function sash(x,y,z,short=false){
+    const phase=Math.abs(Math.sin(x*17+z*13+y*7)*10000)%1*.86+y*.018
+    return (short?attic:panes)[phase<.24?0:phase<.49?1:phase<.79?2:3]
+  }
+
+  function paintBlind(rect,end,short){
+    rect('#e4dfd4a3',12,13,106,end-13)
+    for(let y=16;y<end;y+=short?6:4)rect('#403f3c59',12,y,106,1)
+  }
+
+  function paintSash(k,short){
+    const map=paint(128,192,c=>{
+      const rect=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
+      const ivory='#eee7d9'
+      rect('#69574b',0,0,128,192);rect(ivory,5,6,120,185)
+      reflectedGlass(c,12,13,106,171,.86-k*.22,k===3?.2:.45+k*.19)
+      if(k%2)paintBlind(rect,k===1?78:184,short)
+      rect('#29262266',12,13,106,7)
+      rect('#29262244',12,20,5,164)
+      for(const x of [36,62,92])rect(ivory,x,13,x===62?6:2,171)
+      for(const y of short?[69,126]:[39,67,100,128,156]){
+        const h=y===67?7:2
+        rect(ivory,12,y,106,h)
+        rect('#19263066',12,y+h,106,2)
+      }
+    })
+    map.anisotropy=4
+    return new T.MeshStandardMaterial({map,roughness:.64})
+  }
+
   const walls=[0xc9ae87,0xddd0bc,0x975e49,0xc28b5b,0xb5ab9c,0x864f3b,0xdac29c]
   const gable=new T.CylinderGeometry(1,1,1,3,1,false,P/2)
   gable.rotateZ(P/2)
@@ -737,7 +758,17 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
       const inset=near?.18:0
       buildFrontage()
       buildDoorway()
+      if(corner)buildGableWindows()
       for(let i=0;i<n;i++)buildBay(i,x+(i+.5)*pitch-w/2)
+
+      function buildGableWindows(){
+        for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+          const u=z+1.5+3*i,y=(j+.58)*step
+          const bright=Math.sin(13*u+7*y)<y/h-.5
+          face(glass[style+Number(bright)],x-w/2-.04,y,u,1.48,j===3?1.76:2.27,-P/2)
+          box(light,x-w/2-.1,y-(j===3?.92:1.18),u,.25,.11,1.73)
+        }
+      }
 
       function buildBay(i,b){
         if(near)buildPiers(i,b)
@@ -833,7 +864,11 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
   // Keep the original cobbles visible through the apron, down to the asphalt.
   function buildCityBank(){
     paveStreets()
-    const flag=surface('granite_tile',.55,.55,0xd1c9bf)
+    // B-17: fine warm concrete interrupted by a single file of darker setts.
+    const flag=surface('sandy_gravel',.56,.33,0xe6e9ed)
+    flag.normalScale.setScalar(.18)
+    const sett=surface('granite_tile',160,.25)
+    sett.color.multiplyScalar(2.2)
     const curb=0xb3a99d,grit=0x817871
     const bracket=new T.TubeGeometry(new T.QuadraticBezierCurve3(
       new T.Vector3(0,.12,0),new T.Vector3(0,.88,0),new T.Vector3(0,.91,.42)),7,.044,6)
@@ -869,6 +904,7 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
     // Copenhagen double rows of concrete flags, separated by a narrow sett.
     function walk(x,z,length,a){
       const n=Math.ceil(length/1.26),step=length/n,dx=Math.cos(a),dz=-Math.sin(a)
+      box(sett,x,.044,z,length,.08,.113,a)
       for(let i=0;i<n;i++)for(const r of [-.42,.42]){
         const u=(i+.5)*step-length/2
         box(flag,x+dx*u-dz*r,.045,z+dz*u+dx*r,step-.012,.084,.727,a)
@@ -946,6 +982,12 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
   // Register the map locally at the quay. Ny Vestergade fits between x=-5 and +8;
   // the canal facade is about fourteen metres inland. Heights estimated from B-29.
   function buildNyVestergade(){
+    const fanlight=new T.MeshStandardMaterial({map:paint(128,40,c=>{
+      c.fillStyle='#eee7d9';c.fillRect(0,0,128,40)
+      reflectedGlass(c,4,4,120,32,.82,.55)
+      c.fillStyle='#eee7d9'
+      for(let x=22;x<124;x+=20)c.fillRect(x,4,4,32)
+    })})
     const brick=0xb29672,stonework=0x897562,slates=0x484548,cream=0xe0d4c1
     const front=238
     // A shared hipped roof, ridge along local X. Split vertices for crisp hips.
@@ -976,12 +1018,12 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
         const u=(i-(n-1)/2)*pitch,X=x+dx*u,Z=z-dz*u
         for(const [y,h] of [[2.55,2.54],[7.28,3.07],[11.28,1.71]]){
           box(y<4?light:0xa38866,X-dz*.064,y,Z-dx*.064,1.93,h+.32,.17,yaw)
-          face(sash,X-dz*.16,y,Z-dx*.16,1.53,h,P+yaw)
+          face(sash(X,y,Z,y>10),X-dz*.16,y,Z-dx*.16,1.53,h,P+yaw)
           box(pale,X-dz*.18,y-h/2-.063,Z-dx*.18,1.84,.13,.29,yaw)
         }
         if(i%3===1 && !(yaw===0 && n>3 && Math.abs(u)<5)){
           box(slates,X+dz*1.52,14.08,Z+dx*1.52,1.63,1.68,2.1,yaw)
-          face(sash,X+dz*.46,14.13,Z+dx*.46,1.1,1.34,P+yaw)
+          face(sash(X,14,Z,true),X+dz*.46,14.13,Z+dx*.46,1.1,1.34,P+yaw)
           box(iron,X+dz*1.45,14.96,Z+dx*1.45,1.9,.15,2.32,yaw)
         }
       }
@@ -1023,7 +1065,7 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
       for(let i=-6;i<=6;i++){
         const x=-33+i*2.71
         if(i){
-          face(sash,x,2.35,front-.03,1.56,2.41,P)
+          face(sash(x,2.35,front),x,2.35,front-.03,1.56,2.41,P)
           box(light,x,1.11,front-.08,1.85,.17,.28)
           obj(archTop,pale,x,3.54,front-.095,.87,.32,1)
         }
@@ -1064,11 +1106,6 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
     function buildCorner(){
       // Opposite corner: wrap the canal house's bands and windows onto the street gable.
       house(16,front,16,14.6,walls[1],5,true)
-      for(let i=0;i<4;i++)for(let j=0;j<4;j++){
-        const z=front+1.5+3*i,y=(j+.58)*3.65
-        face(sash,7.96,y,z,1.48,j===3?1.76:2.27,-P/2)
-        box(light,7.9,y-(j===3?.92:1.18),z,.25,.11,1.73)
-      }
     }
 
     // Recessed doors, belt courses and pitched roofs carry the side streets to
@@ -1096,9 +1133,9 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
         const y=(k+.58)*h/4
         if(i===0&&k===0){
           box(dark,edge-side*.07,1.63,u,.23,3.26,2.07)
-          face(sash,edge-side*.19,2.84,u,1.86,.56,-side*P/2)
+          face(fanlight,edge-side*.19,2.84,u,1.86,.56,-side*P/2)
         }else{
-          face(sash,edge-side*.05,y,u,1.42,k===3?1.64:2.09,-side*P/2)
+          face(sash(edge,y,u),edge-side*.05,y,u,1.42,k===3?1.64:2.09,-side*P/2)
           box(light,edge-side*.12,y-(k===3?.88:1.11),u,.27,.12,1.68)
         }
       }
@@ -1247,7 +1284,20 @@ function buildOuterCity(paint,out){
     const w=x1-x0,d=z1-z0,lean=(rnd()-.5)*8,depth=11+rnd()*3
     // End the straight 52 m opening beyond the canal crossings.
     // Extend only the schematic ranks, retaining their lots and seeds.
-    const at=(x,y,z)=>[x0+x+lean*(z/d-.5),y,z0+z+reach*z/d]
+    const at=(x,y,z)=>{
+      const u=x0+x+lean*(z/d-.5)
+      const v=z0+z+reach*z/d
+      return [u,y,v+frontageShift(u,z/d)]
+    }
+
+    // Rådhusstræde bends beyond Magstræde. Move the two facing
+    // building lines together, tapering back to the next cross streets.
+    function frontageShift(x,t){
+      if(x0> -175)return 0
+      if(z1===186)return (40+bend(x))*t
+      if(z0===237)return bend(x)*(1-t)
+      return 0
+    }
     const long=d>w
     const cutX=long?depth:0,cutZ=long?0:depth
     row(cutX,0,1,0,w-2*cutX)
@@ -1317,6 +1367,10 @@ function buildOuterCity(paint,out){
     }
   }
 
+  function bend(x){
+    return Math.min(0,x+176)*.14
+  }
+
   function buildDistricts(){
     // Break the quay line at the canal mouths and through streets.
     for(const [a,b] of [[-487,-392],[-379,-301],[-288,-216],
@@ -1334,6 +1388,12 @@ function buildOuterCity(paint,out){
       block(a,b,-520,-421)
       block(a,b,371,453)
     }
+    // Back of Magstræde. Leave the gap to the oblique waterfront row
+    // and append after the seeded districts so their lots stay fixed.
+    block(-211,-182,114,186)
+    const edge=(x,s)=>[x,.012,232.2+bend(x)+s*3.2]
+    for(const [a,b] of [[-487,-176],[-176,-138]])
+      panel(edge(a,-1),edge(a,1),edge(b,1),edge(b,-1),0x696566)
   }
 }
 

@@ -323,13 +323,16 @@ function dial({paint}){
 
 function clockWall(g){
   const {box,face}=g,{partition:z,passage}=stable
-  const head=2.58,half=passage/2
-  for(const [a,b] of [[65,axis-half],[axis+half,78.6]])
+  // Cut the backing back to the outside of the slate lining.
+  const head=2.58,half=passage/2,rough=half+.048,top=head+.05
+  for(const [a,b] of [[65,axis-rough],[axis+rough,78.6]])
     box(plaster,(a+b)/2,3.19,z,b-a,6.02,.34)
-  box(plaster,axis,(6.2+head)/2,z,passage,6.2-head,.34)
+  box(plaster,axis,(6.2+top)/2,z,2*rough,6.2-top,.34)
   for(const s of [-1,1]){
     box(slate,axis+s*(half+.024),1.38,z,.048,2.4,.352)
-    box(frame,axis+s*(half+.05),1.38,z-.176,.1,2.4,.028)
+    box(frame,axis+s*(half+.05),1.38,z-.183,.1,2.4,.014)
+    // Only the outer strip returns to plaster beside the lining.
+    box(frame,axis+s*(rough+.026),1.38,z-.173,.052,2.4,.006)
   }
   box(slate,axis,head+.025,z,passage+.2,.05,.38)
   // The horse-side clock case spans about 72% of the passage;

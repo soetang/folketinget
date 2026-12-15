@@ -233,6 +233,28 @@ function royalPair(suite,kind,index) {
   }
 }
 
+// The two outer jambs end at the spring of the semicircular head.
+// Use their inner edges so the projecting surround is excluded.
+function museumLight(axis){
+  const inv=out.matrixWorld.clone().invert(),m=new T.Matrix4(),jambs=[]
+  out.traverse(o=>{
+    if(!o.isInstancedMesh||o.geometry.type!=='BoxGeometry')return
+    const parent=inv.clone().multiply(o.matrixWorld)
+    for(let i=0;i<o.count;i++){
+      o.getMatrixAt(i,m)
+      m.premultiply(parent)
+      const [,,,,,h,,,,,d,,x,y,z]=m.elements
+      if(Math.abs(x-91.8)<.3&&Math.abs(z-axis)<2&&Math.abs(d-.16)<.001&&h>2&&y<3)
+        jambs.push({sill:y-h/2,spring:y+h/2,edge:Math.abs(z-axis)-d/2,side:Math.sign(z-axis)})
+    }
+  })
+  assert.equal(jambs.length,2,'expected two outer museum jambs')
+  const [a,b]=jambs
+  assert(a.side*b.side<0&&Math.abs(a.edge-b.edge)<.001)
+  assert(Math.abs(a.sill-b.sill)<.001&&Math.abs(a.spring-b.spring)<.001)
+  return {sill:a.sill,height:a.spring+a.edge-a.sill}
+}
+
 function pavilion(center){
   out.updateMatrixWorld(true)
   const inv=out.matrixWorld.clone().invert(), m=new T.Matrix4(), pieces=[]
@@ -278,6 +300,8 @@ measure('right',()=>counter(1))
 measure('screens',screens)
 app.visit(34)
 out.updateMatrixWorld(true)
+measure('museumNorth',()=>museumLight(61.31))
+measure('museumSouth',()=>museumLight(71.19))
 measure('cases',clockCases)
 measure('horse',()=>clockDoor(1))
 measure('coach',()=>clockDoor(-1))

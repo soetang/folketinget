@@ -1,3 +1,4 @@
+import {passagePlaster} from './passage-plaster.js'
 import * as T from 'three'
 
 // RA 94618607: the rectangular way beside the palace opens into a
@@ -41,12 +42,24 @@ export function palaceWalk(geometry,facades,block,frame){
   const {cx,cz,r,render,linkBacking}=frame
   const x=cx+sideAxis,left=cx+r,right=cx+19
   const edge=x-room,span=edge-left
-  linkBacking(render,-1,left+span/2,6.51,cz,span,13.02,12.5)
-  block(left+span/2-.08,cz,span+.16,13.02)
-  const width=right-x-room
-  box(render,right-width/2,6.51,cz,width,13.02,12.5)
-  block(right-width/2,cz,width,13.02)
-  box(render,x,(ceiling+13.02)/2,cz,2*room,13.02-ceiling,12.5)
+  buildLining()
+
+  function buildLining(){
+    const wall=passagePlaster(geometry.paint,render,2*halfRoom,ceiling,'wall')
+    const pier=linkBacking(wall.material,-1,left+span/2,6.51,cz,span,13.02,12.5)
+    wall.project(pier,(p,n,i)=>n.getX(i)>0&&[12.5*p.getZ(i),13.02*(p.getY(i)+.5)])
+    block(left+span/2-.08,cz,span+.16,13.02)
+    const width=right-x-room
+    const lining=new T.BoxGeometry()
+    wall.project(lining,(p,n,i)=>n.getX(i)<0&&[-12.5*p.getZ(i),13.02*(p.getY(i)+.5)])
+    obj(lining,wall.material,right-width/2,6.51,cz,width,13.02,12.5)
+    block(right-width/2,cz,width,13.02)
+    const soffit=passagePlaster(geometry.paint,render,2*halfRoom,2*room,'ceiling')
+    const slab=new T.BoxGeometry()
+    soffit.project(slab,(p,n,i)=>n.getY(i)<0&&[12.5*p.getZ(i),2*room*(p.getX(i)+.5)])
+    obj(slab,soffit.material,x,(ceiling+13.02)/2,cz,2*room,13.02-ceiling,12.5)
+  }
+
   // One continuous plinth between the splays. Project the courses in
   // metres so the cap and its end grain stay in scale at either cheek.
   const base=facades.dressedBox(facades.dressedSheet(2,6,.44),granite.color)

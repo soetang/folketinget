@@ -903,7 +903,7 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
       geo.setIndex(indices);geo.computeVertexNormals()
       obj(geo,new T.MeshStandardMaterial({map}),0,0,0,1,1,1)
     }
-    return {row,wall,finish,panel,windows}
+    return {row,wall,finish,panel,windows,belt:k=>4.32/lots[k][1]}
   }
 
   function buildWaterfront(){
@@ -927,57 +927,84 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
     street(133,-120,-P/2,4,[13.7,16.9,15.2,17.4])
     // Nybrogade runs obliquely opposite the museum; leave the mapped
     // opening at Magstræde and frame Stormgade rather than blocking its axis.
-    street(-164,121,P/2+.24,7,[17,16,19,15,18,17,14])
-    street(-143,217,P/2+.24,5,[16,18,17,15,19])
-    street(-115,294,P/2,4,[15,17,16,17])
-    street(-89,258,-P/2,4,[15,17,16,17])
+    // Nybrogade seen from Vindebrogade: narrow fronts beside broader
+    // runs. Widths sum to the original lengths on each side of the gap.
+    // Width, eave, atlas front, roof tile, rise.
+    frontage(-164,121,P/2+.24,[
+      [14,17,8,11,5.1],[12,16,5,10,4.4],[15,19,6,10,5.2],
+      [13,15,7,11,4.1],[18,18,9,11,4.8],[17,17,5,11,4],[23,14,8,11,4.6]
+    ])
+    frontage(-143,217,P/2+.24,[
+      [16,16,9,10,4.6],[20,18,8,10,5.3],[18,17,5,10,5],
+      [12,15,4,11,4.2],[14,19,6,11,5.4]
+    ])
+    frontage(-115,294,P/2,[
+      [15,15,6,11,4.7],[17,17,9,10,5],[14,16,8,11,4],[18,17,5,10,4.8]
+    ])
+    frontage(-89,258,-P/2,[
+      [16,15,7,10,4.1],[14,17,5,11,5],[19,16,6,10,4.7],[15,17,9,11,4]
+    ])
     quay.finish()
 
     function street(x,z,r,n,heights){
-      let dx=Math.cos(r),dz=-Math.sin(r)
+      frontage(x,z,r,Array.from({length:n},(_,i)=>[
+        16,heights?heights[i]:16+rand()*5,5+(i*3+n)%5,
+        [10,11,10,12,11][i%5],[4.9,4.2,5.6,3.8][i%4]
+      ]))
+    }
+
+    function frontage(x,z,r,lots){
+      const dx=Math.cos(r),dz=-Math.sin(r),n=lots.length
+      let edge=-8
       for(let i=0;i<n;i++){
-        const w=16,h=heights?heights[i]:16+rand()*5,b=x+dx*i*w,d=z+dz*i*w
+        const [w,h,skin,metal,rise]=lots[i],half=w/2
+        const b=x+dx*(edge+half),d=z+dz*(edge+half)
+        edge+=w
         function part(m,y,f,W,H,D,u=0){box(m,b+u*dx-f*dz,y,d+u*dz+f*dx,W,H,D,r)}
         part(ash,h/2,-8,w,h,16)
-        const skin=5+(i*3+n)%5
         quay.wall(skin,b-.08*dz,d+.08*dx,w,h,r)
         for(const side of [-1,1])if(i===(side<0?0:n-1))
-          quay.wall(skin,b+8*dz+side*8.08*dx,d-8*dx+side*8.08*dz,16,h,r+side*P/2)
-        const belt=h*4.32/(skin===6||skin===9?18:17)
+          quay.wall(skin,b+8*dz+side*(half+.08)*dx,d-8*dx+side*(half+.08)*dz,16,h,r+side*P/2)
+        const belt=h*quay.belt(skin)
         part(chalk,belt,.15,w,.2,.44)
         part(ash,h-.37,.12,w,.19,.4)
         part(chalk,h-.14,.22,w,.28,.66)
         part(slate,h+.025,.23,w,.09,.75)
-        for(const s of [-1,1])part(slate,h/2,.18,.13,h-.65,.15,s*7.8)
-        roof(i,b,d,h,part)
+        for(const s of [-1,1])part(slate,h/2,.18,.13,h-.65,.15,s*(half-.2))
+        roof(i,b,d,h,part,half,metal,rise)
+        roofDetails(part,skin%5,h,rise,b,d,w)
       }
 
-      function roof(i,b,d,h,part){
-        const metal=[10,11,10,12,11][i%5],rise=[4.9,4.2,5.6,3.8][i%4]
+      function roof(i,b,d,h,part,half,metal,rise){
         const at=(u,y,f)=>[b+u*dx-f*dz,y,d+u*dz+f*dx]
-        const a=at(-8,h,.41),c=at(8,h,.41),e=at(8,h,-16),g=at(-8,h,-16)
-        const l=at(i?-8:-4,h+rise,-8),q=at(i===n-1?4:8,h+rise,-8)
-        quay.panel(metal,a,c,q,l);quay.panel(metal,e,g,l,q)
+        const a=at(-half,h,.41),c=at(half,h,.41),e=at(half,h,-16),g=at(-half,h,-16)
+        const l=at(i?-half:4-half,h+rise,-8),q=at(i===n-1?half-4:half,h+rise,-8)
+        // Broken slate slopes on the broad mid-row houses. Keep
+        // hipped ends on the corners facing the cross streets.
+        if(metal===10&&half>8&&i>0&&i<n-1){
+          const u=at(-half,h+rise*.64,-2.4),v=at(half,h+rise*.64,-2.4)
+          quay.panel(metal,a,c,v,u);quay.panel(metal,u,v,q,l)
+          quay.panel(metal,a,u,l);quay.panel(metal,c,q,v)
+        }else quay.panel(metal,a,c,q,l)
+        quay.panel(metal,e,g,l,q)
         quay.panel(metal,g,a,l);quay.panel(metal,c,e,q)
         part(slate,h+rise,-8,Math.hypot(q[0]-l[0],q[2]-l[2]),.17,.33,
           i===0?2:i===n-1?-2:0)
-        roofDetails(part,i,h,rise,b,d)
       }
 
       // Højbro and the aerial: grouped dormers under short hoods, and
       // staggered stacks rather than an identical pair on every ridge.
-      function roofDetails(part,i,h,rise,b,d){
-        const type=(i*3+n)%5
+      function roofDetails(part,type,h,rise,b,d,w){
         const stacks=[[-3,3],[2.5],[-3.4],[-2,3.2],[-2.8]][type]
         for(const u of stacks){
           const height=1.48+type*.13
           part(ash,h+rise+height/2-.6,-8,.9,height,1.08,u)
           part(chalk,h+rise+height-.6,-8,1.13,.18,1.29,u)
         }
-        const count=[3,2,2,3,2][type],width=[1.49,1.82,1.71,1.54,1.92][type]
+        const count=[3,2,2,3,2][type]+Math.round((w-16)/8),width=[1.49,1.82,1.71,1.54,1.92][type]
         const top=[1.91,2.1,1.78,2.17,2.09][type],depth=(top+.1)*8.41/rise
         for(let j=0;j<count;j++){
-          const u=(j-(count-1)/2)*4.3
+          const u=(j-(count-1)/2)*4.3*w/16
           part(slate,h+top/2,-.56-depth/2,width,top,depth,u)
           face('dorm',b+dx*u+.49*dz,h+top*.55,d+dz*u-.49*dx,width,top*.89,r)
           part(slate,h+top,-.38-depth/2,width+.28,.15,depth+.46,u)
