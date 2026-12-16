@@ -25,6 +25,12 @@ https://arkivalieronline.rigsarkivet.dk/da/billedviser?epid=23719494#627397,9461
 2. sal: Forbindelsen fra trappen til Den Røde Gang, gangens forløb
 og gruppeværelsets indretning er fortolkninger i modellen.
 
+Geografiske referencer: © OpenStreetMap contributors (ODbL)
+https://www.openstreetmap.org/copyright
+
+Luftfotos som reference: Esri World Imagery
+https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9
+
 Licenser
 
 Horse.glb by Mirada for ROME “3 Dreams of Black”
