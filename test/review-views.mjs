@@ -1,5 +1,12 @@
 // [destination index, X, Z, yaw degrees, pitch degrees] at walking eye height.
 export const families={
+  'debate':{
+    'front':[24,51.45,-18.5,0,8],
+    'entry':[24,49.65,-20.4,-21,12],
+    'window':[24,53.19,-21.6,27,13],
+    'reverse':[24,51.45,-23.75,180,5],
+    'adjacent':[24,53.19,-21.6,90,12]
+  },
   'sitter':{
     'front':[23,50.25,19.9,-90,13.75],
     'left':[23,50.25,18.75,-124,12],

@@ -441,15 +441,6 @@ function stripes({line}){
   }
 }
 
-function diamonds({line,fill}){
-  for(let i=0;i<5;i++)for(let j=0;j<4;j++){
-    const x=-29+16*i,y=50+j*25+6*(i%2)
-    fill('#e7d468',x,y,x+7,y+6,x+2,y+21,x-6,y+14)
-    line(ink,1.5,x-6,y+15,x+1,y,x+7,y+6,x+1,y+21)
-    line(ivory,2,x-3,y+12,x+1,y+3)
-  }
-}
-
 function ruffle({fill,line}){
   fill('#f4f4ed',-17,21,17,23,11,45,24,94,5,87,-8,55)
   for(let i=0;i<4;i++)line('#787fa1',2,1+i*3,40+i*12,12+i*3,47+i*12)
@@ -461,89 +452,6 @@ function piping({line,oval}){
   oval('#d6ba70',-22,53,6,3,-.67)
 }
 
-function backRow(b){
-  woman(b,104,151,.56,silver,'curls','#a2271c',{glasses:true,left:[-42,89,-8,77,-.5],right:[41,88,32,126,.64]})
-  woman(b,197,161,.28,flax,'bob','#492425',{glasses:true,left:explain,right:[36,90,6,55,-2.36]})
-  woman(b,280,163,-.91,blonde,'curls','#185786',{lower:'#f2cf45',left:[-29,86,-20,42,-1.47],right:foldR,trim:ruffle})
-  woman(b,381,148,.94,blonde,'long','#e7e9ed',{lower:ink,left:[-65,84,-27,99,.13],right:[41,76,71,35,-.67]})
-  woman(b,483,143,-.63,grey,'short','#572536',{glasses:true,left:explain,right:[53,75,31,57,-2.74],badge:true})
-  woman(b,579,156,-.85,silver,'bob','#346881',{right:[52,87,28,76,-2.3],trim:piping})
-  woman(b,687,148,.9,ebony,'short','#b82720',{...listen,lower:ink})
-  woman(b,775,146,-.12,chestnut,'long','#846447',{...folded,glasses:true,lower:'#412848'})
-  woman(b,883,144,-.68,blonde,'long',marine,{...folded,trim:ruffle})
-  woman(b,975,149,-.93,umber,'bun','#293637',{glasses:true,left:explain,right:[34,106,-26,107,3.54]})
-  woman(b,1035,214,-.18,chestnut,'short','#e8d9be',{...folded,glasses:true,trim:piping,scale:.92})
-  woman(b,1121,217,-.85,umber,'short','#bd4e17',{...listen,lower:'#7a2314'})
-}
-
-function salon({rect,grad,fill,line,oval,random}){
-  rect(grad(0,0,10,285,'#346066','#6da3a0','#549498','#336974'),0,0,1200,750)
-  for(let i=0;i<340;i++){
-    const x=random()*1200,y=random()**2*155
-    oval(i%2?'#f5e1a815':'#19364710',x,y,5+random()*54,3+random()*13,random()-.6)
-  }
-  fill(grad(0,160,20,512,'#2c1f1b','#4a3228','#291e1f'),0,262,1200,165,1200,555,0,555)
-  line('#c4ddcb',2,0,266,1200,169)
-  for(let x=14;x<1200;x+=114)line('#bfbb9b',1.2,x,268-x*.08,x,533)
-  fill('#d0e6cd',0,536,1200,375,1200,750,0,750)
-  for(let i=0;i<10;i++){
-    const x=i*150-120,y=608+random()*125,lean=20+random()*86
-    for(const [w,color] of [[85,'#e6dcb6'],[54,'#316978'],[48,'#92c4b8'],[16,'#985d53'],[11,'#ccad94']]){
-      line(color,w,x,480,[x+lean,y+99,x+125,y],[x+178,y-lean,x+155,500])
-    }
-  }
-}
-
-function table({oval,rect,line,fill,grad,c},x,y,r){
-  c.save();c.translate(x,y);c.scale(r/186,r/186)
-  fill('#3e241e',-60,6,56,6,39,110,[86,105,126,180],-134,180,[-107,124,-43,111])
-  line('#b0d7d1',1.4,-28,31,-28,86,-38,97,37,97,25,84,25,33)
-  rect('#2b1818',-76,96,152,5)
-  oval('#311e1c',0,16,188,38);oval('#b4dfcf',0,2,189,39)
-  oval(grad(-168,-22,157,49,'#346078','#abd0aa','#efd898','#679398','#2b6982'),0,-1,187,39)
-  fill('#f9e3a8',-83,-34,24,3,118,-30,[121,-1,168,15],[122,32,82,33],-19,9,-65,36,-130,26)
-  fill('#f3f5e2',-21,0,99,31,20,37)
-  c.restore()
-}
-
-function sunVase({c,fill,line,grad,oval},x,y,size){
-  c.save();c.translate(x,y);c.scale(size,size)
-  const blue=grad(0,-75,0,0,'#83bfd0','#4599b4','#2e799d','#183e68','#628656')
-  fill(blue,-18,0,[-54,-51,-20,-62],-21,-73,21,-73,19,-62,[55,-47,17,0])
-  line('#f2e3bf',2,-18,0,[-54,-51,-20,-62],-21,-73,21,-73,19,-62,[55,-47,17,0],-18,0)
-  oval('#69b0b9',0,-73,20,4)
-  oval(grad(-13,-49,17,-32,'#ef7a2c','#f7a622','#ffcd24'),0,-44,17,17)
-  line('#ddd09c',2,-25,-14,23,-12)
-  line('#d6672b',3,-16,-4,17,-4)
-  c.restore()
-}
-
-function middleRow(b){
-  woman(b,421,253,.92,umber,'bun','#386581',{...clasp,badge:true})
-  woman(b,345,283,.32,ebony,'bob','#a4583b',{left:[-38,91,20,64,-.25],lower:'#454177',legs:'trousers',shoes:true,stride:16,scale:.91})
-  woman(b,515,251,-.8,blonde,'bun','#278367',{...clasp,lower:pine})
-  woman(b,632,303,.92,grey,'bun','#e7eaec',{...listen,lower:'#2d303a',trim:({fill})=>fill('#436781',-21,39,11,45,29,133,-29,139)})
-  woman(b,723,306,.1,silver,'bob','#3073aa',{...listen,glasses:true,lower:marine})
-  woman(b,801,301,-.36,ebony,'short','#cd9b17',{left:[-32,109,-23,151,1.53],trim:piping})
-  woman(b,918,295,-.87,'#826634','curls','#b59724',{...clasp,trim:diamonds})
-  woman(b,996,299,-.98,ebony,'short','#757486',{left:[-32,83,-50,45,-1.85],trim:fleckedSilk,lower:ink,scale:.9})
-  woman(b,1069,335,-.55,grey,'curls','#142f2b',{trim:stripes,tilt:-.24})
-}
-
-function skirtAndStockings(b){
-  const {grad,fill,line,oval}=b
-  for(const s of [-1,1]){
-    const x=83+s*10,y=s<0?684:710
-    fill(grad(x-12,0,x+12,0,'#49302a','#ac855e','#56322e'),x-14,588,x+12,588,
-      [x+17,606,x+5,y],x-6,y,[x-15,635,x-14,588])
-    oval('#201822',x+2,y,9,17,-.37)
-  }
-  fill(grad(19,500,118,508,'#17192e','#474661','#22202f','#171827'),
-    44,478,123,478,130,570,[159,623,35,612],[4,606,44,478])
-  line('#9391be',3,63,492,[57,582,32,596])
-  line('#99a4b7',5,104,490,[131,569,86,607])
-}
-
 function fleckedSilk({line,oval}){
   for(let i=0;i<36;i++){
     const x=(i*41)%63-32,y=(i*37)%95+52
@@ -552,39 +460,87 @@ function fleckedSilk({line,oval}){
   }
 }
 
-function standingWomen(b){
-  const legs='trousers'
-  woman(b,169,308,-.3,flax,'bob','#134c98',{legs,trim:ruffle,stride:34})
-  woman(b,84,332,.69,chestnut,'curls','#153733',{trim:stripes,glasses:true,legs:null})
-  skirtAndStockings(b)
-  woman(b,272,316,.42,ebony,'bob','#34513c',{...folded,legs,lower:'#8ca88b',trim:piping})
-  woman(b,429,314,-.75,blonde,'bun',rose,{...clasp,legs,lower:'#15204b',stride:39,scale:1.04})
-  woman(b,562,351,.12,grey,'bob','#382721',{glasses:true,lower:'#35361b',trim:ruffle,right:[39,104,45,138,.4]})
-  for(const x of [540,585]){
-    b.line('#c69468',14,x,670,x,689)
-    b.oval('#38251e',x,693,13,16,-.25)
-    b.oval('#b7b36f',x,684,9,4)
+// Thirty women in a parliamentary horseshoe, with Copenhagen at daybreak.
+function harbour({rect,grad,oval,fill,line,random}){
+  rect(grad(0,0,0,310,'#263458','#a06079','#ef9467','#ffe6ab'),0,0,1200,750)
+  oval('#fff1bc',600,158,115,115)
+  for(let i=0;i<80;i++){
+    const x=random()*1200,y=random()*160
+    line('#fff0c333',random()*5,x,y,x+random()*84,y-6)
+  }
+  for(let x=0;x<1200;x+=36){
+    const y=188+random()*44
+    rect('#463355',x,y,37,120)
+    fill('#483452',x,y,x+19,y-22,x+36,y)
+    for(let k=6;k<34;k+=9)rect('#efb36c',x+k,y+6,3,7)
+  }
+  for(const [x,y] of [[132,67],[454,32],[725,85],[1000,46]]){
+    fill('#23304d',x-17,222,x-12,y+82,x-19,y+76,x-6,y+58,x,y,x+6,y+58,x+19,y+76,x+12,y+82,x+17,222)
+    oval('#fac66e',x,y,4,4)
+  }
+  rect(grad(0,235,0,730,'#3f808b','#123148','#172238'),0,235,1200,515)
+  for(let i=0;i<160;i++){
+    const x=random()*1200,y=236+random()*180
+    line(Math.abs(x-600)<90?'#fdd583':'#8fc5ba',random()*3,x,y,x+random()*46,y)
   }
 }
 
+function bench({fill,grad,line},y,rise){
+  const edge=[0,y,[600,y+2*rise,1200,y]]
+  fill(grad(0,y,0,y+rise+130,'#13505b','#162039','#101329'),...edge,1200,750,0,750)
+  for(const [dy,w,color] of [[0,18,'#73354a'],[-6,5,'#ffcb71'],[12,2,ivory],[27,4,'#478b8c']]){
+    line(color,w,0,y+dy,[600,y+dy+2*rise,1200,y+dy])
+  }
+}
+
+function debateArc(b,y,rise,scale,group){
+  const gap=1200/group.length
+  for(const [i,[hair,style,coat,pose]] of group.entries()){
+    const x=(i+.5)*gap
+    const arc=4*x*(1200-x)/1440000
+    woman(b,x,y+rise*arc,pose.turn,hair,style,coat,{scale,...pose})
+  }
+  bench(b,y+scale*155,rise)
+}
+
 function conversation(b){
-  salon(b)
-  backRow(b)
-  table(b,95,307,166);sunVase(b,55,300,.84)
-  table(b,811,279,158);sunVase(b,838,277,.74)
-  middleRow(b)
-  standingWomen(b)
-  const legs='seat'
-  woman(b,771,426,.31,chestnut,'short','#44221e',{...clasp,legs,lower:pine,trim:piping})
-  woman(b,964,433,-.28,grey,'bun','#21202b',{left:[-53,95,-32,128,2.7],legs,trim:ruffle})
-  table(b,884,580,198);sunVase(b,883,579,1.04)
-  b.line('#44221e',19,806,525,798,550)
-  b.line('#21202b',22,920,502,920,540,949,565)
-  hand(b,949,565,2.97);hand(b,798,549,3.01)
-  woman(b,677,453,.46,'#786140','curls','#115469',{legs,glasses:true,left:[-33,94,46,129,-.14],right:[43,93,85,101,.26]})
-  b.c.save();b.c.translate(1200,0);b.c.scale(-1,1)
-  woman(b,97,451,.72,umber,'bun',pine,{legs,left:button,right:[42,97,54,130,1.13]})
-  b.c.restore()
+  harbour(b)
+  debateArc(b,114,168,.96,[
+    [umber,'bun',marine,{turn:.8,...listen}],
+    [grey,'bob','#d98534',{turn:-.7,...folded}],
+    [blonde,'short',pine,{turn:.6,...clasp,glasses:true}],
+    [ebony,'long',rose,{turn:.84,right:[47,99,55,61,-1.48]}],
+    [silver,'curls','#342340',{turn:-.8,trim:ruffle,...clasp}],
+    [chestnut,'short','#317885',{turn:.4,...folded}],
+    [flax,'bob','#ae3a57',{turn:-.7,...listen}],
+    [grey,'bun',marine,{turn:.6,trim:piping,glasses:true}],
+    [umber,'curls','#ffc782',{turn:-.72,left:explain}],
+    [silver,'short','#52345c',{turn:-.28,...clasp}],
+    [chestnut,'bob','#208785',{turn:.55,...listen}],
+    [ebony,'bun','#e4c49e',{turn:-.9,...folded}],
+  ])
+  debateArc(b,286,135,1.15,[
+    [flax,'long','#92354d',{turn:.8,...clasp}],
+    [chestnut,'bob','#233951',{turn:.3,trim:fleckedSilk,...listen}],
+    [silver,'bun','#3f8586',{turn:-.9,left:explain}],
+    [ebony,'short','#ecaa44',{turn:.7,...folded}],
+    [grey,'curls','#803765',{turn:.24,...listen,glasses:true}],
+    [blonde,'long',marine,{turn:-.85,trim:stripes,...clasp}],
+    [umber,'bob','#d35339',{turn:.9,right:[43,91,49,62,-1.46]}],
+    [flax,'short',pine,{turn:-.7,trim:piping,...folded}],
+    [grey,'bun','#c17b33',{turn:.7,...listen}],
+    [chestnut,'long','#403363',{turn:-.6,...clasp}],
+  ])
+  debateArc(b,490,40,1.4,[
+    [grey,'short','#266075',{turn:.45,trim:ruffle,...folded}],
+    [ebony,'curls','#ab4b34',{turn:.85,...listen}],
+    [flax,'bun','#413048',{turn:-.6,trim:piping,...clasp}],
+    [chestnut,'bob','#eedbb8',{turn:.86,right:[43,89,29,60,-2.16],left:button}],
+    [silver,'short',rose,{turn:-.85,glasses:true,...listen}],
+    [umber,'long','#265f5e',{turn:-.53,...folded}],
+    [blonde,'bob','#942952',{turn:.8,...clasp}],
+    [ebony,'bun',marine,{turn:-.8,trim:ruffle,left:explain}],
+  ])
 }
 
 // Nielsen's 1954 commission: twelve around a green table, with a much
