@@ -1,4 +1,4 @@
-// Interpretations of the narrow court hangings, in cloth proportions.
+// Narrow court hangings, in cloth proportions.
 import {line,oval} from './decoration.js'
 
 const navy='#181827',gold='#e7ae54',flax='#f4ddbb',rose='#df95a2'
@@ -80,90 +80,84 @@ function heraldry(c){
  jewel(c,50,312,9,sea)
 }
 
-function register(c,i){
- patch(c,sea,24,44,52,84)
- for(const s of [-1,1]){
-  const x=s<0?29:51
-  patch(c,s<0?gold:madder,x,54,20,19)
-  patch(c,s<0?plum:blue,x,75,20,11)
-  line(c,rose,2,50,37,50+s*6,48,50+s*1,55,50+s*3,125)
-  line(c,flax,3,50+s*3,65,50+s*19,61,50+s*23,56)
-  line(c,navy,3,50,103,50+s*19,117)
+// Three botanical hangings: poppies, cornflowers and oxeye daisies.
+function bloom(c,x,y,r,i){
+ const petals=[0,6,9,16][i]
+ const ink=[null,'#f3523e','#87bafa','#fff0c8'][i]
+ const shade=[null,'#a72344','#34419c','#e39970'][i]
+ c.save()
+ c.translate(x,y)
+ c.scale(r,r)
+ for(let j=0;j<petals;j++){
+  c.rotate(2*Math.PI/petals)
+  const w=[0,.43,.27,.15][i]
+  oval(c,shade,0,-.55,w,.5)
+  oval(c,ink,.02,-.64,w*.87,.42,.09)
+  for(const s of [-1,1])line(c,flax,.023,0,-.31,w*s*.55,-.84)
+  if(i===2)cut(c,'#b7d9ee',-w,-.86,0,-1.23,w,-.86)
  }
- cut(c,[null,flax,'#354980',gold][i],50,78,70,108,30,108)
- regalia(c,[null,'#361e2a','#ffda32','#e6d3bf'][i])
- patch(c,'#833c2c',27,216,46,63)
- for(let j=0;j<6;j++){
-  jewel(c,32+j*7,220,3,plum)
-  jewel(c,32+j*7,275,3,plum)
- }
- patch(c,[null,'#c9aaa1','#e6d649','#a13621'][i],29,224,42,47)
-}
-
-function bird(c,x,y,s,color){
- oval(c,color,x,y,6,3,-s*.3)
- line(c,color,2,x+s*4,y,x+s*5,y-7)
- oval(c,color,x+s*5,y-7,2.4,2.3)
- oval(c,navy,x+s*5,y-7,.75,.75)
- cut(c,gold,x+s*6,y-8,x+s*10,y-6,x+s*6,y-6)
- cut(c,blue,x+s*2,y,x-s*7,y-6,x-s*3,y+1)
- line(c,gold,.9,x,y+2,x-s,y+7,x+s*2,y+7)
-}
-
-function ark(c){
- for(const s of [-1,1]){
-  cut(c,flax,50,32,50+s*15,23,50+s*26,36,50+s*9,32,50,39)
-  for(let j=0;j<5;j++)line(c,plum,.8,50+s*(8+j*2),28,50+s*(12+j*3),34)
-  bird(c,50+s*32,62,-s,flax)
-  bird(c,50+s*33,105,s,'#d7c9a9')
-  bird(c,50+s*32,224,-s,flax)
- }
- oval(c,flax,50,32,4,13)
- oval(c,flax,50,20,3,3)
- cut(c,gold,50,19,56,20,50,21)
- cut(c,blue,28,317,50,280,72,317)
- for(let j=0;j<4;j++)for(let k=0;k<=j;k++)oval(c,gold,50+k*9-j*4.5,294+j*6,4,5)
- patch(c,madder,42,278,16,9)
- patch(c,navy,48,281,4,6)
- cut(c,flax,29,286,71,286,63,302,37,302)
- for(let j=0;j<7;j++)line(c,madder,1.7,30+j,287+j*2,70-j,287+j*2)
-}
-
-function heavens(c,i){
- jewel(c,50,26,14,i===1?madder:plum)
- oval(c,gold,50,21,6,6)
- if(i===1)crown(c,29)
+ oval(c,i===3?gold:navy,0,0,.32,.32)
  for(let j=0;j<12;j++){
-  const a=j*Math.PI/6
-  oval(c,j%2?rose:gold,50+9*Math.sin(a),294+9*Math.cos(a),1.6,4,-a)
+  c.rotate(Math.PI/6)
+  oval(c,i===3?madder:gold,0,.22,.038,.057)
  }
- jewel(c,50,294,5,blue)
- for(let j=0;j<52;j++){
-  const r=j/4,a=j*.35
-  oval(c,j%2?gold:flax,50+Math.sin(a)*r,318+Math.cos(a)*r,1.6,1.6)
+ c.restore()
+}
+
+function meadow(c,i){
+ const ground=[null,'#163a42','#40233e','#193654'][i]
+ patch(c,ground,4,5,92,334)
+ c.save()
+ c.beginPath()
+ c.rect(5,6,90,332)
+ c.clip()
+ grain(c,i)
+ stems(c,i)
+ c.restore()
+ for(const x of [3,97])for(let y=10;y<340;y+=9)oval(c,gold,x,y,1,2.4)
+}
+
+function grain(c,i){
+ for(let j=0;j<137;j++){
+  const x=6+j*53%88,y=8+j*41%328
+  line(c,j%3?'#ffffff30':gold,.7,x,y,x+2,y-2)
+ }
+ for(let j=0;j<9;j++){
+  const x=9+j*10
+  const y=330-(j*37+i*29)%109
+  line(c,gold,1,x,341,x+3,y)
+  for(let k=0;k<8;k++)oval(c,k%2?gold:flax,x+3+(k%2?2:-2),y+k*3,1.3,4,k%2?.54:-.54)
  }
 }
 
-// A curling crest along the Ark, stepped braid on the other borders.
-function edge(c,i){
+function stems(c,i){
+ const bend=t=>50+20*Math.sin(t*.036+i*1.9)
+ for(let y=337;y>30;y-=4){
+  line(c,'#93b272',3,bend(y),y,bend(y-4),y-4)
+  if(y%12!==1)continue
+  const x=bend(y),s=y%24===1?1:-1
+  const tip=x+24*s
+  cut(c,sea,x,y,x+6*s,y-15,tip,y-25,x+16*s,y-5)
+  line(c,'#d7c473',.9,x,y,tip,y-25)
+  for(let k=1;k<5;k++)line(c,'#71b192',.75,x+4*s*k,y-4*k,x+(4*k+4)*s,y-4*k+1)
+ }
+ for(let j=0;j<7;j++){
+  const y=289-j*42,s=(j+i)%2?1:-1,x=50+s*(16+5*Math.sin(j+i))
+  line(c,flax,1.6,bend(y+38),y+38,x-s*4,y+24,x,y)
+  bloom(c,x,y,j%3===0?22:16,i)
+  if(j%2===0){
+   line(c,sea,1.8,bend(y+38),y+38,50-s*26,y+16)
+   bloom(c,50-s*26,y+16,8,i)
+  }
+ }
+}
+
+function edge(c){
  for(const s of [-1,1]){
   c.save()
   c.translate(50,0)
   c.scale(s,1)
-  if(i===2){
-   for(let j=0;j<12;j++){
-    const y=43+23*j
-    for(const [w,color] of [[11,flax],[9,blue],[5,navy],[2,sea]]){
-     c.beginPath()
-     c.moveTo(29,y+27)
-     c.bezierCurveTo(25,y+9,43,y+7,36,y-2)
-     c.bezierCurveTo(30,y-9,24,y+3,31,y+4)
-     c.strokeStyle=color
-     c.lineWidth=w
-     c.stroke()
-    }
-   }
-  }else braid(c,i)
+  braid(c)
   for(const y of [51,170,293]){
    cut(c,gold,50,y-5,44,y,50,y+5)
    jewel(c,46,y,2.4,navy)
@@ -172,94 +166,14 @@ function edge(c,i){
  }
 }
 
-function braid(c,i){
- const color=[sea,plum,blue,madder][i]
+function braid(c){
  for(let j=0;j<24;j++){
   const y=22+j*12,x=32+Math.cos(j*.55)*3
   line(c,flax,1,39,y,42,y+6,39,y+12)
   line(c,gold,7,x,y,x+2,y+6,x,y+12)
-  line(c,color,5,x,y,x+2,y+6,x,y+12)
+  line(c,sea,5,x,y,x+2,y+6,x,y+12)
   line(c,rose,1,x,y,x-5,y+6,x,y+12)
   if(j%2===0)jewel(c,x+3,y,2.5,blue)
- }
-}
-
-function procession(c){
- for(const s of [-1,1]){
-  c.save()
-  c.translate(50,0)
-  c.scale(s,1)
-  // Two grazing animals, a striped flank and a long spotted neck.
-  const h=s>0?145:166
-  oval(c,gold,33,171,10,5)
-  for(const x of [27,31,37,40])line(c,gold,1.8,x,172,x-1,182,x+1,182)
-  line(c,gold,4,38,171,41,h)
-  oval(c,gold,43,h,5,2.4,.28)
-  oval(c,navy,43,h-.6,.7,.7)
-  for(let j=0;j<5;j++){
-   line(c,plum,1,26+j*3,167,28+j*3,173)
-   if(s>0)oval(c,madder,39+j*.4,168-j*5,1.2,1.4)
-  }
-  for(const y of [80,255]){
-   oval(c,y===80?flax:plum,36,y,7,5)
-   oval(c,gold,40,y-4,4,3)
-   oval(c,navy,41,y-5,1,1)
-   for(const x of [32,38])line(c,flax,1,x,y+3,x-1,y+8,x+1,y+8)
-  }
-  c.restore()
- }
- elephantAndWhale(c)
-}
-
-function elephantAndWhale(c){
- oval(c,'#a7919b',15,197,11,6)
- oval(c,'#7e6a79',10,195,5,5)
- line(c,flax,2,6,195,5,202,9,204)
- for(const x of [12,20])line(c,'#a7919b',3,x,198,x-1,206)
- oval(c,blue,84,197,12,5,-.5)
- line(c,flax,1,75,204,86,199,93,193)
- cut(c,blue,74,201,68,198,70,207,77,202)
-}
-
-function flanks(c,i){
- for(const s of [-1,1]){
-  c.save()
-  c.translate(50,0)
-  c.scale(s,1)
-  if(i===1){
-   // Antlers and a pair of flanking beasts around the pale triangle.
-   oval(c,s<0?blue:madder,23,71,11,6,.45)
-   line(c,flax,3,29,71,30,58,25,55)
-   for(const x of [17,22,29])line(c,gold,1.8,x,73,x+3,80,x,85)
-   for(const x of [30,33])line(c,flax,1,x,58,x+3,49,x,43)
-   oval(c,gold,26,56,5,3)
-   oval(c,navy,27,55,1,1)
-   bird(c,33,247,-1,flax)
-   bird(c,22,314,1,rose)
-  }else{
-   line(c,gold,1.5,2,20,28,21,35,38,27,46,34,52)
-   for(let j=0;j<10;j++){
-    const y=43+j*8,x=24+3*Math.sin(j)
-    line(c,j%2?rose:gold,1.2,x+4,y,x-5,y+5,x+2,y+7)
-   }
-   line(c,flax,1,0,292,21,286,33,315,12,321)
-  }
-  c.restore()
- }
-}
-
-function ribbon(c,i){
- const color=i===2?rose:flax
- for(const y of [324,215,170,114,65,21]){
-  let x=16,v=y+13
-  for(let j=1;j<=20;j++){
-   const a=j*Math.PI/20,u=50-34*Math.cos(a),w=y+13-j*1.3-2.8*Math.sin(2*a)
-   const ink=Math.floor(j/2)%2?color:'#371b2d'
-   line(c,ink,2.6,x,v,u,w)
-   line(c,ink===color?navy:rose,1,x,v-1,u,w-1)
-   x=u
-   v=w
-  }
  }
 }
 
@@ -277,19 +191,10 @@ function threads(c){
 
 export function pierCloth(c,i){
  patch(c,navy,-1.25,-1.25,102.5,346.5)
- edge(c,i)
- if(i===0)heraldry(c)
- else{
-  register(c,i)
-  if(i===2){
-   ark(c)
-   procession(c)
-  }else{
-   heavens(c,i)
-   flanks(c,i)
-  }
-  ribbon(c,i)
- }
+ if(i===0){
+  edge(c)
+  heraldry(c)
+ }else meadow(c,i)
  threads(c)
  for(const x of [1,98])patch(c,gold,x,0,1,344)
  for(const y of [2,341]){
