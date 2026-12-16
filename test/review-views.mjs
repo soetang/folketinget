@@ -1,5 +1,12 @@
 // [destination index, X, Z, yaw degrees, pitch degrees] at walking eye height.
 export const families={
+  'sitter':{
+    'front':[23,50.25,19.9,-90,13.75],
+    'left':[23,50.25,18.75,-124,12],
+    'right':[23,50.25,21.05,-56,12],
+    'row':[23,49.8,20.8,-73,10],
+    'opposite':[23,50.25,19.9,90,10]
+  },
   'meadow':{
     'regalia':[30,-35.7,-60.03,-90,15],
     'first':[30,-35.7,-55.85,-90,15],
