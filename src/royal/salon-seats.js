@@ -184,13 +184,48 @@ function build(width,finish){
  return [model.frame.finish(),model.pad.finish()]
 }
 
+// Fløjlsgemakket: front and rear bows tied by a common pivot.
+function velvetStool(){
+ const frame=surface(),pad=surface(),outline=cushionCorners()
+ const at=(x,v,y)=>[x,y,.537-v]
+ frame.sweep(outline,[
+  [.278,.201,.374,groove],[.308,.227,.39,gold],[.315,.232,.406,edge],
+  [.305,.225,.418,gold]
+ ],at)
+ const red=0x86122c
+ pad.sweep(outline,[
+  [.301,.222,.412,red,.55],[.315,.231,.42,red,.8],[.319,.235,.455,red],
+  [.32,.236,.464,0xefaf76],[.315,.232,.471,red],[.265,.193,.504,red,1.22],
+  [.15,.105,.517,red]
+ ],at)
+ const axle=(x,y,d)=>[x,.202+y,d]
+ frame.sweep(circle(12),[
+  [.029,.029,.317,edge],[.042,.042,.334,gold],[.042,.042,.38,groove],
+  [.024,.024,.4,gold],[.024,.024,.674,gold],[.042,.042,.694,groove],
+  [.042,.042,.74,gold],[.029,.029,.757,edge]
+ ],axle)
+ // Each bow is a stack of horizontal sections, widening into the
+ // pivot and narrowing to a flat shoe on the parquet.
+ const sections=[
+  [.024,.027,.012,.235],[.028,.03,.032,.232],[.024,.027,.078,.213],
+  [.028,.026,.124,.179],[.042,.027,.163,.119],[.068,.027,.201,.068],
+  [.046,.027,.241,.114],[.032,.029,.28,.173],[.033,.031,.331,.206],
+  [.04,.033,.39,.218]
+ ]
+ const rails=sections.map(([w,h],i)=>[w,h,i,i===1?edge:gold])
+ for(const d of [.365,.709])for(const s of sides){
+  frame.sweep(outline,rails,(x,v,i)=>[s*sections[i][3]+x,sections[i][2],d-v])
+ }
+ return [frame.finish(),pad.finish()]
+}
+
 export function salonSeats(){
  const models=new Map()
  const frame=new T.MeshStandardMaterial({vertexColors:true,metalness:.31,roughness:.36})
  const cloth=new T.MeshStandardMaterial({vertexColors:true,roughness:.86})
  return function draw(shape,u,style,width){
   const key=style+width
-  if(!models.has(key))models.set(key,build(width,suites[style]))
+  if(!models.has(key))models.set(key,style==='stool'?velvetStool():build(width,suites[style]))
   const [trim,padding]=models.get(key)
   shape(trim,frame,u,0,0,1,1,1)
   shape(padding,cloth,u,0,0,1,1,1)

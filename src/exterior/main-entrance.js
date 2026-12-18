@@ -511,11 +511,11 @@ export function buildMainEntrance(geometry,facades,{out,block}){
       // The walking surface falls 2.4 m over x=56.5..63.5. Sweep the same eased nosing
       // across each step and around the two quarter-circle returns of the bottom six.
       const positions=[],uv=[],colors=[],indices=[]
-      function quad(a,b,c,d,light){
+      function quad(a,b,c,d,light,grain){
         const base=positions.length/3
         for(let [u,y,v] of [a,b,c,d]){
           positions.push(u,y,v)
-          uv.push(.39*u+.23*v,.54*v+.67*y)
+          uv.push(...grain(u,y,v))
           colors.push(light,light,light)
         }
         indices.push(base,base+1,base+2,base,base+2,base+3)
@@ -524,23 +524,50 @@ export function buildMainEntrance(geometry,facades,{out,block}){
       const rim=[[0,-.15,.62],[-.014,-.133,.83],[-.014,-.057,.86],[0,-.045,1],[0,-.012,1.08],
         [-.012,0,.98],[-run,0,.87]]
       // The front runs left to right, so a strip from the toe to the back winds up.
-      function sweep(p,q){
+      function sweep(p,q,grain,tone){
         for(let j=0;j<rim.length-1;j++){
           const [r,h,t]=rim[j],[R,H]=rim[j+1]
-          quad(p(r,h),q(r,h),q(R,H),p(R,H),t)
+          quad(p(r,h),q(r,h),q(R,H),p(R,H),t*tone,grain)
         }
       }
 
-      function curvedReturns(y,radius){
+      // Keep every chord of the return on the same bed as the rise below.
+      // Cut the joint strips out of the first and last chord, not a new arc.
+      function inset(p,q,t){
+        return (r,h)=>{
+          const [u,y,v]=p(r,h),[x,,z]=q(r,h)
+          return [u+t*(x-u),y,v+t*(z-v)]
+        }
+      }
+
+      const pitch=1.76
+      function stone(path,a,b,n,grain,k,scale=1){
+        const step=(b-a)/n,joint=.006/(step*scale)
+        const left=path(a),right=path(b)
+        let p=inset(left,path(a+step),joint)
+        sweep(left,p,grain,.39)
+        for(let j=1;j<n;j++){
+          const q=path(a+j*step)
+          sweep(p,q,grain,1-.054*(k%3))
+          p=q
+        }
+        const q=inset(right,path(b-step),joint)
+        sweep(p,q,grain,1-.054*(k%3))
+        sweep(q,right,grain,.39)
+      }
+
+      function curvedReturns(y,radius,i){
+        const count=Math.ceil(radius*P/2/pitch),angle=P/2/count
         for(let s of sides){
-          const arc=a=>(r,h)=>[s*(span+(radius+r)*Math.sin(a)),y+h,bend+(radius+r)*Math.cos(a)]
-          for(let j=0;j<24;j++){
-            const p=arc(j*P/48),q=arc((j+1)*P/48)
-            if(s>0)sweep(p,q)
-            else sweep(q,p)
+          const arc=a=>(r,h)=>[s*span+(radius+r)*Math.sin(a),y+h,bend+(radius+r)*Math.cos(a)]
+          for(let j=0;j<count;j++){
+            const mid=s*(j+.5)*angle,cs=Math.cos(mid),sn=Math.sin(mid)
+            const grain=(u,h,v)=>[.5+.51*((u-s*span)*cs-(v-bend)*sn),
+              .72+.81*((u-s*span)*sn+(v-bend)*cs-radius+h-y)]
+            stone(arc,mid-angle/2,mid+angle/2,24/count,grain,i+j,radius)
           }
-          const end=arc(P/2),l=s>0?0:-run,r=s>0?-run:0
-          quad(end(l,-y),end(r,-y),end(r,0),end(l,0),.73)
+          const end=arc(s*P/2),l=s>0?0:-run,r=s>0?-run:0
+          quad(end(l,-y),end(r,-y),end(r,0),end(l,0),.73,(u,h)=>[.5+Math.abs(u)-span-radius,.05+.94*h])
         }
       }
 
@@ -549,8 +576,16 @@ export function buildMainEntrance(geometry,facades,{out,block}){
         const straight=u=>(r,h)=>[u,y+h,frontV+r]
         // The last straight riser fits between the two wider terminal posts.
         const half=frontV===bend?span+.335-.776/2:span
-        sweep(straight(-half),straight(half))
-        if(radius)curvedReturns(y,radius)
+        // A whole block straddles the axis on the lowest course. Alternate
+        // half-pitch offsets above it, cutting the end stones to the piers.
+        const count=4+i%2
+        for(let j=0,a=-half;j<count;j++){
+          const b=j===count-1?half:(j+1-count/2)*pitch
+          const grain=(u,h,v)=>[.5+.48*(u-(a+b)/2),.58+.1*((i+j)%4)+.81*(v-frontV+h-y)]
+          stone(straight,a,b,1,grain,i+j)
+          a=b
+        }
+        if(radius)curvedReturns(y,radius,i)
       }
       const flight=new T.BufferGeometry()
       for(let [name,data,size] of [['position',positions,3],['uv',uv,2],['color',colors,3]])

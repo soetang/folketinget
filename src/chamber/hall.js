@@ -344,8 +344,17 @@ function chamberWindows({paint,sky,obj,box,orb,face,cyl},chamberFinish){
    box(sash,u,v,-4.597,.042,1.51,.068,0,0,-a)
    box(bead,u,v,-4.56,.017,1.5,.012,0,0,-a)
   }
-  meetingStiles(x)
-  for(const y of [bottom,rail,head]){
+  meetingStile(x,head,head+1.5,.186)
+  casement(x,bottom+.095,rail-.144)
+  casement(x,rail+.144,head-.14)
+  // Two closing rails with a recessed joint, rather than a single
+  // projecting shelf. Keep the joint on the agenda board datum.
+  box(0x483a30,x,rail,-4.55,3.14,.046,.2)
+  for(const a of [-1,1]){
+   box(sash,x,rail+a*.079,-4.542,3.16,.13,.186)
+   box(bead,x,rail+a*.079,-4.447,3.16,.109,.032)
+  }
+  for(const y of [bottom,head]){
    const h=y===head?.28:.19
    box(sash,x,y,-4.53,3.16,h,.21)
    box(bead,x,y,-4.417,3.2,h-.078,.048)
@@ -356,29 +365,39 @@ function chamberWindows({paint,sky,obj,box,orb,face,cyl},chamberFinish){
   box(bead,x,bottom-.1,-4.37,3.7,.092,.58)
  }
 
- function meetingStiles(x){
-  // Paired meeting stiles continue through the half-round head (F-q).
-  for(const [lo,hi] of [[bottom,rail],[rail,head],[head,head+1.5]]){
-   const h=hi-lo,y=(hi+lo)/2
-   box(sash,x,y,-4.56,.186,h,.15)
-   for(const a of [-1,1])box(bead,x+a*.044,y,-4.473,.072,h,.035)
-   if(lo===head)continue
-   for(const j of [-2,-1,1,2]){
-    const u=x+j*.49
-    box(sash,u,y,-4.592,.038,h,.074)
-    box(bead,u,y,-4.552,.017,h,.019)
-   }
-   for(let j=1;j<5;j++){
-    const v=lo+j*h/5
-    box(sash,x,v,-4.598,3.01,.042,.062)
-    box(bead,x,v,-4.57,3.01,.018,.02)
-   }
-   for(const a of [-1,1]){
-    const v=y+a*.32*h
-    box(0x67513a,x,v,-4.447,.086,.036,.023)
-    orb(0x67513a,x+.022,v-.03,-4.425,.012,.05,.014,0,0,.24)
-   }
+ function meetingStile(x,base,top,w){
+  const h=top-base,y=(top+base)/2
+  box(sash,x,y,-4.56,w,h,.15)
+  for(const a of [-1,1])box(bead,x+a*w/4,y,-4.473,w/2-.016,h,.035)
+ }
+
+ function casement(x,sill,lintel){
+  const h=lintel-sill,y=(sill+lintel)/2,w=.224
+  meetingStile(x,sill,lintel,w)
+  // Six lights across. Allow for the wide paired stile before dividing
+  // each leaf into three equal openings.
+  const pitch=(1.505-w/2+.023)/3
+  for(const a of [-1,1])for(const j of [1,2]){
+   const u=x+a*(w/2-.023+j*pitch)
+   box(sash,u,y,-4.592,.046,h,.074)
+   box(bead,u,y,-4.552,.021,h,.019)
   }
+  const step=(h+.056)/5
+  for(let j=1;j<5;j++){
+   const v=sill-.028+j*step
+   box(sash,x,v,-4.598,3.01,.056,.062)
+   box(bead,x,v,-4.57,3.01,.024,.02)
+   if(j===1||j===4)catchPair(x,v,step,j===1)
+  }
+ }
+
+ // Paired knobs line up with the first and last bars. Short catches
+ // bridge the seam just beyond them, towards the ends of the leaf.
+ function catchPair(x,v,step,lower){
+  for(const a of [-1,1])orb(bead,x+a*.057,v,-4.45,.024,.024,.025)
+  const t=v+(lower?-1:1)*step*.23
+  box(0x67513a,x,t,-4.447,.095,.015,.024,0,0,lower?-.49:-.16)
+  orb(0x67513a,x+.041,t-(lower?.022:.007),-4.444,.017,.017,.019)
  }
 }
 

@@ -378,9 +378,7 @@ function standard(w,u,radius=1.72){
 }
 function stool(w,u){
  w.solid(u,.537,.64,.49)
- for(const d of [.365,.71])for(const s of signs)w.box(w.gold,u,.203,d,.604,.05,.045,s*.68)
- w.box(w.gold,u,.394,.537,.64,.047,.476)
- w.box(oxblood,u,.466,.537,.62,.102,.463)
+ w.seats(w.shape,u,'stool',.64)
 }
 
 // The carved returns sit above the shell's 3.84 m casing.
