@@ -149,11 +149,19 @@ function pmFacing(){
 // paint one study per tick, prioritising the current view on a direct link.
 // Full-size studies are only retained in the three-entry inspection cache.
 const pmPrints=new T.MeshBasicMaterial({color:0x544235})
-let pmQueue,pmAtlas
+let pmQueue,pmAtlas,pmStart
 function preparePortraitAtlas(x,z){
  const ray=C.getWorldDirection(pmDirection)
  const score=f=>((f.x-x)*ray.x+(f.z-z)*ray.z)/Math.hypot(f.x-x,f.z-z)
  pmQueue=pmFrames.slice().sort((a,b)=>score(b)-score(a))
+ // Keep the first view first. When looking down the bay, include both
+ // end walls in the first four studies so a turn need not wait for the rows.
+ if(Math.abs(ray.x)>Math.abs(ray.z)){
+  pmStart={ray:ray.clone(),walk}
+  const first=pmQueue.shift()
+  pmQueue.sort((a,b)=>Math.abs(b.nx)-Math.abs(a.nx))
+  pmQueue.unshift(first)
+ }
  pmAtlas=paint(1024,1536,c=>{
   c.fillStyle='#594435';c.fillRect(0,0,1024,1536)
   c.textAlign='center'
@@ -180,7 +188,18 @@ function pmPreview(){
  const {x,z}=C.position
  if(z<4||z>32)return
  if(!pmQueue)preparePortraitAtlas(x,z)
+ // On a turn in place, favour the row entering the view once the ends
+ // are covered. Keep the original spread on a moving approach.
+ // The change in direction points across the turn, ahead of the eye.
+ prioritiseTurn(x,z)
  paintNextPortrait()
+}
+function prioritiseTurn(x,z){
+ if(!pmStart||walk!==pmStart.walk||Math.abs(pmQueue[0].nx)>.5)return
+ const turn=C.getWorldDirection(pmDirection).sub(pmStart.ray)
+ if(Math.hypot(turn.x,turn.z)<.15)return
+ const score=f=>((f.x-x)*turn.x+(f.z-z)*turn.z)/Math.hypot(f.x-x,f.z-z)
+ pmQueue.sort((a,b)=>score(b)-score(a))
 }
 function paintNextPortrait(){
  const {i}=pmQueue.shift()
