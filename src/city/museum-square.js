@@ -1,3 +1,4 @@
+import {bendStart,westBend} from '../ridebanen/south-plan.js'
 import {buildSouthernSpans} from './southern-bridges.js'
 import {edgeAt,onStormbroen,stormPlace} from './southern-spans.js'
 import {roadSurface} from '../exterior/asphalt.js'
@@ -41,14 +42,21 @@ export function stormHeight(x,z){
   return d<5?.014:.046
 }
 
+// The old square limit also reaches inside the stable range. The
+// street barrier stops crossings but cannot reject starts behind it.
+function squareLimit(z){
+  const setback=Math.min(11.8,Math.max(0,z-148)*.34)
+  const limit=-75.1-setback+Math.max(0,z-191)*.15
+  return z<bendStart?limit:Math.min(limit,-edgeAt(westBend.street,z))
+}
+
 // Enter from the museum lane outside the return of the riding wing.
 // Stop short of the swept stables and allow both bridge footways.
 export function onMuseumSquare(x,z){
   if(x> -75.1||z<42||z>242)return false
   if(z<55)return x>=edgeAt(approach,z)+.75
   if(z>=207)return onStormbroen(x,z)&&landingLamps.every(u=>Math.hypot(x-u,z-235.4)>.55)
-  const setback=Math.min(11.8,Math.max(0,z-148)*.34)
-  if(x> -75.1-setback+Math.max(0,z-191)*.15)return false
+  if(x>squareLimit(z))return false
   if((x-poolX)**2+(z-poolZ)**2<(radius+.43)**2)return false
   return x>=edgeAt(island,z)+.75
 }

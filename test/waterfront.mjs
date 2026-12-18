@@ -20,6 +20,13 @@ export function checkWaterfront(test,app,near){
     for(const x of [296,298])near(floor(x,-374.5),-1.9,.02,'closed canal mouth')
     assert(!app.linkHit([296,-1,-373],[2,0,-3],3.7),'wall across the mouth')
   })
+  test('museum square / curved stable wall separates the street from the solid wing',()=>{
+    app.visit(0)
+    for(const [x,z] of [[-85,158],[-81,165]]){
+      assert(!app.valid(x,z),'inside the stable range')
+      assert(app.valid(-88,z),'street side of the bend')
+    }
+  })
   test('Stormbroen / west pavement supports both ends of the crossing',()=>{
     app.visit(0)
     for(const z of [211,233]){

@@ -172,6 +172,9 @@ function arcadeStations({cube,plane,obj,box,face,paint,trim,light,iron,dark},lim
       // Projected rustication, with the recessed joints left in shadow.
       b(trim,-.028,3.81,1.1,5.6,.07)
       for(let j=0;j<9;j++)b(j%3===0?plaster:chalk,-.074,1.35+j*.615,1.08,.581,.13)
+      // Back the projecting courses from impost to cap. On the bends
+      // the pier stands forward of the continuous cornice.
+      b(plaster,.55,5.51,1.06,3.54,1.12)
       b(ashlar,-.12,7.57,1.18,.71,.34)
       if(corner)cornerCourses()
     }
