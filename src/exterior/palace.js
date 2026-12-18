@@ -201,12 +201,20 @@ function facadeFinishes(geometry){
     const rim=[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]]
     const back=rim.map(([u,v])=>[u,v,-.5]),edge=rim.map(([u,v])=>[u,v,.42])
     const front=rim.map(([u,v],i)=>[u*[.94,.97,.935,.96][i],v*[.94,.9,.95,.89][i],.48+.012*i])
-    function tri(...points){for(const [u,v,z] of points){p.push(u,v,z);uv.push(.5+u,.5+v)}}
+    function tri(a,b,c,side){
+      for(const [u,v,z] of [a,b,c]){
+        p.push(u,v,z)
+        // Cut the returns from inside the painted bevel. Only the lip
+        // and split face use the full front projection.
+        if(side===0||side===2)uv.push(.5+u,.5+.87*(z+.04))
+        else if(side===1||side===3)uv.push(.5+.70*(z+.04),.5+v)
+        else uv.push(.5+u,.5+v)
+      }
+    }
     for(let i=0;i<4;i++){
       const k=(i+1)%4
-      for(const [a,b] of [[back,edge],[edge,front]]){
-        tri(a[i],a[k],b[k]);tri(a[i],b[k],b[i])
-      }
+      tri(back[i],back[k],edge[k],i);tri(back[i],edge[k],edge[i],i)
+      tri(edge[i],edge[k],front[k]);tri(edge[i],front[k],front[i])
       tri(front[i],front[k],[.07,-.04,.526])
     }
     return texturedTriangles(p,uv)
