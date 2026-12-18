@@ -22,7 +22,13 @@ function bridgeCut(bank,i,j){
 export function layWaterfront({lay,course,water,ash,surface,buildBankRail}){
   const reverse=path=>path.slice().reverse()
   const west=harbour.slice(0,13),north=harbour.slice(13,18),east=harbour.slice(18)
-  lay(water,[[...islandBank,...reverse(cityBank)],harbour],-1.9)
+  // Continue the same reflective surface through both outer-city cuts.
+  // buildSkirt supplies the walls and paving alongside these reaches.
+  lay(water,[[...islandBank,...reverse(cityBank)],harbour,
+    [[276,-500],[376,-500],harbour[18],harbour[17]],
+    [harbour[0],harbour.at(-1),[335,96],[335,224],[180,224],
+      [180,198],[267,198],[267,96]]
+  ],-1.9)
   const setts=surface('cobblestone_floor_01',1/4.5,1/4.5,0xe9e5e2)
   lay(setts,[
     [...islandBank,...reverse(west.slice(0,-1)),[175,55],[175,-78.5],

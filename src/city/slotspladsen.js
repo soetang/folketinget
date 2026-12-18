@@ -1,7 +1,7 @@
-import {borsgade} from './waterfront-plan.js'
+import {borsgade,vindebrogade} from './waterfront-plan.js'
 import {layWaterfront} from './waterfront.js'
 import {buildCanalBridges} from './canal-bridges.js'
-import {squareKerb} from './square-plan.js'
+import {squareKerb,frederikVII} from './square-plan.js'
 import {buildBorsen} from './borsen.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {roadSurface} from '../exterior/asphalt.js'
@@ -47,7 +47,7 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
   function buildMonument(){
     const bronze=new T.MeshStandardMaterial({color:0x36554c,metalness:.29,roughness:.65})
     // Frederik VII, facing away from the palace
-    const X=-.893,Z=-119.64 // OpenStreetMap node 2529850222
+    const [X,Z]=frederikVII
     block(X,Z,5.6,7.6);shadow(X,Z,11,14)
     const level=buildPedestal(X,Z,bronze)
     castStatue(X,Z,level)
@@ -503,18 +503,20 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
   function buildCanalRoad(){
     // The museum street ends on the line z=55, between x=-139 and -131.
     // Widen into Højbro and keep the same section through Knippelsbro.
-    const approach=[[-135,55],[-135,-16],[-133,-41],[-129,-69],[-125,-86]]
+    const approach=vindebrogade
     const path=[...approach,...borsgade]
     // Split at the bridge throats before mitring so each opening ends
     // exactly on the same cross-section as its cycle-lane markings.
-    const openings=[[-125,-110],[24,54],[187,217]]
+    const openings=[[approach.at(-1)[0],-110],[24,54],[187,217]]
     for(const x of openings.flat().slice(1)){
       const i=path.findIndex(([u])=>u>x)
       path.splice(i,0,roadPoint(x,0).slice(0,2))
     }
     const normals=pathNormals(path)
     const sections=path.map(([x,z],i)=>{
-      const a=normals[i-1]||normals[0],b=normals[i]||a
+      // The museum road ends on a horizontal cut at z=55.
+      if(i===0)return {x,z,r:4,at:d=>[x+d,z]}
+      const a=normals[i-1],b=normals[i]||a
       const k=1/(1+a[0]*b[0]+a[1]*b[1])
       const r=i<approach.length?4:5
       return {x,z,r,at:d=>[x+d*k*(a[0]+b[0]),z+d*k*(a[1]+b[1])]}

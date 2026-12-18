@@ -54,7 +54,7 @@ export function buildMuseumSquare(geometry,{lay,course,water,quayLamp,block,lime
     [...city,[-175,224],[-175,198],[-174,198],[-174,55]]])
   lay(paving,[[...island,[-107,198],...reverse(left.slice(0,-1))]])
   lay(asphalt,[[...left,...reverse(right)]],.014)
-  const nybro=[[-178,22],[-172,55],[-138,191],[-135,210],[-134,229]]
+  const nybro=[[-182,22],[-172,55],[-138,191],[-135,210],[-134,229]]
   const cross=[[-138,232.2],[-80,232.2]]
   for(const [path,r] of [[nybro,3.8],[cross,3.2],[[[-102,235.4],[-102,315]],5]])
     course([path],r,-.025,.012,asphalt)

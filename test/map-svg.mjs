@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import {frederikVII,squareMapTrees} from '../src/city/square-plan.js'
+import {borsgade,vindebrogade} from '../src/city/waterfront-plan.js'
 import {createWalkMap} from '../src/navigation/map.js'
 import {arrivalOpen} from '../src/royal/arrival.js'
 import {vestibuleOpen} from '../src/royal/vestibule.js'
@@ -20,17 +22,45 @@ function coordinate(svg){
   const [a,b,c,d,e,f]=svg.match(/matrix\(([^)]+)\)/)[1].split(' ').map(Number)
   return (u,v)=>[(d*(u-e)-c*(v-f))/(a*d-b*c),(a*(v-f)-b*(u-e))/(a*d-b*c)]
 }
+function squareRegistration(lines,pin,world){
+  // Independent OSM control in the same frame as the walk, node 2529850222.
+  const [,x,z]=lines.match(/<circle cx="([^"]+)" cy="([^"]+)" r="4.5"/)
+  assert.deepEqual([+x,+z],frederikVII)
+  check(Math.hypot(+x+.892672,+z+119.640074)<.001,'Frederik VII')
+  const [u,v]=world(pin[1],pin[2])
+  check(Math.hypot(u-x,v-z)>12,'Slotspladsen covers statue')
+  const planting=lines.split('<g fill="#9eb38d"')[1].split('<g fill="#cca88d"')[0]
+  const trees=[...planting.matchAll(/<circle cx="([^"]+)" cy="(-[^"]+)" r="[^"]+"/g)]
+    .map(([,a,b])=>[+a,+b]).filter(([,b])=>b<-100)
+  assert.deepEqual(trees,squareMapTrees)
+  check(trees.length===12&&trees.every(([,b],i)=>!i||b<trees[i-1][1]),'Børsgade planting')
+}
+
+function bridgeRegistration(lines){
+  // The road must connect to the through street and reach the far bank,
+  // even where the exterior viewBox cuts off the rest of the bridge.
+  const roads=lines.split('stroke-width="10">')[1].split('</g>')[0]
+  const west=roads.split('M').find(path=>path.startsWith(borsgade[0]+' L'+vindebrogade.at(-1)))
+  assert.deepEqual(west.split('L')[1].split(' '),vindebrogade.slice().reverse().map(String))
+  for(const [index,x,z] of [[0,-150.1,-116.85],[8,29.45,-196.26],[13,158.12,-271.86]]){
+    const paths=roads.split('M').filter(path=>path.startsWith(borsgade[index]+' '))
+    check(paths.some(path=>path.includes('L'+x+' '+z)),'bridge '+index)
+  }
+}
+
 function exterior(){
   const svg=drawing('grounds')
   const world=coordinate(svg)
   const [lines,markers]=svg.split('<g fill="#665649">')
-  const anchors=[[-106,-48],[-3,-108],[0,-60],[-73,-18.5],[0,25],[0,119],[0,211],[73,-18.5],[54.5,-18.5]]
+  const anchors=[[-106,-48],[-15,-100],[0,-60],[-73,-18.5],[0,25],[0,119],[0,211],[73,-18.5],[54.5,-18.5]]
   const pins=[...markers.matchAll(/<circle cx="([^"]+)" cy="([^"]+)"/g)]
   assert.equal(pins.length,anchors.length)
+  squareRegistration(lines,pins[1],world)
+  bridgeRegistration(lines)
   pins.forEach(([,u,v],i)=>{
     const [x,z]=world(u,v),[a,b]=anchors[i]
     check(Math.hypot(x-a,z-b)<1.5,'grounds '+i)
-    check(lines.includes(u+' '+v)||lines.includes('M618 113V'+v)&&u==='618'||lines.includes('M258 '+v+'H'+u),'grounds leader '+i)
+    check(lines.includes(u+' '+v)||lines.includes('M258 '+v+'H'+u),'grounds leader '+i)
   })
   console.log('grounds',pins.length)
 }

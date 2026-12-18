@@ -7,7 +7,7 @@ export function checkWaterfront(test,app,near){
     // Independent stations along Vindebrogade, the square and Børsgraven.
     // The last two coordinates point one metre from the bank into the water.
     for(const [x,z,dx,dz] of [
-      [-142,12,-1,0],[-178.5,1.5,1,0],
+      [-155.114,12,-1,0],[-178.5,1.5,1,0],
       [-22.5,-154,0,-1],[-55.5,-165.5,0,1],
       [244.5,-300.5,0,-1],[211,-329.5,0,1]
     ]){
@@ -34,7 +34,7 @@ export function checkWaterfront(test,app,near){
   })
   // Independent centreline intersections with the quay walls, in palace metres.
   for(const [name,a,b] of [
-    ['Højbro',[-128,-100],[-150,-117]],
+    ['Højbro',[-136.065,-103.835],[-150.08,-117.06]],
     ['Holmens Bro',[35,-177.5],[29,-196]],
     ['Børsbroen',[189,-255.5],[159,-272]],
     ['Knippelsbro',[342.822,-319.183],[410.056,-331.499]]

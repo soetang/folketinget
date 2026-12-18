@@ -16,7 +16,8 @@ export function buildHolmensKirke({paint,cube,plane,sphere,gold,iron},part,pitch
   const bay=finish(paint,144,384,chapelBay)
   // Local origin is the crossing of the two ridges (OSM way 264362254).
   const rims=new Map()
-  const west=wallAt(0,24),north=wallAt(-21,0,-P/2)
+  // Unequal reaches from the crossing, inset on the canal for the quay rail.
+  const west=wallAt(0,25),north=wallAt(-23.4,0,-P/2)
   const draw=wallAt(0,0)
   crossing()
   gable(west,true)
@@ -33,19 +34,19 @@ export function buildHolmensKirke({paint,cube,plane,sphere,gold,iron},part,pitch
   function crossing(){
     // Set the roof ends inside the masonry caps. The two ridges meet
     // inside the octagonal foot of the lantern.
-    for(const [len,r] of [[42,0],[48,P/2]]){
-      pitch(tile,0,10.96,0,len-1.08,8.48,15.46,r)
-      draw(lead,0,19.44,0,len-1.08,.16,.24,cube,r)
+    for(const [x,z,len,r] of [[-.6,0,45.6,0],[0,.125,49.75,P/2]]){
+      pitch(tile,x,10.96,z,len-1.08,8.48,15.46,r)
+      draw(lead,x,19.44,z,len-1.08,.16,.24,cube,r)
     }
     for(const s of [-1,1]){
-      const flank=wallAt(-14.25,s*7.5,s<0?P:0)
-      const choir=wallAt(s*7.5,15.75,s*P/2)
-      side(flank,13.5,3)
-      side(choir,16.5,4)
+      const flank=wallAt(-15.45,s*7.5,s<0?P:0)
+      const choir=wallAt(s*7.5,16.25,s*P/2)
+      side(flank,15.9,3)
+      side(choir,17.5,4)
     }
     // Close the far arms below the roof.
-    draw(0x9e5942,0,5.48,-15.75,15,10.96,16.5)
-    draw(0x98533d,14.25,5.46,0,13.5,10.92,15)
+    draw(0x9e5942,0,5.48,-16.125,15,10.96,17.25)
+    draw(0x98533d,14.85,5.46,0,14.7,10.92,15)
   }
 
   function side(put,w,n){
@@ -131,16 +132,16 @@ export function buildHolmensKirke({paint,cube,plane,sphere,gold,iron},part,pitch
 
   function waterfront(){
     // Short, hipped confession building and lower link to the choir.
-    draw(granite,-15.75,.74,20,16.5,1.5,8.12)
-    draw(0xa56650,-17,4.39,20,10,5.82,8)
-    draw(0x985643,-9.75,3.72,21,4.5,4.49,6)
-    pitch(tile,-9.75,5.95,21,4.6,1.67,6.38)
+    draw(granite,-15.25,.74,22.5,15.5,1.5,7.12)
+    draw(0xa56650,-18,4.39,22.5,10,5.82,7)
+    draw(0x985643,-10.25,3.72,23,5.5,4.49,6)
+    pitch(tile,-10.25,5.95,23,5.6,1.67,6.38)
     const hip=new T.CylinderGeometry(.34,1,1,4,1,false,P/4)
-    draw(tile,-17,8.24,20,7.4,1.75,6.02,hip)
-    draw(stone,-17,7.18,20,10.38,.46,8.43)
-    draw(verdigris,-17,9.54,20,.54,.97,.54,new T.CylinderGeometry(.8,1,1,8))
-    draw(verdigris,-17,10.38,20,.65,.92,.65,new T.ConeGeometry(1,1,8))
-    for(const [put,w,n] of [[wallAt(-17,24),10,3],[wallAt(-22,20,-P/2),8,2]]){
+    draw(tile,-18,8.24,22.5,7.4,1.75,5.3,hip)
+    draw(stone,-18,7.18,22.5,10.38,.46,7.43)
+    draw(verdigris,-18,9.54,22.5,.54,.97,.54,new T.CylinderGeometry(.8,1,1,8))
+    draw(verdigris,-18,10.38,22.5,.65,.92,.65,new T.ConeGeometry(1,1,8))
+    for(const [put,w,n] of [[wallAt(-18,26),10,3],[wallAt(-23,22.5,-P/2),7,2]]){
       for(let i=0;i<=n;i++)put(stone,w*(i/n-.5),4.34,.04,.39,5.78,.41)
       for(let i=0;i<n;i++){
         const x=w*((i+.5)/n-.5)
@@ -149,9 +150,9 @@ export function buildHolmensKirke({paint,cube,plane,sphere,gold,iron},part,pitch
       }
     }
     // 21 pilastered bays of the flat-roofed burial chapel.
-    // The burial chapel turns along the canal from the west gable corner.
+    // Way 437978316 shares the canal edge. Keep its relief behind the rail.
     const bend=.208
-    const chapel=wallAt(7.25+29.5*Math.cos(bend),24.3-29.5*Math.sin(bend),bend)
+    const chapel=wallAt(6.65+29.5*Math.cos(bend),24.75-29.5*Math.sin(bend),bend)
     chapel(granite,0,.79,-4.5,59,1.63,9.14)
     chapel(0xb28972,0,4.93,-4.5,59,6.65,9)
     chapel(stone,0,8.05,-4.5,59.24,.69,9.42)
@@ -162,9 +163,9 @@ export function buildHolmensKirke({paint,cube,plane,sphere,gold,iron},part,pitch
       chapel(stone,x+1.4,4.69,.13,.34,6.14,.4)
       chapel(trim,x+1.4,7.59,.18,.56,.19,.53)
     }
-    draw(trim,-28,.56,23.5,12,1.16,1)
-    for(const y of [1.32,2.13])draw(iron,-28,y,23.52,12,.082,.08)
-    for(let i=0;i<=8;i++)draw(iron,-34+i*1.5,1.69,23.52,.1,1.25,.1)
+    draw(trim,-28.5,.56,25.5,11,1.16,1)
+    for(const y of [1.32,2.13])draw(iron,-28.5,y,25.52,11,.082,.08)
+    for(let i=0;i<=8;i++)draw(iron,-34+i*11/8,1.69,25.52,.1,1.25,.1)
   }
 }
 

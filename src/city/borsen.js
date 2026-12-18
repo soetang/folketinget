@@ -12,11 +12,14 @@ export function buildBorsen({obj,cube,plane}){
   const arch=new T.CircleGeometry(1,16,0,P)
   const put=wall(0,0,0)
   put(shade,64,.18,0,129,1.1,22)
-  put(brick,64,5.25,0,128,9.5,21)
+  // Wall lines from way 25466204 (© OpenStreetMap contributors, ODbL).
+  // The projecting plinth and copper eaves have their own spans.
+  const width=20.66
+  put(brick,64,5.25,0,128,9.5,width)
   put(copper,64,13,0,128,6,12.42,roof)
   put(seam,64,19,0,128,.22,.3)
   for(const s of [-1,1]){
-    flank(wall(64,s*10.5,s<0?P:0))
+    flank(wall(64,s*width/2,s<0?P:0))
     end(wall(64+s*64,0,s*P/2),s<0)
   }
   lantern(put)
@@ -25,7 +28,7 @@ export function buildBorsen({obj,cube,plane}){
   mesh.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   mesh.setIndex(indices)
   mesh.computeVertexNormals()
-  obj(mesh,new T.MeshStandardMaterial({vertexColors:true}),136,0,-169,1,1,1,.6)
+  obj(mesh,new T.MeshStandardMaterial({vertexColors:true}),136.9,0,-165.3,1,1,1,.60475)
 
   // One static batch. Use shallow relief for the masonry and flat inlays
   // for distant glazing, so the narrow window bars need no extra solids.
@@ -67,7 +70,7 @@ export function buildBorsen({obj,cube,plane}){
     // Transverse roofs bite into the main pitch. Narrow standing seams
     // continue between the dormers up to the ridge.
     for(let i=-63;i<=63;i+=2)
-      draw(seam,i,14.55,-5.37,.07,.09,14,cube,0,.697)
+      draw(seam,i,14.55,5.13-width/2,.07,.09,14,cube,0,.697)
     for(let i=-4;i<=4;i++)dormer(draw,i*14,i===0)
     for(let x=-49;x<=49;x+=14){
       draw(copper,x,12.02,-2.62,2.1,2.6,3)
@@ -104,8 +107,8 @@ export function buildBorsen({obj,cube,plane}){
 
   function end(draw,west){
     steps(draw,0,0,10,19,3.15)
-    for(const y of [1.1,4.5,9.88])draw(stone,0,y,.04,21.4,.36,.56)
-    for(const y of [2.28,3.4,5.94,7.26,8.58])draw(stone,0,y,.03,21,.12,.1)
+    for(const y of [1.1,4.5,9.88])draw(stone,0,y,.04,width+.4,.36,.56)
+    for(const y of [2.28,3.4,5.94,7.26,8.58])draw(stone,0,y,.03,width,.12,.1)
     draw(stone,0,11.54,.24,19,.12,.1)
     for(const s of [-1,1]){
       for(const x of [3.3,9.25])draw(stone,s*x,5.25,.12,.36,9.5,.4)

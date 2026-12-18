@@ -1,6 +1,6 @@
-import {islandBank, cityBank, borsgade} from './city/waterfront-plan.js'
+import {islandBank, cityBank, borsgade, vindebrogade} from './city/waterfront-plan.js'
 import {harbour} from './city/harbour-plan.js'
-import {squareKerb} from './city/square-plan.js'
+import {squareKerb, frederikVII, squareMapTrees} from './city/square-plan.js'
 import {stableMap} from './ridebanen/stable-plan.js'
 
 // The map fills the 768 × 768 exterior viewBox. Geometry uses the walk's
@@ -48,8 +48,11 @@ export function outsideMap() {
       </g>
       <g fill="none" stroke="#fffdf7" stroke-width="10">
         <polyline points="${borsgade.join(' ')}"/>
-        <path d="M-128 -100L${borsgade[0]} L-125 -86L-129 -69L-133 -41L-135 -16V55L-109 159L-104 176L-102 188V317
-          M35 -177.5L${borsgade[8]} M189 -255.5L${borsgade[13]} M-400 235H400 M0 224V450"/>
+        <path d="M${borsgade[0]} L${vindebrogade.slice().reverse().join(' ')}L-109 159L-104 176L-102 188V317
+          M${borsgade[0]} L-133.27 -100.91L-136.21 -104.07L-150.1 -116.85
+          M${borsgade[8]} L35.8 -177.49L29.45 -196.26L28 -204L30.6 -226
+          M${borsgade[13]} L190.6 -248.43L185.55 -251.59L175.44 -262.01L158.12 -271.86L145.8 -278.8
+          M-400 235H400 M0 224V450"/>
       </g>
       <path fill="#d6e0c3" d="M124 38H228V117H124Z"/>
       <path fill="none" stroke="#f9f7eb" stroke-width="5" d="M124 77H228 M176 38V117 M124 38L228 117 M124 117L228 38"/>
@@ -61,12 +64,13 @@ export function outsideMap() {
         ${row(100, 228, 10, 0, 7)}
         ${row(-160, 228, 10, 0, 5)}
         ${row(-166, 69, 6, 24, 6)}
-        ${row(35, -131, 10, 0, 10)}
+        ${squareMapTrees.map(([x, z]) =>
+          `<circle cx="${x}" cy="${z}" r="2.1"/>`).join('')}
         ${row(116, 45, 0, 10, 8)}
       </g>
 
       <g fill="#cca88d" stroke="#916d59" stroke-width="1.2">
-        <rect transform="translate(136 -169) rotate(${-.6 * 180 / Math.PI})" width="128" height="21" y="-10.5"/>
+        <rect transform="translate(136.9 -165.3) rotate(${-.60475 * 180 / Math.PI})" width="128" height="20.66" y="-10.33"/>
         <path d="M-128 -15.5H-92.5V49.5H-128Z M-119.5 -78.5H-92.5V-18.5H-119.5Z"/>
         <circle cx="-106" cy="-48" r="10" fill="#a2b3a5"/>
         <path d="M-81 16H-66V19H-54.5V41H-81Z M92 -78.5H106V41H92Z M92 47H108V76H92Z M92 82H107V180H92Z M71 47H79.46V148H71Z"/>
@@ -82,18 +86,18 @@ export function outsideMap() {
       <path fill="none" stroke="#f3cf86" stroke-width="2.6" d="M2 -59H17V-63.1H23.28V-55"/>
       <path stroke="#765c4c" stroke-width="2" d="M-18 25H-3 M3 25H18"/>
       <g fill="#60796e" stroke="#fffaf0" stroke-width="1.5">
-        <circle cy="-110" r="4.5"/><circle cy="61" r="4.5"/>
+        <circle cx="${frederikVII[0]}" cy="${frederikVII[1]}" r="4.5"/><circle cy="61" r="4.5"/>
       </g>
     </g>
 
     <g fill="none" stroke="#665649" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M436 69H478L513 87 M690 53V155L677 177 M618 113V220
+      <path d="M436 53H478L513 87 M678 36V119L656 167 M471 109H532L618 220
                M438 166H477L503 156 M385 234H425L510 290
-               M258 365H390 M223 480L274 442 M663 409V380L628 352"/>
-      <path stroke="#922c45" stroke-width="4" d="M612 327L580 362V486"/>
+               M258 365H390 M223 480L274 442 M663 406V380L628 352"/>
+      <path stroke="#922c45" stroke-width="4" d="M612 327L510 423V486"/>
     </g>
     <g fill="#665649">
-      <circle cx="513" cy="87" r="5"/><circle cx="677" cy="177" r="5"/>
+      <circle cx="513" cy="87" r="5"/><circle cx="656" cy="167" r="5"/>
       <circle cx="618" cy="220" r="5"/><circle cx="503" cy="156" r="5"/>
       <circle cx="510" cy="290" r="5"/><circle cx="390" cy="365" r="5"/>
       <circle cx="274" cy="442" r="5"/><circle cx="628" cy="352" r="5"/>
@@ -102,15 +106,15 @@ export function outsideMap() {
     <g font-family="Arial, sans-serif" font-weight="600" font-size="26" fill="#433932"
        stroke="#f5f0e5" stroke-width="7" stroke-linejoin="round" paint-order="stroke">
       <g text-anchor="end">
-        <text x="426" y="77">Slotskirken</text>
+        <text x="426" y="61">Slotskirken</text>
+        <text x="461" y="117">Kongeporten</text>
         <text x="428" y="174">Prins Jørgens Gård</text>
         <text x="375" y="242">Tårnporten</text>
         <text x="248" y="373">Ridebanen</text>
         <text x="213" y="496">Marmorbroen</text>
-        <text x="744" y="43">Slotspladsen</text>
-        <text x="744" y="442">Rigsdagsgården</text>
+        <text x="759" y="26">Slotspladsen</text>
+        <text x="744" y="432">Rigsdagsgården</text>
       </g>
-      <text x="600" y="103" text-anchor="middle">Kongeporten</text>
       <g stroke="none" text-anchor="middle">
         <rect x="477" y="484" width="270" height="74" rx="12" fill="#922c45"/>
         <text x="612" y="514" fill="white">Folketingets<tspan x="612" dy="30">indgang</tspan></text>

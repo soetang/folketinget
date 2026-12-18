@@ -1235,7 +1235,7 @@ function buildOuterCity(paint,out){
   }
 
   function buildSkirt(){
-    const paving=0x908478,water=0x658383,bank=0x625e58
+    const paving=0x908478,bank=0x625e58
     // The waterfront owns x=-210..460, z=-450..55. Continue its two
     // harbour cuts without a sill, then meet the existing southern canal.
     flat(-1500,1500,-1500,-500,paving)
@@ -1247,8 +1247,6 @@ function buildOuterCity(paint,out){
     reach(55,367,456,96,267,335,175)
     flat(175,267,96,198,paving)
     flat(335,1500,96,224,paving)
-    flat(267,335,96,198,water,-1.9)
-    flat(180,335,198,224,water,-1.9)
     flat(175,1500,224,359,paving)
     flat(-1500,1500,359,1500,paving)
     buildQuay(267,198,267,96,bank)
@@ -1256,10 +1254,9 @@ function buildOuterCity(paint,out){
     buildQuay(335,224,180,224,bank)
     buildQuay(180,198,267,198,bank)
 
-    // Interpolate both paving edges and the recessed channel together.
+    // layWaterfront fills the recessed channel between these edges.
     function reach(z,a,b,v,c,d,west){
       panel([west,0,z],[west,0,v],[c,0,v],[a,0,z],paving)
-      panel([a,-1.9,z],[c,-1.9,v],[d,-1.9,v],[b,-1.9,z],water)
       panel([b,0,z],[d,0,v],[1500,0,v],[1500,0,z],paving)
       buildQuay(c,v,a,z,bank)
       buildQuay(b,z,d,v,bank)

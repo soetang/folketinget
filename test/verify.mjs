@@ -1658,7 +1658,7 @@ trip('Slotspladsen / chapel approach and return',
 test('Slotspladsen / walking shoulders follow the street and relocated pedestal',()=>{
   app.visit(0)
   assert(app.valid(-89,-102.66) && !app.valid(-91,-102.66),'chapel boundary')
-  assert(!app.linkHit([-89,1.67,-102.66],[-39,-.48,2.66],39.2),'blocked view to Højbro')
+  assert(!app.linkHit([-89,1.67,-102.66],[-47.065,-.48,-1.175],47.2),'blocked view to Højbro')
   // Palace-frame limits including the steep eastern approach.
   for(const [x,z] of [[-89,-104.25],[0,-139.75],[85,-167.15],[90,-169.75]]){
     assert(app.valid(x,z+.05),`lost shoulder at ${x}`)

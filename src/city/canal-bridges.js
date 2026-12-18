@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {knippelsbroHalfWidth} from './harbour-plan.js'
-import {islandBank,cityBank,borsgade} from './waterfront-plan.js'
+import {islandBank,cityBank,borsgade,vindebrogade} from './waterfront-plan.js'
 
 const ash=0x79746e,chalk=0xe1d7bc,slate=0x40464a
 const mix=([x,z],[u,v],t)=>[x+(u-x)*t,z+(v-z)*t]
@@ -31,11 +31,11 @@ function mitre([a,b],[c,d]){
 // Follow the outside of each bend, lapping just under the through road.
 // Vindebrogade widens from four to five metres at the Højbro junction.
 function mouth(i,left,right){
-  const a=borsgade[i-1]||[-125,-86],b=borsgade[i],c=borsgade[i+1]
+  const a=borsgade[i-1]||vindebrogade.at(-1),b=borsgade[i],c=borsgade[i+1]
   const u=normal(a,b),v=normal(b,c)
   const t=(left-a[0])/(b[0]-a[0])
   const corner=offset(b,mitre(u,v),-4.95)
-  const first=i===0?mitre(normal([-129,-69],a),u):u
+  const first=i===0?mitre(normal(vindebrogade.at(-2),a),u):u
   const p=mix(offset(a,first,i===0?-3.95:-4.95),corner,t)
   const q=mix(corner,offset(c,v,-4.95),(right-b[0])/(c[0]-b[0]))
   return [p,corner,q]
@@ -47,7 +47,7 @@ export function buildCanalBridges(geometry,{asphalt,line,lay,course,block}){
   const slabs=[],walks=[],roads=[],aprons=[],paint=[],plinths=[],sills=[]
   // Paired bank stations in palace metres, simplified from
   // © OpenStreetMap contributors (ODbL). Keep the quay rail gaps identical.
-  canal(4,5,mouth(0,-122,-114),[[-161,-134]],true) // Højbro
+  canal(4,5,mouth(0,-135,-121),[[-161,-134]],true) // Højbro
   canal(10,10,mouth(8,34,50),[[28,-204],[30.6,-226]]) // Holmens Bro
   canal(14,16,mouth(13,189,205),[[145.8,-278.8]]) // Børsbroen
   harbourBridge()
