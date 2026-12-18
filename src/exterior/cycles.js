@@ -1,3 +1,4 @@
+import {borsgade} from '../city/waterfront-plan.js'
 import * as T from 'three'
 
 const P=Math.PI
@@ -253,9 +254,16 @@ export function buildCycles(geometry,{out,block}){
 
  // Børsgade cycle lanes, just inside the two kerbs.
  for(let [x,s,id,coat] of [[-36,1,12,0xb07638],[44,1,13,0x405e60],[6,-1,14,0x84443a],[-51,-1,15,0x343b46]]){
-  let z=-142+s*4.72
-  cycle(x,z,s>0?0:P,id,coat)
-  block(x,z,1.86,.57)
+  ride(x,s,id,coat)
+ }
+
+ function ride(station,side,id,coat){
+  const i=borsgade.findIndex(([u])=>u>=station)
+  const [a,b]=borsgade[i-1],[c,d]=borsgade[i]
+  const length=Math.hypot(c-a,d-b),u=(c-a)/length,v=(d-b)/length
+  const x=station-side*3.93*v,z=b+(station-a)*v/u+side*3.93*u
+  cycle(x,z,Math.atan2(-side*v,side*u),id,coat)
+  block(x,z,1.86*u+.57*Math.abs(v),1.86*Math.abs(v)+.57*u)
  }
  // Galvanised bicycle stands with occasional vacant spaces.
  for(let [side,z,slots] of [[1,69,[0,1,-1,2]],[-1,93,[3,-1,4]],[1,131,[5,6,7]],[-1,155,[8,9,-1,10]]]){

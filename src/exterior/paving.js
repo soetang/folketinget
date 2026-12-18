@@ -174,13 +174,11 @@ function paveInnerCourt(field,obj,paint){
 
 function cobblestoneField(obj,paint,surface){
  const field=new T.Shape()
- field.moveTo(-175,-60);field.lineTo(-175,200)
- field.lineTo(175,200);field.lineTo(175,-60)
- // One continuous cut from the southern canal up Vindebrogade and
- // around the chapel. No underlying field across either reach of water.
- for(const [x,z] of [[-75,60],[-75,55],[-129,55],[-129,-16],[-121,-39],[-121,-78.5],
-                     [94,-78.5],[94,-135.84],[-48,-135.84],[-48,-136],[-74,-136],[-74,-135.84],
-                     [-174,-135.84],[-174,-78.5],[-155,-78.5],[-155,-16],[-174,55],[-174,60]])
+ // The waterfront mesh follows the west wing and the front elevation.
+ // Cut back the courtyard paving to those shared boundaries.
+ field.moveTo(-175,-60)
+ for(const [x,z] of [[-175,55],[-174,55],[-174,60],[-75,60],[-75,55],
+                     [-129,55],[-129,-16],[-121,-39],[-121,-78.5],[175,-78.5],[175,60]])
   field.lineTo(x,-z)
  field.closePath()
  const court=new T.Path()

@@ -1,3 +1,6 @@
+import {islandBank, cityBank, borsgade} from './city/waterfront-plan.js'
+import {harbour} from './city/harbour-plan.js'
+import {squareKerb} from './city/square-plan.js'
 import {stableMap} from './ridebanen/stable-plan.js'
 
 // The map fills the 768 × 768 exterior viewBox. Geometry uses the walk's
@@ -7,6 +10,9 @@ export function outsideMap() {
     `<circle cx="${x + i * dx}" cy="${z + i * dz}" r="3.3"/>`
   ).join('')
 
+  // Read each deck from the two quay edges, in opposite winding order.
+  const crossing = (near, far) => [islandBank[near], islandBank[near + 1],
+    cityBank[far + 1], cityBank[far]].join(' ')
   const wings = [-1, 1].map(side => `
     <g transform="scale(${side} 1)">
       <path fill="#d2b69a" stroke="#99765f" d="M61.26 41H74.26V66.81H71V154Q71 174 49 181V193H6V182H38.5V171A16.5 16.5 0 0 0 55 154V66.81H61.26Z"/>
@@ -15,8 +21,7 @@ export function outsideMap() {
       <path fill="none" stroke="#9e825e" d="M5 100H37.7V149A37.7 15 0 0 1 4 163.9 M5 77L8 74H32L35 77V95L32 98H8L5 95Z"/>
       <path fill="none" stroke="#819369" stroke-width="2.6" d="M5.5 69H40.85V78.8"/>
       ${row(42, 84, 0, 11, 8)}
-      ${row(20, 228, 10, 0, 15)}
-      ${row(35, -131, 10, 0, 10)}
+      ${row(20, 228, 10, 0, 8)}
     </g>`).join('')
 
   return `
@@ -24,28 +29,44 @@ export function outsideMap() {
     <rect width="768" height="768" fill="#f5f0e5"/>
     <g transform="matrix(.852 1.341 -1.272 .821 542 269)" stroke-linejoin="round">
       <g fill="#e5dfd3" stroke="#d9d1c2">
-        <path d="M-400 243H-105V317H-400Z M-92 243H-15V317H-92Z M15 243H112V317H15Z M126 243H245V317H126Z M259 243H480V317H259Z"/>
+        <path d="M-400 243H-109V317H-400Z M-92 243H-15V317H-92Z M15 243H112V317H15Z M126 243H245V317H126Z M259 243H480V317H259Z"/>
         <path d="M-400 333H-15V450H-400Z M15 333H112V450H15Z M126 333H245V450H126Z M259 333H480V450H259Z"/>
-        <path d="M-400 -180H-15V-360H-400Z M15 -180H320V-360H15Z M-400 -135H-216V67H-400Z M-400 82H-216V182H-400Z"/>
-        <path d="M-160 79H-92V167H-160Z M130 -85H218V21H130Z M123 132H239V181H123Z"/>
+        <path d="M-400 -135H-216V67H-400Z M-400 82H-181L-156 182H-400Z"/>
+        <path d="M130 -85H218V21H130Z M123 132H239V181H123Z"/>
       </g>
-      <path fill="#b3d5d7" stroke="#85b5bc" d="M-400 -168H400V-153H-180V198H400V224H-400V198H-204V-153H-400Z"/>
-      <path fill="none" stroke="#fffdf7" stroke-width="9" d="M-170 -142H220 M-61 -142V-136L-89 -116L-102 -103L-114 -94L-127 -92H-170 M-127 -92V-39L-135 -16V55L-169 74V191H248 M-400 235H400 M0 224V450 M-400 74H-169"/>
-      <path fill="#fffdf7" stroke="#bcae93" d="M-8 197Q-5 197 -5 200V222Q-5 225 -8 225H8Q5 225 5 222V200Q5 197 8 197Z M-7 -168H7V-152H-7Z"/>
-      <path fill="#b3d5d7" stroke="#85b5bc"
-        d="M-96 -136L-100 -121L-111 -110L-122 -105L-134 -103H-151V-136Z M-151 -81H-134V-39L-142 -16V55H-151Z"/>
-      <path fill="#d6e0c3" d="M124 38H228V117H124Z M-156 62H-90V71H-156Z"/>
+      <g fill="#b3d5d7" stroke="#85b5bc">
+        <path d="M${islandBank.join(' ')} L${cityBank.slice().reverse().join(' ')}
+          L-131 191L-128 204L-124 214L-119 220L-112 224H400V198H-112V183L-116 159Z"/>
+        <polygon points="${harbour.join(' ')}"/>
+      </g>
+      <g fill="#fffdf7" stroke="#bcae93">
+        <polygon points="${crossing(4, 5)}"/>
+        <polygon points="${crossing(10, 10)}"/>
+        <polygon points="${crossing(14, 16)}"/>
+        <path d="M-112 198H-92V224H-112Z M-8 197Q-5 197 -5 200V222Q-5 225 -8 225H8Q5 225 5 222V200Q5 197 8 197Z"/>
+        <polyline fill="none" stroke-width="16" points="${borsgade.slice(-3, -1).join(' ')}"/>
+      </g>
+      <g fill="none" stroke="#fffdf7" stroke-width="10">
+        <polyline points="${borsgade.join(' ')}"/>
+        <path d="M-128 -100L${borsgade[0]} L-125 -86L-129 -69L-133 -41L-135 -16V55L-109 159L-104 176L-102 188V317
+          M35 -177.5L${borsgade[8]} M189 -255.5L${borsgade[13]} M-400 235H400 M0 224V450"/>
+      </g>
+      <path fill="#d6e0c3" d="M124 38H228V117H124Z"/>
       <path fill="none" stroke="#f9f7eb" stroke-width="5" d="M124 77H228 M176 38V117 M124 38L228 117 M124 117L228 38"/>
-      <path fill="#fffaf0" stroke="#d6cbb7" d="M-92 41V-104L-84 -112L-56 -133L-48 -135.84H92V41H61.26V66.81H55V155Q55 176 38 181H-38Q-55 176 -55 155V66.81H-61.26V41Z"/>
+      <path fill="#fffaf0" stroke="#d6cbb7" d="M-92 41L${squareKerb.join(' ')} L92 41H61.26V66.81H55V155Q55 176 38 181H-38Q-55 176 -55 155V66.81H-61.26V41Z"/>
       <path fill="#eed8ac" d="M-37.7 100L-35 97V77L-32 74H32L35 77V97L37.7 100V149A37.7 15 0 0 1 -37.7 149Z"/>
       <g fill="#9eb38d" stroke="#77916c" stroke-width=".7">
         ${wings}
         ${stableMap()}
-        ${row(-164, -75, 0, 11, 24)}
+        ${row(100, 228, 10, 0, 7)}
+        ${row(-160, 228, 10, 0, 5)}
+        ${row(-166, 69, 6, 24, 6)}
+        ${row(35, -131, 10, 0, 10)}
         ${row(116, 45, 0, 10, 8)}
       </g>
 
       <g fill="#cca88d" stroke="#916d59" stroke-width="1.2">
+        <rect transform="translate(136 -169) rotate(${-.6 * 180 / Math.PI})" width="128" height="21" y="-10.5"/>
         <path d="M-128 -15.5H-92.5V49.5H-128Z M-119.5 -78.5H-92.5V-18.5H-119.5Z"/>
         <circle cx="-106" cy="-48" r="10" fill="#a2b3a5"/>
         <path d="M-81 16H-66V19H-54.5V41H-81Z M92 -78.5H106V41H92Z M92 47H108V76H92Z M92 82H107V180H92Z M71 47H79.46V148H71Z"/>

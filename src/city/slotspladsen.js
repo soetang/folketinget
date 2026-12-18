@@ -1,3 +1,8 @@
+import {borsgade} from './waterfront-plan.js'
+import {layWaterfront} from './waterfront.js'
+import {buildCanalBridges} from './canal-bridges.js'
+import {squareKerb} from './square-plan.js'
+import {buildBorsen} from './borsen.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {roadSurface} from '../exterior/asphalt.js'
 import {buildMuseumSquare} from './museum-square.js'
@@ -12,7 +17,7 @@ const P=Math.PI
 
 export function buildSlotspladsen(geometry,{block,lime,casting}){
   const {batch,rand,surface,cube,sphere,plane,outdoorBallLevel,obj,box,orb,face,cyl,paint,shadow,sky,
-      iron,green,gold,dark,wood}=geometry
+      iron,gold,dark,wood}=geometry
   const ash=0x79746e,chalk=0xe1d7bc,slate=0x40464a,enamel=0x202327
   buildMonument()
 
@@ -22,33 +27,27 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
   const edge=[[-91,-71],[-80,-81],[-65,-91],[-45,-99],[-28,-106],[-8,-110],
     [14,-111],[30,-109],[48,-104],[61,-97],[71,-90],[78,-84],[99,-85]]
     .map(([x,z])=>[(x-8)/1.07,(z-14)/1.07])
-  // The arc of granite balls is inside the street, not the street edge.
-  // Blend the oblique chapel approach into the straightened central frontage.
-  const chapelKerb=[[-48,-135.84],[-56,-133],[-84,-112],[-94,-102],[-108,-90],
-    [-117,-87],[-120.5,-85],[-123,-81],[-123,-39],[-131,-16],[-131,55]]
   buildPaving()
   const glass=new T.MeshBasicMaterial({color:0xfff0ce})
   furnishSquare()
 
   // Street, quay and canal. The road continues past both ends of the frontage.
-  const road=-142,canal=road-18
   const asphalt=streetFinish(paint,false)
   const markings=[]
   buildCanalRoad()
   const water=new T.MeshStandardMaterial({color:0x527775,roughness:.27,envMap:sky,envMapIntensity:.5})
   const museumWater=water.clone()
-  box(water,0,.024,canal,350,.03,15)
-  buildChapelJunction()
+  buildQuays()
   obj(mergeGeometries(markings),streetFinish(paint,true),0,0,0,1,1,1)
-  buildQuayRails()
   parkCars()
   buildWaterfront()
+  buildBorsen(geometry)
   return museumWater
 
   function buildMonument(){
     const bronze=new T.MeshStandardMaterial({color:0x36554c,metalness:.29,roughness:.65})
     // Frederik VII, facing away from the palace
-    const X=0,Z=-110
+    const X=-.893,Z=-119.64 // OpenStreetMap node 2529850222
     block(X,Z,5.6,7.6);shadow(X,Z,11,14)
     const level=buildPedestal(X,Z,bronze)
     castStatue(X,Z,level)
@@ -260,7 +259,6 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
     // One indexed sheet per finish. Neighbouring panels can change their
     // grain direction without opening a seam in the underlying ground.
     const pos=[],uv=[],colors=[],index=[]
-    const bend=chapelKerb.slice(0,4)
     laySetts()
     layTracks()
     placeBollards()
@@ -292,14 +290,14 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
       pos.length=uv.length=colors.length=index.length=0
     }
     function streetEdge(x){
-      const i=bend.findIndex(([a])=>a<=x)
-      if(i<1)return -135.84
-      const [a,b]=bend[i-1],[u,v]=bend[i]
+      const i=squareKerb.findIndex(([a])=>a>=x)
+      if(i===0)return squareKerb[0][1]
+      const [a,b]=squareKerb[i-1],[u,v]=squareKerb[i]
       return b+(x-a)*(v-b)/(u-a)
     }
 
     function laySetts(){
-      const cuts=[...bend.map(([x])=>x),...edge.map(([x])=>x),-16.4,-7.5,7.5,16.4,94].sort((a,b)=>a-b)
+      const cuts=[...squareKerb.map(([x])=>x),...edge.map(([x])=>x),-16.4,-7.5,7.5,16.4].sort((a,b)=>a-b)
       for(let i=1;i<cuts.length;i++){
         const a=cuts[i-1],b=cuts[i],u=kerb(a),v=kerb(b),x=Math.abs((a+b)/2)
         const inner=[[a,-78.5],[b,-78.5],[b,v],[a,u]]
@@ -334,7 +332,7 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
           const u=s*(x*1.25+offset)
           band([[s*(x+offset),-79.2],[u,kerb(u,.28)]],.42,.28)
         }
-        for(const x of [s*7.5,s*16.4])band([[x,kerb(x,-.28)],[x,-135.84]],.44,-.28)
+        for(const x of [s*7.5,s*16.4])band([[x,kerb(x,-.28)],[x,streetEdge(x)]],.44,-.28)
       }
       sheet(new T.MeshStandardMaterial({map:joints,roughness:.87,polygonOffset:true,
         polygonOffsetFactor:-.25,polygonOffsetUnits:-1}),.0085)
@@ -349,14 +347,20 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
         const k=width*.5/(1+a[0]*b[0]+a[1]*b[1])
         const dx=k*(a[0]+b[0]),dz=k*(a[1]+b[1])
         ends.push([[x+dx,z+dz],[x-dx,z-dz]])
-        // Trim the branch to the actual edge of the arc, even at oblique joins.
-        if(join&&i===(join>0?path.length-1:0)){
-          for(const point of ends[i])point[1]=kerb(point[0],join)
-        }
+        trimBand(ends[i],i,path.length-1,join)
         if(!i)continue
         const t=length
         length+=Math.hypot(x-path[i-1][0],z-path[i-1][1])/3.84
         quad([ends[i-1][0],ends[i][0],ends[i][1],ends[i-1][1]],[t,0,length,0,length,1,t,1],1)
+      }
+    }
+
+    function trimBand(points,i,last,join){
+      // A crossing terminates on two different oblique lines.
+      if(join&&i===(join>0?last:0)){
+        for(const p of points)p[1]=kerb(p[0],join)
+      }else if(join<0&&i===last){
+        for(const p of points)p[1]=streetEdge(p[0])
       }
     }
 
@@ -397,10 +401,10 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
       placeGraniteBalls(ball,granite,contact)
       for(let s of [-1,1]){
         for(let j=0;j<6;j++){
-          let x=s*(8.2+j*1.5)
-          box(slate,x,.009,-133,.63,.018,.63)
-          obj(post,black,x,0,-133,1,1,1)
-          block(x,-133,.34,.34);shadow(x,-133,.94,.94)
+          const x=s*(8.2+j*1.5),z=streetEdge(x)+2.84
+          box(slate,x,.009,z,.63,.018,.63)
+          obj(post,black,x,0,z,1,1,1)
+          block(x,z,.34,.34);shadow(x,z,.94,.94)
         }
       }
     }
@@ -411,6 +415,11 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
         for(let j=0;j<n;j++){
           let x=a+(c-a)*j/n,z=b+(d-b)*j/n,u=Math.abs(x)
           if(u<3.6||u>7.4&&u<16.8||Math.abs(u-73)<4)continue
+          // Centre the innermost pair between the gate tracks and crossings.
+          if(u<7.4){
+            x=Math.sign(x)*6.5
+            z=kerb(x)
+          }
           obj(ball,granite,x,.54,z,1,1,1,j*2.4)
           block(x,z,1.08,1.08);shadow(x,z,1.8,1.8)
           // The square is beyond the main shadow camera. Short, soft sun shadow.
@@ -440,7 +449,7 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
       shadow(x+3.15,z-1.13,5.6,4.7,.027)
     }
     for(let s of [-1,1]){
-      for(let [x,z] of [[24,-90],[28,-109],[51,-93],[51,-123],[24,-128],[81,-110]])lamp(s*x,z)
+      for(let [x,z] of [[24,-90],[28,-109],[51,-93],[51,s<0?-118:-123],[24,-128],[81,s<0?-105:-110]])lamp(s*x,z)
       for(const [u,z] of [[46,-96],[46,-119]])bench(s*u,z,s)
     }
 
@@ -492,58 +501,94 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
   }
 
   function buildCanalRoad(){
-    layThroughLanes(obj,asphalt,road)
-    for(let s of [-1,1]){
-      // Leave the junction throat open through the kerb and cycle-lane lines.
-      for(const [a,b] of s>0?[[-175,-74],[-48,175]]:[[-175,175]]){
-        const x=(a+b)/2
-        box(ash,x,.045,road+s*6,b-a,.09,.32)
-        stripe(x,.019,road+s*5.4,b-a,.006,.12)
-        stripe(x,.019,road+s*4.05,b-a,.006,.09)
+    // The museum street ends on the line z=55, between x=-139 and -131.
+    // Widen into Højbro and keep the same section through Knippelsbro.
+    const approach=[[-135,55],[-135,-16],[-133,-41],[-129,-69],[-125,-86]]
+    const path=[...approach,...borsgade]
+    // Split at the bridge throats before mitring so each opening ends
+    // exactly on the same cross-section as its cycle-lane markings.
+    const openings=[[-125,-110],[24,54],[187,217]]
+    for(const x of openings.flat().slice(1)){
+      const i=path.findIndex(([u])=>u>x)
+      path.splice(i,0,roadPoint(x,0).slice(0,2))
+    }
+    const normals=pathNormals(path)
+    const sections=path.map(([x,z],i)=>{
+      const a=normals[i-1]||normals[0],b=normals[i]||a
+      const k=1/(1+a[0]*b[0]+a[1]*b[1])
+      const r=i<approach.length?4:5
+      return {x,z,r,at:d=>[x+d*k*(a[0]+b[0]),z+d*k*(a[1]+b[1])]}
+    })
+    layThroughLanes(obj,asphalt,sections)
+    const kerbs=[]
+    let distance=0
+    for(let i=1;i<sections.length;i++){
+      const a=sections[i-1],b=sections[i]
+      const x=(a.x+b.x)/2
+      const junction=openings.some(([lo,hi])=>x>lo&&x<hi)
+      const length=Math.hypot(b.x-a.x,b.z-a.z)
+      if(!junction){
+        for(const s of [-1,1]){
+          kerbs.push(roadBand(a,b,s,0,.3,0,.105))
+          markings.push(roadBand(a,b,s,.48,.12,.014,.006))
+          markings.push(roadBand(a,b,s,1.66,.09,.014,.006))
+        }
+        markCentre(a,b,distance,length)
       }
-      for(let i=0;i<10;i++)stripe(s*(8+i*.87),.021,road,.45,.008,10)
-      for(let i=0;i<6;i++){
-        let x=s*(12+i*18)
-        quayLamp(x,road-8)
-        lime(x+s*6,canal-11,false,1+.16*Math.sin(x*.43))
+      distance+=length
+    }
+    obj(mergeGeometries(kerbs),ash,0,0,0,1,1,1)
+    for(const s of [-1,1]){
+      const [x,z,u,v]=roadPoint(s*10,0)
+      for(let i=0;i<10;i++){
+        const d=(i-4.5)*.87
+        stripe(x+d*u,.018,z+d*v,.45,.008,9.5,Math.atan2(-v,u))
       }
     }
+    lightCanalRoad()
     plantBank()
-    for(let i=-34;i<=34;i++)if(Math.abs(i)!==2&&Math.abs(i)!==3)stripe(i*5,.019,road,2,.006,.13)
+
+    function markCentre(a,b,start,length){
+      // Keep the five-metre cadence across bends; clip dashes at the joints.
+      const u=(b.x-a.x)/length,v=(b.z-a.z)/length
+      for(let t=Math.floor(start/5)*5;t<start+length;t+=5){
+        const lo=Math.max(t-start,0),hi=Math.min(t+2-start,length)
+        const d=(lo+hi)/2,x=a.x+d*u
+        if(hi>lo&&Math.abs(Math.abs(x)-10)>5.2)
+          stripe(x,.017,a.z+d*v,hi-lo,.006,.13,Math.atan2(-v,u))
+      }
+    }
+
+    function lightCanalRoad(){
+      // Preserve the twelve original lime draws and their spread sequence.
+      const stations=[-15,-37,-51,-69,-87,-100,13,59,77,93,109,128]
+      const trees=[-20,-32,-44,231,247,263,17,66,82,98,114,5]
+      stations.forEach((station,i)=>{
+        const [x,z]=roadPoint(station,-6.25)
+        quayLamp(x,z)
+        const [u,v]=roadPoint(trees[i],trees[i]<0?-6.3:-7.7)
+        const phase=(i<6?-1:1)*(12+i%6*18)
+        lime(u,v,false,1+.16*Math.sin(phase*.43))
+      })
+    }
   }
 
   function plantBank(){
-    // R-plazac: closer planting along the long copper-roofed frontage.
-    // Keep the 14 m bridge throat clear and preserve the street seed.
     const saved=batch.seed
-    for(const x of [-27,-9,9])lime(x,canal-11,false,.92)
+    for(const station of [-104,-92,-8]){
+      const [x,z]=roadPoint(station,-6.3)
+      lime(x,z,false,.92)
+    }
     batch.seed=saved
   }
 
-  function buildChapelJunction(){
-    // Q-picx-06/07: the portico steps open onto a narrow pavement.
-    // Across the crossing the bridge balustrade turns into an open quay rail.
-    const island=[[-74,-135.84],[-93,-120],[-106,-107],[-117,-100],[-124,-98],[-133,-97],[-174,-97]]
-    const turn=[[-174,-87],[-136,-87],[-133,-85],[-131,-81],[-131,-39],[-139,-16],[-139,55]]
-    const bank=[[-96,-135.84],[-100,-121],[-111,-110],[-122,-105],[-134,-103],[-151,-103],[-151,-135.84]]
-    const flank=[[-142,55],[-142,-16],[-134,-39],[-134,-81],[-151,-81],[-151,-16],[-165,35],[-165,55]]
-    const reverse=path=>path.slice().reverse()
+  function buildQuays(){
     function shape(path){
       return new T.Shape(path.map(([x,z])=>new T.Vector2(x,-z)))
     }
     function lay(m,paths,y=0){
       obj(new T.ShapeGeometry(paths.map(shape)),m,0,y,0,1,1,1,0,-P/2)
     }
-    // Shared vertices at all finish changes. Continue the setts to the
-    // steps and behind the kerb, but cut out both reaches of open water.
-    lay(surface('cobblestone_floor_01',1/3.5,1/3.5,0xc3c6cf),[
-      [[-94,-78.5],...chapelKerb.slice(3),[-129,55],[-129,-16],[-121,-39],[-121,-78.5]],
-      [...island,[-174,-135.84],...reverse(bank)],
-      [...turn,...flank,[-174,55],[-155,-16],[-155,-78.5],[-174,-78.5]]
-    ])
-    lay(water,[bank],-1.42)
-    lay(water,[flank],-1.9)
-    lay(asphalt,[[[-48,-136],...chapelKerb,...reverse(turn),...reverse(island),[-74,-136]]],.014)
     // Mitre the kerbs and coping stones at the same vertices as the paving.
     function strip(path,r){
       const p=path.map(([x,z])=>new T.Vector2(x,-z))
@@ -561,16 +606,9 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
       const g=new T.ExtrudeGeometry(paths.map(path=>strip(path,r)),{depth:top-bottom,bevelEnabled:false})
       obj(g,m,0,bottom,0,1,1,1,0,-P/2)
     }
-    course([[[-48,-136],...chapelKerb],[[-74,-136],...island],turn],.16,-.02,.105,0xb6aea1)
-    course([bank,flank],.26,-1.96,.16,ash)
-    course([bank,flank],.31,.155,.255,0xaaa49a)
-    // Close the returns at the distant decks and the ends of the road.
-    box(slate,-174.04,-.013,-92,.08,.054,10)
-    course([[[-96,-135.73],[-151,-135.73]]],.11,-1.48,.018,ash)
+    layWaterfront({lay,course,water,ash,surface,buildBankRail})
+    buildCanalBridges(geometry,{asphalt,line,lay,course,block})
     buildMuseumSquare(geometry,{lay,course,water:museumWater,quayLamp,block,lime})
-    for(const path of [bank,flank])buildBankRail(path)
-    markCrossings()
-    lightBridge()
   }
 
   function buildBankRail(path){
@@ -586,66 +624,17 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
     box(iron,x,.74,z,.115,1.02,.115)
   }
 
-  function markCrossings(){
-    // Crossings across both arms of the junction. The bridge has a pair
-    // of pedestrian walks outside the two traffic lanes.
-    for(let i=0;i<7;i++){
-      stripe(-115-i*.78,.027,-93.8,.4,.014,10.3)
-      stripe(-127,.027,-79+i*.78,7.3,.014,.4)
-    }
-    const axis=[[-61,-136],[-89,-116],[-102,-103],[-114,-94]]
-    for(let i=1;i<axis.length;i++){
-      const [a,b]=axis[i-1],[x,z]=axis[i],dx=x-a,dz=z-b
-      const n=Math.round(Math.hypot(dx,dz)/5)
-      for(let j=.5;j<n;j++)
-        stripe(a+dx*j/n,.027,b+dz*j/n,2,.014,.12,Math.atan2(-dz,dx))
-    }
-    for(const z of [-92.13,-91.87])stripe(-152,.027,z,44,.014,.09)
-  }
-
-  function lightBridge(){
-    for(const z of [-102.4,-81.6])for(const x of [-134,-151]){
-      cyl(iron,x,.34,z,.26,.68,.18)
-      cyl(iron,x,2.1,z,.115,3.35,.078)
-      box(iron,x,3.61,z,.7,.08,.08)
-      for(const s of [-1,1]){
-        const u=x+s*.32
-        cyl(iron,u,3.79,z,.065,.37)
-        cyl(glass,u,4.16,z,.145,.49,.21,6)
-        cyl(green,u,4.51,z,.27,.25,.06,6)
-        orb(iron,u,4.66,z,.057,.091,.057)
-      }
-    }
-    quayLamp(-114,-87)
-    quayLamp(-121,-72)
-    quayLamp(-121,-48)
-  }
-
-  function buildQuayRails(){
-    for(let s of [-1,1]){
-      block(91*s,canal,168,15)
-      box(ash,91*s,.18,canal+7.5,168,.36,.53)
-      for(let i=0;i<70;i++)cyl(iron,s*(7+i*2.4),.66,canal+7.5,.063,1.32)
-      for(let y of [.65,1.27]){
-        box(iron,s*91,y,canal+7.5,168,.072,.072)
-        box(iron,s*7,y,canal,.075,.075,15)
-      }
-      for(let i=0;i<7;i++)cyl(iron,s*7,.66,canal+7-i*2.32,.063,1.32)
-    }
-    box(ash,0,.067,canal,14,.1,15.4)
-  }
-
   function parkCars(){
     const park=carBuilder(geometry)
     // Saloon, estate and hatchback. Keep the nose pointing down its lane.
     const cars=[
-      [-45,1,2,0x7d3430],[-25,1,1,0xe5e1d9],[31,1,0,0x364252],
-      [54,-1,2,0xc0c4c6],[-61,-1,0,iron],[22,-1,1,0x325565]
+      [-45,1,2,0x7d3430],[-25,1,1,0xe5e1d9],[71,1,0,0x364252],
+      [58,-1,2,0xc0c4c6],[-61,-1,0,iron],[22,-1,1,0x325565]
     ]
-    cars.forEach(([x,lane,type,color],i)=>{
-      const z=road+lane*2.3
-      block(x,z,4.5,1.92)
-      park([type,color,`DEMO ${201+i}`],i,x,z,lane,0,{scale:1.02,ground:.014})
+    cars.forEach(([station,lane,type,color],i)=>{
+      const [x,z,u,v]=roadPoint(station,lane*1.98)
+      block(x,z,4.5*u+1.92*Math.abs(v),4.5*Math.abs(v)+1.92*u)
+      park([type,color,`DEMO ${201+i}`],i,x,z,lane*u,lane*v,{scale:1.02,ground:.014})
     })
   }
 
@@ -827,7 +816,21 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
       }
     }
 
-    function row(left,z){
+    function row(X,Z,r){
+      const dx=Math.cos(r),dz=Math.sin(r)
+      const at=(x,z)=>[X+x*dx+z*dz,Z-x*dz+z*dx]
+      function blockAt(m,x,y,z,w,h,d,tilt=0){
+        const [u,v]=at(x,z)
+        box(m,u,y,v,w,h,d,r,tilt)
+      }
+      function roofPanel(k,...points){
+        panel(k,...points.map(([x,y,z])=>{
+          const [u,v]=at(x,z)
+          return [u,y,v]
+        }))
+      }
+      let left=0
+      const z=0
       for(let k=0;k<5;k++){
         rand() // Retire one original seeded lot height.
         const [w,h,n,,,,metal,rise]=lots[k],x=left+w/2,right=left+w
@@ -838,61 +841,63 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
         if(k===3)buildAwnings(left,z,w,h,n)
         left=right
       }
-    }
 
-    function buildElevation(k,x,z,w,h){
-      box(ash,x,h/2,z-8,w,h,15.84)
-      wall(k,x,z,w,h)
-      const end=k===0?-1:k===4?1:0
-      if(end)wall(k?4:5,x+end*(w/2+.065),z-8,16,h,end*P/2)
-      for(const [y,t,d,m] of [[4.32,.19,16.34,chalk],[h-.32,.17,16.3,ash],[h-.12,.25,16.66,chalk],[h+.06,.13,16.78,slate]])
-        box(m,x+end*.13,y,z-8,w+Math.abs(end)*.26,t,d)
-    }
-
-    function buildRoof(k,left,right,z,h,metal,rise){
-      // A hip turns the corner on each end house.
-      const a=[left,h,z+.28],b=[right,h,z+.28],c=[right,h,z-16.28],d=[left,h,z-16.28]
-      const u=[left+(k===0?5:0),h+rise,z-8],v=[right-(k===4?4:0),h+rise,z-8]
-      panel(lots.length+metal,a,b,v,u);panel(lots.length+metal,c,d,u,v)
-      panel(lots.length+metal,d,a,u);panel(lots.length+metal,b,c,v)
-      box(slate,(u[0]+v[0])/2,h+rise,z-8,v[0]-u[0],.16,.27)
-      for(const s of [-1,1]){
-        const b=(u[0]+v[0])/2+s*(v[0]-u[0])*.31
-        box(ash,b,h+rise+.45,z-8,.77,2.1,.86)
-        box(chalk,b,h+rise+1.42,z-8,.98,.18,1.05)
+      function buildElevation(k,x,z,w,h){
+        blockAt(ash,x,h/2,z-8,w,h,15.84)
+        wall(k,...at(x,z),w,h,r)
+        const end=k===0?-1:k===4?1:0
+        if(end)wall(k?4:5,...at(x+end*(w/2+.065),z-8),16,h,r+end*P/2)
+        for(const [y,t,d,m] of [[4.32,.19,16.34,chalk],[h-.32,.17,16.3,ash],[h-.12,.25,16.66,chalk],[h+.06,.13,16.78,slate]])
+          blockAt(m,x+end*.13,y,z-8,w+Math.abs(end)*.26,t,d)
       }
-    }
 
-    function buildGallery(x,z,h){
-      // Deep shaded gallery over the rusticated storey.
-      for(const dx of [-4.12,-1.37,1.37,4.12]){
-        cyl(ash,x+dx,h/2+2,z+.32,.33,h-4.52,.27,10)
-        for(const y of [4.67,h-.55])box(chalk,x+dx,y,z+.32,.92,.35,.85)
+      function buildRoof(k,left,right,z,h,metal,rise){
+        // A hip turns the corner on each end house.
+        const a=[left,h,z+.28],b=[right,h,z+.28],c=[right,h,z-16.28],d=[left,h,z-16.28]
+        const u=[left+(k===0?5:0),h+rise,z-8],v=[right-(k===4?4:0),h+rise,z-8]
+        roofPanel(lots.length+metal,a,b,v,u);roofPanel(lots.length+metal,c,d,u,v)
+        roofPanel(lots.length+metal,d,a,u);roofPanel(lots.length+metal,b,c,v)
+        blockAt(slate,(u[0]+v[0])/2,h+rise,z-8,v[0]-u[0],.16,.27)
+        for(const s of [-1,1]){
+          const b=(u[0]+v[0])/2+s*(v[0]-u[0])*.31
+          blockAt(ash,b,h+rise+.45,z-8,.77,2.1,.86)
+          blockAt(chalk,b,h+rise+1.42,z-8,.98,.18,1.05)
+        }
       }
-      box(chalk,x,5.23,z+.19,8.5,.14,.29)
-      box(chalk,x,h+.46,z-.14,9.3,.77,.47)
-      // Low roof lights flank the gallery axis on the copper slope.
-      for(const s of [-1,1])for(let i=0;i<4;i++){
-        const b=x+s*(4.8+i*1.35)
-        box(slate,b,h+1.04,z-1.6,1.18,.16,1.49,0,.48)
-      }
-    }
 
-    function buildDormers(k,left,z,w,h){
-      // Ved_Stranden_aerialtower: three dormers on the red corner.
-      const count=[5,3,0,2,3][k]
-      for(let i=0;i<count;i++){
-        const b=left+(i+.5)*(k===4?w-2:w)/count
-        box(slate,b,h+1.17,z-2.64,1.52,1.98,3.68)
-        face('dorm',b,h+1.23,z-.76,1.54,1.88)
-        box(slate,b,h+2.22,z-2.63,1.91,.16,4.28)
+      function buildGallery(x,z,h){
+        // Deep shaded gallery over the rusticated storey.
+        for(const dx of [-4.12,-1.37,1.37,4.12]){
+          const [u,v]=at(x+dx,z+.32)
+          cyl(ash,u,h/2+2,v,.33,h-4.52,.27,10)
+          for(const y of [4.67,h-.55])blockAt(chalk,x+dx,y,z+.32,.92,.35,.85)
+        }
+        blockAt(chalk,x,5.23,z+.19,8.5,.14,.29)
+        blockAt(chalk,x,h+.46,z-.14,9.3,.77,.47)
+        // Low roof lights flank the gallery axis on the copper slope.
+        for(const s of [-1,1])for(let i=0;i<4;i++){
+          const b=x+s*(4.8+i*1.35)
+          blockAt(slate,b,h+1.04,z-1.6,1.18,.16,1.49,.48)
+        }
       }
-    }
 
-    function buildAwnings(left,z,w,h,n){
-      for(let i=0;i<n;i++)for(let j=0;j<3;j++){
-        const b=left+(i+.5)*w/n,y=j?4.4+(j-.29)*(h-4.4)/2:3.47
-        if(j||i!==2)box(chalk,b,y,z+.48,1.79,.075,1.27,0,.59)
+      function buildDormers(k,left,z,w,h){
+        // Ved_Stranden_aerialtower: three dormers on the red corner.
+        const count=[5,3,0,2,3][k]
+        for(let i=0;i<count;i++){
+          const b=left+(i+.5)*(k===4?w-2:w)/count
+          blockAt(slate,b,h+1.17,z-2.64,1.52,1.98,3.68)
+          const [u,v]=at(b,z-.76)
+          face('dorm',u,h+1.23,v,1.54,1.88,r)
+          blockAt(slate,b,h+2.22,z-2.63,1.91,.16,4.28)
+        }
+      }
+
+      function buildAwnings(left,z,w,h,n){
+        for(let i=0;i<n;i++)for(let j=0;j<3;j++){
+          const b=left+(i+.5)*w/n,y=j?4.4+(j-.29)*(h-4.4)/2:3.47
+          if(j||i!==2)blockAt(chalk,b,y,z+.48,1.79,.075,1.27,.59)
+        }
       }
     }
 
@@ -908,23 +913,23 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
 
   function buildWaterfront(){
     const quay=createQuay()
-    // Ved Stranden: Boldhusgade at x=-50, Holmens Bro approach at +30.
-    // The model's straightened quay needs extra setback at the west end.
-    // Keep the original 17 seeded street lots, placing the rest in the side streets.
-    quay.row(-139,canal-17)
-    street(-62,canal-59,0,2)
-    street(8,canal-91,0,4)
-    street(80,canal-112,.07,6)
-    box(ash,0,-.17,canal-88,350,.3,100)
+    // Palace-frame building lines, simplified from © OpenStreetMap
+    // contributors (ODbL). Keep Boldhusgade open between the two runs.
+    quay.row(-136,-175,.10)
+    // Face the backs of the deep western lots onto Admiralgade, then
+    // split its opposite side around Laksegade and Dybensgade.
+    street(-68,-225,P,5,null,14.4)
+    street(-128,-241,0,3,null,12.5)
+    street(-34,-240,-.07,4,null,15.5)
     buildHolmen(quay)
-    // The west row already reaches the corner at z=-148. Retire the two
-    // duplicate lots' height draws to keep the surviving streets on their seeds.
+    // Retire the duplicate lots' height draws. Gammel Strand bends
+    // towards Højbro Plads on the city side of the western canal.
     rand();rand()
-    street(-158,-76,P/2,5)
-    street(144,-28,-P/2,7)
-    // A shorter return before the cross street. Leave the long view
-    // down the road to the more distant, paler ranks in R-plazac.
-    street(133,-120,-P/2,4,[13.7,16.9,15.2,17.4])
+    street(-203,-52.5,P/2,1,null,12.5)
+    street(-197,-68,1.25,4,null,12)
+    street(144,1,-P/2,7)
+    // Set the short return behind the Børsen ramp, clear of the long view.
+    street(155,-69,-P/2,4,[13.7,16.9,15.2,17.4])
     // Nybrogade runs obliquely opposite the museum; leave the mapped
     // opening at Magstræde and frame Stormgade rather than blocking its axis.
     // Nybrogade seen from Vindebrogade: narrow fronts beside broader
@@ -946,9 +951,9 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
     ])
     quay.finish()
 
-    function street(x,z,r,n,heights){
+    function street(x,z,r,n,heights,width=16){
       frontage(x,z,r,Array.from({length:n},(_,i)=>[
-        16,heights?heights[i]:16+rand()*5,5+(i*3+n)%5,
+        width,heights?heights[i]:16+rand()*5,5+(i*3+n)%5,
         [10,11,10,12,11][i%5],[4.9,4.2,5.6,3.8][i%4]
       ]))
     }
@@ -989,14 +994,14 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
         quay.panel(metal,e,g,l,q)
         quay.panel(metal,g,a,l);quay.panel(metal,c,e,q)
         part(slate,h+rise,-8,Math.hypot(q[0]-l[0],q[2]-l[2]),.17,.33,
-          i===0?2:i===n-1?-2:0)
+          (i===0?2:0)-(i===n-1?2:0))
       }
 
       // Højbro and the aerial: grouped dormers under short hoods, and
       // staggered stacks rather than an identical pair on every ridge.
       function roofDetails(part,type,h,rise,b,d,w){
         const stacks=[[-3,3],[2.5],[-3.4],[-2,3.2],[-2.8]][type]
-        for(const u of stacks){
+        for(const u of n===1?[0]:stacks){
           const height=1.48+type*.13
           part(ash,h+rise+height/2-.6,-8,.9,height,1.08,u)
           part(chalk,h+rise+height-.6,-8,1.13,.18,1.29,u)
@@ -1020,25 +1025,36 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
     const ridge=new T.CylinderGeometry(1,1,1,3,1,false,P/2).toNonIndexed()
     ridge.computeVertexNormals()
     ridge.rotateZ(P/2)
-    const angle=.28,dx=Math.cos(angle),dz=Math.sin(angle)
-    front(6,12,14.6,4,cream,0x964f37,4.5)
-    front(39.6,55.2,17.1,19,0x79594c,patina,5.6)
+    // The short house and the long range share a building line between
+    // Boldhusgade and Holmens Kanal (OSM outer way 479459797).
+    const angle=.30,dx=Math.cos(angle),dz=Math.sin(angle)
+    const pitch=pitchFor(part)
+    const at=(x,z)=>[-42+x*dx+z*dz,-187-x*dz+z*dx]
+    front(5.5,11,14.6,4,cream,0x964f37,4.5)
+    front(34.5,47,17.1,19,0x79594c,patina,5.6)
     for(const s of [-1,1])for(let i=0;i<5;i++)for(let j=0;j<4;j++)
-      windowBay(i,j,s<0?-.06:67.26,2.32+j*(s<0?3.37:4.19),-1.4-i*2.8,1.45,2.28,s<0,s*P/2)
-    buildHolmensKirke({paint,cube,plane,sphere,gold,iron},part,pitch)
+      windowBay(i,j,s<0?-.06:58.06,2.32+j*(s<0?3.37:4.19),-1.4-i*2.8,1.45,2.28,s<0,s*P/2)
+    // The transept has its own bearing, independent of the street.
+    buildHolmensKirke({paint,cube,plane,sphere,gold,iron},church,pitchFor(church))
+
+    function church(m,x,y,z,w,h,d,g=cube,r=0){
+      const a=.224,c=Math.cos(a),s=Math.sin(a)
+      obj(g,m,71.8+x*c+z*s,y,-246.6-x*s+z*c,w,h,d,a+r)
+    }
 
     function part(m,x,y,z,w,h,d,g=cube,r=0){
-      obj(g,m,-45+x*dx+z*dz,y,canal-16-x*dz+z*dx,w,h,d,angle+r)
+      const [u,v]=at(x,z)
+      obj(g,m,u,y,v,w,h,d,angle+r)
     }
     // All the sashes go into the existing quay batch, including the returns.
     function windowBay(i,j,x,y,z,w,h,small,r=0){
-      const u=-45+x*dx+z*dz,v=canal-16-x*dz+z*dx
+      const [u,v]=at(x,z)
       const a=w/2*Math.cos(angle+r),b=w/2*Math.sin(angle+r)
       const k=quay.windows+(small?4:0)+((i*3+j+Math.floor(i/3))%4)
       quay.panel(k,[u-a,y-h/2,v+b],[u+a,y-h/2,v-b],[u+a,y+h/2,v-b],[u-a,y+h/2,v+b])
     }
-    function pitch(m,x,y,z,w,h,d,r=0){
-      part(m,x,y+h/3,z,w,2*h/3,d/Math.sqrt(3),ridge,r)
+    function pitchFor(put){
+      return (m,x,y,z,w,h,d,r=0)=>put(m,x,y+h/3,z,w,2*h/3,d/Math.sqrt(3),ridge,r)
     }
     function front(x,w,h,n,m,metal,rise){
       // Seat the wall on the stone storey; stop the bands short of the exposed ends.
@@ -1157,18 +1173,51 @@ function pathNormals(path){
   return normals
 }
 
-function layThroughLanes(obj,asphalt,road){
-  const deck=streetBlock(0,.007,road,350,.014,12,0,96)
-  // Soft wheel paths in the two through lanes, fading out before the
-  // cycle lanes. Leave the turning traffic on the mottled base finish.
-  const light=[]
-  const {position}=deck.attributes
+function roadPoint(x,offset){
+  const i=borsgade.findIndex(([u])=>u>=x)
+  const [a,b]=borsgade[i-1],[c,d]=borsgade[i]
+  const length=Math.hypot(c-a,d-b),u=(c-a)/length,v=(d-b)/length
+  return [x-offset*v,b+(x-a)*v/u+offset*u,u,v]
+}
+
+// Warp the four corners to the same mitred ends as the road surface.
+// Local -X is the start section; local +Z always points to the right.
+function roadBand(a,b,side,inset,width,y,height){
+  const g=new T.BoxGeometry(1,height,width)
+  const {position,uv,normal}=g.attributes
   for(let i=0;i<position.count;i++){
-    const d=Math.abs(position.getZ(i)-road)
-    const wear=1+.095*Math.exp(-8*(d-1.2)**2)+.12*Math.exp(-7*(d-2.85)**2)
-    light.push(wear,wear,wear)
+    const end=position.getX(i)<0?a:b
+    const [x,z]=end.at(side*(end.r-inset)+position.getZ(i))
+    position.setXYZ(i,x,y+height/2+position.getY(i),z)
+    if(normal.getY(i))uv.setXY(i,x,-z)
   }
+  g.computeVertexNormals()
+  return g
+}
+
+function layThroughLanes(obj,asphalt,sections){
+  // A single indexed sweep keeps the wheel wear, UVs and road edges
+  // continuous at every turn, including the narrower museum approach.
+  const positions=[],uv=[],light=[],index=[]
+  const n=96
+  for(const end of sections){
+    for(let j=0;j<=n;j++){
+      const t=2*j/n-1,[x,z]=end.at(t*end.r)
+      const d=Math.abs(t)*5
+      const wear=1+.095*Math.exp(-8*(d-1.2)**2)+.12*Math.exp(-7*(d-2.85)**2)
+      const i=positions.length/3
+      positions.push(x,.014,z)
+      uv.push(x,-z)
+      light.push(wear,wear,wear)
+      if(j&&i>n)index.push(i-n-2,i-n-1,i-1,i-1,i-n-1,i)
+    }
+  }
+  const deck=new T.BufferGeometry()
+  deck.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+  deck.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   deck.setAttribute('color',new T.Float32BufferAttribute(light,3))
+  deck.setIndex(index)
+  deck.computeVertexNormals()
   const lanes=asphalt.clone()
   lanes.vertexColors=true
   obj(deck,lanes,0,0,0,1,1,1)

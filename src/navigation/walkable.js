@@ -1,4 +1,5 @@
 import {onStableWalk} from '../ridebanen/stable-plan.js'
+import {squareKerb} from '../city/square-plan.js'
 import {onMuseumSquare} from '../city/museum-square.js'
 import {stairPassageOpen,folketingPassageOpen} from './stair-passages.js'
 import {cafeOpen} from './snap-cafe.js'
@@ -68,6 +69,20 @@ export function staticObstacles(obstacles){
  }
 }
 
+// The plan offsets the road axis by 5.2 m in Z. At slope .52 the
+// walker needs (5 m lane + .15 m kerb + shoulder) * hypot(1,.52).
+const squareInset=1.05
+function beyondSquare(x,z){
+ if(z>=squareKerb[0][1]+squareInset)return false
+ for(let i=1;i<squareKerb.length;i++){
+  const [u,v]=squareKerb[i]
+  if(x>u)continue
+  const [a,b]=squareKerb[i-1]
+  return z<b+(v-b)*(x-a)/(u-a)+squareInset
+ }
+ return true
+}
+
 // The three plans use world coordinates. Keep the obstacle arrays live:
 // the herd joins asynchronously and its bounds move throughout the walk.
 export function walkableAreas({
@@ -100,7 +115,7 @@ export function walkableAreas({
   const bridgeLimit=dz<2.74?7.74-Math.sqrt(2.74**2-dz**2):14
   // Follow the low arcade up to its shoulder; allow for the pier bases.
   const sideLimit=z<=46?90:z<65.4?60.5:53
-  return z>235||z< -135.5||u>(z>=184?bridgeLimit:sideLimit)
+  return z>235||u>(z>=184?bridgeLimit:sideLimit)||beyondSquare(x,z)
  }
  function gatesOpen(x,z){
   // Leave shoulder room for the open Kongeporten leaf and its iron scrollwork.

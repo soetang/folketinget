@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict'
+
+export function checkWaterfront(test,app,near){
+  test('canal / stone, rail and recessed water on both banks',()=>{
+    app.visit(0)
+    const floor=(x,z)=>app.linkHit([x,.4,z],[0,-1,0],3)?.[1]
+    // Independent stations along Vindebrogade, the square and Børsgraven.
+    // The last two coordinates point one metre from the bank into the water.
+    for(const [x,z,dx,dz] of [
+      [-142,12,-1,0],[-178.5,1.5,1,0],
+      [-22.5,-154,0,-1],[-55.5,-165.5,0,1],
+      [244.5,-300.5,0,-1],[211,-329.5,0,1]
+    ]){
+      near(floor(x-dx,z-dz),0,.02,`missing quay at ${x}`)
+      near(floor(x+dx,z+dz),-1.9,.02,`paved canal at ${x}`)
+      assert(!app.valid(x+dx,z+dz),`walked on water at ${x}`)
+      const rail=app.linkHit([x+dx,1.19,z+dz],[-dx,0,-dz],1.2)
+      assert(rail && Math.hypot(rail[0]-x,rail[2]-z)<.12,`missing bank rail at ${x}`)
+    }
+    for(const x of [296,298])near(floor(x,-374.5),-1.9,.02,'closed canal mouth')
+    assert(!app.linkHit([296,-1,-373],[2,0,-3],3.7),'wall across the mouth')
+  })
+  test('Knippelsbro / both quay rails return to the parapets',()=>{
+    app.visit(0)
+    // Probe along the quay normal, 35 cm either side of each deck edge.
+    for(const [x,z,slope] of [[342.822,-319.183,8/42],[410.056,-331.499,5/27]]){
+      const dz=1/Math.hypot(1,slope),dx=dz*slope
+      for(const side of [-1,1]){
+        const rail=d=>app.linkHit([x+side*d*dx-dz,1.19,z+side*d*dz+dx],[dz,0,-dx],2)
+        assert(rail(8.25),'missing quay return')
+        assert(!rail(7.55),'rail across footway')
+      }
+    }
+  })
+  // Independent centreline intersections with the quay walls, in palace metres.
+  for(const [name,a,b] of [
+    ['Højbro',[-128,-100],[-150,-117]],
+    ['Holmens Bro',[35,-177.5],[29,-196]],
+    ['Børsbroen',[189,-255.5],[159,-272]],
+    ['Knippelsbro',[342.822,-319.183],[410.056,-331.499]]
+  ])test(`${name} / open approaches, deck and bearings`,()=>{
+    app.visit(0)
+    const length=Math.hypot(b[0]-a[0],b[1]-a[1])
+    for(const [[x,z],[u,v]] of [[a,b],[b,a]]){
+      const dx=(u-x)/length,dz=(v-z)/length
+      // Cross at coping and handrail heights. Below the soffit the first
+      // hit must be the bearing, not the quay wall behind it.
+      for(const y of [.12,1.19])
+        assert(!app.linkHit([x-dx,y,z-dz],[dx,0,dz],2),`blocked approach at ${x}, ${y}`)
+      const hit=app.linkHit([x+3*dx,-1.2,z+3*dz],[-dx,0,-dz],3)
+      assert(hit,`no bearing at ${x}`)
+      const inset=Math.hypot(hit[0]-x,hit[2]-z)
+      near(inset,name==='Knippelsbro'?1.7:1.2,.25,`bearing at ${x}`)
+    }
+    const x=(a[0]+b[0])/2,z=(a[1]+b[1])/2
+    near(app.linkHit([x,.4,z],[0,-1,0],3)?.[1],.02,.012,'missing carriageway')
+    near(app.linkHit([x,-1,z],[0,1,0],1)?.[1],-.76,.01,'missing soffit')
+    near(app.linkHit([x,-1,z],[0,-1,0],2)?.[1],-1.9,.02,'dry span')
+    // Stay inside the narrowest raised footway but outside the 10 m road.
+    for(const side of [-1,1]){
+      const d=side*6.3/length
+      const p=[x+d*(a[1]-b[1]),.4,z+d*(b[0]-a[0])]
+      near(app.linkHit(p,[0,-1,0],1)?.[1],.135,.01,`missing footway ${side}`)
+    }
+    assert(!app.valid(x,z),'crossed the public walking boundary')
+  })
+}

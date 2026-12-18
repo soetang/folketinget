@@ -1,3 +1,4 @@
+import {checkWaterfront} from './waterfront.mjs'
 import {checkDrinkingNormals} from './drinking-normals.mjs'
 import {checkPalaceCover} from './palace-cover.mjs'
 import {bakeExterior} from '../src/render/bake-exterior.js'
@@ -1654,17 +1655,18 @@ trip('Museum lane / square, Stormbroen and Stormgade landing', [
 })
 trip('Slotspladsen / chapel approach and return',
   [[0,-94],[-15,-92],[-72,-92],[-76.22,-102.66],[-89,-102.66]].map(outside))
-test('chapel quay / crossing, rail and public walking boundary',()=>{
+test('Slotspladsen / walking shoulders follow the street and relocated pedestal',()=>{
   app.visit(0)
-  const point = [-76.22,1.67,-102.66]
-  for (const [x,y,z] of [[-117.34,.034,-94],[-122,1.19,-105]]) {
-    const d = [x-point[0],y-point[1],z-point[2]]
-    const hit = app.linkHit(point,d,Math.hypot(...d)+.1)
-    assert(hit,'missing chapel crossing or rail')
-    near(hit[0],x,.35,'obscured chapel crossing or rail')
+  assert(app.valid(-89,-102.66) && !app.valid(-91,-102.66),'chapel boundary')
+  assert(!app.linkHit([-89,1.67,-102.66],[-39,-.48,2.66],39.2),'blocked view to Højbro')
+  // Palace-frame limits including the steep eastern approach.
+  for(const [x,z] of [[-89,-104.25],[0,-139.75],[85,-167.15],[90,-169.75]]){
+    assert(app.valid(x,z+.05),`lost shoulder at ${x}`)
+    assert(!app.valid(x,z-.05),`walked onto Børsgade at ${x}`)
   }
-  assert(app.valid(-89,-102.66) && !app.valid(-91,-102.66),'quay boundary')
+  assert(app.valid(0,-110) && !app.valid(-.893,-119.64),'Frederik VII footprint')
 })
+checkWaterfront(test,app,near)
 test('Rigsdagsgården: clear lanes, split arcade and recessed door',()=>{
   app.visit(0)
   for(const x of [58.6,64.18,66.82,80.98,87.4])

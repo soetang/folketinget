@@ -4,7 +4,7 @@ import * as T from 'three'
 const P=Math.PI,stone=0xcab798,lead=0x323336,trim=0x807367,verdigris=0x547f74
 
 // Commons: Holmens Kirke Copenhagen 2, plan, gable west, gable north and chapel.
-// In the straightened canal frame the old west front faces +Z; the north
+// In the church frame the old west front faces +Z; the north
 // portal faces the bridge. Only the former has three blind arches.
 export function buildHolmensKirke({paint,cube,plane,sphere,gold,iron},part,pitch){
   const brick=finish(paint,512,512,c=>courses(c,false),.125)
@@ -14,7 +14,8 @@ export function buildHolmensKirke({paint,cube,plane,sphere,gold,iron},part,pitch
   const glass=finish(paint,96,384,panes)
   const clock=finish(paint,192,192,dial)
   const bay=finish(paint,144,384,chapelBay)
-  const cx=126,cz=-20,rims=new Map()
+  // Local origin is the crossing of the two ridges (OSM way 264362254).
+  const rims=new Map()
   const west=wallAt(0,24),north=wallAt(-21,0,-P/2)
   const draw=wallAt(0,0)
   crossing()
@@ -26,14 +27,14 @@ export function buildHolmensKirke({paint,cube,plane,sphere,gold,iron},part,pitch
   function wallAt(x,z,r=0){
     const a=Math.cos(r),b=Math.sin(r)
     return (m,u,y,v,w,h,d,g=cube,turn=0)=>
-      part(m,cx+x+u*a+v*b,y,cz+z+v*a-u*b,w,h,d,g,r+turn)
+      part(m,x+u*a+v*b,y,z+v*a-u*b,w,h,d,g,r+turn)
   }
 
   function crossing(){
     // Set the roof ends inside the masonry caps. The two ridges meet
     // inside the octagonal foot of the lantern.
     for(const [len,r] of [[42,0],[48,P/2]]){
-      pitch(tile,cx,10.96,cz,len-1.08,8.48,15.46,r)
+      pitch(tile,0,10.96,0,len-1.08,8.48,15.46,r)
       draw(lead,0,19.44,0,len-1.08,.16,.24,cube,r)
     }
     for(const s of [-1,1]){
@@ -133,7 +134,7 @@ export function buildHolmensKirke({paint,cube,plane,sphere,gold,iron},part,pitch
     draw(granite,-15.75,.74,20,16.5,1.5,8.12)
     draw(0xa56650,-17,4.39,20,10,5.82,8)
     draw(0x985643,-9.75,3.72,21,4.5,4.49,6)
-    pitch(tile,cx-9.75,5.95,cz+21,4.6,1.67,6.38)
+    pitch(tile,-9.75,5.95,21,4.6,1.67,6.38)
     const hip=new T.CylinderGeometry(.34,1,1,4,1,false,P/4)
     draw(tile,-17,8.24,20,7.4,1.75,6.02,hip)
     draw(stone,-17,7.18,20,10.38,.46,8.43)
@@ -148,7 +149,9 @@ export function buildHolmensKirke({paint,cube,plane,sphere,gold,iron},part,pitch
       }
     }
     // 21 pilastered bays of the flat-roofed burial chapel.
-    const chapel=wallAt(36.75,24.3)
+    // The burial chapel turns along the canal from the west gable corner.
+    const bend=.208
+    const chapel=wallAt(7.25+29.5*Math.cos(bend),24.3-29.5*Math.sin(bend),bend)
     chapel(granite,0,.79,-4.5,59,1.63,9.14)
     chapel(0xb28972,0,4.93,-4.5,59,6.65,9)
     chapel(stone,0,8.05,-4.5,59.24,.69,9.42)

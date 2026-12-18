@@ -1235,57 +1235,66 @@ function buildOuterCity(paint,out){
   }
 
   function buildSkirt(){
-    // Existing paving runs from -298 to +359, with a canal
-    // recessed between z=198 and 224. Butt the skirt up to those exact edges.
-    const paving=0x908478,road=0x696566,water=0x658383,bank=0x625e58
-    flat(-1500,1500,-1500,-298,paving)
+    const paving=0x908478,water=0x658383,bank=0x625e58
+    // The waterfront owns x=-210..460, z=-450..55. Continue its two
+    // harbour cuts without a sill, then meet the existing southern canal.
+    flat(-1500,1500,-1500,-500,paving)
+    reach(-500,276,376,-450,275,386,-1500)
+    buildQuay(276,-500,376,-500,bank)
+    flat(-1500,-210,-450,55,paving)
+    flat(460,1500,-450,55,paving)
+    flat(-1500,-175,55,359,paving)
+    reach(55,367,456,96,267,335,175)
+    flat(175,267,96,198,paving)
+    flat(335,1500,96,224,paving)
+    flat(267,335,96,198,water,-1.9)
+    flat(180,335,198,224,water,-1.9)
+    flat(175,1500,224,359,paving)
     flat(-1500,1500,359,1500,paving)
-    for(const s of [-1,1]){
-      const inner=s<0?180:267,outer=s<0?204:335
-      const strip=(a,b,z0,z1,m,y)=>flat(s<0?-b:a,s<0?-a:b,z0,z1,m,y)
-      strip(175,1500,-298,-167.5,paving)
-      strip(175,1500,224,359,paving)
-      if(s<0){
-        // The near bank now turns inside x=-175. Retire the duplicate
-        // western water strip and transverse deck behind Nybrogade.
-        strip(175,1500,-167.5,224,paving)
-        strip(175,outer+9,-148,-136,road,.07)
-        continue
-      }
-      strip(outer,1500,-167.5,224,paving)
-      strip(175,inner,-152.5,198,paving)
-      strip(175,inner,-167.5,-152.5,water)
-      strip(inner,outer,-167.5,224,water,-1.9)
-      if(inner>180)strip(180,inner,198,224,water,-1.9)
-      buildQuay(s,inner,outer,bank)
-      strip(175,outer+9,-148,-136,road,.07)
-      strip(inner-3,outer+9,96,106,road,.07)
+    buildQuay(267,198,267,96,bank)
+    buildQuay(335,96,335,224,bank)
+    buildQuay(335,224,180,224,bank)
+    buildQuay(180,198,267,198,bank)
+
+    // Interpolate both paving edges and the recessed channel together.
+    function reach(z,a,b,v,c,d,west){
+      panel([west,0,z],[west,0,v],[c,0,v],[a,0,z],paving)
+      panel([a,-1.9,z],[c,-1.9,v],[d,-1.9,v],[b,-1.9,z],water)
+      panel([b,0,z],[d,0,v],[1500,0,v],[1500,0,z],paving)
+      buildQuay(c,v,a,z,bank)
+      buildQuay(b,z,d,v,bank)
+    }
+
+    // Southern crossing: solid fascia and soffit, with short ramps down
+    // to the street rather than an elevated asphalt sheet above the banks.
+    const road=0x696566
+    flat(267,335,96,106,road,.07)
+    panel([267,-.8,96],[335,-.8,96],[335,-.8,106],[267,-.8,106],bank)
+    for(const z of [96,106]){
+      const [x,u]=z===96?[335,267]:[267,335]
+      panel([x,-.8,z],[u,-.8,z],[u,.07,z],[x,.07,z],bank)
+    }
+    for(const [x,u] of [[264,267],[344,335]]){
+      const [z,v]=x<u?[96,106]:[106,96]
+      panel([x,0,z],[x,0,v],[u,.07,v],[u,.07,z],road)
+      panel([x,0,z],[u,.07,z],[u,0,z],null,road)
+      panel([x,0,v],[u,0,v],[u,.07,v],null,road)
     }
   }
 
-  function buildQuay(s,inner,outer,bank){
-    // Vertical banks face into the channels. Bridge decks carry the two
-    // main approaches out to the next street, clear of the original road.
-    function quay(x,z,u,v){
-      if(s>0)panel([s*x,-1.9,z],[s*u,-1.9,v],[s*u,0,v],[s*x,0,z],bank)
-      else panel([s*u,-1.9,v],[s*x,-1.9,z],[s*x,0,z],[s*u,0,v],bank)
-    }
-    quay(inner,198,inner,-152.5)
-    quay(outer,-167.5,outer,224)
-    quay(inner,-152.5,inner,-167.5)
-    quay(inner,-167.5,outer,-167.5)
-    quay(outer,224,180,224)
-    if(inner>180)quay(180,198,inner,198)
+  function buildQuay(x,z,u,v,bank){
+    panel([x,-1.9,z],[u,-1.9,v],[u,0,v],[x,0,z],bank)
   }
 
   // Perimeter blocks: two long rows and shorter courtyard returns. A little
   // shear keeps the side streets oblique; frontages follow the quays.
-  function block(x0,x1,z0,z1,lantern,reach=0){
+  function block(x0,x1,z0,z1,lantern,fit={}){
     const w=x1-x0,d=z1-z0,lean=(rnd()-.5)*8,depth=11+rnd()*3
-    // End the straight 52 m opening beyond the canal crossings.
-    // Extend only the schematic ranks, retaining their lots and seeds.
+    // Fit the seeded lots to the banks after subdivision. The source
+    // dimensions still decide row direction, bay counts and chimney draws.
     const at=(x,y,z)=>{
-      const u=x0+x+lean*(z/d-.5)
+      const {shift=0,width=w,reach=0}=fit
+      const u=x0+shift+x*(width/w)+lean*(z/d-.5)
       const v=z0+z+reach*z/d
       return [u,y,v+frontageShift(u,z/d)]
     }
@@ -1293,6 +1302,8 @@ function buildOuterCity(paint,out){
     // Rådhusstræde bends beyond Magstræde. Move the two facing
     // building lines together, tapering back to the next cross streets.
     function frontageShift(x,t){
+      // Set back the row behind Børsen without regenerating its lots.
+      if(x0===186&&z0===-128)return 48*(1-t)
       if(x0> -175)return 0
       if(z1===186)return (40+bend(x))*t
       if(z0===237)return bend(x)*(1-t)
@@ -1375,17 +1386,23 @@ function buildOuterCity(paint,out){
     // Break the quay line at the canal mouths and through streets.
     for(const [a,b] of [[-487,-392],[-379,-301],[-288,-216],
                          [186,255],[348,430],[444,531],[545,647]]){
-      const cross=-54+46*rnd()
-      block(a,b,-285,-180,0,a===186?0:42)
-      block(a,b,-128,cross,a===348?46:0)
-      block(a,b,cross+12,88,a===-288?41:0)
-      block(a,b,114,186)
-      block(a,b,237,341)
+      quayBlocks(a,b)
     }
     for(const [a,b] of [[-370,-255],[-241,-156],[-144,-54],[-43,28],[41,127],
                          [139,238],[250,339],[351,443],[457,562]]){
-      block(a,b,-408,-309,a===139?49:0)
-      block(a,b,-520,-421)
+      // The city bank cuts diagonally across the Nationalbank block.
+      // Resume both northern ranks at the ministry beyond the harbour,
+      // leaving a through street along the far side of the bridge.
+      if(a>=250){
+        block(a+170,b+170,-464,-365)
+        // Close the long view up the channel beyond its northern cut.
+        if(a===250)block(286,375,-615,-516,0,{width:180})
+        else block(a+170,b+170,-576,-477)
+      }else{
+        if(a===139)block(a,b,-408,-309,49,{reach:-28,width:61})
+        else block(a,b,-408,-309)
+        block(a,b,-520,-421)
+      }
       block(a,b,371,453)
     }
     // Back of Magstræde. Leave the gap to the oblique waterfront row
@@ -1394,6 +1411,21 @@ function buildOuterCity(paint,out){
     const edge=(x,s)=>[x,.012,232.2+bend(x)+s*3.2]
     for(const [a,b] of [[-487,-176],[-176,-138]])
       panel(edge(a,-1),edge(a,1),edge(b,1),edge(b,-1),0x696566)
+
+    function quayBlocks(a,b){
+      const cross=-54+46*rnd()
+      // Christianshavn lies beyond x=456 until the southern crossing.
+      // Keep the first corner south of the Knippelsbro exit.
+      const east=a>=348?120:0
+      // Lerches Gård / Stormske Gård behind the diagonal exchange.
+      if(a===186)block(a,b,-166,-61,0,{reach:-31})
+      else block(a,b,-285,-180,0,{reach:42,shift:east})
+      // Leave Gammel Strand its own street along the western canal.
+      block(a,b,-128,cross,a===348?46:0,{shift:east,width:a===-288?63:b-a})
+      block(a,b,cross+12,88,a===-288?41:0,{shift:east})
+      block(a,b,114,186)
+      block(a,b,237,341)
+    }
   }
 }
 
