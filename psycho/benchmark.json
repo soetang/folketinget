@@ -1,0 +1,22 @@
+{
+  "ticks": 600,
+  "seat": 0,
+  "commands": [
+    {
+      "tick": 1,
+      "id": "start",
+      "action": "input",
+      "input": {
+        "benchmark": 1
+      }
+    },
+    {
+      "tick": 2,
+      "id": "release",
+      "action": "input",
+      "input": {}
+    }
+  ],
+  "expect": [],
+  "id": "benchmark"
+}
