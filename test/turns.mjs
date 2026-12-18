@@ -1,7 +1,7 @@
 // node test/turns.mjs [stop index] [portrait|desktop] [steps per revolution]
 // Raw, synchronized WebGL samples. Readback flushes the pipeline: elapsed
 // includes that synchronization and is not an estimate of the display FPS.
-import {chromium} from 'playwright'
+import {withBrowser} from './browser.mjs'
 import assert from 'node:assert/strict'
 import {setup} from './review-page.mjs'
 
@@ -54,8 +54,7 @@ assert(Number.isInteger(stop)&&stop>=0)
 assert(['portrait','desktop'].includes(layout))
 assert(Number.isInteger(steps)&&steps>=4&&steps<=360&&steps%2===0)
 const viewport=layout==='portrait'?{width:390,height:844}:{width:896,height:560}
-const browser=await chromium.launch()
-try{
+await withBrowser(async browser=>{
  const page=await browser.newPage({viewport})
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
@@ -66,6 +65,4 @@ try{
  const [home]=result.rows
  assert(result.rows.every(r=>r.x===home.x&&r.z===home.z),'Camera moved during turn')
  console.log(JSON.stringify(result))
-}finally{
- await browser.close()
-}
+})

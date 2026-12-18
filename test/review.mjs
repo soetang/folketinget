@@ -3,7 +3,7 @@ import {mkdtemp,writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {setup} from './review-page.mjs'
-import {chromium} from 'playwright'
+import {withBrowser} from './browser.mjs'
 import {families} from './review-views.mjs'
 
 const hook=`
@@ -93,8 +93,7 @@ async function main(){
   const repeat=process.argv.includes('--rebake')
   if(repeat)assert.equal(family,'exterior-rebake','Use exterior-rebake for the static shadow comparison')
   const dir=await mkdtemp(join(tmpdir(),'review-'+family+'-'))
-  const browser=await chromium.launch()
-  try{
+  return withBrowser(async browser=>{
     const page=await browser.newPage({viewport:repeat?{width:608,height:380}:{width:896,height:560}})
     page.setDefaultTimeout(240000)
     const errors=[]
@@ -105,9 +104,7 @@ async function main(){
     await report(dir,results)
     if(repeat)checkRepeat(results)
     assert.deepEqual(errors,[])
-  }finally{
-    await browser.close()
-  }
+  })
 }
 
 await main()

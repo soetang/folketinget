@@ -2,7 +2,7 @@
 // Test the built site, including the production animation loop and real WebGL.
 // SwiftShader stresses throughput, not the memory limit of a specific phone.
 /* global document, window */
-import {chromium} from 'playwright'
+import {withBrowser} from './browser.mjs'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 
@@ -136,5 +136,4 @@ async function run(browser){
   assert.equal(loads,1)
 }
 
-const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']})
-try{await run(browser)}finally{await browser.close()}
+await withBrowser(run,{args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']})

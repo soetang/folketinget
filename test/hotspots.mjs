@@ -1,6 +1,6 @@
 // CPU estimates by default. --browser records WebGL requests and wall time.
 // node test/hotspots.mjs --sweep 751 1 > sweep.json   (seed, rounds)
-// node test/hotspots.mjs --browser kongeporten
+// python3 test/browser.py --timeout 420 -- node test/hotspots.mjs --browser kongeporten
 // Replay a saved routes[i].path as JSON [stop,[x,z],...] instead of the name.
 import assert from 'node:assert/strict'
 import {approach,explore} from './hotspot-sweep.mjs'
@@ -94,9 +94,8 @@ function route(name){
 
 async function hardware(path){
   const {setup}=await import('./review-page.mjs')
-  const {chromium}=await import('playwright')
-  const browser=await chromium.launch()
-  try{
+  const {withBrowser}=await import('./browser.mjs')
+  return withBrowser(async browser=>{
     const page=await browser.newPage({viewport:{width:896,height:560}})
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))
@@ -114,9 +113,7 @@ globalThis.profileWalk=monitor({R,C,visit,valid,layers,mode:()=>mode,
     assert.deepEqual(errors,[])
     console.error(first.renderer)
     return [first.rows,repeat.rows]
-  }finally{
-    await browser.close()
-  }
+  })
 }
 
 // --explore starts.json [seed] [count]: each entry is {name,stop,via,xyz}.

@@ -42,6 +42,28 @@ tracks each assignment through release or a documented hold. Send the
 publishing agent verified batches or blockers that need a decision.
 Commit and push each verified batch promptly and confirm deployment.
 
+# Browser jobs (Linux / WSL2)
+
+Run every Playwright job through the shared launcher, including one-off
+captures and private copies. Use the same WSL user and shared /tmp. Run
+one job at a time; exit 75 means busy, so defer rather than retry in a loop.
+Do not start a batch of waiting workers, bypass the lock with another
+profile, or connect to a personal browser. Leave the lock file in place.
+
+    python3 test/browser.py --timeout 420 -- node test/review.mjs gallery
+    python3 test/browser.py --timeout 420 -- node test/turns.mjs
+    python3 test/browser.py --timeout 420 -- node test/hotspots.mjs --browser kongeporten
+    python3 test/browser.py --timeout 420 -- node test/mobile-stress.mjs
+    npm run test:walk -- --suite smoke
+
+The npm walk command already takes the lock. For new jobs import
+`withBrowser` from `test/browser.mjs` and await `withBrowser(async browser =>
+{ /* ... */ })`. Run Node as the launcher's direct child (use exec in shell
+wrappers). Only use the browser it supplies. The callback owns work, the
+helper closes pages, contexts and browser, and test/run.py enforces the
+deadline and reaps only that command's descendants. Exit 124 means timeout.
+Use `python3 test/check-browser.py` for lightweight lifecycle checks.
+
 # Shared-object review
 
 For visual or layout changes, find the builder, its callers, mirrored or rotated
@@ -59,7 +81,7 @@ Run `node test/review.mjs` to list reusable camera sets. Add missing views in
 `test/review-views.mjs`. For example, from the project root after installing
 Playwright Chromium:
 
-    python3 test/run.py --timeout 420 -- node test/review.mjs gallery
+    python3 test/browser.py --timeout 420 -- node test/review.mjs gallery
 
 Open the printed contact sheet and inspect the PNGs. Run on both revisions for
 comparisons. The tool creates a fresh temporary directory per run. Keep review

@@ -45,9 +45,9 @@ def main():
     process.exit(1);
   }
 '""")
-    stages.append('FOLKETINGET_WALK_SUPERVISED=1 exec node test/walk.mjs "$@"')
+    stages.append('exec node test/walk.mjs "$@"')
     os.execv(sys.executable, [
-        sys.executable, "test/run.py", "--timeout", str(timeout), "--",
+        sys.executable, "test/browser.py", "--timeout", str(timeout), "--",
         "sh", "-ec", "\n".join(stages), "test:walk", *worker,
     ])
 

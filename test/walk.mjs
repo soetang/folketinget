@@ -1,4 +1,4 @@
-import { chromium } from 'playwright'
+import { withBrowser } from './browser.mjs'
 import { once } from 'node:events'
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
@@ -20,7 +20,7 @@ async function options() {
     out: { type:'string' },
   } })
   if (!Object.hasOwn(seconds, suite) || !['mobile','desktop','both'].includes(device) || out?.trim() === '')
-    throw Error('Usage: node test/walk.mjs [--suite smoke|doors|full] [--device mobile|desktop|both] [--out DIR]')
+    throw Error('Usage: npm run test:walk -- [--suite smoke|doors|full] [--device mobile|desktop|both] [--out DIR]')
   const base = tmpdir()
   await mkdir(out || base, { recursive:true })
   const directory = out ? resolve(out) : await mkdtemp(join(base, 'folketinget-walk-'))
@@ -51,88 +51,49 @@ async function site() {
   })
 }
 
-async function walkDevice(browser, origin, suite, directory, run, signal, aborted) {
+async function walkDevice(browser, origin, suite, directory, run, signal) {
   console.log(`${suite}: ${run.device}`)
-  const context = await Promise.race([browser.newContext({ ...devices[run.device], serviceWorkers:'block' }), aborted])
+  const context = await browser.newContext({ ...devices[run.device], serviceWorkers:'block' })
   try {
     context.setDefaultTimeout(0)
     context.setDefaultNavigationTimeout(0)
     signal.throwIfAborted()
-    await Promise.race([walk(context, origin, suite, directory, run), aborted])
+    await walk(context, origin, suite, directory, run)
   } finally {
-    await Promise.race([context.close(), aborted])
-  }
-}
-
-async function closeSite(server, browser, errors) {
-  try {
-    if (server?.listening) {
-      const closed = once(server, 'close')
-      server.close()
-      server.closeAllConnections()
-      await closed
-    }
-  } finally {
-    try {
-      await browser?.close()
-    } catch (error) {
-      errors.push(error.message)
-    }
+    await context.close()
   }
 }
 
 async function run({ suite, device, directory }) {
   console.log(`Walk results: ${directory}`)
   const results = { suite, device, runs:[], errors:[], ok:false }
-  const controller = new AbortController()
-  const { signal } = controller
-  function stop(name) {
-    process.exitCode = name === 'SIGINT' ? 130 : 143
-    controller.abort(Error(name))
-  }
-  process.on('SIGINT', stop)
-  process.on('SIGTERM', stop)
-  // The launcher already times the whole process tree, including the build.
-  // Direct Node runs instead share one deadline across launch and both devices.
   const profiles = device === 'both' ? Object.keys(devices) : [device]
-  const managed = process.env.FOLKETINGET_WALK_SUPERVISED === '1'
-  const deadline = Date.now() + seconds[suite]*profiles.length*1000
-  const remaining = () => managed ? 0 : Math.max(1, deadline-Date.now())
-  let server, browser, timer
+  let server
   try {
     server = await site()
-    signal.throwIfAborted()
     server.listen(0, '127.0.0.1')
     await once(server, 'listening')
     const origin = `http://127.0.0.1:${server.address().port}`
-    signal.throwIfAborted()
-    browser = await chromium.launch({
-      headless:true, timeout:remaining(), handleSIGINT:false, handleSIGTERM:false,
-      args:['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
-    })
-    results.chromium = browser.version()
-    signal.throwIfAborted()
-    if (!managed) timer = setTimeout(() => controller.abort(Error('Walk deadline exceeded')), remaining())
-    const aborted = once(signal, 'abort').then(() => { throw signal.reason })
-    for (const name of profiles) {
-      signal.throwIfAborted()
-      const run = { device:name, ...devices[name], views:[], errors:[] }
-      results.runs.push(run)
-      await walkDevice(browser, origin, suite, directory, run, signal, aborted)
-    }
+    await withBrowser(async (browser, signal) => {
+      results.chromium = browser.version()
+      for (const name of profiles) {
+        signal.throwIfAborted()
+        const run = { device:name, ...devices[name], views:[], errors:[] }
+        results.runs.push(run)
+        await walkDevice(browser, origin, suite, directory, run, signal)
+      }
+    }, { args:['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] })
   } catch (error) {
     results.errors.push(error.message)
   } finally {
-    clearTimeout(timer)
-    try {
-      await closeSite(server, browser, results.errors)
-    } finally {
-      process.off('SIGINT', stop)
-      process.off('SIGTERM', stop)
-      if (signal.aborted && !results.errors.includes(signal.reason.message)) results.errors.push(signal.reason.message)
-      results.ok = !results.errors.length && results.runs.every(run => !run.errors.length)
-      await writeFile(join(directory, 'results.json'), JSON.stringify(results, null, 2)+'\n')
+    if (server?.listening) {
+      const closed = once(server, 'close')
+      server.close()
+      server.closeAllConnections()
+      await closed
     }
+    results.ok = !results.errors.length && results.runs.every(run => !run.errors.length)
+    await writeFile(join(directory, 'results.json'), JSON.stringify(results, null, 2)+'\n')
   }
   if (!results.ok) throw Error([...results.errors, ...results.runs.flatMap(run => run.errors)].join('\n'))
   console.log('Walk passed')
