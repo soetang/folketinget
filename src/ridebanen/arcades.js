@@ -1054,8 +1054,10 @@ export function buildArcades(geometry,facades,{block}){
           strip(seam,11.78,.16,.37)
         }
         const roof=slope(9.74,turnZ-from,1.97,4.8,0),p=roof.attributes.position
+        // x() mirrors the centre only. Extend the street eave in world X.
         for(let i=0;i<p.count;i++){
-          if(p.getY(i)<0&&p.getX(i)>0)p.setX(i,p.getX(i)+extra)
+          const u=p.getX(i)
+          if(p.getY(i)<0&&side*u>0)p.setX(i,u+side*extra)
         }
         roof.computeVertexNormals()
         obj(roof,sheetMetal,x(8.5),12.845,(from+turnZ)/2,1,1,1)
