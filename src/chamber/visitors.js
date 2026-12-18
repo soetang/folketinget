@@ -127,8 +127,7 @@ function galleryVisitor(x,y,z,t,i){
     put(geo.trousers,pants,a*.086,0,0,w,1,reach,splay)
     put(geo.shoe,0x392c27,a*.086,0,0,w,1,reach,splay)
   }
-  function handPose(a,raised){
-    if(raised)return [[.066,headY-.138,headZ-.076],[.042,headY-.116,headZ-.094]]
+  function handPose(a){
     if(pose==='paper')return [[a*.119,.69,-.228],[a*.088,.696,-.25]]
     if(pose==='clasp')return [[a*.067,.657,-.206],[a*.022,.64+a*.012,-.255]]
     return [[a*.109,.657,-.206],[a*.092,.64,-.255]]
@@ -136,18 +135,35 @@ function galleryVisitor(x,y,z,t,i){
   function arm(a){
     const raised=pose==='chin'&&a===1
     const elbow=[a*.198*w,raised?.764:.699,raised?-.089:back-.019]
-    const [wrist,palm]=handPose(a,raised)
+    // Seat the curled fingers under the jaw in the same frame as seatedHead.
+    const facing=raised&&new T.Euler(pitch,turn,0,'YXZ')
+    function chinPoint(x,y,z){
+      const p=new T.Vector3(x,y,z).applyEuler(facing)
+      return [p.x,headY+p.y,headZ+p.z]
+    }
+    const [wrist,palm]=raised?[chinPoint(.071,-.194,-.11),chinPoint(.035,-.158,-.102)]:handPose(a)
     oval(coat,a*.155*w,shoulder-.035,back,.067*w,.064,.082)
     limb(coat,[a*.154*w,shoulder-.004,back],elbow,.064*w)
     const dx=elbow[0]-wrist[0],dy=elbow[1]-wrist[1],dz=elbow[2]-wrist[2]
     put(geo.sleeve,coat,...wrist,w,hypot(dx,dy,dz)/.25,w,atan2(dx,dz),atan2(hypot(dx,dz),dy))
     oval(coat,...elbow,.055,.055,.055)
     limb(skin,wrist,palm,.031,.023)
+    if(raised){
+      oval(skin,...palm,.035,.03,.021,turn,pitch)
+      for(let k=0;k<4;k++){
+        const x=.009+k*.014,y=-.127+k*.002
+        const knuckle=chinPoint(x,y,-.101+k*.003)
+        limb(skin,chinPoint(x+.005,-.157,-.112),knuckle,.008)
+        limb(skin,knuckle,chinPoint(x-.004,y-.003,-.065),.008)
+      }
+      limb(skin,chinPoint(.017,-.163,-.093),chinPoint(-.01,-.14,-.074),.011)
+      return
+    }
     oval(skin,...palm,.036,.022,.036)
     const [px,py,pz]=palm
     for(let k=-1;k<=2;k++){
       const dx=a*k*.012
-      limb(skin,[px+dx,py,pz-.012],[px+dx-a*.015,py+(raised?.049:-.009),pz-(raised?.016:.061-.005*Math.abs(k))],.0068)
+      limb(skin,[px+dx,py,pz-.012],[px+dx-a*.015,py-.009,pz-(.061-.005*Math.abs(k))],.0068)
     }
     limb(skin,[px-a*.017,py+.009,pz],[px-a*.041,py+.015,pz-.027],.01)
   }
