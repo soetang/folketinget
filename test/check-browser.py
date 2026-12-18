@@ -1,7 +1,11 @@
 """Small serial checks; no project assets, web server or remote browser."""
+from contextlib import ExitStack
+import os
 from pathlib import Path
 import subprocess
 import sys
+
+from browser import reserve
 
 ROOT = Path(__file__).resolve().parents[1]
 RUN = [sys.executable, "test/browser.py", "--timeout"]
@@ -49,5 +53,12 @@ def check(mode, expected):
 
 
 if __name__ == "__main__":
+    # Exercise slot contention without starting a fleet of browsers.
+    with ExitStack() as stack:
+        for i in range(5):
+            assert reserve(stack, 5)
+        assert not reserve(stack, 5)
+        assert not reserve(stack, 1)
+    os.environ["FOLKETINGET_BROWSER_SLOTS"] = "1"
     for case, status in [("fail", 1), ("interrupt", 143), ("timeout", 124), ("ok", 0)]:
         check(case, status)

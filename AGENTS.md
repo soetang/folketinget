@@ -45,8 +45,12 @@ Commit and push each verified batch promptly and confirm deployment.
 # Browser jobs (Linux / WSL2)
 
 Run every Playwright job through the shared launcher, including one-off
-captures and private copies. Use the same WSL user and shared /tmp. Run
-one job at a time; exit 75 means busy, so defer rather than retry in a loop.
+captures and private copies. Use the same WSL user and shared /tmp.
+The default is exclusive. For coordinated parallel reviews set the same
+`FOLKETINGET_BROWSER_SLOTS=2` on each launcher. Increase gradually only
+while CPU, memory, swap and remote access stay healthy; five is the hard
+limit across copies. Never launch multiple browsers inside one job. Back
+off on pressure. Exit 75 means busy; defer rather than retry in a loop.
 Do not start a batch of waiting workers, bypass the lock with another
 profile, or connect to a personal browser. Leave the lock file in place.
 
