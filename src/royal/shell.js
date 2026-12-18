@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {openDoors} from './open-doors.js'
 import {stateCove,stateField} from './state-ceilings.js'
 import {stairCeiling} from './queens-stair.js'
 import {abildgaardFloor} from './abildgaard.js'
@@ -164,6 +165,8 @@ function portal(run,l,r){
  returns(run,l-trim,true)
  returns(run,r+trim,false)
  course(run,l-trim,r+trim,crown)
+ // Only the velvet room owns these pairs, including the hall threshold.
+ if(run.id==='velvet')openDoors(run,l,r,head)
 }
 
 // Cut the floor to the mouldings rather than placing a second sill over it.
@@ -271,7 +274,7 @@ function side(run,stair){
  run.crownFinish(run)
 }
 
-function shellRoom(geometry,materials,room){
+function shellRoom(geometry,materials,room,block){
  const {x0,x1,z0,z1}=room
  const plaster=sheet(geometry,materials.plaster),wood=sheet(geometry,materials.wood)
  const floor=sheet(geometry,materials.floor)
@@ -280,7 +283,7 @@ function shellRoom(geometry,materials,room){
  const h=room.id==='queen'?stairCeiling:room.h
  const decorated=room.id==='table'||room.id==='abildgaard'
  const crownFinish=decorated?stateCove:cornice
- const base={...room,h,centre,crownFinish,grid:plaster.grid,plaster:plaster.polygon,wood:wood.polygon,floor:floor.polygon}
+ const base={...room,block,h,centre,crownFinish,grid:plaster.grid,plaster:plaster.polygon,wood:wood.polygon,floor:floor.polygon}
  const width=x1-x0,depth=z1-z0
  side(wallRun(base,x0,z0,1,0,width))
  side(wallRun(base,x1,z0,0,1,depth))
@@ -293,7 +296,7 @@ function shellRoom(geometry,materials,room){
  floor.submit()
 }
 
-export function buildRoyalShell(geometry,timber){
+export function buildRoyalShell(geometry,timber,block){
  const floor=geometry.surface('herringbone_parquet',1,1)
  floor.roughness=.38
  floor.normalScale.setScalar(.6)
@@ -303,5 +306,5 @@ export function buildRoyalShell(geometry,timber){
  const inlay=abildgaardFloor(geometry)
  for(const surface of [floor,marble,inlay])surface.vertexColors=true
  const finishes={abildgaard:inlay,return:marble,queen:geometry.mat(0x80212a)}
- for(const room of royalRooms)shellRoom(geometry,{floor:finishes[room.id]??floor,plaster,wood},room)
+ for(const room of royalRooms)shellRoom(geometry,{floor:finishes[room.id]??floor,plaster,wood},room,block)
 }
