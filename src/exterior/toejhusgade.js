@@ -722,8 +722,11 @@ function fittings({box,cyl,shadow,iron},block){
     cyl(coping,x,.89,46.6,.192,.045)
     shadow(x,46.6,1.22,1.22)
   }
-  for(const z of [49,71,93,115,137]){
-    box(iron,(west+east)/2,8.26,z,12.62,.023,.023)
+  // Skew straight spans between solid piers, keeping the pendants on
+  // their 22 m centres. Offset the east end by dz and the west by -dz.
+  const span=east-west+.08
+  for(const [z,dz] of [[49,0],[71,1.08],[93,-1.42],[115,0],[137,1.1]]){
+    box(iron,(west+east)/2,8.26,z,Math.hypot(span,2*dz),.023,.023,-Math.atan2(2*dz,span))
     cyl(iron,(west+east)/2,7.95,z,.021,.62)
     cyl(0x653d35,(west+east)/2,7.53,z,.29,.26,.124)
     cyl(0xe5ded1,(west+east)/2,7.39,z,.259,.041)
