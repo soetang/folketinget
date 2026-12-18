@@ -109,10 +109,12 @@ function entrance(g,facades){
   // Carry the white lining 20 mm proud of the street and arcade shells.
   box(white,71.8,3.34,stable.far+.08,13.6,6.32,.2)
   box(white,71.8,5.51,gate,13.6,.24,5.08)
-  box(white,64.91,4.47,gate,.22,1.74,5.08)
+  box(white,64.91,4.495,gate,.22,1.79,5.08)
   crossing(g,gate)
   passageFan(g)
   for(const k of [-1,1]){
+    // Continue the header face down to the marble caps beside each jamb.
+    box(white,64.91,2.94,gate+k*2.12,.22,1.32,.84)
     box(white,62,1.9,gate+k*1.56,6,3.44,.08)
     box(frame,62,.32,gate+k*1.49,6.04,.28,.09)
     box(frame,59.65,1.89,gate+k*1.42,1.61,3.39,.088)

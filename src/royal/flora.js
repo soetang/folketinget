@@ -308,6 +308,9 @@ export function buildPorcelainCases(ctx,frame){
   side.solid(0,-.37,front-back,.82)
   const facet=frame(room,back+cut/2,z-s*cut/2,pi/2+s*pi/4)
   corner(ctx,s)
+  // Bridge the recessed backs of the jambs along each 45° joint's bisector.
+  frame(room,back,z-s*cut,pi/2+s*pi/8).box(ivory,0,2.08,-.072,.04,4.16,.08)
+  frame(room,start,z,pi/2+s*3*pi/8).box(ivory,0,2.08,-.072,.04,4.16,.08)
   cabinet(facet,Math.SQRT2*cut,s<0?1:2)
   for(let i=0;i<3;i++){
    const style=s>0?[1,3,4][i]:[2,5,1][i]

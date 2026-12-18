@@ -112,6 +112,22 @@ function finial(){
   return mergeGeometries(parts)
 }
 
+// A loose handful of straw laid across the heap. Stagger the ends and
+// pitch individual stems so the outer tips separate in silhouette.
+function bundle(){
+  let seed=127
+  const rnd=()=>(seed=seed*16807%2147483647)/2147483647
+  const stems=[]
+  for(let i=0;i<48;i++){
+    const length=.28+rnd()*.23
+    const stem=new T.CylinderGeometry(.004,.012,length,4)
+    stem.rotateZ(P/2+rnd()*.32-.16).rotateY(rnd()*.8-.4)
+    stem.translate(rnd()*.1-.05,rnd()*.1-.05,rnd()*.25-.125)
+    stems.push(stem)
+  }
+  return mergeGeometries(stems)
+}
+
 function fittings({tex,paint}){
   let seed=381
   const rnd=()=>(seed=seed*16807%2147483647)/2147483647
@@ -146,7 +162,7 @@ function fittings({tex,paint}){
   const urn=finial()
   return {...shoulderPieces(),stone,metal,brass,timber,rnd,post,urn,rack:basket(),scroll:bracket(),
     ring:new T.TorusGeometry(.056,.009,5,12),arch:new T.TorusGeometry(.12,.009,5,9,P),
-    tuft:new T.DodecahedronGeometry(1),bowl:turned([[0,0],[.1,.02],[.14,.12],[.146,.16],
+    tuft:bundle(),bowl:turned([[0,0],[.1,.02],[.14,.12],[.146,.16],
       [.122,.16],[.1,.08],[0,.055]])}
 }
 
@@ -251,7 +267,9 @@ function hay({box,obj,shadow},k,row,z,feeding){
   const x=front+side*(depth-.86),r=k.rnd
   if(feeding){
     for(let j=0;j<8;j++){
-      obj(k.tuft,j%2?0xa28744:0xc3a55a,x+r()*.19-.095,.405,z+r()*.46-.23,.205,.225,.24,r()*P)
+      // Three draws per layer keep the loose straw and later bays stable.
+      const dx=r()*.17-.085,dz=r()*.36-.18,yaw=r()*P
+      obj(k.tuft,j%2?0xa28744:0xc3a55a,x+dx,floor+.075+j*.039,z+dz,1,1,1,yaw)
     }
     shadow(x,z,1,1.48,floor+.003)
   }

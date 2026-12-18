@@ -475,12 +475,12 @@ function showcase(g,x,z,width,r){
  piece(chalk,0,3.29,0,width,.91,.86)
  piece(bronze,0,3.765,0,width+.02,.04,.87)
  piece(g.glow,0,3.33,.435,width-.12,.66,.02)
- piece(chalk,0,3.33,.49,width,.03,.13)
  const count=Math.floor(width/.26)
- for(let i=0;i<count;i++){
-  const u=(i-(count-1)/2)*.26
-  for(const j of [0,1]){
-   const y=3.01+j*.34,h=.15+.035*((i+j)%4)
+ for(const j of [0,1]){
+  const y=3.01+j*.34
+  piece(chalk,0,y-.015,.49,width,.03,.13)
+  for(let i=0;i<count;i++){
+   const u=(i-(count-1)/2)*.26,h=.15+.035*((i+j)%4)
    piece([red,bronze,gilt,shadow][(i+j)%4],u,y+h/2,.48,.21,h,.069)
    piece(ochre,u,y+h*.63,.519,.15,.035,.01)
   }
