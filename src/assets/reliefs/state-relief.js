@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {sculpture} from '../render/sculpture.js'
+import {sculpture} from '../../render/sculpture.js'
 
 const sides=[-1,1],pi=Math.PI
 function carving(){

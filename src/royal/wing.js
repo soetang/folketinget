@@ -11,7 +11,7 @@ import {buildRoyalLibrary} from './library.js'
 import {buildStateRooms} from './tower.js'
 import {buildRoyalDining} from './dining.js'
 import {buildGreatHall} from './great-hall.js'
-import {buildTapestries} from './tapestries.js'
+import {buildTapestries} from '../assets/textiles/tapestries.js'
 
 export const royalStops=[
  ['Drabantsalen',-42.5,-32.8,0,.13],

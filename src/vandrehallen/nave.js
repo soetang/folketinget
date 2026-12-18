@@ -1,4 +1,4 @@
-import {bronzeStudy,likeness} from './portrait-model.js'
+import {bronzeStudy,likeness} from '../assets/sculptures/portrait-model.js'
 import {folketingPier,landstingPier} from './landing-plan.js'
 import {chamberHalf,chamberHead,landingHalf,landingHead,tabletY,tabletWidth} from '../interior/chamber-threshold.js'
 import * as T from 'three'

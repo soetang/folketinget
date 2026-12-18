@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {likeness} from './portrait-model.js'
+import {likeness} from '../assets/sculptures/portrait-model.js'
 import {sculpture} from '../render/sculpture.js'
 
 const P=Math.PI

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {plasterCast} from './plaster.js'
+import {plasterCast} from '../../chamber/plaster.js'
 
 // Just Nielsen-Sondrup, Statuerne (FT, Om Folketingssalen). R-audience3
 // and F-aac9: seen from the dais, left to right is decreasing hall X.

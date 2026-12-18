@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {likeness} from './portrait-model.js'
-import {sculpture} from '../render/sculpture.js'
+import {sculpture} from '../../render/sculpture.js'
 
 // Looking into the Landsting arm: a narrow bare cut by Kampmann, a
 // heavier mantle by the Ridebanen door. The two distant chamber heads

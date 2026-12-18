@@ -2,7 +2,7 @@ import {buildSnapCafe} from './snap-cafe.js'
 import {buildGreenRoom} from './snap-green.js'
 import * as T from 'three'
 import {snapFurniture,windowSheen} from './snap-furniture.js'
-import {snapPortraits} from './snap-portraits.js'
+import {snapPortraits} from '../assets/portraits/snap-portraits.js'
 import {snapWindows,diningTables} from '../navigation/snap-dining.js'
 
 const P=Math.PI,ivory=0xfff6df,ochre=0xd8ae6d,sage=0xa7aea0,iron=0x747974

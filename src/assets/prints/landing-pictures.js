@@ -1,6 +1,6 @@
 import {frameShadows} from './reading-prints.js'
 import * as T from 'three'
-import {texturedTriangles} from '../render/mesh-surface.js'
+import {texturedTriangles} from '../../render/mesh-surface.js'
 
 // Three frameless, near-monochrome prints opposite the cars. The subjects
 // are interpretive; the curved rows are clearest in the lowest picture.

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {texturedTriangles} from '../render/mesh-surface.js'
+import {texturedTriangles} from '../../render/mesh-surface.js'
 
 // Original silver-grey studies, in hanging order from the centre pier.
 // Each plate has a subject, horizontal focus, magnification and sky tone.

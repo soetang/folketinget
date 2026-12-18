@@ -1,4 +1,4 @@
-import {line,oval} from './decoration.js'
+import {line,oval} from '../../royal/decoration.js'
 
 const ink='#201a20',bone='#f1ddba',gold='#c19858'
 const palette=['#394052','#913b30','#baa47f','#514552','#242f42','#543330','#767564','#25414a']

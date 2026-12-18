@@ -1,4 +1,4 @@
-import {likeness} from './portrait-model.js'
+import {likeness} from '../assets/sculptures/portrait-model.js'
 import {sculpture as stoneStudy} from '../render/sculpture.js'
 import {tintedSurface} from '../render/mesh-surface.js'
 import {readingBay} from './reading.js'

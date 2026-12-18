@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {portraitWall} from './north-portraits.js'
+import {portraitWall} from '../assets/portraits/north-portraits.js'
 
 const P=Math.PI,deck=1.23,red=0x8b4436,ochre=0xc48e53,ink=0x44261e
 

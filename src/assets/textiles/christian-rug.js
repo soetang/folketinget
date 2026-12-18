@@ -1,4 +1,4 @@
-import {line,oval} from './decoration.js'
+import {line,oval} from '../../royal/decoration.js'
 
 const gold='#dfb575',cream='#efd5a2',blue='#456585',wine='#893d51'
 const sides=[-1,1]

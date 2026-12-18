@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {sculpture} from '../render/sculpture.js'
+import {sculpture} from '../../render/sculpture.js'
 
 // The four bronzes share the same scale: about 180 units from sole to
 // crown. +Z points into the court and +X toward the Supreme Court.

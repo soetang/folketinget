@@ -1,4 +1,4 @@
-import {paintProcession} from './museum-procession.js'
+import {paintProcession} from '../assets/paintings/museum-procession.js'
 import {texturedTriangles} from '../render/mesh-surface.js'
 import * as T from 'three'
 

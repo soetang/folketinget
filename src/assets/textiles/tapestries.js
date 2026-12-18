@@ -1,6 +1,6 @@
-import {hallFields} from './hall-doors.js'
+import {hallFields} from '../../royal/hall-doors.js'
 import * as T from 'three'
-import {royalFloor} from './plan.js'
+import {royalFloor} from '../../royal/plan.js'
 
 // One cartoon per hanging. Draw in a 420 x 300 field, then work outwards
 // through the portrait frieze, armorial corners and narrow bound edge.

@@ -2,9 +2,9 @@ import {galleryReturn} from './plaster.js'
 import {chamberHalf,chamberHead} from '../interior/chamber-threshold.js'
 import {buildEndBoxes} from './rear-boxes.js'
 import {galleryBack} from './gallery-seats.js'
-import {buildOccupations} from './occupations.js'
+import {buildOccupations} from '../assets/sculptures/occupations.js'
 import * as T from 'three'
-import {buildSkejten} from './skejten.js'
+import {buildSkejten} from '../assets/paintings/skejten.js'
 
 const P=Math.PI
 

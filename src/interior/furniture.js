@@ -1,5 +1,5 @@
 import {texturedTriangles} from '../render/mesh-surface.js'
-import {paintHarbour} from './harbour.js'
+import {paintHarbour} from '../assets/paintings/harbour.js'
 import * as T from 'three'
 
 const P=Math.PI

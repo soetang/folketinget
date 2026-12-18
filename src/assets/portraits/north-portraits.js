@@ -1,4 +1,4 @@
-import {bronzeStudy,likeness} from '../vandrehallen/portrait-model.js'
+import {bronzeStudy,likeness} from '../sculptures/portrait-model.js'
 import * as T from 'three'
 
 // Original gouache studies, composed for the sightlines from each turn.

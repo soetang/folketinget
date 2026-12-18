@@ -1,6 +1,6 @@
 import {windowCheek,lightPool,archFinish} from './reading-light.js'
 import * as T from 'three'
-import {buildWindowBust} from './window-busts.js'
+import {buildWindowBust} from '../assets/sculptures/window-busts.js'
 
 const P=Math.PI
 

@@ -1,5 +1,5 @@
 import {daylight,meetingBars} from './sash.js'
-import {towerCarvings} from './state-relief.js'
+import {towerCarvings} from '../assets/reliefs/state-relief.js'
 import {oval as ellipse,line as stroke,wallFrame} from './decoration.js'
 import * as T from 'three'
 import {royalFloor as floor} from './plan.js'

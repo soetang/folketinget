@@ -1,12 +1,12 @@
 import {daylight,meetingBars} from './sash.js'
 import {consoleCarving,consolePortrait,parquetFields,salonLintel} from './fredensborg.js'
-import {salonCarvings} from './state-relief.js'
+import {salonCarvings} from '../assets/reliefs/state-relief.js'
 import {salonSeats} from './salon-seats.js'
-import {paintGuest} from './paint-guest.js'
-import {mountedCrossing,procession as mountedProcession,reception} from './christian-murals.js'
+import {paintGuest} from '../assets/paintings/paint-guest.js'
+import {mountedCrossing,procession as mountedProcession,reception} from '../assets/paintings/christian-murals.js'
 import {oval,line} from './decoration.js'
 import * as T from 'three'
-import {christianRug} from './christian-rug.js'
+import {christianRug} from '../assets/textiles/christian-rug.js'
 import {royalFloor as F,royalRooms} from './plan.js'
 
 const P=Math.PI,signs=[-1,1]

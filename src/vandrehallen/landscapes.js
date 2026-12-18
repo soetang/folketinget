@@ -1,4 +1,4 @@
-import {landscapeSteps} from '../art.js'
+import {landscapeSteps} from '../assets/paintings/gallery-landscapes.js'
 
 const works=[
  ['Morgendis','En bleg sol skinner gennem disen over vandet. Et mørkt skær står foran de fjerne bakker.'],

@@ -1,4 +1,4 @@
-import {line,oval} from './decoration.js'
+import {line,oval} from '../../royal/decoration.js'
 
 // Atlas-cell coordinates. Clip the uniform at the saddle and paint the
 // rider's bent leg over the cloth, with reins running up to the bridle.

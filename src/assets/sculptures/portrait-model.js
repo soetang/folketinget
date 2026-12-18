@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {sculpture} from '../render/sculpture.js'
+import {sculpture} from '../../render/sculpture.js'
 
 // Local centimetres, +Z out of the face. The chin is at zero, ears
 // straddle the axis. Vary the sections rather than scaling a sphere.

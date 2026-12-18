@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {sculpture} from '../render/sculpture.js'
+import {sculpture} from '../../render/sculpture.js'
 
 // For Danmarks frihed, Helge Christoffersen, 1948–50. Three separate
 // oxblood-glazed stoneware reliefs. Centimetres as seen from the arm:

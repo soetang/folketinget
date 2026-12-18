@@ -1,11 +1,11 @@
-import {allegories} from './allegories.js'
+import {allegories} from '../assets/paintings/allegories.js'
 import {daylight,meetingBars} from './sash.js'
 import {polished} from './floor-finishes.js'
 import {galleryDoors,galleryBacks,closedPair,hallFields} from './hall-doors.js'
 import {oval} from './decoration.js'
 import * as T from 'three'
 import {hallStools} from './hall-stools.js'
-import {pierCloth} from './pier-cloth.js'
+import {pierCloth} from '../assets/textiles/pier-cloth.js'
 import {royalFloor as floor,danske,galleryAxis} from './plan.js'
 
 const X=-38.6,Z=-45.4,pi=Math.PI,half=pi/2

@@ -1,5 +1,5 @@
 import {windowCheek,lightPool} from './reading-light.js'
-import {frameShadows} from './reading-prints.js'
+import {frameShadows} from '../assets/prints/reading-prints.js'
 import {wallParts} from './wall-parts.js'
 import * as T from 'three'
 import {rodBuilder} from '../render/rod.js'

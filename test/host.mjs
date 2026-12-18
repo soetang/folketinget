@@ -24,7 +24,7 @@ function instrument(name) {
   }
 }
 
-const statue = instrument('exterior/christian-ix.js')
+const statue = instrument('assets/sculptures/christian-ix.js')
 statue(/new GLTFLoader\(\)\.load/g, `
 GLTFLoader.prototype.load = url => { T.DefaultLoadingManager.itemStart(url); host.pending.push(url) }
 $&`)
@@ -48,7 +48,7 @@ desks(/deskRun\.submit\(\)/g, `$&
 host.furniture={T,cushion,deskDisplay,deskTop:host.deskTop,facesPerPlace:host.facesPerPlace,
   officerPad:host.officerPad,metal:geometry.mat(iron),oak:chamberFinish.oak.map}`)
 
-const art = instrument('art.js')
+const art = instrument('assets/paintings/gallery-landscapes.js')
 art(/export function\* landscapeSteps\(index\) \{/g, '$& if (host.fast) return host.blank')
 const world = instrument('world.js')
 world(/new T\.WebGLRenderer\(\{[^}]*\}\)/g, 'host.renderer')

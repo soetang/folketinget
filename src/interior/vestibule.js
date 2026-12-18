@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {sculpture} from '../render/sculpture.js'
-import {likeness} from '../vandrehallen/portrait-model.js'
+import {likeness} from '../assets/sculptures/portrait-model.js'
 
 const P=Math.PI,axis=-18.5,spring=2.45
 const sides=[-1,1],bays=[-22.8,axis,-14.2]

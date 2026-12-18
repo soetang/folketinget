@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {texturedTriangles} from '../render/mesh-surface.js'
+import {texturedTriangles} from '../../render/mesh-surface.js'
 
 // Original newsprint studies after the themes and page proportions in the
 // 2017 Læseværelserne installation (Holgaard Arkitekter / Ulrik Heltoft).

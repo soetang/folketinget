@@ -1,6 +1,6 @@
 import * as T from 'three'
-import {kingBanner} from './king-banner.js'
-import {guardCarvings} from './guard-carving.js'
+import {kingBanner} from '../assets/textiles/king-banner.js'
+import {guardCarvings} from '../assets/sculptures/guard-carving.js'
 import {guardCeiling} from './guard-vaults.js'
 import {gradedFloor,aisleLight,passageStone} from './guard-floors.js'
 import {gateQueens,atQueenBase} from './queens.js'

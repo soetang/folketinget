@@ -1,6 +1,6 @@
 import {wallParts} from './wall-parts.js'
 import * as T from 'three'
-import {buildConversationArt} from './conversation-art.js'
+import {buildConversationArt} from '../assets/paintings/conversation-art.js'
 import {buildConversationInterior,conversationAisle} from './conversation-interior.js'
 
 const P=Math.PI

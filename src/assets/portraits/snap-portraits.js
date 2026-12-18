@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {texturedTriangles,tintedSurface} from '../render/mesh-surface.js'
+import {texturedTriangles,tintedSurface} from '../../render/mesh-surface.js'
 
 // Original studies for Snapstinget. 0: the seated reader on the window pier;
 // 1–5: the book, folded hands, standing coat, speaker and red robe studies.

@@ -1,5 +1,5 @@
 // Narrow court hangings, in cloth proportions.
-import {line,oval} from './decoration.js'
+import {line,oval} from '../../royal/decoration.js'
 
 const navy='#181827',gold='#e7ae54',flax='#f4ddbb',rose='#df95a2'
 const madder='#a3332d',sea='#2c736b',blue='#718bac',plum='#713e54'

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {oval,line} from './decoration.js'
+import {oval,line} from '../../royal/decoration.js'
 
 // Original interpretations of the three powers. The tall ceiling fields
 // have their own canvas, independent of the gallery's square studies.

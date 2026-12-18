@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {cafePrints} from './snap-prints.js'
+import {cafePrints} from '../assets/prints/snap-prints.js'
 import {snapClock} from './snap-clock.js'
 
 // Google tour, October 2013: 35/42 outside the two arches, 40 looking

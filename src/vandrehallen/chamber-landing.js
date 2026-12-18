@@ -5,11 +5,11 @@ import {landingHalf} from '../interior/chamber-threshold.js'
 // Register the end bay to the existing chamber sill. The extra length
 // between it and the fixed stair stays on the open side of the door.
 import * as T from 'three'
-import {likeness} from './portrait-model.js'
+import {likeness} from '../assets/sculptures/portrait-model.js'
 import {sculpture} from '../render/sculpture.js'
 import {buildLandingArches,buildPairedWindows} from './cross-arm.js'
 import {buildFolketingReadingRoom,clockAxis} from './folketing-reading-room.js'
-import {buildLandingRelief} from './landing-relief.js'
+import {buildLandingRelief} from '../assets/reliefs/landing-relief.js'
 import {wallParts} from './wall-parts.js'
 
 const P=Math.PI

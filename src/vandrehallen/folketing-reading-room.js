@@ -1,8 +1,8 @@
 import {windowCheek,lightPool,archFinish} from './reading-light.js'
-import {buildLandingPictures} from './landing-pictures.js'
+import {buildLandingPictures} from '../assets/prints/landing-pictures.js'
 import {wallParts} from './wall-parts.js'
 import * as T from 'three'
-import {buildReadingPrints,frameShadows} from './reading-prints.js'
+import {buildReadingPrints,frameShadows} from '../assets/prints/reading-prints.js'
 
 const P=Math.PI
 const violet=0x665e6a,painted=0xebe6dd

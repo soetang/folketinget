@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {texturedTriangles} from '../render/mesh-surface.js'
+import {texturedTriangles} from '../../render/mesh-surface.js'
 
 // Drabantsalen, DKS cross-axis photograph and visitor guide pp.14–16,62.
 // Face +X towards the aisle; rotate the whole carving on the opposite plinth.

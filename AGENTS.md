@@ -1,3 +1,26 @@
+# Artwork and provenance
+
+Do not copy artwork. Create a new composition that conveys the broad style,
+expression and atmosphere of the space. This applies to paintings, portraits,
+prints, sculptures, reliefs, textiles and details embedded in architecture.
+Change distinctive arrangements, poses, silhouettes, motifs and ornament.
+Tracing, sampling, procedural redrawing or reducing detail does not make a
+copy independent. Do not use Google Street View, including as a reference.
+
+Age alone is not clearance. A closer historical reconstruction requires
+documented public-domain status for the work, a separate check of the
+reference image's rights and explicit approval. When uncertain, invent.
+Keep photographs and comparison evidence private. Never ship a reference
+image, including one embedded in code or a generated bundle.
+
+Put standalone artwork builders in the matching type under `src/assets/`.
+Keep placement and navigation in the room. Index embedded work alongside
+the standalone builders so reviewers can find it by type and location.
+For each review record the revision, source path and symbol, work and artist
+if known, reference and credit, model view, comparison and open questions.
+Distinguish source inspection from visual comparison and rights verification.
+Missing, blocked or partial evidence is a gap, never a completed comparison.
+
 # Design twice
 
 For each substantial change, sketch two distinct solutions before choosing.
