@@ -1,3 +1,4 @@
+import {bridgeSection,crossing,halfRoad} from './knippelsbro-plan.js'
 import {westLink,eastLink} from '../exterior/palace-links.js'
 import {borsgade,vindebrogade} from './waterfront-plan.js'
 import {layWaterfront} from './waterfront.js'
@@ -509,13 +510,13 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
 
   function buildCanalRoad(){
     // Match the museum street at z=55, four metres either side of the axis.
-    // Widen into Højbro and keep the same section through Knippelsbro.
+    // Widen at Højbro and again for the four lanes at Knippelsbro.
     const approach=vindebrogade
     const path=[...approach,...borsgade]
     // Split at the bridge throats before mitring so each opening ends
     // exactly on the same cross-section as its cycle-lane markings.
     const openings=[[approach.at(-1)[0],-110],[24,54],[187,217]]
-    for(const x of openings.flat().slice(1)){
+    for(const x of [...openings.flat().slice(1),265]){
       const i=path.findIndex(([u])=>u>x)
       path.splice(i,0,roadPoint(x,0).slice(0,2))
     }
@@ -523,13 +524,17 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
     const sections=path.map(([x,z],i)=>{
       // The museum road ends on a horizontal cut at z=55.
       if(i===0)return {x,z,r:4,at:d=>[x+d,z]}
+      if(x>=crossing[0][0])return bridgeSection(path[i])
       const a=normals[i-1],b=normals[i]||a
       const k=1/(1+a[0]*b[0]+a[1]*b[1])
-      const r=i<approach.length?4:5
+      // Taper after the last planted station on Børsgade.
+      const taper=Math.min(1,Math.max(0,(x-265)/40))
+      const r=i<approach.length?4:5+(halfRoad-5)*taper
       return {x,z,r,at:d=>[x+d*k*(a[0]+b[0]),z+d*k*(a[1]+b[1])]}
     })
     layThroughLanes(obj,asphalt,sections)
     const kerbs=[]
+    const cycleInset=end=>Math.max(1.66,end.r-7.7)
     let distance=0
     for(let i=1;i<sections.length;i++){
       const a=sections[i-1],b=sections[i]
@@ -540,7 +545,8 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
         for(const s of [-1,1]){
           kerbs.push(roadBand(a,b,s,0,.3,0,.105))
           markings.push(roadBand(a,b,s,.48,.12,.014,.006))
-          markings.push(roadBand(a,b,s,1.66,.09,.014,.006))
+          markings.push(roadBand(a,b,s,cycleInset(a),.09,.014,.006,cycleInset(b)))
+          if(a.r===halfRoad)markings.push(roadBand(a,b,s,halfRoad-3.85,.09,.014,.006))
         }
         markCentre(a,b,distance,length)
       }
@@ -1194,12 +1200,13 @@ function roadPoint(x,offset){
 
 // Warp the four corners to the same mitred ends as the road surface.
 // Local -X is the start section; local +Z always points to the right.
-function roadBand(a,b,side,inset,width,y,height){
+function roadBand(a,b,side,inset,width,y,height,finish=inset){
   const g=new T.BoxGeometry(1,height,width)
   const {position,uv,normal}=g.attributes
   for(let i=0;i<position.count;i++){
     const end=position.getX(i)<0?a:b
-    const [x,z]=end.at(side*(end.r-inset)+position.getZ(i))
+    const offset=end.r-(end===a?inset:finish)
+    const [x,z]=end.at(side*offset+position.getZ(i))
     position.setXYZ(i,x,y+height/2+position.getY(i),z)
     if(normal.getY(i))uv.setXY(i,x,-z)
   }

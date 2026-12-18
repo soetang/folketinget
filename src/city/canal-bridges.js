@@ -1,5 +1,7 @@
 import * as T from 'three'
-import {knippelsbroHalfWidth} from './harbour-plan.js'
+import {eastGap,westGap} from './harbour-plan.js'
+import {knippelsbro,bridgeSides,bridgeLanes,bridgeSection,crossing,along,across,
+  westPier,eastPier,westTower,eastTower} from './knippelsbro-plan.js'
 import {islandBank,cityBank,borsgade,vindebrogade} from './waterfront-plan.js'
 
 const ash=0x79746e,chalk=0xe1d7bc,slate=0x40464a
@@ -70,7 +72,7 @@ export function buildCanalBridges(geometry,{asphalt,line,lay,course,block}){
     const near=islandBank.slice(i,i+2),far=cityBank.slice(j,j+2)
     const a=middle(near),b=middle(far),axis=normal(a,b)
     const start=lane(near,axis),finish=lane(far,axis)
-    deck([near,far],[start,finish],false)
+    deck([near,far],[start,finish])
     roads.push(band(start,finish))
     aprons.push([...join,start[1],start[0]])
     continuation(finish,b,exit)
@@ -96,14 +98,13 @@ export function buildCanalBridges(geometry,{asphalt,line,lay,course,block}){
     }
   }
 
-  function deck(edges,lanes,harbour){
+  function deck(edges,lanes){
     const strip=sections=>[...sections.map(p=>p[0]),...sections.map(p=>p[1]).reverse()]
     slabs.push(strip(edges))
     for(const side of [0,1]){
       walks.push(strip(edges.map((p,i)=>[p[side],lanes[i][side]])))
-      parapet(edges.map(p=>p[side]),harbour)
+      parapet(edges.map(p=>p[side]),false)
     }
-    if(harbour)return
     for(const [a,b] of [[edges[0],edges[1]],[edges.at(-1),edges.at(-2)]]){
       const ends=a.map((p,i)=>mix(p,b[i],.7/span(p,b[i])))
       sills.push([mix(...ends,.025),mix(...ends,.975)])
@@ -147,24 +148,53 @@ export function buildCanalBridges(geometry,{asphalt,line,lay,course,block}){
   }
 
   function harbourBridge(){
-    // Carry the shared road across both harbour walls, beyond the bend.
-    const [prev,a,b,c]=borsgade.slice(15)
-    const axis=normal(a,b),end=normal(b,c)
-    const cuts=[[a,mitre(normal(prev,a),axis)],[b,mitre(axis,end)],
-      [mix(b,c,(415-b[0])/(c[0]-b[0])),end]]
-    const sections=w=>cuts.map(([p,n])=>[offset(p,n,-w),offset(p,n,w)])
-    deck(sections(knippelsbroHalfWidth),sections(5),true)
-    // The dry approaches extend well past the two harbour walls.
-    // Set bearings just inside the water, perpendicular to the local span.
-    for(const [p,n] of [[mix(a,b,35/93),axis],[mix(b,c,7/43),end]])
-      sills.push([offset(p,n,-7.5),offset(p,n,7.5)])
-    for(const s of [-1,1]){
-      const [x,z]=offset(mix(a,b,.72+s*12/span(a,b)),axis,s*10.55)
-      cyl(ash,x,-.7,z,3,2.4)
-      cyl(0x53847b,x,3.8,z,2.45,7.2,2.15,12)
-      cyl(chalk,x,7.48,z,3,.32,3,12)
-      cyl(0x3c5357,x,8.52,z,2.28,1.78,2.28,12)
-      cyl(0x41665e,x,9.52,z,3.1,.24,3.1,12)
+    slabs.push(knippelsbro)
+    solid(ash,[westPier,eastPier],-2.16,-.76)
+    // Keep the entire swept road open. End seams run through the
+    // sidewalk survey nodes, independently of the skewed axis.
+    for(const [side,edge] of bridgeSides.entries()){
+      const lane=bridgeLanes.map(pair=>pair[side])
+      const a=knippelsbro[side?1:4],b=knippelsbro[side?13:10]
+      walks.push([...edge,b,...lane.slice().reverse(),a])
+      approach(side,[edge[0],a,lane[0]],crossing[0])
+      approach(side,[edge.at(-1),b,lane.at(-1)],borsgade.at(-2))
+      parapet(handrail(edge,side),true)
     }
+    // Seat both ends 1.15 m into the water. Follow the actual corner
+    // beneath the south walk rather than flattening the east wall.
+    for(const [i,gap] of [westGap,eastGap].entries()){
+      const inset=gap.map(p=>along(p,i?-1.15:1.15))
+      inset[0]=mix(inset[0],inset[1],.045)
+      inset[inset.length-1]=mix(inset.at(-1),inset.at(-2),.045)
+      sills.push(inset)
+    }
+    tower(westTower)
+    tower(eastTower)
+  }
+
+  function approach(side,end,p){
+    const {at,r}=bridgeSection(p),s=side?1:-1
+    walks.push([...end,at(s*r),at(s*(r+2.8))])
+  }
+
+  // The western tower intrudes slightly over the deck edge. Return the
+  // railing around its landward face; there is no corresponding east jog.
+  function handrail(edge,side){
+    if(side)return edge
+    const a=edge.at(-2),b=edge.at(-1)
+    const at=(x,d)=>across(mix(a,b,(x-a[0])/(b[0]-a[0])),d)
+    return [...edge.slice(0,-1),at(341,0),at(342.5,1.05),at(352,1.05),at(353.5,0),b]
+  }
+
+  // The two metal houses have different plans. The platform and roof
+  // project beyond the walls; the heights retain the old skyline.
+  function tower(outline){
+    const [x,z]=outline.reduce(([x,z],[a,b])=>[x+a/outline.length,z+b/outline.length],[0,0])
+    const ring=k=>outline.map(([u,v])=>[x+k*(u-x),z+k*(v-z)])
+    solid(ash,[ring(1.05)],-.76,.2)
+    solid(0x53847b,[outline],.2,7.32)
+    solid(chalk,[ring(1.12)],7.32,7.64)
+    solid(0x3c5357,[ring(.94)],7.64,9.4)
+    solid(0x41665e,[ring(1.12)],9.4,9.64)
   }
 }

@@ -1,3 +1,4 @@
+import {knippelsbro,westPier,eastPier,westTower,eastTower} from './city/knippelsbro-plan.js'
 import {storm,prinsens,eastRoad,westQuay,eastQuay,islandQuay} from './city/southern-spans.js'
 import {canalSections, outerIsland, outerCity, shoreZ} from './city/south-bank.js'
 import {footprint} from './city/marble-plan.js'
@@ -94,7 +95,9 @@ export function outsideMap() {
         <polygon points="${crossing(10, 10)}"/>
         <polygon points="${crossing(14, 16)}"/>
         <path d="M${storm.join(' ')}Z M${prinsens.join(' ')}Z M${footprint.join(' ')}Z"/>
-        <polyline fill="none" stroke-width="16" points="${borsgade.slice(-3, -1).join(' ')}"/>
+        <path d="M${westPier.join(' ')}Z M${eastPier.join(' ')}Z"/>
+        <polygon points="${knippelsbro.join(' ')}"/>
+        <path fill="#61958c" d="M${westTower.join(' ')}Z M${eastTower.join(' ')}Z"/>
       </g>
       <g fill="none" stroke="#fffdf7" stroke-width="10">
         <polyline points="${borsgade.join(' ')}"/>

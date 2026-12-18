@@ -1,3 +1,5 @@
+import {crossing} from './knippelsbro-plan.js'
+
 // Metres relative to the palace façade. Simplified from © OpenStreetMap
 // contributors (ODbL): Slotsholmskanalen, Børsgraven, Børsgade,
 // Vindebrogade and Nybrogade.
@@ -44,5 +46,8 @@ export const borsgade=[
   [-128.9,-94],[-99,-106],[-79,-115],[-63,-122],[-43,-130],
   [-24,-138],[0,-146],[15,-151],[38,-156],[65,-163],
   [90,-176],[119,-191],[164,-221],[196,-240],[225,-257],
-  [292,-306],[309,-313],[402,-330],[445,-338]
+  // Midway between the two one-way Børsgade legs, then 1111604185,
+  // Knippelsbro and Torvegade (1694110, 420541546).
+  [291.864,-305.099],[299.124,-309.482],[305.546,-312.463],
+  ...crossing,[450.943,-338.594],[482.775,-345.461]
 ]
