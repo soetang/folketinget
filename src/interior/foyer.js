@@ -321,7 +321,7 @@ function tablet(label,x,y,z,w,r=0){
  face(new T.MeshStandardMaterial({map,roughness:.72}),x+.092*Math.sin(r),y,z+.092*Math.cos(r),w,.32,r)
  for(let a of [-1,1])orb(brass,x+.1*Math.sin(r)+a*(w/2-.055)*Math.cos(r),y,z+.1*Math.cos(r)-a*(w/2-.055)*Math.sin(r),.014,.014,.014)
 }
-function gate(x,z,r,w,label,rough=w+.01){
+function gate(x,z,r,w,label,rough=w+.01,back=Infinity){
  const B=(m,u,y,v,b,h,t)=>box(m,x+u*Math.cos(r)+v*Math.sin(r),y,z-u*Math.sin(r)+v*Math.cos(r),b,h,t,r)
  B(cream,0,4.665,0,rough,2.35,.22)
  for(let a of [-1,1]){
@@ -332,14 +332,17 @@ function gate(x,z,r,w,label,rough=w+.01){
   B(walnut,u,.203,0,.268,.354,.68)
   for(const [y,b] of [[3.31,.312],[3.4,.375],[3.48,.442]])B(field,u,y,0,b,.082,.68)
  }
- for(const [y,h,b,m] of [[3.55,.137,.77,field],[3.662,.074,.83,bevel],[3.94,.5,.68,stave],[4.224,.068,.8,umber],[4.294,.076,.93,field]])
-  B(m,0,y,0,w+b,h,b*.89)
+ for(const [y,h,b,m] of [[3.55,.137,.77,field],[3.662,.074,.83,bevel],[3.94,.5,.68,stave],[4.224,.068,.8,umber],[4.294,.076,.93,field]]){
+  const front=b*.89/2,rear=Math.min(front,back)
+  B(m,0,y,(front-rear)/2,w+b,h,front+rear)
+ }
  tablet(label,x+.35*Math.sin(r),3.939,z+.35*Math.cos(r),w-.09,r)
 }
 
 function gates(){
 gate(54.5,-18.5,-P/2,3.2,'RIGSDAGSGÅRDEN',2*eastHalf)
-gate(48,-25.5,0,2.8,'TILHØRERLOGEN',2*gateHalf)
+// Keep the crown inside the stair plaster 400 mm behind the gate.
+gate(48,-25.5,0,2.8,'TILHØRERLOGEN',2*gateHalf,.395)
 gate(48,-11.5,P,2.8,'SIDEGANG',2*gateHalf)
 }
 // A four-metre clear arch under each cross-guard. The stepped stone
@@ -668,6 +671,8 @@ function liftPassage(vault,{N,S,W,E}){
   block(cream,16.24,17.54,-64.12,-63.98,0,3.38)
   block(white,16.48,17.8,-60.76,-58.1,3.38,3.52)
   block(white,16.24,17.54,-63.98,-60.76,3.38,3.52)
+  // Close the ceiling edge between the oak jambs up to the lintel.
+  block(cream,17.54,17.76,-63.94,-62.26,3.38,4.3)
   block(ash,16.48,17.8,-60.76,-58.1,.63,.83)
   for(let i=0;i<2;i++){
    const z=-60.76-i*.32,h=.83+(i+1)*.4/3
