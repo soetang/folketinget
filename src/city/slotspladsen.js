@@ -948,18 +948,30 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
     // Nybrogade runs obliquely opposite the museum; leave the mapped
     // opening at Magstræde and frame Stormgade rather than blocking its axis.
     // Nybrogade seen from Vindebrogade: narrow fronts beside broader
-    // runs. Widths sum to the original lengths on each side of the gap.
+    // runs. Leave room behind each end gable where the street turns.
     // Width, eave, atlas front, roof tile, rise.
     frontage(-171.5,121,P/2+.27,[
       [14,17,8,11,5.1],[12,16,5,10,4.4],[15,19,6,10,5.2],
       [13,15,7,11,4.1],[18,18,9,11,4.8],[17,17,5,11,4],[23,14,8,11,4.6]
     ])
-    frontage(-144,216,P/2+.27,[
-      [16,16,9,10,4.6],[20,18,8,10,5.3],[18,17,5,10,5],
-      [12,15,4,11,4.2],[14,19,6,11,5.4]
+    // Nybrogade turns away from the canal at 132489531. The last
+    // gable ends on the north side of Frederiksholms Kanal (132489516).
+    frontage(-152.03,186.1,P/2+.26,[
+      [16,16,9,10,4.6],[18,18,8,10,5.3],[15,17,5,10,5]
     ])
-    frontage(-115,294,P/2,[
-      [15,15,6,11,4.7],[17,17,9,10,5],[14,16,8,11,4],[18,17,5,10,4.8]
+    frontage(-151.81,231.38,P/2-.095,[
+      [12,15,4,11,4.2],[14,19,6,11,5.4],[14,17,5,10,4.8]
+    ])
+    // The main row faces the quay, not Stormgade. Span the building
+    // lines of 133041541, 133041573, 133041546 and 1225140182.
+    // Allow for the atlas face projecting 8 cm. The first gable
+    // continues the Stormgade line across the chamfered corner.
+    frontage(-109.81,250.10,Math.atan2(-2.49,-83.75),[
+      [24.42,15,6,11,4.7],[19.79,17,9,10,5],[21.31,16,8,11,4],[20.36,17,5,10,4.8]
+    ])
+    // Return down the west side of Stormgade (133041578/561/539).
+    frontage(-100.22,306.8,P/2+.029,[
+      [13,15,6,11,4.7],[18.3,17,9,10,5],[17.25,16,8,11,4]
     ])
     // Stormgade: follow the west wall of 25452046. The lot origin is
     // eight metres along the wall and the atlas face projects 8 cm.

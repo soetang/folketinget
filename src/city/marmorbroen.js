@@ -1,4 +1,5 @@
 import {island,city,mid,run,bay,edge,crown,landing,railX,footprint,barriers,rampEnd,roadEdge} from './marble-plan.js'
+import {westQuayZ} from './southern-spans.js'
 import {museumEdges,nybroLimes} from './museum-square.js'
 import {canalSections,shoreZ,strip,buildCourses,outerIsland,outerCity as outerShore} from './south-bank.js'
 import {roadSurface} from '../exterior/asphalt.js'
@@ -1251,17 +1252,17 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
     const saved=state
     house(-83,248,6,15,walls[4],2)
     state=saved
-    for(const [s,rowZ] of [[-1,248],[1,frontage]]){
+    for(const s of [-1,1]){
       let edge=90
       for(let i=0;edge<163;i++){
         const n=5+Math.floor(random()*3),w=n*3
         const h=12+random()*5
-        // Keep the remaining east lots on their original roof seed.
-        if(s<0&&edge<131)random()
+        // The measured west frontage now belongs to buildWaterfront.
+        // Consume its tile draws so later roofs retain their seed.
+        if(s<0)random()
         else {
-          // Trim the east corner after subdivision to preserve roof seeds.
           const cut=Math.max(0,98-edge)
-          house(s*(edge+(w+cut)/2),rowZ,w-cut,h,walls[(i+2)%7],n-Math.round(cut/3))
+          house(edge+(w+cut)/2,frontage,w-cut,h,walls[(i+2)%7],n-Math.round(cut/3))
         }
         edge+=w
       }
@@ -1411,8 +1412,8 @@ function buildOuterCity(paint,out){
       // Set back the row behind Børsen without regenerating its lots.
       if(x0===186&&z0===-128)return 48*(1-t)
       if(x0> -175)return 0
-      if(z1===186)return (40+bend(x))*t
-      if(z0===237)return bend(x)*(1-t)
+      if(z1===186)return (westQuayZ(x)-7-z1)*t
+      if(z0===237)return (westQuayZ(x)+7-z0)*(1-t)
       return 0
     }
     const long=d>w
@@ -1484,10 +1485,6 @@ function buildOuterCity(paint,out){
     }
   }
 
-  function bend(x){
-    return Math.min(0,x+176)*.14
-  }
-
   function buildDistricts(){
     // Break the quay line at the canal mouths and through streets.
     for(const [a,b] of [[-487,-392],[-379,-301],[-288,-216],
@@ -1514,9 +1511,6 @@ function buildOuterCity(paint,out){
     // Keep the rear corner clear of the relocated Nybrogade houses.
     // Fit after subdivision to preserve the seeded lots.
     block(-211,-182,114,186,0,{width:17.5})
-    const edge=(x,s)=>[x,.012,232.2+bend(x)+Math.max(0,x+176)*10.971/37+s*3.2]
-    for(const [a,b] of [[-487,-176],[-176,-139]])
-      panel(edge(a,-1),edge(a,1),edge(b,1),edge(b,-1),0x696566)
 
     function quayBlocks(a,b){
       const cross=-54+46*rnd()

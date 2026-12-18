@@ -20,7 +20,17 @@ export const eastRoad=[
   [91.357,231.093],[91.289,239.945],[91.497,315]
 ]
 export const eastQuay=[[85.08,239.95],eastRoad[6],[96.455,239.804],[150.582,238.301],[175,237.657]]
-export const westQuay=[[-139,243.171],[-135.057,243.171],[-92.862,241.66],[-83.015,241.492],[-80,241.44]]
+// Frederiksholms Kanal crosses Nybrogade, then becomes Rådhusstræde
+// at Vandkunsten. Continue through Nytorv to the turn at Gammeltorv.
+// OSM 1794685, 1880941, 654333412, 1512531702, 38507726, 497229910.
+export const westQuay=[
+  [-482.258,241.415],[-464.201,239.797],[-435.13,238.173],[-434.495,238.134],
+  [-425.945,237.818],[-420.514,237.616],[-418.792,237.596],[-363.427,237.132],
+  [-345.575,237.105],[-331.688,235.665],[-328.312,235.402],[-322.477,234.839],
+  [-299.857,235.822],[-248.563,241.912],[-194.962,248.658],[-181.534,247.252],
+  [-135.057,243.171],[-110.084,242.273],[-107.765,242.189],[-92.862,241.66],
+  [-83.015,241.492],[-80,241.44]
+]
 export const islandQuay=[eastRoad[1],[161.028,194.99],[175,194.711]]
 
 export function edgeAt(path,z){
@@ -34,6 +44,8 @@ export function edgeAt(path,z){
 const [west,east]=stormSides
 const [[a,b],[u,v]]=east.slice(1,3)
 const invert=path=>path.map(([x,z])=>[z,x])
+const quay=invert(westQuay)
+export const westQuayZ=x=>edgeAt(quay,x)
 const near=invert(storm.slice(1,5)),far=invert([storm[0],...storm.slice(7).reverse()])
 
 export function stormPlace(x,z){

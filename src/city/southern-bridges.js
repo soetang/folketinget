@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {storm,prinsens,stormSides,prinsensSides,eastRoad,westQuay,eastQuay,islandQuay,edgeAt} from './southern-spans.js'
+import {storm,prinsens,stormSides,prinsensSides,eastRoad,westQuay,westQuayZ,eastQuay,islandQuay,edgeAt} from './southern-spans.js'
 
 const reverse=path=>path.slice().reverse()
 const shift=(path,d)=>path.map(([x,z])=>[x+d,z])
@@ -10,8 +10,11 @@ export function buildSouthernSpans(geometry,{lay,course,asphalt,paving,left,righ
   const stone=surface('granite_wall',.26,.36,0x948a7c)
   const eastLeft=shift(eastRoad,-3.78),eastRight=shift(eastRoad,3.78)
   lay(asphalt,[[...eastLeft,...reverse(eastRight)]],.014)
-  const mouth=[...nybrogade.slice(0,-1),[edgeAt(nybrogade,239.97),239.97]]
-  course([shift(mouth,-3.9),shift(mouth,3.9)],.13,-.04,.105,kerb)
+  const mouth=nybrogade.slice(0,-1),mouthX=edgeAt(nybrogade,nybrogade.at(-1)[1]-3.2)
+  for(const d of [-3.9,3.9]){
+    const x=mouthX+d
+    course([[...shift(mouth,d),[x,westQuayZ(x)-3.2]]],.13,-.04,.105,kerb)
+  }
   course([nybrogade],3.8,-.025,.012,asphalt)
   junction(westQuay,left,right,241.66)
   junction(eastQuay,eastLeft,eastRight,239.945)
@@ -51,11 +54,22 @@ export function buildSouthernSpans(geometry,{lay,course,asphalt,paving,left,righ
     const ends=[path[0],path.at(-1)]
     for(const d of [-3.2,3.2]){
       const v=z+d
-      const first=path===westQuay&&d<0?[-131.1,243.03]:ends[0]
-      paths.push([[first[0],first[1]+d],[edgeAt(west,v),v]],
-        [[edgeAt(east,v),v],[ends[1][0],ends[1][1]+d]])
+      if(path===westQuay)quayKerbs(paths,d,edgeAt(west,v))
+      else paths.push([[ends[0][0],ends[0][1]+d],[edgeAt(west,v),v]])
+      paths.push([[edgeAt(east,v),v],[ends[1][0],ends[1][1]+d]])
     }
     course(paths,.12,-.04,.105,kerb)
+  }
+
+  // Follow the bends on both sides. Leave the mouths at Magstræde
+  // and Nybrogade open on the north side only.
+  function quayKerbs(paths,d,end){
+    const ranges=d<0?[[-177.9,mouthX-3.9],[mouthX+3.9,end]]:[[-191.4,end]]
+    const at=x=>[x,westQuayZ(x)+d]
+    for(const [a,b] of ranges){
+      const middle=westQuay.filter(([x])=>x>a&&x<b).map(([x])=>at(x))
+      paths.push([at(a),...middle,at(b)])
+    }
   }
 
   function solid(points,m,bottom,top){

@@ -80,7 +80,7 @@ export function outsideMap() {
     <rect width="768" height="768" fill="#f5f0e5"/>
     <g transform="matrix(.852 1.341 -1.272 .821 542 269)" stroke-linejoin="round">
       <g fill="#e5dfd3" stroke="#d9d1c2">
-        <path d="M-400 248H-100V317H-400Z M-86 246H-15V317H-86Z M15 246H84V317H15Z M98 246H245V317H98Z M259 243H480V317H259Z"/>
+        <path d="M-400 247H-300L-195 256L-104 250L-101 252L-99 317H-400Z M-86 246H-15V317H-86Z M15 246H84V317H15Z M98 246H245V317H98Z M259 243H480V317H259Z"/>
         <path d="M-400 333H-15V450H-400Z M15 333H112V450H15Z M126 333H245V450H126Z M259 333H480V450H259Z"/>
         <path d="M-400 -135H-216V67H-400Z M-400 82H-181L-156 182H-400Z"/>
         <path d="M130 -85H218V21H130Z M123 132H239V181H123Z"/>
@@ -106,7 +106,7 @@ export function outsideMap() {
           M${borsgade[0]} L-133.27 -100.91L-136.21 -104.07L-150.1 -116.85
           M${borsgade[8]} L35.8 -177.49L29.45 -196.26L28 -204L30.6 -226
           M${borsgade[13]} L190.6 -248.43L185.55 -251.59L175.44 -262.01L158.12 -271.86L145.8 -278.8
-          M-400 243.171L${westQuay.join(' ')}L-14 240.086H14L${eastQuay.join(' ')}L400 232
+          M${westQuay.join(' ')}L-14 240.086H14L${eastQuay.join(' ')}L400 232
           M92.1 36.55L${eastRoad.join(' ')} M${islandQuay.join(' ')} M-.565 233.12V450"/>
       </g>
       <path fill="#d6e0c3" d="M124 38H228V117H124Z"/>
