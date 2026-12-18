@@ -9,7 +9,7 @@ export function buildSouthernSpans(geometry,{lay,course,asphalt,paving,left,righ
   const {obj,surface}=geometry
   const stone=surface('granite_wall',.26,.36,0x948a7c)
   const eastLeft=shift(eastRoad,-3.78),eastRight=shift(eastRoad,3.78)
-  lay(asphalt,[[...left,...reverse(right)],[...eastLeft,...reverse(eastRight)]],.014)
+  lay(asphalt,[[...eastLeft,...reverse(eastRight)]],.014)
   const mouth=[...nybrogade.slice(0,-1),[edgeAt(nybrogade,239.97),239.97]]
   course([shift(mouth,-3.9),shift(mouth,3.9)],.13,-.04,.105,kerb)
   course([nybrogade],3.8,-.025,.012,asphalt)

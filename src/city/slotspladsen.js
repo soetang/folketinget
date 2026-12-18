@@ -7,7 +7,7 @@ import {squareKerb,frederikVII} from './square-plan.js'
 import {buildBorsen} from './borsen.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {roadSurface} from '../exterior/asphalt.js'
-import {buildMuseumSquare} from './museum-square.js'
+import {buildMuseumSquare,museumLaneSections} from './museum-square.js'
 import {reflectedGlass} from './skyline.js'
 import {buildHolmensKirke} from './holmens-kirke.js'
 import {carBuilder} from '../exterior/parking.js'
@@ -532,7 +532,7 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
       const r=i<approach.length?4:5+(halfRoad-5)*taper
       return {x,z,r,at:d=>[x+d*k*(a[0]+b[0]),z+d*k*(a[1]+b[1])]}
     })
-    layThroughLanes(obj,asphalt,sections)
+    layThroughLanes(obj,asphalt,[...museumLaneSections(),...sections])
     const kerbs=[]
     const cycleInset=end=>Math.max(1.66,end.r-7.7)
     let distance=0

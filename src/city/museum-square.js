@@ -28,8 +28,15 @@ const landingLamps=[-105.7,-81.4]
 const approach=[islandBank[1],islandBank[0]]
 
 // Match the four-metre half width at the museum, five on the bridge.
-const kerb=side=>road.map(([x,z])=>[x+side*(4+Math.max(0,Math.min(1,(z-157)/24))),z])
+const halfWidth=z=>4+Math.max(0,Math.min(1,(z-157)/24))
+const kerb=side=>road.map(([x,z])=>[x+side*halfWidth(z),z])
 const left=kerb(-1),right=kerb(1)
+
+// Approach the shared z=55 section in the same order as Vindebrogade.
+// The canal sweep supplies that section, including the wheel tracks.
+export function museumLaneSections(){
+  return reverse(road.slice(1)).map(([x,z])=>({r:halfWidth(z),at:d=>[x+d,z]}))
+}
 
 export function onVindebrogade(x,z){
   return x<edgeAt(right,z)
