@@ -530,6 +530,9 @@ function velvetDoor(w,half){
 }
 function velvet({a,south,north,west,east,x,h}){
  const {g}=a,damask=textile(g,brocade,2.5,3.5)
+ // The paired end fields are equally tall and narrow despite the
+ // off-centre portals. Use fewer repeats across the shorter span.
+ const endDamask=textile(g,brocade,2,3.5)
  g.face(textile(g,coffer,11,10),x,F+h-.065,-71.55,13.43,11.74,0,P/2)
  g.face(textile(g,parquet,9,8),x,F+.012,-71.55,13.44,11.74,0,-P/2)
  velvetFrieze(g,west,east,north,south)
@@ -541,7 +544,7 @@ function velvet({a,south,north,west,east,x,h}){
   standard(north,s*2.531,1.12);consoleTable(north,s*4.823,2.108);vase(north,s*4.823)
   for(const side of [west,east]){
    const u=s*(side===west?1:-1),mid=u*(s>0?4.092:3.542)
-   side.panel(mid,3.677,s>0?4.312:3.364,4.97,damask)
+   side.panel(mid,3.677,2.62,4.97,endDamask)
    standard(side,mid)
    for(const t of signs)stool(side,mid+t*1.065)
   }
