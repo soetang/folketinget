@@ -258,6 +258,9 @@ function buildPedestal({box,orb,cyl,shadow,tile},{dressedSheet,dressedBox},block
   // Map from the tile bed to the cap. The six seat blocks otherwise
   // sample below the die's first course and stretch a single row of texels.
   const dieSheet=dressedSheet(4,5,.79,'plinth')
+  // Fold the runoff back over the projecting belt above the die.
+  // Horizontal faces also need grain beyond the sheet's vertical range.
+  dieSheet.wrapT=T.MirroredRepeatWrapping
   dieSheet.offset.y=-.05*dieSheet.repeat.y
   const pedestal=[0x99957f,0xa49e89,0x808672,0x877f70].map(c=>dressedBox(dieSheet,c))
   block(0,61,4.8,7.6)
