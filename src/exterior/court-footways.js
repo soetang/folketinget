@@ -1,12 +1,17 @@
+import {entryZ as courtEntry} from './palace-plan.js'
+import {eastLink,proviant,archiveWalk} from './palace-links.js'
 import {pedestalLamp} from './pedestal-lamp.js'
 
 // Follow the long straight runs of the painted kerb. Drop the flags to
 // grade at the gate returns and either side of the curved entrance apron.
 const rise=.115,run=1.35
+const archive={edge:eastLink.right-2.4,wall:eastLink.right}
+const palace={edge:eastLink.left+3,wall:eastLink.left}
 const walks=[
-  {edge:89.6,wall:92,start:-65.15,end:38.9},
-  {edge:57.5,wall:54.5,start:-62.5,end:-30.1},
-  {edge:57.5,wall:54.5,start:-6.9,end:38.9}
+  {...archive,start:proviant.z+proviant.r+.5,end:archiveWalk.z-archiveWalk.r-.5},
+  {...archive,start:archiveWalk.z+archiveWalk.r+.5,end:27.65},
+  {...palace,start:eastLink.rear+2.6,end:courtEntry-11.6},
+  {...palace,start:courtEntry+11.6,end:27.65}
 ]
 
 function level({start,end},z){
@@ -27,13 +32,13 @@ export function buildCourtFootways(geometry,facades,block){
   const post=pedestalLamp(geometry,facades,block,true)
   const lamp=(x,z)=>post(x,z,0,courtFootwayHeight(x,z)+.017)
   // F-rig17/24: the near post breaks the archive kerb, another stands
-  // at the gallery. The transverse row at z=33.44 supplies both corners.
-  for(let i=0;i<9;i++)lamp(89.82,23.44-10*i)
-  for(const z of [-59,-49,-39,-31.5,-5.5,4.5,14.5,24.5])lamp(57.28,z)
+  // at the gallery. The transverse row at z=23.44 supplies both corners.
+  for(const z of [-49,-41,-33,-25,-17,-9,1,11,20.44])lamp(archive.edge+.22,z)
+  for(const z of [-55,-47,-39,-31.5,-4,4,12.5,20.5])lamp(palace.edge-.4,z)
   // F-rig23/30 and the 2020 entrance view: outboard of the bicycle
   // racks, either side of the apron, and a pair flanking the drive.
-  for(const z of [-25.5,-11.5])lamp(66.1,z)
-  for(const x of [69.15,76.85])lamp(x,-65.1)
+  for(const s of [-1,1])lamp(69.2,courtEntry+s*7)
+  for(const s of [-1,1])lamp(eastLink.axis+s*3.85,eastLink.rear+2.65)
 }
 
 // F-rig18: two broad rows of dressed flags, with aligned cross-joints.

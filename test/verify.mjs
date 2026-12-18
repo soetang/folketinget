@@ -292,8 +292,8 @@ test('a sudden turn finishes a partially measured room before culling or a shado
 test('Rigsdagsgården / pass the bicycles, then look back through the east entrance',()=>{
   try {
     app.resize(1652,948)
-    app.seed(58.6,15.1)
-    app.face(-.576,-.16)
+    app.seed(75,16.24)
+    app.face(-.45,-.16)
     down('KeyW')
     for(let i=0;i<80;i++){
       const s=step(60)
@@ -303,7 +303,7 @@ test('Rigsdagsgården / pass the bicycles, then look back through the east entra
     up('KeyW')
     for(const [w,h] of [[1652,948],[390,844],[844,390]]){
       app.resize(w,h)
-      app.seed(68,-18.5)
+      app.seed(71.1,-17.36)
       app.face(Math.PI/2,.13)
       const s=step()
       assert(s.ground&&s.visitor&&s.interior,'missing rooms through the open entrance')
@@ -315,13 +315,13 @@ test('Rigsdagsgården / pass the bicycles, then look back through the east entra
 test('Rigsdagsgården / grazing the projecting entry capitals and the upper return',()=>{
   try{
     app.resize(390,844)
-    for(const [z,capital] of [[4.5,-11.53],[-41.5,-25.47]]){
-      app.seed(63,z)
-      const length=Math.hypot(63-54.985,capital-z)
-      app.face(Math.atan2(63-54.985,z-capital),Math.atan2(6.96-1.67,length))
+    for(const [z,capital] of [[5.64,-10.39],[-40.36,-24.33]]){
+      app.seed(66.1,z)
+      const length=Math.hypot(66.1-58.085,capital-z)
+      app.face(Math.atan2(66.1-58.085,z-capital),Math.atan2(6.96-1.67,length))
       assert(step().ground,'missing terrace capital')
     }
-    app.seed(65,-35)
+    app.seed(68.1,-33.86)
     app.face(Math.PI/2,.83)
     const s=step()
     assert(s.interior&&!s.ground&&!s.visitor,'only the upper return is in view')
@@ -651,7 +651,7 @@ test('all map buttons / selected stop / plan / dispatch / prompts', () => {
 })
 
 const royalEntry=[
- [-59,-24.5,'outside'],[-42.5,-24.5,'arrival',.65],[-42.5,-33,'arrival',2.73,28],
+ [-62.1,-22.39,'outside'],[-57.85,-22.39],[-54.5,-24.5],[-42.5,-24.5,'arrival',.65],[-42.5,-33,'arrival',2.73,28],
  [-42.5,-58.6,'arrival',2.73,28],[-29.2,-58.6,'arrival',2.73],
  [-29.2,-52.6,'arrival',4.087],[-20,-52.6,'arrival',6.801],
  [-20,-62.9,'royal',8.43],[0,-62.9,'royal',8.43],[0,-57,'royal',8.43],
@@ -703,12 +703,12 @@ test('Dronningeporten / historical right turn to the reception landing and back'
 })
 trip('Dronningeporten / across Kongetrappen and Tårngalleriet to Tronsalen',royalEntry)
 trip('Kongeporten / across Indre Slotsgård and through the royal wicket',[
- [0,-52,'outside'],[0,-23.84,'outside'],[-27,-23.84,'outside'],[-30.5,-23.84,'outside',.108],
- [-31.6,-23.84,'arrival'],[-36,-24.5,'arrival',.65],[-42.5,-24.5,'arrival',.65],
+ [0,-52,'outside'],[0,-23.84,'outside'],[-27,-23.84,'outside'],[-34.23,-23.84,'outside',.108],
+ [-35.33,-23.84,'arrival'],[-37,-23.84,'arrival'],[-39.73,-24.5,'arrival',.65],[-42.5,-24.5,'arrival',.65],
  [-42.5,-33,'arrival',2.73,28]
 ],()=>{
- assert(!app.valid(-31.1,-24.5),'walked through central meeting stile')
- assert(!app.valid(-31.1,-25.16),'walked through closed court leaf')
+ assert(!app.valid(-34.83,-24.5),'walked through central meeting stile')
+ assert(!app.valid(-34.83,-25.16),'walked through closed court leaf')
 })
 trip('Kongeporten / left across the landing and under the gallery to Kongetrappen',[
  [0,-52,'outside'],[0,-59,'outside',0],[-5.45,-59,'outside',1.26],
@@ -1003,7 +1003,7 @@ for (const [id,kind] of [[14,'law'],[3,'art']]) test(`direct ${kind} / F / movem
   reader(kind)
 })
 
-const entrance = [[66,-18.5,'outside',0,8],[54.5,-18.5],[52,-18.5,'ground',2.43,9]]
+const entrance = [[72,-17.36,'outside',0,8],[57.6,-17.36],[54.5,-18.5],[52,-18.5,'ground',2.43,9]]
 const foyer = [...entrance,[41,-18.5,'ground',2.43,9]]
 // From the flags across the broad approach, then both level rail breaks
 // inside each well. The same points are walked in reverse by trip().
@@ -1042,7 +1042,7 @@ test('east entrance / exterior stone clears both stairs and the west passage',()
   // From just outside the open doors, the first exterior backing along
   // these eye-level rays should be the far wall, not a cut through the hall.
   for (const slope of [-1,-.43,-.30,.50,1]) {
-    near(app.entranceStoneX(slope),31.08,.1,`east wing backing at slope ${slope}`)
+    near(app.entranceStoneX(slope),34.29,.1,`east wing backing at slope ${slope}`)
   }
 })
 trip('entrance',foyer)
@@ -1512,18 +1512,25 @@ trip('lower stair exit and re-entry', [...entrance,[48,-18.5,'ground',2.43],[48,
 const outside = ([x,z,id,y=0]) => [x,z,'outside',y,id]
 const ridebanen = [[0,119,0],[0,104,18],[0,67],[-7,67],[-7,55,17],[-7,44],[0,44]]
 const court = [[0,20,1],[0,-42.25],[0,-52,16],[0,-94,6],[0,-85]]
-const east = [[73,-85],[73,-66,19],[73,-38],[73,-18.5,8],[73,35],[80.98,35],[80.98,44],[73,44]]
+const east = [[78.78,-85],[78.78,-66,19],[78.78,-38],[78.78,-17.36,8],[78.78,7],[92.3,7],[92.3,44],[73,44]]
 trip('Slotspladsen / palace-side passage to Prins Jørgens Gård and back', [
-  [-56.26,-90],[-56.26,-74],[-56.26,-67.25],[-56.26,-60],[-56.26,-55]
+  [-59.61,-90],[-59.61,-74],[-59.61,-67.25],[-59.61,-60],[-59.61,-55]
 ].map(outside))
+trip('Rigsdagsgården / covered Ridebanen turn and back', [
+  [67.37,45.28],[67.86,79.31],[66.94,81.86],[65.31,83.53],[63.37,85.01],
+  [60.99,85.45],[59.25,85.56],[59.11,154.03]
+].map(([x,z])=>outside([x,z,undefined,z<47?0:.18])),()=>{
+  for(const [x,z] of [[65.5,79.38],[61.22,83.66],[60.15,134.72],[70.21,78],[71.95,96]])
+    assert(!app.valid(x,z),`east loggia support or stable wall at ${x},${z}`)
+})
 trip('Ridebanen / De Kongelige Stalde / coach gallery and back', [
-  [51,132.54],[54,132.54],[56,132.54,undefined,.18],[62,132.54,34,.18],
-  [71.95,132.54,34,.18],[71.95,128,34,.18],[71.95,100.88,34,.18],[71.95,73,34,.18]
+  [51,132.54],[54,132.54],[58,132.54,undefined,.18],[62,132.54,34,.18],
+  [77.16,132.54,34,.18],[77.16,128,34,.18],[77.16,100.88,34,.18],[77.16,73,34,.18]
 ].map(outside),()=>{
-  for(const [x,z] of [[72,71],[68,110],[75,122],[60,129],[-59,132.54],[61,107.5],[79,132.54]])
+  for(const [x,z] of [[77.21,71],[73.21,110],[80.21,122],[65.21,129],[-61.45,132.54],[66.21,107.5],[84.21,132.54]])
     assert(!app.valid(x,z),`stable boundary at ${x},${z}`)
 })
-const west = [[-73.5,-85],[-73.5,-68,19],[-73.5,-30],[-83,-30],[-83,44]]
+const west = [[-78.31,-85],[-78.31,-68,19],[-78.31,-30],[-92,-30],[-92,44]]
 for (const [name,route] of [['east',east],['west',west]]) {
   trip(`Ridebanen / tower / Kongeporten / Slotspladsen / ${name} loop`,
     [...ridebanen,...court,...route,...ridebanen.slice().reverse()].map(outside))
@@ -1537,14 +1544,14 @@ for (const side of [-1,1]) {
 
     // Test the projecting front first, then enter the recess beside it.
     to(40.5,44)
-    push(0,'z',41.9)
+    push(0,'z',side<0?43.72:43.53)
     to(40.5,44)
     to(22.25,44)
     to(22.25,34)
-    push(-side*Math.PI/2,'x',side*25.6)
+    push(-side*Math.PI/2,'x',side<0?-27.14:27.36)
     to(22.25,34)
     to(22.25,28.5)
-    push(0,'z',27.2)
+    push(0,'z',side<0?27.63:27.36)
 
     // Clear the obstacles in front of the grille before crossing to the axis.
     to(22.25,31)
@@ -1559,10 +1566,10 @@ for (const side of [-1,1]) {
 }
 test('courtyard blind bays and bridge parapets block passage',()=>{
   app.visit(0)
-  assert(app.valid(73.42,40.34),'blocked centre recess')
-  for(const x of [72,73,74]) assert(!app.valid(x,42),'open gallery door')
-  for(const x of [65.2,79,82]) assert(!app.valid(x,41.77),'open pier or wicket cheek')
-  for(const x of [-5.3,5.3]) assert(!app.valid(x,211),'open parapet')
+  assert(app.valid(77.1,36.8),'blocked centre recess')
+  for(const x of [76.1,77.1,78.1]) assert(!app.valid(x,37.9),'open gallery door')
+  for(const x of [68.9,84,86.6]) assert(!app.valid(x,36.95),'open pier or wicket cheek')
+  for(const x of [-8.1,7.6]) assert(!app.valid(x,218.4),'open parapet')
 })
 for (const [name,side] of [['west',-1],['east',1]]) {
   trip(`Ridebanen / ${name} crossing and low arcade`,
@@ -1573,88 +1580,88 @@ for (const [name,side] of [['west',-1],['east',1]]) {
     for(const x of [57.35,58.74,60.3])for(const y of [1.67,3.32]){
       assert.equal(app.linkHit([side*x,y,65],[0,0,1],6),undefined,'wall cuts through the transverse arch')
     }
-    for (const z of [43.25,44,45.9]) {
+    for (const z of [43.72,44,45.9]) {
       assert.equal(app.linkHit([side*52,1.67,z],[side,0,0],36),undefined,`blocked crossing at z=${z}`)
     }
-    for (const z of [41.77,42.4]) assert(!app.valid(side*61.87,z),'open pier base')
+    for (const z of [41.77,42.4]) assert(!app.valid(side<0?-66.56:65.5,z),'open pier base')
   })
 }
 test('east arch opens through the link; west gallery remains enclosed',()=>{
   app.visit(0)
-  for (const x of [56.75,58.6,60.45]) {
+  for (const x of [60.05,61.9,63.75]) {
     assert.equal(app.linkHit([x,1.67,65],[0,0,-1],30),undefined,`blocked east lane x=${x}`)
   }
-  for (const x of [-56.5,-60.25]) assert(!app.valid(x,40),'open west gallery')
-  const sash = app.linkHit([-51.2,1.67,51.03],[-5.3,4,-10],20)
+  for (const x of [-60.5,-64.25]) assert(!app.valid(x,34),'open west gallery')
+  const sash = app.linkHit([-55,1.67,55],[-7,4,-19.2],20)
   assert(sash,'missing west gallery')
   near(sash[2],41.14,.2,'west gallery hidden behind the arcade')
 })
 test('Ridebanen / arch and gallery seen from the arena and the east corner',()=>{
   app.visit(0)
-  const arena = [0,1.67,80]
-  assert.equal(app.linkHit(arena,[58.6,2,-40],72),undefined,'east view blocked from arena')
-  assert.equal(app.linkHit([51.387,1.67,44.24],[7.213,1.2,-4.31],30),undefined,'east reveal blocked')
-  const west = app.linkHit(arena,[-60.25,4,-38.86],74)
+  const arena = [40,1.67,80]
+  assert.equal(app.linkHit(arena,[22,2,-44],50),undefined,'east view blocked from arena')
+  assert.equal(app.linkHit([51,1.67,55],[10.9,1.2,-18.45],22),undefined,'east reveal blocked')
+  const west = app.linkHit([-40,1.67,80],[-22,4,-44],50)
   assert(west,'missing west elevation')
   near(west[2],41.14,.2,'west arcade masks the middle sash')
 })
-const westAxis = -24.5
+const westAxis = -22.39
 trip('Dronningeporten / apron, open doors and return to the court', [
-  [-66,westAxis,'outside',0],[-62.4,westAxis,'outside',.347],[-55.6,westAxis,'outside',.65],
-  [-51,westAxis,'arrival',.65]
+  [-69.35,westAxis,'outside',0],[-65.75,westAxis,'outside',.347],[-58.95,westAxis,'outside',.65],[-57.85,westAxis],[-54.5,-24.5],
+  [-51,-24.5,'arrival',.65]
 ],()=>{
-  assert(!app.valid(-54.35,westAxis+1.25),'walked through jamb')
+  assert(!app.valid(-54.35,-24.5+1.25),'walked through jamb')
 })
 for (const side of [-1,1]) {
   test(`Dronningeporten / plinth ${side} and diagonal return across the apron`,()=>{
-    app.seed(-62.4,westAxis+side*7)
+    app.seed(-65.75,westAxis+side*7)
     at(step(),'outside',0)
-    push(-Math.PI/2,'x',-61.96)
-    const foot = outside([-64.5,westAxis+side*6])
+    push(-Math.PI/2,'x',-65.31)
+    const foot = outside([-67.85,westAxis+side*6])
     walk(foot)
-    walk([-57,westAxis,'outside',.65])
+    walk([-60.35,westAxis,'outside',.65])
     walk(foot)
   })
 }
 trip('Prins Jørgens Gård / between the stands and plinth, around the side stair', [
-  [-65,-12.75],[-62.8,-12.75],[-62.8,-1],[-56,9],[-57,11],[-57,17.8],[-55.3,17.8],
+  [-68.4,-12.75],[-66.2,-12.75],[-66.2,-1],[-60.5,12],[-60.5,15],[-60.5,22.2],[-59,22.2],
 ].map(outside),()=>{
-  for (const [x,z] of [[-64,-13.4],[-64,-7],[-55.5,13],[-55.5,16.8]]) {
+  for (const [x,z] of [[-67.4,-13.4],[-67.4,-7],[-58.87,17.35],[-58.87,21.15]]) {
     assert(!app.valid(x,z),'walked through ironwork or side steps')
   }
-  const landing = app.linkHit([-55.5,3,13],[0,-1,0],3)
+  const landing = app.linkHit([-58.87,3,17.35],[0,-1,0],3)
   assert(landing,'missing side landing')
   near(landing[1],1.65,.02,'side landing height')
 })
 trip('Thorvaldsens Museum / court steps, bollard gap and west arcade', [
-  [-74.25,-.79],[-74.96,-.79],[-75.91,-.79],[-83.3,10],[-88.4,18],
-  [-88.4,28],[-88.31,39.5],[-88.31,44],[-83,44],
+  [-74.25,-.79],[-74.96,-.79],[-75.91,-.79],[-86.95,10],[-92.05,18],
+  [-92.05,28],[-88.31,39.5],[-88.31,44],[-83,44],
 ].map(outside),()=>{
-  for(const x of [-82.35,-83.95,-85.55,-90.45]){
+  for(const x of [-86,-87.6,-89.2,-94.1]){
     const top=app.linkHit([x,1.67,21],[0,-1,0],2)
     near(top?.[1],.78,.04,'stone bollard height')
-    assert(!app.valid(Math.max(-90,x),21),'walked through bollard')
+    assert(!app.valid(x,21),'walked through bollard')
   }
-  assert(!app.valid(-87.1,26.5),'walked through lane lamp')
-  const post=app.linkHit([-74.96,1.67,-.79],[-8.99,-1.2,21.79],24)
+  assert(!app.valid(-93.6,26.5),'walked through lane lamp')
+  const post=app.linkHit([-78,1.67,-.79],[-9.6,-1.2,21.79],26)
   near(post?.[2],20.83,.08,'step return masks the second bollard')
-  assert.equal(app.linkHit([-88.4,1.67,17],[0,0,1],28),undefined,'blocked museum lane')
+  assert.equal(app.linkHit([-92.05,1.67,17],[0,0,1],28),undefined,'blocked museum lane')
 })
 trip('Museum lane / square, Stormbroen and Stormgade landing', [
   [-88.31,39.5],[-88.31,55,'Bertel Thorvaldsens Plads'],
   [-87.4,85,'Bertel Thorvaldsens Plads'],[-110,85],[-110,141],
-  [-101,161],[-101,193,'Vindebrogade'],[-101,211,'Stormbroen'],[-101,233,'Stormgade'],
+  [-101,161],[-101,193,'Vindebrogade'],[-101,211,'Stormbroen',.046],[-101,233,'Stormbroen',.046],[-101,237,'Stormgade'],
 ].map(outside),()=>{
-  for(const [x,z] of [[-94,118],[-110,51],[-112,211],[-91,211],[-102,236]])
+  for(const [x,z] of [[-100.96,123.89],[-110,51],[-112,211],[-84,211],[-102,243]])
     assert(!app.valid(x,z),'crossed basin, steps, parapet or outer boundary')
   for(const [x,z] of [[-150,61],[-142,100],[-124,159],[-120,198]]){
     assert(!app.valid(x,z),'walked onto the canal')
     near(app.linkHit([x,1.67,z],[0,-1,0],5)?.[1],-1.9,.02,'paving across canal')
   }
-  assert(!app.linkHit([-102,1.67,205],[0,0,1],90),'closed Stormgade sightline')
+  assert(!app.linkHit([-94,1.67,205],[0,0,1],90),'closed Stormgade sightline')
 })
 trip('Slotspladsen / chapel approach and return',
-  [[0,-94],[-15,-92],[-72,-92],[-76.22,-102.66],[-89,-102.66]].map(outside))
+  [[0,-94],[-15,-92],[-76.22,-92],[-76.22,-102.66],[-89,-102.66]].map(outside))
 test('Slotspladsen / walking shoulders follow the street and relocated pedestal',()=>{
   app.visit(0)
   assert(app.valid(-89,-102.66) && !app.valid(-91,-102.66),'chapel boundary')
@@ -1669,54 +1676,56 @@ test('Slotspladsen / walking shoulders follow the street and relocated pedestal'
 checkWaterfront(test,app,near)
 test('Rigsdagsgården: clear lanes, split arcade and recessed door',()=>{
   app.visit(0)
-  for(const x of [58.6,64.18,66.82,80.98,87.4])
-    assert.equal(app.linkHit([x,1.67,35],[0,0,1],9),undefined,`blocked gallery lane ${x}`)
-  const door=app.linkHit([73.42,2.48,38],[0,0,1],6)
-  assert(door && door[2]>41.5 && door[2]<42.5,'missing door behind the landing')
-  const pier=app.linkHit([65.2,1.67,38],[0,0,1],6)
-  assert(pier && pier[2]>41 && pier[2]<42,'missing support between low arches')
+  for(const x of [61.9,67.88,70.52,85.48,92.3])
+    assert.equal(app.linkHit([x,2.48,31],[0,0,1],11),undefined,`blocked gallery lane ${x}`)
+  const door=app.linkHit([77.1,2.48,33],[0,0,1],6)
+  assert(door && door[2]>37.5 && door[2]<38.5,'missing door behind the landing')
+  const pier=app.linkHit([68.9,1.67,33],[0,0,1],6)
+  assert(pier && pier[2]>36.8 && pier[2]<37.8,'missing support between low arches')
 })
+const galleryDiagonal=[[92.34,29.32],[67.76,28.72,null,.81],[67.367,45.283]].map(outside)
+trip('mapped gallery diagonal / road to Ridebanen',galleryDiagonal)
+trip('mapped gallery diagonal / Ridebanen to road',[...galleryDiagonal].reverse())
 trip('outer arches and the stepped gallery',
-  [[73,44],[58.6,44],[58.6,36],[87.4,36],[87.4,44],[80.98,44],
-   [80.98,39,null,.81],[80.98,36],[73.42,36],[73.42,40.34,null,.81]].map(outside))
-for(const x of [64.18,66.82])
-  trip(`low gallery arch at ${x}`,[[x,36],[x,39,null,.81],[x,44]].map(outside))
+  [[73,44],[61.9,44],[61.9,24.5],[92.3,24.5],[92.3,44],[85.48,44],
+   [85.48,34,null,.81],[85.48,29,null,.81],[77.1,29,null,.81],[77.1,36.8,null,.81]].map(outside))
+for(const x of [67.88,70.52])
+  trip(`low gallery arch at ${x}`,[[x,24.5],[x,32,null,.81],[x,44]].map(outside))
 trip('Tøjhusgade / beyond the archive and back through the stepped wicket',
-  [[90.9,32,8,.115],[87.4,32,8],[87.4,36,8],[87.4,41.25,8],
-   [87.4,44,'Tøjhusgade'],[87.4,78,'Tøjhusgade'],
-   [87.4,109,'Tøjhusgade'],[80.98,109,'Tøjhusgade'],
-   [80.98,44,'Tøjhusgade'],[80.98,39,null,.81],[80.98,36,8]].map(outside),()=>{
-    for(const x of [79.46,92])assert(!app.valid(x,85),'walked through street wall')
-    assert(app.valid(87.4,112),'short of the crossing')
-    assert(!app.valid(87.4,112.1),'past the pedestrian route')
-    for(const x of [84.46,86.02,88.18,89.7])assert(!app.valid(x,46.6),'walked through bollard')
+  [[96.1,24.5,8,.115],[92.3,24.5,8],[92.3,32,8],[92.3,37,8],
+   [92.3,44,'Tøjhusgade'],[92.3,78,'Tøjhusgade'],
+   [92.3,109,'Tøjhusgade'],[86.2,109,'Tøjhusgade'],
+   [86.2,44,'Tøjhusgade'],[85.48,44,'Tøjhusgade'],[85.48,34,8,.81],[85.48,29,8,.81]].map(outside),()=>{
+    for(const x of [84.46,97])assert(!app.valid(x,85),'walked through street wall')
+    assert(app.valid(92.3,112),'short of the crossing')
+    assert(!app.valid(92.3,112.1),'past the pedestrian route')
+    for(const x of [88.61,89.49,94.71,95.59])assert(!app.valid(x,46.6),'walked through bollard')
   })
 trip('Rigsdagsgården / walk behind the archive lamps',
-  [[90.9,-51,8,.115],[90.9,23.44,8,.115],[90.9,32,8,.115]].map(outside),()=>{
-    for(let i=0;i<9;i++)assert(!app.valid(89.82,23.44-10*i),'walked through lantern')
-    assert(!app.valid(90.65,33.44),'walked through corner lamp')
-    assert(!app.valid(91.7,23.44),'too close to the archive wall')
+  [[96.1,-49,8,.115],[96.1,-3.765,8],[96.1,20.44,8,.115],[96.1,25,8,.115]].map(outside),()=>{
+    for(const z of [-49,-41,-33,-25,-17,-9,1,11,20.44])assert(!app.valid(95.03,z),'walked through lantern')
+    assert(!app.valid(96.9,20.44),'too close to the archive wall')
   })
 test('Rigsdagsgården / raised flags, lantern and open views along both street routes',()=>{
   app.visit(8)
-  const lamp=[90.9,1.785,23.44]
+  const lamp=[96.1,1.785,20.44]
   near(app.linkHit(lamp,[0,-1,0],2)?.[1],.115,.005,'archive paving')
-  near(app.linkHit(lamp,[-1,0,0],2)?.[0],89.82,.12,'lamp post')
-  assert.equal(app.linkHit([90.9,1.785,-51],[0,0,1],83),undefined,'blocked archive walk')
-  assert.equal(app.linkHit([87.4,1.67,36],[0,0,1],73),undefined,'blocked outer arch')
-  assert.equal(app.linkHit([80.98,1.67,109],[0,0,-1],67),undefined,'blocked return walk')
-  assert.equal(app.linkHit([80.98,2.48,39],[0,0,1],4),undefined,'low wicket lintel')
+  near(app.linkHit(lamp,[-1,0,0],2)?.[0],95.03,.12,'lamp post')
+  assert.equal(app.linkHit([96.1,1.785,-49],[0,0,1],74),undefined,'blocked archive walk')
+  assert.equal(app.linkHit([92.3,1.67,32],[0,0,1],77),undefined,'blocked outer arch')
+  assert.equal(app.linkHit([86.2,1.67,109],[0,0,-1],67),undefined,'blocked return walk')
+  assert.equal(app.linkHit([85.48,2.48,34],[0,0,1],6),undefined,'low wicket lintel')
 })
 trip('Rigsdagsgården corner passage to Slotspladsen',
-  [[56.4,-62.7,8],[55.96,-67.75],[55.96,-77.25],[56.6,-82,6]].map(outside))
-for(const x of [55.55,56.37])
+  [[61.4,-59,8],[61.4,-67.75],[61.4,-74],[61.4,-82,6]].map(outside))
+for(const x of [60.99,61.81])
   trip(`pedestrian passage lane ${x}`,[[x,-65,8],[x,-81,6]].map(outside))
 test('corner passage keeps both returns and the other end door solid',()=>{
   app.visit(0)
-  for(const x of [55,57,59.09,89.9])for(const z of [-67.75,-77.25])
+  for(const x of [60.44,62.36,64.53,95.11])for(const z of [-67.75,-72.25])
     assert(!app.valid(x,z),`open wall at ${x}, ${z}`)
 })
-trip('Slotspladsen to parliament entrance',[[73,-90],[73,-38],[73,-18.5]].map(outside).concat(foyer))
+trip('Slotspladsen to parliament entrance',[[78.78,-90],[78.78,-38],[78.78,-17.36]].map(outside).concat(foyer))
 test('Kongeporten opens on approach and closes after exit',()=>{
   app.visit(1)
   assert(step().gate<.2, 'gate stayed open')
@@ -1727,16 +1736,17 @@ test('Kongeporten opens on approach and closes after exit',()=>{
 })
 trip('Marble bridge center',[[0,119],[0,181],[0,219,7],[0,233,7]].map(outside))
 for (const side of [-1,1]) {
-  const arc = end => Array.from({length:25},(_,i)=>{
-    const a=i*Math.PI/48, r=3.05-(end<0?.2:0)*Math.sin(a)**2
-    return [side*(7.74-r*Math.cos(a)),211+end*(11+r*Math.sin(a)),null,.077]
-  })
-  trip(`raised bridge footway ${side}`,[[side*11,230],[side*11,225.05,null,.077],
-    ...arc(1).reverse(),...arc(-1),[side*11,197.15,null,.077],[side*11,190,null,.077],
-    [side*11,177],[0,171],[0,119]].map(outside))
+  const axis=side<0?-7.8:7.43, rear=side<0?200.67:200.5
+  const flag=side<0?-6.65:6.23
+  trip(`raised bridge footway ${side}`,[
+    [side*12,236],[side*12,232.85,null,.077],[side*11,232,null,.077],
+    [side*9.5,232,null,.077],[side*7.9,231.5,null,.077],
+    [flag,229,null,.077],[flag,208,null,.077],[axis,203,null,.10],
+    [axis,rear,null,.18],[axis,196,null,.18],[axis,193],[axis,177],[0,171],[0,119]
+  ].map(outside))
   trip(`Kongeporten raised aisle ${side} / around the stair cheeks`,[
     [side*4,-74,null,.145],[side*4,-65.7,null,.145],[side*1.6,-65.7],
-    [side*1.6,-51.5],[side*4,-51.5,null,.145],[side*4,-46,null,.145]
+    [side*1.6,-51.5],[side*4,-51.5,null,.145],[side*4,-48,null,.145]
   ].map(outside),()=>assert(!app.valid(side*4,-60.52),'walked through a stair cheek'))
   trip(`Kongeporten edge ${side}`,[[side*1.6,-85],[side*1.6,-35]].map(outside))
 }
@@ -1805,9 +1815,9 @@ test('Kongeporten and courtyard / solid columns and projecting sill bars',()=>{
   for(const side of [-1,1]){
     for(const x of [3.05,3.98])assert(!app.valid(side*x,-80.12))
     assert(!app.valid(side*7.04,-79.06))
-    assert(!app.valid(side*14.55,-49.37))
+    assert(!app.valid(side*16.7,-50.83))
   }
-  assert(!app.valid(30.37,-33.08))
+  assert(!app.valid(33.63,-33.67))
   assert(app.valid(0,-80.12))
 })
 
@@ -1819,20 +1829,20 @@ test('Marmorbroen / climb and descend both city-bank returns without a recessed 
   out.traverseVisible(mesh=>{
     if(!mesh.isMesh||mesh.material.transparent||!mesh.material.visible)return
     const box=new T.Box3().setFromObject(mesh)
-    if(box.max.z>=225&&box.min.z<=227&&box.min.y<.2&&box.max.y>=0)faces.push(mesh)
+    if(box.max.z>=232&&box.min.z<=234&&box.min.y<.2&&box.max.y>=0)faces.push(mesh)
   })
-  for(const x of [-13,-10,-8.6,8.6,10,13]){
+  for(const x of [-13,-12,-11,10.5,12,13]){
     // The stone beneath each footfall should rise continuously, including
     // the joint where the top step used to drop back to the paving.
     let previous=0
-    for(const z of [226.65,226.34,226.10,225.95]){
+    for(const z of [233.56,233.25,233.01,232.86]){
       ray.ray.origin.set(x,.2,z)
       const height=ray.intersectObjects(faces,false)[0]?.point.y
       assert(height>=previous-.001&&height<.1,`Unexpected drop or obstruction at ${x}, ${z}`)
       previous=height
     }
     assert(previous>.07)
-    app.seed(x,228.7)
+    app.seed(x,235.61)
     for(const heading of [0,Math.PI]){
       app.face(heading)
       down('KeyW')
@@ -1843,7 +1853,7 @@ test('Marmorbroen / climb and descend both city-bank returns without a recessed 
           near(s.x,x,.001,'sideways deflection')
         }
       }finally{up('KeyW')}
-      near(state().z,heading?228.7:225.075,.05,'bridge approach')
+      near(state().z,heading?235.61:231.985,.05,'bridge approach')
     }
   }
 })
@@ -1863,8 +1873,8 @@ test('steering into a bridge rail, carriageway wall or stair cheek keeps forward
     assert(start.z-state().z>speed*.6*.42,'stalled against the barrier')
   }
   app.visit(0)
-  app.seed(4.99,214)
-  along(5,1)
+  app.seed(6.96,214)
+  along(7.01,1)
   app.seed(-5.04,-68)
   along(-5.05,-1)
   app.visit(10)

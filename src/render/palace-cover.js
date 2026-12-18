@@ -1,20 +1,23 @@
+import {range,entryZ,courtZ} from '../exterior/palace-plan.js'
 // Inset sections of opaque backing in exterior/palace.js (courtRange,
-// westRangeBacking and the return wings). Never span a door or arch.
+// frontRange and the return wings). Never span a door or arch.
 // [west, east, north, south, bottom, top] in world coordinates.
-export const backings=[
- [53.5,54.5,-50,-25.5,0,25],
- [53.5,54.5,-11.5,9,0,25],
- [-54.5,-31,-50,9,8.08,25]
-]
+export const backings=[]
 for(const side of [-1,1]){
- const range=(x1,x2,z1,z2,b=0,t=25)=>{
-  backings.push([side<0?-x2:x1,side<0?-x1:x2,z1,z2,b,t])
+ const {outer,inner,waist,shoulder,start,end,rear}=range(side)
+ function wall(a,b,z0,z1,bottom=0,top=25){
+  backings.push([Math.min(a,b),Math.max(a,b),z0,z1,bottom,top])
  }
- range(7.5,54.5,-78.5,-50,8.08)
- range(7.5,54.5,-78.5,-77.5,0,8.08)
- range(53.5,54.5,-77.5,-51,0,8.08)
- range(26.5,54.5,9,41)
- range(18.38,26.5,9,26.3,0,22.3)
+ wall(side*7.5,outer,-78.5,courtZ,8.08)
+ wall(side*7.5,outer,-78.5,-77.5,0,8.08)
+ wall(outer-side,outer,-77.5,courtZ-1,0,8.08)
+ wall(shoulder,outer,start,rear)
+ wall(waist+side*.38,shoulder,start,end,0,22.3)
+ if(side<0)wall(outer,inner,courtZ,start,8.08)
+ else{
+  wall(outer-1,outer,courtZ,entryZ-7)
+  wall(outer-1,outer,entryZ+7,start)
+ }
 }
 
 // Each wall casts a cone from the eye. A box must be beyond the

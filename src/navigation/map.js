@@ -1,10 +1,13 @@
+import {stormPlace} from '../city/southern-spans.js'
 import {onStableWalk} from '../ridebanen/stable-plan.js'
-import {onMuseumSquare} from '../city/museum-square.js'
+import {onMuseumSquare,onVindebrogade} from '../city/museum-square.js'
 import {boxPlan,boxMap} from '../chamber/box-seats.js'
 import {folketingZ,landstingZ} from '../vandrehallen/landing-plan.js'
 import {approaches,stairFlights,stairRun,wideSteps} from './elevation.js'
 import {royalPlans,royalMap} from './royal-map.js'
-import {westAxis} from '../city/west-approach.js'
+import {inChapel} from '../city/slotskirke-plan.js'
+import {eastLink,westLink,archiveWidth,proviant} from '../exterior/palace-links.js'
+import {innerW,outerE,outerW,entryZ,guardTie,towerZ,foyerTie} from '../exterior/palace-plan.js'
 import {outsideMap} from '../map.js'
 import {onToejhusgade} from '../exterior/toejhusgade.js'
 import {byLawCase,lawCase} from '../vandrehallen/constitution.js'
@@ -60,32 +63,40 @@ function walkLayer(){
  return walkState.upper?'upper':'ground'
 }
 function groundsPlace(x,z){
- if(onStableWalk(x,z)&&Math.abs(x)>=59)return 34
+ if(onStableWalk(x,z)&&x>=60.9)return 34
  if(!onMuseumSquare(x,z))return palacePlace(x,z)
- if(z>=224)return 'Stormgade'
- if(z>=198)return 'Stormbroen'
- if(x< -130+.25*(z-55))return 'Vindebrogade'
+ const crossing=stormPlace(x,z)
+ if(crossing)return crossing
+ if(onVindebrogade(x,z))return 'Vindebrogade'
  return 'Bertel Thorvaldsens Plads'
 }
 function palacePlace(x,z){
  if(z>195)return 7
- if(Math.abs(Math.abs(x)-73)<6&&Math.abs(z+72.5)<7)return 19
- if(Math.abs(x+106)<=13.5&&Math.abs(z+48.5)<=32)return 'Christiansborg Slotskirke'
+ if(inChapel(x,z))return 'Christiansborg Slotskirke'
  if(z< -78.5)return 6
+ const front=frontCourt(x,z)
+ if(front)return front
  if(onToejhusgade(x,z))return 'Tøjhusgade'
  return sideCourt(x,z)??centralGrounds(x,z)
 }
+function frontCourt(x,z){
+ const link=x<0?westLink:eastLink
+ if(x<link.left||x>link.right)return
+ if(z<link.front)return 6
+ if(z<=link.rear&&Math.abs(x-link.axis)<=link.radius)return 19
+}
 function sideCourt(x,z){
  // Keep the east court label through the arch, up to the street.
- if(z>(x>0?41.55:41))return
- if(x>=92&&x<=106)return 'Rigsarkivet'
- if(Math.abs(x-54.5)<1&&Math.abs(z+18.5)<1.6)return 9
- if(x>=54.5)return 8
- if(x<=-54.5)return 27
+ if(z>41)return
+ if(x>=eastLink.right&&x<=eastLink.right+archiveWidth)
+  return Math.abs(z-proviant.z)<=proviant.r?'Proviantpassagen':'Rigsarkivet'
+ if(Math.abs(x-outerE)<1&&Math.abs(z-entryZ)<1.6)return 9
+ if(x>=outerE)return 8
+ if(x<=outerW)return 27
 }
 function centralGrounds(x,z){
- if(x>=-31&&x<=-20&&Math.abs(z-westAxis)<4.5)return 'Dronningeporten'
- if(z<=25)return z< -42?16:1
+ if(x>=innerW&&x<=-20&&Math.abs(z-guardTie.z)<4.5)return 'Dronningeporten'
+ if(z<=25)return z<towerZ?16:1
  if(Math.hypot(x,z-61)<10)return 17
  if(Math.hypot(x,z-104)<8)return 18
  return 0
@@ -320,17 +331,18 @@ function parliamentaryMap(layer,projection){
      <path fill="#efdcc2" d="M34.55 -61H47.45V-62.35H34.55Z"/>
      <path stroke-width=".15" d="${entryEdges.map(edge=>'M38.3 '+edge+'h5.4').join(' ')}"/>
      <path stroke="#fffdf7" stroke-width=".95" d="M39.6 -61H42.4M36.8 -41H38.8M43.1 -41H44M47 -11.5H49M54.5 -20V-17"/>
+     <path d="M${foyerTie.x} ${foyerTie.z-1.5}L${outerE} ${entryZ-1.5}v3L${foyerTie.x} ${foyerTie.z+1.5}"/>
      <path stroke="#518073" stroke-width="4.8" stroke-dasharray=".75 .6" d="M37.5 -74.5V-69.7M44.5 -74.5V-69.7M37.5 -68.3V-65M44.5 -68.3V-65"/>
      <path d="M46.8 -25.5V-25.9H45.2V-29.8H54.3V-25.9H49.2V-25.5" stroke="#885925" fill="#f3cf86"/>
      <path d="M47.08 -27.85H52.83" stroke="#885925" stroke-width="3.9" stroke-dasharray=".12 .38"/>
      <path d="M39 -11.5V-10H43V-11.5" fill="#fffdf7"/>
      ${lift}${sideStair}${stairs}
      <path d="M47 -25.5H49" stroke="#fffdf7" stroke-width=".95"/>
-     <path fill="#006758" stroke="none" d="M54.5 -19.2H51V-20.6L48 -18.5L51 -16.4V-17.8H54.5Z"/>`
+     <path fill="#006758" stroke="none" d="M${outerE} ${entryZ-.7}L54.5 -19.2H51V-20.6L48 -18.5L51 -16.4V-17.8H54.5L${outerE} ${entryZ+.7}Z"/>`
     labels=[[12,14,'Snapstinget',21,39.7,31],[37,14,'Hovedtrappen',23,39,-2],[47,6,'Forhallen',17,34,-18.5,'51 7.4'],
             [70,6,'Paternoster',21.5,20.1,-60.05,'81 5'],[95.5,6,'Fællessalen',22,30,-69],
             [13,6,'Restaurant',18,24,18.7,'23 6.5'],
-            [20,46,'Sidegang (skitse)',32,53.3,-9.25],[47,46,'Indgang',15.6,54.5,-18.5],
+            [17.5,46,'Sidegang (skitse)',30,53.3,-9.25],[42.5,46,'Indgang',14,outerE,entryZ,'50.5 44.5'],
             [69,46,'Trappe til logen',24,54.3,-27.85],[89,46,'Foyer',11,45,-56]]
    }
 

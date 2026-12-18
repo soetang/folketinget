@@ -8,12 +8,16 @@ const P=Math.PI
 // Prins Jørgens Gård. The five doors look across Bertel Thorvaldsens Plads (+Z).
 // Commons: Thorvaldsens Museum back 01, Murfrisen mod kanalen, Facade af
 // Thorvaldens Museum, Museo Thorvaldsen cortile 01, and aerial view26.
-const X=-110.25,half=17.75,back=-15.5,front=49.5,wing=39,H=13.65,F=14.55
+// Rectified wall lines, not eaves. Outer 25451038 and court 176142680
+// (© OpenStreetMap contributors, ODbL) have different centres.
+const X=-117.675,width=37.75,half=width/2,back=-12.62,front=54.96
+const mid=(back+front)/2,length=front-back,wing=front-10.5,H=13.65,F=14.55
+const courtX=-117.94,courtZ=20.12,courtWidth=14.8,courtLength=32.68
 const chalk=0xeee4d0,lead=0x494848,cut=0xab9981,stone=0x776a5d
 
 export function buildThorvaldsensMuseum(geometry,{block}){
-  block(X,17,35.9,65.2)
-  block(X,front+1.55,35.5,3.1)
+  block(X,mid,width+.4,length+.2)
+  block(X,front+1.55,width,3.1)
   const wall=museumWallBuilder(geometry)
   buildSideGalleries(wall,geometry.box)
   buildRearFacade(wall,geometry.box)
@@ -312,8 +316,8 @@ function wallCourses(w,h,open,step,flat){
   for(let i=1;i<ys.length;i++){
     const b=ys[i-1],t=ys[i];let l=-w/2
     if(step&&b>=H){
-      if(step>0)flat(-w/2,-22,b,t)
-      else flat(22,w/2,b,t)
+      if(step>0)flat(-w/2,mid-wing,b,t)
+      else flat(wing-mid,w/2,b,t)
       continue
     }
     for(const [u,y,a,r] of open)if(b>=y&&t<=y+r){flat(l,u-a/2,b,t);l=u+a/2}
@@ -322,24 +326,25 @@ function wallCourses(w,h,open,step,flat){
 }
 
 function buildSideGalleries(wall,box){
-  const pitch=4.78,first=back+3.46
+  const first=back+3.46,pitch=(wing-3.24-first)/10
   for(const s of [-1,1]){
     const x=X+s*half
     const canal=s<0
-    wall(x,17,s*P/2,65,F,canal?2048:3072,({base,frieze,procession,cargo,pair,rect,crown,ivory,clay})=>{
+    wall(x,mid,s*P/2,length,F,canal?2048:3072,({base,frieze,procession,cargo,pair,rect,crown,ivory,clay})=>{
       base()
       for(let i=0;i<11;i++){
-        const u=s*(17-first-i*pitch)
+        const u=s*(mid-first-i*pitch)
         const door=s>0&&i===10
         if(canal)frieze(u,i,true)
         else if(!door)procession(u,i)
         pair(u,false,door)
       }
-      if(s>0)cargo(31.19)
-      for(const [u,k] of [[24.9,2],[29.3,5]])frieze(-s*u,k,canal)
-      for(let i=0;i<2;i++)rect(clay,-s*(22.68+i*9.15),1.2,1.26,12.13)
-      for(let i=0;i<=6;i++)rect(ivory,-s*(23.3+i*1.315),4.34,.04,7.19)
-      crown(-s*27.25,10.5)
+      if(s>0)cargo(length/2-1.31)
+      const start=wing-mid
+      for(const [u,k] of [[2.9,2],[7.3,5]])frieze(-s*(start+u),k,canal)
+      for(let i=0;i<2;i++)rect(clay,-s*(start+.68+i*9.15),1.2,1.26,12.13)
+      for(let i=0;i<=6;i++)rect(ivory,-s*(start+1.3+i*1.315),4.34,.04,7.19)
+      crown(-s*(start+5.25),10.5)
     },s)
     for(const z of [back+.09,first+5.5*pitch,wing-.18])box(lead,x+s*.087,6.53,z,.18,13.06,.17)
     for(let i=0;i<11;i++){
@@ -354,10 +359,10 @@ function buildSideGalleries(wall,box){
 }
 
 function buildRearFacade(wall,box){
-  wall(X,back,P,35.5,H,1024,({base,rect,ivory,frieze,frame,open})=>{
+  wall(X,back,P,width,H,1024,({base,rect,ivory,frieze,frame,open})=>{
     base()
     // The chapel return has two rows of fine ruled panels and a dark plinth.
-    rect('#473d36',0,.77,35.5,.45)
+    rect('#473d36',0,.77,width,.45)
     for(const j of [-3,-2,-1,1,2,3])frieze(j*4.8,j+3,false)
     for(let j=-8;j<=8;j++){
       rect(ivory,j*2.08,8.18,.047,4.54)
@@ -374,39 +379,41 @@ function buildRearFacade(wall,box){
     open.push([0,.56,3.59,8.56,.31])
   })
   for(const [y,h,d,m] of [[8.14,.12,.19,chalk],[8.29,.16,.29,cut],[12.92,.17,.37,cut],
-    [13.17,.23,.56,stone],[13.46,.38,.9,lead]])box(m,X,y,back,35.5+d,h,d)
+    [13.17,.23,.56,stone],[13.46,.38,.9,lead]])box(m,X,y,back,width+d,h,d)
 }
 
 function buildFrontHall(wall,box){
-  wall(X,front,0,35.5,F,1024,({portal,crown})=>{
-    for(let i=-2;i<=2;i++)portal(i*6.37)
-    crown(0,35.5)
+  const pitch=(width-3.65)/5
+  wall(X,front,0,width,F,1024,({portal,crown})=>{
+    for(let i=-2;i<=2;i++)portal(i*pitch)
+    crown(0,width)
   })
-  for(let i=0;i<6;i++)box(stone,X,.093*(i+1),front+1.5-i*.218,35.5-i*.63,.186*(i+1),3.1-i*.436)
+  for(let i=0;i<6;i++)box(stone,X,.093*(i+1),front+1.5-i*.218,width-i*.63,.186*(i+1),3.1-i*.436)
   for(let i=-2;i<=2;i++){
-    const u=X+i*6.37
+    const u=X+i*pitch
     box(chalk,u,11.29,front+.075,5.77,.16,.23)
     box(cut,u,6.94,front-.19,3.13,.14,.56)
   }
   for(const s of [-1,1]){
-    box(0xc1803c,X+s*16.98,6.32,front+.046,1.49,10.8,.24)
-    for(const [y,h] of [[.84,.54],[1.27,.28],[11.28,.6]])box(cut,X+s*16.98,y,front+.15,1.71,h,.49)
+    box(0xc1803c,X+s*(half-.77),6.32,front+.046,1.49,10.8,.24)
+    for(const [y,h] of [[.84,.54],[1.27,.28],[11.28,.6]])box(cut,X+s*(half-.77),y,front+.15,1.71,h,.49)
   }
   for(const [y,h,d,m] of [[11.7,.15,.23,cut],[13.03,.092,.35,chalk],[13.56,.19,.5,stone],[13.84,.31,.81,cut],[14.43,.24,1.05,lead]]){
-    box(m,X,y,front,35.5+d,h,d)
+    box(m,X,y,front,width+d,h,d)
     for(const s of [-1,1])box(m,X+s*half,y,(front+wing)/2,d,h,front-wing)
   }
 }
 
 // Internal galleries, green end doors, paved court and Thorvaldsen's ivy grave.
 function buildCourtyard(wall,box){
-  const galleryWall=wall(X-7.25,17.25,P/2,32.5,H,896,({pair,rect})=>{
-    rect('#937960',0,0,32.5,8.32)
+  const left=courtX-courtWidth/2,right=courtX+courtWidth/2
+  const galleryWall=wall(left,courtZ,P/2,courtLength,H,896,({pair,rect})=>{
+    rect('#937960',0,0,courtLength,8.32)
     for(let j=-3;j<=3;j++)pair(j*4.61,true)
   })
-  galleryWall(X+7.25,17.25,-P/2)
-  const endWall=wall(X,1,0,14.5,H,448,({rect,portal,line})=>{
-    rect('#ae9678',0,0,14.5,7.56)
+  galleryWall(right,courtZ,-P/2)
+  const endWall=wall(courtX,courtZ-courtLength/2,0,courtWidth,H,448,({rect,portal,line})=>{
+    rect('#ae9678',0,0,courtWidth,7.56)
     for(const s of [-1,1]){
       const u=s*5.22
       line('#808453',.19,u,1,u+.42,7,u,10.6)
@@ -414,14 +421,14 @@ function buildCourtyard(wall,box){
     }
     portal(0,true)
   })
-  endWall(X,33.5,P)
-  box(cut,X,.55,17.25,14.52,1.1,32.52)
-  box(stone,X,1.11,17.25,4.4,.052,32.49)
-  box(lead,X,1.21,17.25,2.3,.19,4.35)
-  box(0x536132,X,1.4,17.25,2.06,.26,4.1)
+  endWall(courtX,courtZ+courtLength/2,P)
+  box(cut,courtX,.55,courtZ,courtWidth+.02,1.1,courtLength+.02)
+  box(stone,courtX,1.11,courtZ,4.4,.052,courtLength-.01)
+  box(lead,courtX,1.21,courtZ,2.3,.19,4.35)
+  box(0x536132,courtX,1.4,courtZ,2.06,.26,4.1)
   for(const s of [-1,1]){
-    for(const y of [8.21,13.48])box(cut,X+s*7.25,y,17.25,.42,.25,32.5)
-    box(lead,X,13.52,17.25+s*16.25,14.5,.26,.45)
+    for(const y of [8.21,13.48])box(cut,courtX+s*courtWidth/2,y,courtZ,.42,.25,courtLength)
+    box(lead,courtX,13.52,courtZ+s*courtLength/2,courtWidth,.26,.45)
   }
 }
 
@@ -440,7 +447,10 @@ function buildRoof({paint,obj,box}){
   const sheet=new T.MeshStandardMaterial({map:seam,roughness:.72})
   const pos=[],uv=[],index=[]
   const ring=(w,y,a,b)=>[[-w,y,a],[-w,y,b],[w,y,b],[w,y,a]]
-  const outside=ring(half,H,back,front),crest=ring(12.5,15.6,-7.25,44.25),inside=ring(7.25,H,1,33.5)
+  const outside=ring(half,H,back,front)
+  const inside=ring(courtWidth/2,H,courtZ-courtLength/2,courtZ+courtLength/2)
+  for(const p of inside)p[0]+=courtX-X
+  const crest=outside.map(([x,,z],i)=>[(x+inside[i][0])/2,15.6,(z+inside[i][2])/2])
   for(const [a,b] of [[outside,crest],[crest,inside]])for(let j=0;j<4;j++){
     const k=(j+1)%4,v=pos.length/3
     for(const p of [a[j],a[k],b[k],b[j]]){
@@ -452,12 +462,12 @@ function buildRoof({paint,obj,box}){
   g.setIndex(index);g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals()
   obj(g,sheet,X,0,0,1,1,1)
-  box(lead,X,14.07,front-1.33,35.42,.94,2.58)
+  box(lead,X,14.07,front-1.33,width-.08,.94,2.58)
   for(const s of [-1,1]){
-    box(lead,X+s*16.43,14.07,42.92,2.57,.94,7.84)
-    for(const z of [-2,7,16,25,34]){
-      box(cut,X+s*14.37,15.22,z,.45,.91,.51)
-      box(lead,X+s*14.37,15.71,z,.58,.12,.65)
+    box(lead,X+s*(half-1.32),14.07,wing+3.92,2.57,.94,7.84)
+    for(const dz of [-18,-9,0,9,18]){
+      box(cut,X+s*(half-3.38),15.22,courtZ+dz,.45,.91,.51)
+      box(lead,X+s*(half-3.38),15.71,courtZ+dz,.58,.12,.65)
     }
   }
 }
@@ -465,14 +475,15 @@ function buildRoof({paint,obj,box}){
 // Bissen's winged Victory and four horses. Reuse two low-poly primitives.
 function buildQuadriga({obj,box}){
   const verdigris=0x508078,body=new T.SphereGeometry(1,7,5),limb=new T.CylinderGeometry(.76,1,1,6)
-  box(stone,X,14.93,47.48,6.85,.88,3.98)
-  box(cut,X,15.61,47.47,4.62,.65,3.74)
-  box(lead,X,15.98,47.47,4.83,.12,3.86)
-  const mass=(u,y,v,a,b,c,p=0,q=0)=>obj(body,verdigris,X+u,16.04+y,47.47+v,a,b,c,0,p,q)
+  const zBase=front-2.03
+  box(stone,X,14.93,zBase+.01,6.85,.88,3.98)
+  box(cut,X,15.61,zBase,4.62,.65,3.74)
+  box(lead,X,15.98,zBase,4.83,.12,3.86)
+  const mass=(u,y,v,a,b,c,p=0,q=0)=>obj(body,verdigris,X+u,16.04+y,zBase+v,a,b,c,0,p,q)
   const bar=(u,y,v,x,h,z,r)=>{
     const axis=new T.Vector3(x-u,h-y,z-v),len=axis.length()
     const e=new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize()),'YXZ')
-    obj(limb,verdigris,X+(u+x)/2,16.04+(y+h)/2,47.47+(v+z)/2,r,len,r,e.y,e.x,e.z)
+    obj(limb,verdigris,X+(u+x)/2,16.04+(y+h)/2,zBase+(v+z)/2,r,len,r,e.y,e.x,e.z)
   }
 
   for(const u of [-1.57,-.52,.52,1.57]){

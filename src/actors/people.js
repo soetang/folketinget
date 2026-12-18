@@ -1,3 +1,4 @@
+import {westLink,eastLink} from '../exterior/palace-links.js'
 import * as T from 'three'
 import {groundFloor} from '../navigation/assembly.js'
 import {approachRest} from '../navigation/elevation.js'
@@ -905,11 +906,11 @@ function placePeople(person,{out,raisedWalk,hall,interior,ground}){
     person(raisedWalk,.96*a,-60,reverse,16)
     // Slotskirke and archive links have different axes and depths.
     if(a<0){
-      person(out,-73.5,-74,P,12)
+      person(out,westLink.axis,westLink.front-.5,P,12)
       person(raisedWalk,-69,-15,-.09,19)
     }else{
-      person(out,73,-69,0,18)
-      person(out,69,-15,P,19)
+      person(out,eastLink.axis,eastLink.z,0,18)
+      person(out,75.5,-15,P,19)
     }
     person(hall,11.67*a,3,0,4)
     person(hall,4*a,9.7,a*1.57,2)

@@ -1,12 +1,13 @@
+import {innerE} from './palace-plan.js'
 import * as T from 'three'
 
 // P-10: the flag course runs outside the two lamp feet. The transverse
 // edge is on the tower side; the walk continues to the pavilion return.
-export const eastEntry={axis:-18.5,edge:23.8,start:-24.8,end:-1,rise:.12,lampOffset:3.35}
+export const eastEntry={axis:-18.5,edge:innerE-7.2,start:-24.8,end:-1,rise:.12,lampOffset:3.35}
 
 export function eastWalkHeight(x,z){
   const {edge,start,end,rise}=eastEntry
-  return x>=edge&&x<=31&&z>=start&&z<=end?rise:0
+  return x>=edge&&x<=innerE&&z>=start&&z<=end?rise:0
 }
 
 // Local u runs along the facade, v projects into the court. P-11 shows

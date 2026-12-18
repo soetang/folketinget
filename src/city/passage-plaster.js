@@ -15,7 +15,7 @@ export function passagePlaster(paint,render,length,width,kind){
     const image=c.createImageData(w,h),p=image.data
     for(let j=0,i=0;j<h;j++)for(let k=0;k<w;k++,i++){
       const z=Math.abs((k+.5-w/2)/scale),y=width/2+(h/2-j-.5)/scale
-      const end=barrel?Math.min(z,5.98-z)-.18:length/2-z
+      const end=barrel?Math.min(z,length/2-.27-z)-.18:length/2-z
       const edge=Math.max(0,Math.min(end,y,width-y))
       const contact=36/(1+(edge/.078)**2)
       const tone=245+13*grain[i]+22*grit()-contact

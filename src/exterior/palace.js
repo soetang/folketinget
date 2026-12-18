@@ -1,3 +1,6 @@
+import {galleryStart,galleryEnd} from './west-return.js'
+import {westLink,footway} from './palace-links.js'
+import {outerW,outerE,innerW,innerE,courtZ,towerHalf,entryZ,royalZ,range,frontage} from './palace-plan.js'
 import {palaceGlazing} from './palace-glazing.js'
 import {eastEntry,eastSteps} from './east-entry.js'
 import {passageReturn} from '../city/palace-walk.js'
@@ -215,12 +218,12 @@ function facadeFinishes(geometry){
 }
 
 function facesCourt(x,z,t){
-  return (Math.abs(x)===31&&t===-Math.sign(x)*P/2)||(z===-50&&t===0)
+  return ((x===innerW||x===innerE)&&t===-Math.sign(x)*P/2)||(z===courtZ&&t===0)
 }
 function westReturn(x,z,t){
-  if(x!==-54.5||t!==-P/2)return
-  if(z>=19)return 'gallery'
-  if(z>=-73.5&&z<=-61)return 'link'
+  if(x!==outerW||t!==-P/2)return
+  if(z>=galleryStart&&z<=galleryEnd)return 'gallery'
+  if(z>=westLink.front&&z<=westLink.rear)return 'link'
 }
 function bayRows(x,z,t,grand,courtyard,lower){
   // The courtyard ranges have straight lintels and low cellar lights.
@@ -257,13 +260,13 @@ function endRows(grand,low){
 }
 
 const axes=(a,b,n)=>Array.from({length:n},(_,i)=>a+(i+.5)*(b-a)/n)
-// The two faces of Dronningeporten line up (ground plan 94618602).
+// Preserve the inner Dronningeporten axis; the surveyed street mouth is offset.
 // The Folketing entrance opposite has its own axis and bay spacing.
-const royalAxes=[...axes(-50,-27,6),westAxis,...axes(-22,9,6)]
-const parliamentAxes=[...axes(-50,-21,6),-18.5,...axes(-16,9,5)]
+const royalAxes=[...axes(courtZ,westAxis-2.5,6),westAxis,...axes(westAxis+2.5,range(-1).start,6)]
+const parliamentAxes=[...axes(courtZ,-21,6),eastEntry.axis,...axes(-16,range(1).start,5)]
 const courtAxes=k=>k<0?royalAxes:parliamentAxes
 function courtHoodAt(x,z){
-  if(x===-31)return Math.abs(royalAxes.indexOf(z)-6)<=3
+  if(x===innerW)return Math.abs(royalAxes.indexOf(z)-6)<=3
   return Math.abs(z+18.5)<=15
 }
 function balconyPosts(k){
@@ -284,7 +287,7 @@ function bayPane(lo,z,round){
   const k=Math.floor(rand()*4) // one draw per opening, including cellar lights
   // More sky in the low sashes facing the open square than in the court.
   if(z===-78.5&&lo===2.1)return bayGlass[1+k%2]
-  if(z===41&&lo===9.1){
+  if(z>42&&lo===9.1){
     if(!round)return bayGlass[3]
     return k<2?bayGlass[4]:bayGlass[k-2]
   }
@@ -440,7 +443,7 @@ function bay(x,z,w,t,grand,{door,end,lower}={}){
   }
   function cellarLight(){
     // P-06/08/09: the first bay beside each cheek has a blind head.
-    if(x===-31&&Math.abs(royalAxes.indexOf(z)-6)===1){
+    if(x===innerW&&Math.abs(royalAxes.indexOf(z)-6)===1){
       B(mould,0,1.48,.5,2.1,.29,.21)
       for(let i=-1;i<=1;i++)B(stones[8+i],i*.69,1.48,.602,.682,.28,.053)
       return
@@ -454,15 +457,15 @@ function bay(x,z,w,t,grand,{door,end,lower}={}){
     // The sill projects beyond the bars. Return its footprint with the bay.
     footprints.push([x+.58*si,z+.58*co,t?depth:width,t?width:depth])
   }
-  function northCorridor(){return courtyard&&x===31&&z> -45&&z< -21.5}
+  function northCorridor(){return courtyard&&x===innerE&&z> -45&&z< -21.5}
   function stringCourses(){
-    // The south gallery closes the west range from z=19 up to its roof.
+    // The south gallery closes the west range up to its roof.
     const gallery=westReturn(x,z,t)==='gallery'
     const base=lower||gallery?14:door?7.7:0,mid=lower?lower.mid:0
     const corridor=northCorridor()
     for(let [y,h,d,m] of [[.275,.55,.63,mould],[.61,.12,.74,granite],[7.54,.26,.62,mould],[7.87,.4,.8,granite],[8.19,.21,1.14,mould],[8.37,.19,1.27,granite],[24.4,.32,.82,mould],[24.8,.33,1.03,granite],[25.16,.19,1.22,dark]])if(y>base){
-      // At the north corridor keep the granite face at x=30.39, but stop
-      // its buried edge at x=31.07, behind the plaster at x=31.11.
+      // At the north corridor keep the granite face in the same plane, but stop
+      // its buried edge behind the plaster.
       const cut=corridor&&y===7.87 ? .12 : 0
       trim(m,mid,y,.21+cut/2,w,h,d-cut)
     }
@@ -470,7 +473,7 @@ function bay(x,z,w,t,grand,{door,end,lower}={}){
 }
 // The two wider margins belong to the corners, not to the window pitch.
 function endFace(x,z,w,t,axes,low=false){
-  const c=Math.cos(t),s=Math.sin(t),front=z===41
+  const c=Math.cos(t),s=Math.sin(t),front=z>42
   function B(m,u,y,v,l,h,d){box(m,x+c*u+s*v,y,z-s*u+c*v,l,h,d,t)}
   const trim=returns((g,m,u,y,v,l,h,d)=>obj(g,m,x+c*u+s*v,y,z-s*u+c*v,l,h,d,t))
   let left=-w/2
@@ -484,7 +487,7 @@ function endFace(x,z,w,t,axes,low=false){
     [7.87,.4,.8,granite],[8.19,.21,1.14,mould],[8.37,.19,1.27,granite],
     [cap-.82,.32,.82,mould],[cap-.46,.36,1.03,granite],[cap-.15,.25,1.27,mould]]){
     // On the court return at z=9 the tall wall owns the exposed flank.
-    const back=z===9?0:.21-d/2,face=.21+d/2
+    const back=z===range(x).start?0:.21-d/2,face=.21+d/2
     trim(m,0,y,(back+face)/2,w,h,face-back)
   }
 
@@ -636,7 +639,7 @@ function palace(x,z,w,d,k){
     return new T.MeshStandardMaterial({map,roughness:.72,metalness:.09})
   })()
   const W=w/2+.86,D=d/2+.86,Z=z-d/2
-  const profile=[[0,.24],[.8,.78],[1.44,1.58],[2.03,2.66],[2.74,5.18],[2.74,5.6],[10.78,12.2]]
+  const profile=[[0,.24],[.8,.78],[1.44,1.58],[2.03,2.66],[2.74,5.18],[2.74,5.6],[10.78,13.6]]
   const [inset,H]=profile.at(-1),positions=[],uv=[]
   for(let j=0;j<4;j++)mansardFace(j)
   const shell=texturedTriangles(positions,uv)
@@ -653,7 +656,9 @@ function palace(x,z,w,d,k){
 
   function terrace(){
     // Flat roof of the one-bay return, below the pavilion cornice.
-    box(fold,k*22.25,22.31,17.65,9.62,.18,18.75)
+    const {waist,shoulder,start,end}=range(k)
+    const mid=(waist+shoulder)/2,width=Math.abs(shoulder-waist)
+    box(fold,mid,22.31,(start+end)/2,width+1.12,.18,end-start+1.45)
     const baluster=shapes.terracePost??=new T.LatheGeometry(
       [[.15,0],[.15,.12],[.08,.18],[.15,.37],[.15,.49],[.072,.79],[.13,.91],[.13,1]]
         .map(([r,v])=>new T.Vector2(r,v)),8)
@@ -669,12 +674,12 @@ function palace(x,z,w,d,k){
       }
       box(mould,X,23.14,zz,.78,1.31,.65,a)
     }
-    rail(k*18,17.65,P/2,17.3)
-    for(const v of [9,26.3]){
-      rail(k*22.25,v,0,8.5)
-      box(mould,k*18,23.19,v,1.13,1.58,1.13)
-      box(granite,k*18,24.07,v,1.32,.22,1.32)
-      urn(k*18,24.18,v)
+    rail(waist,(start+end)/2,P/2,end-start)
+    for(const v of [start,end]){
+      rail(mid,v,0,width)
+      box(mould,waist,23.19,v,1.13,1.58,1.13)
+      box(granite,waist,24.07,v,1.32,.22,1.32)
+      urn(waist,24.18,v)
     }
   }
 
@@ -746,9 +751,9 @@ function palace(x,z,w,d,k){
         box(granite,x+u,h+.9,z+.52,1.31,1.35,.49)
         urn(x+u,h+1.62,z+.26)
       }
-      const slope=Math.atan2(6.6,8.04)
+      const slope=Math.atan2(H-5.6,8.04)
       for(const [m,l,b,e] of [[lip,.76,.12,1.13],[panes[0],.57,.17,.92]])
-        box(m,...point(0,5.49,7.88),l,b,e,0,slope)
+        box(m,...point(0,5.49,5.6+(H-5.6)*2.75/8.04+.02),l,b,e,0,slope)
     }
   }
 
@@ -764,9 +769,6 @@ function palace(x,z,w,d,k){
   }
 }
 
-// Pedestrian link beside the palace. Half-widths in metres; the intermediate
-// partition on the lower plan (94618614) is nearer Rigsdagsgården.
-const footway={x:55.96,z:-72.5,end:4.75,mouth:.85,room:1.16,neck:.94,pier:-71.36}
 function layEastWall(put,w,rows,z){
   const course=stoneCourse(put,8.4,-z)
   let bottom=0,level=0
@@ -796,7 +798,7 @@ function eastBay(x,z,w,t){
   function put(g,m,u,y,v,l,h,d,a=0){
     // Stop the buried cellar courses, bars and projecting string courses
     // inside the masonry at each mouth, before the passage widens.
-    if(y<3.1){
+    if(footway.x-footway.room<x+1&&y<3.1){
       const side=Math.sign(z-footway.z)
       const cut=footway.end-.2-side*(z-u-footway.z)+l/2
       if(cut>=l)return
@@ -923,8 +925,8 @@ function eastBay(x,z,w,t){
 
 // Locate each dormer on its window axis; reserve the central bays for doors.
 const west=prinsWall(geometry,finishes)
-const westAxes=west.filter(({z})=>z<=9).map(({z})=>z)
-const eastAxes=[...axes(-78.5,-25.5,12),...axes(-25.5,-11.5,3),...axes(-11.5,9,5)]
+const westAxes=west.filter(({z})=>z<=range(-1).start).map(({z})=>z)
+const eastAxes=[...axes(-78.5,entryZ-7,12),...axes(entryZ-7,entryZ+7,3),...axes(entryZ+7,range(1).start,5)]
 // The long open rails step forward over Dronningeporten and the
 // Folketing entrance. Square-section balusters sit between solid piers.
 const courtSpindle=new T.LatheGeometry(
@@ -932,8 +934,8 @@ const courtSpindle=new T.LatheGeometry(
    [.09,.66],[.135,.76],[.135,.81],[.17,.85],[.17,.91]]
     .map(([r,y])=>new T.Vector2(r*Math.SQRT2,y)),4,P/4)
 function courtBalcony(k){
-  // z follows the window axes; v projects into the court from |x|=31.
-  const B=(m,z,y,v,w,h,d)=>box(m,k*(31-v),y,z,d,h,w)
+  // z follows the window axes; v projects into the court from the inner wall.
+  const B=(m,z,y,v,w,h,d)=>box(m,range(k).inner-k*v,y,z,d,h,w)
   function run(a,b,v){
     const z=(a+b)/2,w=b-a
     B(mould,z,8.19,(v+.74)/2,w,.24,v-.26)
@@ -956,12 +958,12 @@ function courtBalcony(k){
     if(!i)continue
     const a=posts[i-1]+.5,len=z-.5-a,n=Math.round(len/.5)
     for(let j=0;j<n;j++)
-      obj(courtSpindle,granite,k*(31-(i===4?1.61:1.04)),8.47,a+(j+.5)*len/n,1,1,1)
+      obj(courtSpindle,granite,range(k).inner-k*(i===4?1.61:1.04),8.47,a+(j+.5)*len/n,1,1,1)
   }
 }
 function courtDoor(k){
   const t=-k*P/2
-  const at=(u,y,v)=>[k*(31-v),y,(k<0?westAxis:eastEntry.axis)+k*u]
+  const at=(u,y,v)=>[range(k).inner-k*v,y,(k<0?westAxis:eastEntry.axis)+k*u]
   const B=(m,u,y,v,w,h,d)=>box(m,...at(u,y,v),w,h,d,t)
   const top=k>0?6.83:4.7
   if(k>0)B(stones[9],0,3.83,.21,4.93,7.66,.47)
@@ -996,95 +998,105 @@ return {...finishes,footprints,seamBox,palaceSeam,palace,footway,courtAxes,westA
 function stairBacking(k){
   // Recess the buried backing behind the Ting stair lining on the east.
   const reveal=k>0?1.62:1.6
-  for(const [a,b] of [[-77.5,-59-reveal],[-59+reveal,-51]])
+  for(const [a,b] of [[-77.5,-59-reveal],[-59+reveal,courtZ-1]])
     box(stone,k*7.54,4.04,(a+b)/2,.08,8.08,b-a)
 }
 
-function courtRange(k){
-  // The two transverse stairs under the tower run through the backing
-  // at |X|=7.5. Keep the opaque coat over the rooms and along the
-  // other three sides without filling the two entrance halls.
-  box(stone,k*31,16.54,-64.25,47,16.92,28.5)
-  box(stone,k*31,4.04,-78,47,8.08,1)
-  if(k>0)box(stone,31,4.04,-50.5,47,8.08,1)
-  box(stone,k*54,4.04,-64.25,1,8.08,26.5)
-  stairBacking(k)
-  facade(k*31,-78.5,47,9,P)
-  facade(k*19.25,-50,23.5,5)
-  if(k<0)westRangeBacking()
-  else{
-    // Wrap the outside of the east wing. Solid infill would put granite
-    // across the staircase mouths (z=-25.5/-11.5) and west passage (x=34)
-    // when looking in through the open doors. The east facade below and
-    // the entrance jambs, transom and terrace close the courtyard side.
-    box(stone,31.04,12.5,-20.5,.08,25,59)
-    for(const z of [-49.96,8.96])box(stone,42.29,12.5,z,22.42,25,.08)
-    box(stone,42.29,24.95,-20.5,22.42,.1,58.84)
-    box(stone,42.29,1.19,-20.5,22.42,2.38,58.84)
-    box(stone,54,12.5,-37.75,1,25,24.5)
-    box(stone,54,12.5,-1.25,1,25,20.5)
+// The front bays turn around shallow bows. Back them all the way to the
+// straight range, including the copper cap under the main mansard.
+function frontRange(k,outer){
+  const points=frontage(k)
+  for(let i=1;i<points.length;i++){
+    const [a,z]=points[i-1],[b,v]=points[i]
+    const x=k*(a+b)/2,depth=v-z,width=Math.hypot(b-a,depth)
+    const angle=P-Math.atan2(k*depth,b-a)
+    facade(x,(z+v)/2,width,i===1?4:1,angle)
+    if(z===v)continue
+    const shape=new T.Shape()
+    shape.moveTo(k*a,-z)
+    shape.lineTo(k*b,-v)
+    shape.lineTo(k*b,78.37)
+    shape.lineTo(k*a,78.37)
+    shape.closePath()
+    const shell=new T.ExtrudeGeometry(shape,{depth:1,bevelEnabled:false})
+    obj(shell,stone,0,0,0,1,1,25,0,-P/2)
+    obj(shell,0x423e3e,0,25,0,1,1,.23,0,-P/2)
+    box(dark,x,25.1,(z+v)/2,width+.1,.22,1.66,angle)
   }
+  const span=Math.abs(outer)-7.5,centre=(outer+k*7.5)/2
+  box(stone,centre,16.54,(-78.5+courtZ)/2,span,16.92,courtZ+78.5)
+  box(stone,centre,4.04,-78,span,8.08,1)
+  box(stone,outer-k*.5,4.04,(-77.5+courtZ)/2,1,8.08,courtZ+77.5)
+  stairBacking(k)
+}
+
+function courtBayWidth(k,z,axis,start){
+  if(z===axis)return 5
+  return z<axis?(axis-2.5-courtZ)/6:(start-axis-2.5)/(k<0?6:5)
+}
+
+function courtRange(k){
+  const {outer,inner,start}=range(k)
+  frontRange(k,outer)
+  // The tower cheek and the stair backing are independent: leave both
+  // transverse stairs open at z=-59 and stop behind the court stone.
+  const length=Math.abs(inner)-towerHalf
+  facade((inner+k*towerHalf)/2,courtZ,length,5)
+  // Drabantsalen crosses this plane behind the west court facade.
+  const end=k<0?inner:outer
+  box(stone,(end+k*7.5)/2,4.04,courtZ-.125,Math.abs(end)-7.5,8.08,.25)
+  box(stone,k*7.54,4.04,courtZ-.625,.08,8.08,.75)
   const axis=k<0?westAxis:eastEntry.axis
+  const centre=(outer+inner)/2,depth=start-courtZ,mid=(courtZ+start)/2
+  const span=Math.abs(outer-inner)
+  if(k<0){
+    box(stone,centre,16.54,mid,span,16.92,depth)
+    for(const [a,b] of [[courtZ,axis-1.53],[axis+1.53,start]])
+      box(stone,inner-.04,4.04,(a+b)/2,.08,8.08,b-a)
+    box(stone,inner-.04,6.43,axis,.08,3.3,3.06)
+    for(const [a,b] of [[courtZ,royalZ-2.16],[royalZ+1.58,start]])
+      box(stone,outer+.5,4.04,(a+b)/2,1,8.08,b-a)
+    box(stone,outer+.5,6.54,royalZ,1,3.08,3.16)
+  }else{
+    // Fitted interiors have their own scene. Keep the vestibule clear.
+    box(stone,inner+.04,12.5,mid,.08,25,depth)
+    box(stone,centre,24.95,mid,span,.1,depth)
+    box(stone,centre,1.19,mid,span,2.38,depth)
+    // Lap the buried backing across the court joint to cover float32 rounding.
+    for(const [a,b] of [[courtZ-.002,entryZ-7],[entryZ+7,start]])
+      box(stone,outer-.5,12.5,(a+b)/2,1,25,b-a)
+    box(stone,outer-.1,16.54,entryZ,.2,16.92,14)
+  }
   for(const z of courtAxes(k)){
-    const width=k<0?royalBayWidth(z):z<-21?29/6:5
-    bay(k*31,z,width,-k*P/2,true,{door:z===axis})
+    const width=courtBayWidth(k,z,axis,start)
+    bay(inner,z,width,-k*P/2,true,{door:z===axis})
   }
   courtBalcony(k)
   courtDoor(k)
 }
 
-function royalBayWidth(z){
-  if(z===westAxis)return 5
-  return z<westAxis?23/6:31/6
-}
-
-// Leave both lower portals open up to their respective door heads.
-function westRangeBacking(){
-  box(stone,-42.75,16.54,-20.5,23.5,16.92,59)
-  // The arrival plaster owns the two reveals. Stop the range backing
-  // inside it so the two layers never draw the same jamb or soffit.
-  for(const [a,b] of [[-50,westAxis-1.53],[westAxis+1.53,9]])box(stone,-31.04,4.04,(a+b)/2,.08,8.08,b-a)
-  box(stone,-31.04,6.43,westAxis,.08,3.30,3.06)
-  box(stone,-42.29,4.04,8.96,22.42,8.08,.08)
-
-  // Drabantsalen crosses z=-50. Turn the backing around the outside
-  // instead of closing both ranges across the hall in front of the mirror.
-  box(stone,-54,4.04,-50.5,1,8.08,1)
-  box(stone,-7.54,4.04,-50.625,.08,8.08,.75)
-  // The stair well reaches z=-50.325. Keep just the exposed half of the
-  // old 47 m wall and its original granite UVs behind the court masonry.
-  const court=cube.clone()
-  const {normal,uv}=court.attributes
-  for(let i=0;i<uv.count;i++)if(normal.getZ(i)>0)uv.setX(i,.5+.5*uv.getX(i))
-  obj(court,stone,-19.25,4.04,-50.125,23.5,8.08,.25)
-  for(const [a,b] of [[-50,westAxis-1.58],[westAxis+1.58,9]])box(stone,-54,4.04,(a+b)/2,1,8.08,b-a)
-  box(stone,-54,6.54,westAxis,1,3.08,3.16)
-}
-
 function ridingGroundsEnd(k){
-  // Ridebanen: the narrow terrace steps back 14.7 m, leaving the gate
-  // another 1.3 m behind it. The dressed face of its flank is at |x|=18.
-  box(stone,k*40.5,12.5,25,28,25,32)
-  box(stone,k*22.44,11.15,17.65,8.12,22.3,17.3)
-  endFace(k*40.5,41,28,0,[-10.1,-4.85,0,4.85,10.1])
-  // The wider outer intervals change the block count. Resume the
-  // original stone and glazing sequence on the perpendicular returns.
+  const {outer,inner,waist,shoulder,start,end,rear}=range(k)
+  const centre=(outer+shoulder)/2,width=Math.abs(outer-shoulder)
+  const step=Math.abs(shoulder-waist),depth=end-start
+  box(stone,centre,12.5,(start+rear)/2,width,25,rear-start)
+  box(stone,(waist+shoulder)/2+k*.19,11.15,(start+end)/2,step-.38,22.3,depth)
+  endFace(centre,rear,width,0,[-10.1,-4.85,0,4.85,10.1])
   batch.seed=k<0?992552859:504455454
-  endFace(k*26.5,33.65,14.7,-k*P/2,[-4.5,0,4.5])
-  endFace(k*22.25,26.3,8.5,0,[k*1.25],true)
-  endFace(k*18.38,17.65,17.3,-k*P/2,[-5.2,0,5.2],true)
-  endFace(k*22.25,9,8.5,P,[-1.95,1.95],true)
-  endFace(k*28.75,9,4.5,P,[0])
-  // The west court crosses the roof joint at z=9; the gallery starts at 19.
-  if(k<0)facade(-54.5,30,22,5,-P/2)
-  else facade(54.5,25,32,7,P/2)
-  palace(k*40.5,41,28,32,k)
+  endFace(shoulder,(end+rear)/2,rear-end,-k*P/2,[-4.5,0,4.5])
+  endFace((waist+shoulder)/2,end,step,0,[k*1.25],true)
+  endFace(waist+k*.38,(start+end)/2,depth,-k*P/2,[-5.2,0,5.2],true)
+  endFace((waist+shoulder)/2,start,step,P,[-1.95,1.95],true)
+  endFace((inner+shoulder)/2,start,Math.abs(inner-shoulder),P,[0])
+  const from=k<0?galleryStart:start
+  facade(outer,(from+rear)/2,rear-from,k<0?5:7,k*P/2)
+  palace(centre,rear,width,rear-start,k)
 }
 
 function streetFacades(){
-  for(const {z,width,lower} of west)bay(-54.5,z,width,-P/2,!lower,{lower})
-  // Resume the shared glazing and stone stream at the east corner.
+  for(const {z,width,lower} of west)bay(outerW,z,width,-P/2,!lower,{lower})
   batch.seed=431918728
-  for(const z of eastAxes)if(z<-25.5||z>-11.5)eastBay(54.5,z,z<-25.5?53/12:20.5/5,P/2)
+  for(const z of eastAxes)if(Math.abs(z-entryZ)>7)
+    eastBay(outerE,z,z<entryZ?(entryZ-7+78.5)/12:(range(1).start-entryZ-7)/5,P/2)
 }
 }

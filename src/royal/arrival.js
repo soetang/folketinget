@@ -1,3 +1,5 @@
+import {thresholdLink} from '../exterior/threshold-link.js'
+import {innerW,outerW,royalZ,guardTie,guardAxis} from '../exterior/palace-plan.js'
 import * as T from 'three'
 import {kingBanner} from '../assets/textiles/king-banner.js'
 import {guardCarvings} from '../assets/sculptures/guard-carving.js'
@@ -14,12 +16,12 @@ const door=-42.5,axis=-58.6,kerb=.12
 // Fit the rise to the two existing floors and keep the lower gate at -29.2.
 const foot=-57.6,corner=-54.3,left=-27.8,right=-21.8
 const rise=(upper-hall)/42,first=hall+10*rise,second=upper-12*rise
-const rows=[-35,-41,-47],piers=[-49.8,-45,-40,-35.2],signs=[-1,1]
+const rows=[-35,-41,-47],piers=[-49.8,-45,-40,-35.96],signs=[-1,1]
 
 // Each flight occupies a disjoint strip, including at the inside of the elbow.
 const paths=[
- [-54.5,-52.1,-25.58,-23.42],[-52.1,-32.8,-27.5,-21.5],
- [-33.25,-31,-24.004,-23.676],
+ [-54.5,-52.1,-25.58,-23.42],[-52.1,innerW-1.8,-27.5,-21.5],
+ [innerW-2.25,innerW,-24.004,-23.676],
  [-44.05,-40.95,-30.12,-26],[-43.51,-41.49,-31.1,-30],
  [-49.5,-35.5,-61.36,-31],[-36,-30.7,-59.55,-57.65],
  [-30.06,-28.34,-60.4,-59.86],[-30.8,-28.32,-59.86,-51.14],
@@ -39,6 +41,7 @@ function inHall(x,z){
  return true
 }
 export function arrivalOpen(x,z){
+ if(x<guardTie.x)return x>=outerW&&Math.abs(z-guardAxis(x))<.96
  if(z> -21.65&&queenRouteOpen(x,z))return true
  if(!paths.some(([a,b,c,d])=>x>=a&&x<=b&&z>=c&&z<=d))return false
  if(atQueenBase(x,z))return false
@@ -50,10 +53,11 @@ function climb(distance,run,count){
 }
 function passageHeight(x,z){
  const edge=z>=-23||(z<=-26&&Math.abs(x-door)>=2)
- const road=street-(street-.108)*climb(x+34.5,3.5,1)
- return edge&&x>=-52.25&&x<=-31.34?road+kerb:road
+ const road=street-(street-.108)*climb(x-innerW+3.5,3.5,1)
+ return edge&&x>=-52.25&&x<=innerW-.34?road+kerb:road
 }
 export function arrivalHeight(x,z){
+ if(x<guardTie.x)return street
  if(z> -21.5)return queenRouteHeight(x,z)
  if(x>=-5.61)return 1.26
  if(vestibuleOpen(x,z))return vestibuleHeight(x,z)
@@ -184,13 +188,13 @@ function gatePost(g,x,z){
 function innerGate(g){
  // The open wicket shares its jambs with the carved outer leaf. The
  // grey field is the inside of the double door (visitor guide, p. 63).
- const x=-31,wall=-31.34
+ const x=innerW,wall=x-.34
  block(g,plaster,wall,x,-28.1,-25.95,0,7.97)
  block(g,plaster,wall,x,-23.05,-20.9,0,7.97)
  block(g,plaster,wall,x,-25.95,-23.05,4.7,7.97)
- block(g,putty,-31.07,x,-25.95,-24.3095,0,2.547)
- block(g,putty,-31.07,x,-23.372,-23.05,0,2.547)
- block(g,putty,-31.07,x,-25.95,-23.05,2.547,4.7)
+ block(g,putty,x-.07,x,-25.95,-24.3095,0,2.547)
+ block(g,putty,x-.07,x,-23.372,-23.05,0,2.547)
+ block(g,putty,x-.07,x,-25.95,-23.05,2.547,4.7)
  for(const s of signs){
   const z=-24.5+s*.72
   for(const [y,h] of [[3.52,1.52],[4.43,.2]]){
@@ -257,13 +261,14 @@ function entryFlight(g){
  pendant(g,door,5.52,-28.6,7.88)
 }
 function passage(g){
+ thresholdLink(g,guardTie,outerW,royalZ,street,4.8,1.46,g.baseStone,plaster)
  passageStone(g,street,kerb)
- floor(g,plaster,-54.5,-31,-28.1,-20.9,8.05)
+ floor(g,plaster,-54.5,innerW,-28.1,-20.9,8.05)
  block(g,plaster,-54.5,-52.25,-28.1,-26,street,7.97)
  block(g,plaster,-54.5,-52.25,-23,-20.9,street,7.97)
  block(g,plaster,-54.5,-52.25,-26,-23,4.8,7.97)
  block(g,plaster,-44.5,-40.5,-21.1,-20.9,7.3,7.97)
- for(const [a,b] of [[-52.25,-44.5],[-40.5,-31.34]]){
+ for(const [a,b] of [[-52.25,-44.5],[-40.5,innerW-.34]]){
   block(g,plaster,a,b,-21.1,-20.9,0,7.97)
   block(g,g.grey,a,b,-21.2,-21.08,0,2.31)
   block(g,plaster,a,b,-28.1,-27.9,0,7.97)

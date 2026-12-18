@@ -1,3 +1,5 @@
+import {island, city, mid, railX} from './city/marble-plan.js'
+import {eastPavilion, westPavilion} from './ridebanen/pavilion-plan.js'
 import * as T from 'three'
 import {onVisitorStep} from './navigation/visitor-stair.js'
 import {officePlace} from './vandrehallen/office-plan.js'
@@ -229,7 +231,8 @@ export function createAudio(walkState,{C,height}){
   // Kongeporten (including its two flagged aisles) and the bridge pavilions.
   function vault(x, z) {
     const gate = smooth(6.6 - Math.abs(x), 0, 2) * smooth(Math.min(z+78.5, -42-z), -3, 6)
-    const arch = smooth(3 - Math.abs(Math.abs(x)-11), 0, 1.5) * smooth(Math.min(z-182, 196-z), -1, 3)
+    const p = x < 0 ? westPavilion : eastPavilion
+    const arch = smooth(3 - Math.abs(Math.abs(x)-p.axis), 0, 1.5) * smooth(Math.min(z-p.gate, p.rear-z), -1, 3)
     return Math.max(gate, .83 * arch)
   }
 
@@ -253,10 +256,10 @@ export function createAudio(walkState,{C,height}){
 
   let wet = -1
   function waterside(time, x, z, outside, stone, reset) {
-    // The bridge spans z=198..224. Sound comes from either open side,
+    // Sound comes from either open side,
     // biased towards the nearer rail; the far quay at -152.5 is more distant.
     const south = z > 0
-    const d = south ? Math.max(0, Math.abs(z-211)-13) : Math.max(0, z+152.5)
+    const d = south ? Math.max(0, island-z, z-city) : Math.max(0, z+152.5)
     const proximity = outside ? (1-smooth(d, 0, 31)) * (1-.7*stone) : 0
     if (reset || Math.abs(wet-proximity) > .005) {
       wet = proximity
@@ -270,10 +273,10 @@ export function createAudio(walkState,{C,height}){
   function playLap(time, x, z, south, d) {
     let dx
     if (south) {
-      const rail = Math.random() < .5+x*.06 ? 7 : -7
+      const rail = railX(Math.random() < .5+x*.06 ? 1 : -1, z)
       dx = rail - x
     } else dx = vary(-12, 12)
-    const dz = south ? T.MathUtils.clamp(211-z, -d, d) : -d
+    const dz = south ? T.MathUtils.clamp(mid-z, -d, d) : -d
     const pan = .73 * (dx*Math.cos(walkState.yaw) - dz*Math.sin(walkState.yaw)) / Math.max(1, Math.hypot(dx,dz))
     const wash = vary(.48, 1)
     pulse(water, time, vary(330,580), .051*wash, .12, 1.55, pan)

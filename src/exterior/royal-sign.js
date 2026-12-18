@@ -1,9 +1,10 @@
+import {innerW} from './palace-plan.js'
 import * as T from 'three'
 import {westAxis} from '../city/west-approach.js'
 
 // From Indre Slotsgård, left of the opening and ahead of the granite cheek.
 export function addRoyalSign({box,face,paint,shadow},block){
-  const x=-26.96,z=westAxis+2.46,width=.72,height=width*720/512
+  const x=innerW+4.04,z=westAxis+2.46,width=.72,height=width*720/512
   const metal=0x817e75,y=.39+height/2
   for(const s of [-1,1]){
     const leg=z+s*.231

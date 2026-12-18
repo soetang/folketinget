@@ -1,3 +1,4 @@
+import {outerW,innerW,royalZ,guardTie} from '../exterior/palace-plan.js'
 import {arrivalName} from '../royal/arrival.js'
 import {royalDoors,royalRooms,doorAlongZ,bookRooms,danske} from '../royal/plan.js'
 
@@ -63,7 +64,7 @@ const upperLabels=[
 function arrivalDrawing(){
  const columns=[-35,-41,-47].map(z=>
   `<circle cx="-45" cy="${z}" r=".75"/><circle cx="-40" cy="${z}" r=".75"/>`).join('')
- return `<path d="M-54.5 -25.58H-52.1V-27.5H-32.8V-24H-31V-23.68H-32.8V-21.5H-52.1V-23.42H-54.5"/>
+ return `<path d="M${outerW} ${royalZ-1.08}L${guardTie.x} ${guardTie.z-1.08}H-52.1V-27.5H${innerW-1.8}V-24H${innerW}V-23.68H${innerW-1.8}V-21.5H-52.1V-23.42H${guardTie.x}L${outerW} ${royalZ+1.08}"/>
   <path d="M-44.5 -21.75V8.82H-34.35V13.36H-37.1V18.88H-31.77V6.3H-36.5V-12H-40.5V-21.75" />
   <path stroke="#885925" stroke-width="2.6" stroke-dasharray=".12 .32"
    d="M-42.5 -21.4V-17.8M-42.5 5.04V6M-37.25 7.56H-34.69M-33.06 9.55V11.79M-35.725 17V13.36"/>
@@ -86,7 +87,7 @@ function arrivalDrawing(){
    M-30.8 -57.6H-28.32V-54.3H-30.8Z M-27.8 -51H-21.8V-53.8H-27.8Z M-21.32 -54.3H-18.54V-58.26H-21.32Z"/>
   <path stroke="#885925" stroke-width="3.1" stroke-dasharray=".32 .74"
    d="M-42.5 -26.4V-30.3M-29.51 -57.6V-54.3M-27.8 -52.45H-21.8M-19.9 -54.3V-58.26"/>
-  <path fill="none" stroke="#006758" stroke-width=".92" d="M-31 -23.84H-33L-35 -24.5H-54.5M-42.5 -24.5V-58.6H-29.2V-52.6H-20V-60.4"/>
+  <path fill="none" stroke="#006758" stroke-width=".92" d="M${innerW} -23.84H-36.5L-38.5 -24.5H${guardTie.x}L${outerW} ${royalZ}M-42.5 -24.5V-58.6H-29.2V-52.6H-20V-60.4"/>
   <path fill="#006758" stroke="none" d="M-44 -35L-42.5 -38L-41 -35Z M-34 -60.1L-31 -58.6L-34 -57.1Z M-26 -54L-23 -52.45L-26 -50.9Z M-21.5 -58L-20 -61L-18.5 -58Z"/>`
 }
 

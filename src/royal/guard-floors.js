@@ -1,3 +1,4 @@
+import {innerW} from '../exterior/palace-plan.js'
 import * as T from 'three'
 import {texturedTriangles,tintedSurface} from '../render/mesh-surface.js'
 
@@ -27,14 +28,14 @@ export function aisleLight(x,z){
 }
 
 export function passageStone(g,street,kerb){
- const road=x=>street-(street-.108)*Math.max(0,x+34.5)/3.5
- const xs=[-54.5,-52.25,-51.8,-49.8,-47.4,-45,-42.5,-40,-37.6,-35.2,-34.5,-31]
+ const road=x=>street-(street-.108)*Math.max(0,x-innerW+3.5)/3.5
+ const xs=[-54.5,-52.25,-51.8,-49.8,-47.4,-45,-42.5,-40,innerW-3.5,-37.6,-35.96,innerW]
  const zs=[-28.1,-26,-25.87,-25.55,-24.5,-23.45,-23.13,-23,-20.9]
- const m=g.surface('cobblestone_floor_01',23.5/2.5,3,0xabb9c8)
+ const m=g.surface('cobblestone_floor_01',(54.5+innerW)/2.5,3,0xabb9c8)
  gradedFloor(g,m,xs,zs,road,(x,z)=>{
   const side=Math.abs(z+24.5)
   const court=Math.exp(-(x+54.5)/5.5)
-  const k=(.38+.76*court+.14*Math.exp((x+31)/2))*(1-.59*Math.min(1,Math.max(0,(side-1.03)/.47)))
+  const k=(.38+.76*court+.14*Math.exp((x-innerW)/2))*(1-.59*Math.min(1,Math.max(0,(side-1.03)/.47)))
   return [k,k*(.95+.08*court),k*(.92+.19*court)]
  })
  const pos=[],rgb=[],index=[]
@@ -81,9 +82,9 @@ export function passageStone(g,street,kerb){
   if(sign>0)index.push(i,i+1,i+2,i,i+2,i+3)
   else index.push(i,i+2,i+1,i,i+3,i+2)
  }
- ledge(1,-52.25,-31.34)
+ ledge(1,-52.25,innerW-.34)
  ledge(-1,-52.25,-44.5)
- ledge(-1,-40.5,-31.34)
+ ledge(-1,-40.5,innerW-.34)
  closeEnd(-44.5,1.5,3.3,1)
  closeEnd(-40.5,1.5,3.3,-1)
  const stone=new T.MeshStandardMaterial({color:0xb5ab9e,vertexColors:true,roughness:.82})

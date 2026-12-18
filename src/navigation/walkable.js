@@ -1,3 +1,9 @@
+import {onPavilionWalk} from '../ridebanen/pavilion-plan.js'
+import {onBridge} from '../city/marble-plan.js'
+import {onRideWalk} from '../ridebanen/ride-plan.js'
+import {rearGalleryOpen} from '../exterior/gallery-plan.js'
+import {westLink,eastLink,archivePassages,archiveWidth} from '../exterior/palace-links.js'
+import {outerW,outerE,innerW,courtZ,entryZ,towerZ,towerHalf,range,foyerAxis,frontAt} from '../exterior/palace-plan.js'
 import {onStableWalk} from '../ridebanen/stable-plan.js'
 import {squareKerb} from '../city/square-plan.js'
 import {onMuseumSquare} from '../city/museum-square.js'
@@ -98,38 +104,38 @@ export function walkableAreas({
   const u=Math.abs(x)
   if(!onExtendedWalk(x,z)&&beyondGrounds(x,z))return false
   if(!gatesOpen(x,z)||!footwayOpen(x,z))return false
-  const offset=Math.abs(z+18.5)
+  const offset=Math.abs(z-entryZ)
   if(!palaceOpen(x,z,u,offset)||!terraceOpen(x,offset))return false
   return westKerbOpen(x,z)&&horsesAllowStep(x,z,from)&&!blocked(x,z)
  }
  // Leave room behind the archive lamp bases, short of the downpipes.
  function onExtendedWalk(x,z){
-  return onStableWalk(x,z)||x>90&&x<=91.34&&between(z,-65.15,38.4)
+  if(onPavilionWalk(x,z))return true
+  if(onRideWalk(x,z)||onStableWalk(x,z))return true
+  if(x< -90)return x>=westLink.left+1.1&&between(z,westLink.rear+.5,42)
+  if(x<=90||x>eastLink.right+archiveWidth+1.5)return false
+  if(x<=eastLink.right-.66)return between(z,eastLink.rear+.5,46)
+  return archivePassages.some(p=>Math.abs(z-p.z)<p.r-.3)
+ }
+ function forecourtLimit(x,z){
+  if(z<=46)return 90
+  if(z>=65.4)return 53
+  return x>0?64.15:60.5
  }
  function beyondGrounds(x,z){
   if(onToejhusgade(x,z)||onMuseumSquare(x,z))return false
   const u=Math.abs(x)
-  // Marble Bridge: quarter-circle parapets at (±7.74,200/222).
-  // Centreline radius 2, plus half the widest course and walker clearance.
-  const dz=Math.max(0,Math.abs(z-211)-11)
-  const bridgeLimit=dz<2.74?7.74-Math.sqrt(2.74**2-dz**2):14
-  // Follow the low arcade up to its shoulder; allow for the pier bases.
-  const sideLimit=z<=46?90:z<65.4?60.5:53
-  return z>235||u>(z>=184?bridgeLimit:sideLimit)||beyondSquare(x,z)
+  if(z>=184)return !onBridge(x,z)
+  return u>forecourtLimit(x,z)||beyondSquare(x,z)
  }
  function gatesOpen(x,z){
   // Leave shoulder room for the open Kongeporten leaf and its iron scrollwork.
-  if(between(z,-46.8,-41.7)&&between(x,-2.35,-1.615))return false
-  // Five mouths; the narrower passages and door have their own blocks.
-  if(between(z,38.4,41.55)&&x>54){
-   const bay=Math.round((x-58.6)/7.2)
-   return bay>=0&&bay<5&&Math.abs(x-(58.6+7.2*bay))<1.9
-  }
-  return true
+  if(between(z,towerZ-4.8,towerZ+.3)&&between(x,-2.35,-1.615))return false
+  return rearGalleryOpen(x,z)
  }
  function footwayOpen(x,z){
   // Ease the shoulder clearance into the splayed reveals and cross-wall.
-  if(x>=54.5&&x<footway.x+footway.room+.3&&Math.abs(z-footway.z)<footway.end+.58){
+  if(x>=eastLink.left&&x<footway.x+footway.room+.3&&Math.abs(z-footway.z)<footway.end+.58){
    const {end,mouth,room,neck,pier}=footway
    const reveal=mouth+Math.max(0,end-Math.abs(z-footway.z)-.48)*.36
    const partition=neck+Math.max(0,Math.abs(z-pier)-.45)*.5
@@ -139,26 +145,32 @@ export function walkableAreas({
  }
  function palaceOpen(x,z,u,offset){
   // Inside the granite feet, only the entrance, court and passage are open.
-  if(!(u<54.8&&between(z,-78.8,41.9)))return true
-  if(x>=53.9&&offset<1.14)return true
-  return courtOpen(u,z)||throughGate(x,z,u)
+  if(x<=outerW-.3||x>=outerE+.3)return true
+  const side=range(x)
+  if(z<frontAt(x)-.3||z>side.rear+.9)return true
+  if(x>=outerE-.6&&offset<1.09)return true
+  return courtOpen(x,z,side)||throughGate(x,z,u)
  }
  function throughGate(x,z,u){
-  if(z> -41.7)return false
+  if(z>towerZ+.3)return false
   if(z< -75.2)return u<2.12
-  if(z> -44.8)return u<1.8
+  if(z>towerZ-2.8)return u<1.8
   if(x>=5.61)return tingStairOpen(x,z)
   // Both raised walks end at the cheeks. Enter from the carriageway.
   if(u>=2.8&&Math.abs(z+59)<1.9)return Math.abs(z+59)<=1.2
   return u<5.05
  }
- function courtOpen(u,z){
-  // The tower projects 8 m into the court. Its two side returns
-  // separate the passage aisles from the open court on each side.
-  const limit=z<8.7?30.7:z>27.2?25.6:17.45
-  return z> -49.7&&u<limit&&(z> -41.7||u>8.3)
+ function courtOpen(x,z,side){
+  if(z<=courtZ+.3)return false
+  if(z<=towerZ+.3&&Math.abs(x)<=towerHalf+.8)return false
+  // Only the wicket can cross the dressed face of the west range.
+  if(x<=innerW+.3&&Math.abs(z+23.84)<.164)return x>=innerW-.32
+  const limit=z<side.start-.3?Math.abs(side.inner)-.3:
+   z>side.end+.9?Math.abs(side.shoulder)-.9:Math.abs(side.waist)-.55
+  return Math.abs(x)<limit
  }
  function terraceOpen(x,offset){
+  x-=outerE-54.5
   // The rounded bottom six steps are open from the sides beyond the cheeks.
   if(x>=54.5&&x<61.175){
    if(x<56.6&&offset>=1.14&&offset<10.25)return false
@@ -223,7 +235,7 @@ export function walkableAreas({
  function foyerOpen(x,z,d){
   if(z> -12.07)return sideLandingOpen(x,z,d)
   if(z< -24.92)return Math.abs(x-48)<.93||between(x,31.57,42.42)
-  if(x>53.88)return Math.abs(z+18.5)<1.14&&x<54.65
+  if(x>53.88)return Math.abs(z-foyerAxis(x))<1.09&&x<outerE+.15
   if(x<(z< -22.06?31.57:34.57))return false
   return vestibuleOpen(x,z)&&receptionOpen(x,z)
  }

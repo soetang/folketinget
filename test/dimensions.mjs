@@ -98,7 +98,7 @@ function clockCases(){
       o.getMatrixAt(i,m)
       m.premultiply(parent)
       const [width,,,,,height,,,,,,,x,y,z]=m.elements
-      if(Math.abs(x-71.95)<.01&&Math.abs(z-100.88)<.3&&Math.abs(y-4.1)<.6&&width>.5)
+      if(Math.abs(x-77.16)<.01&&Math.abs(z-100.88)<.3&&Math.abs(y-4.1)<.6&&width>.5)
         parts.push({width,height,z})
     }
   })
@@ -112,13 +112,13 @@ function clockCases(){
 function clockDoor(side){
   const wall=[]
   out.traverse(o=>{if(opaque(o))wall.push(o)})
-  const clear=(x,y)=>distance(out,71.95+x,y,100.88+side*.65,0,-side,wall,1.3)===undefined
+  const clear=(x,y)=>distance(out,77.16+x,y,100.88+side*.65,0,-side,wall,1.3)===undefined
   const span=y=>edge(0,2.57,x=>clear(x,y))-edge(0,-2.57,x=>clear(x,y))
   const width=span(1.6)
   assert(Math.abs(width-span(.85))<.02,'inconsistent clock jambs')
   const top=edge(1.6,3.17,y=>clear(0,y))
   // Measure down to the built paving rather than assuming a floor level.
-  const origin=out.localToWorld(new T.Vector3(71.95,1,100.88+side*.42))
+  const origin=out.localToWorld(new T.Vector3(77.16,1,100.88+side*.42))
   const floor=new T.Raycaster(origin,new T.Vector3(0,-1,0),0,1.1).intersectObjects(wall,false)[0]
   assert(floor,'no stable floor')
   return {width,height:top-1+floor.distance}

@@ -1,10 +1,11 @@
+import {westLink} from '../exterior/palace-links.js'
 import {passagePlaster} from './passage-plaster.js'
 import * as T from 'three'
 
 // RA 94618607: the rectangular way beside the palace opens into a
 // wider room, with short, splayed reveals at both ends. Fitted metres.
-export const linkZ=-67.25
-const sideAxis=17.24,halfRoom=4.69
+const {z:linkZ,depth,half}=westLink
+const sideAxis=westLink.walk-westLink.axis,halfRoom=half-1.56
 const mouth=.9,room=1.55,head=2.52,ceiling=3.12
 
 // The exterior bond and plinth stop inside the granite cheeks. Clip after
@@ -39,25 +40,25 @@ export function passageCourse(B,m,u,y,v,w,h,d){
 export function palaceWalk(geometry,facades,block,frame){
   const {box,obj,shadow}=geometry
   const {granite,stones}=facades
-  const {cx,cz,r,render,linkBacking}=frame
-  const x=cx+sideAxis,left=cx+r,right=cx+19
+  const {cx,cz,r,render,linkBacking,top}=frame
+  const x=cx+sideAxis,left=cx+r,right=westLink.right
   const edge=x-room,span=edge-left
   buildLining()
 
   function buildLining(){
     const wall=passagePlaster(geometry.paint,render,2*halfRoom,ceiling,'wall')
-    const pier=linkBacking(wall.material,-1,left+span/2,6.51,cz,span,13.02,12.5)
-    wall.project(pier,(p,n,i)=>n.getX(i)>0&&[12.5*p.getZ(i),13.02*(p.getY(i)+.5)])
-    block(left+span/2-.08,cz,span+.16,13.02)
+    const pier=linkBacking(wall.material,-1,left+span/2,top/2,cz,span,top,depth)
+    wall.project(pier,(p,n,i)=>n.getX(i)>0&&[depth*p.getZ(i),top*(p.getY(i)+.5)])
+    block(left+span/2-.08,cz,span+.16,depth+.52)
     const width=right-x-room
     const lining=new T.BoxGeometry()
-    wall.project(lining,(p,n,i)=>n.getX(i)<0&&[-12.5*p.getZ(i),13.02*(p.getY(i)+.5)])
-    obj(lining,wall.material,right-width/2,6.51,cz,width,13.02,12.5)
-    block(right-width/2,cz,width,13.02)
+    wall.project(lining,(p,n,i)=>n.getX(i)<0&&[-depth*p.getZ(i),top*(p.getY(i)+.5)])
+    obj(lining,wall.material,right-width/2,top/2,cz,width,top,depth)
+    block(right-width/2,cz,width,depth+.52)
     const soffit=passagePlaster(geometry.paint,render,2*halfRoom,2*room,'ceiling')
     const slab=new T.BoxGeometry()
-    soffit.project(slab,(p,n,i)=>n.getY(i)<0&&[12.5*p.getZ(i),2*room*(p.getX(i)+.5)])
-    obj(slab,soffit.material,x,(ceiling+13.02)/2,cz,2*room,13.02-ceiling,12.5)
+    soffit.project(slab,(p,n,i)=>n.getY(i)<0&&[depth*p.getZ(i),2*room*(p.getX(i)+.5)])
+    obj(slab,soffit.material,x,(ceiling+top)/2,cz,2*room,top-ceiling,depth)
   }
 
   // One continuous plinth between the splays. Project the courses in
@@ -67,14 +68,14 @@ export function palaceWalk(geometry,facades,block,frame){
   box(base,x+room-.04,.47,cz,.1,.06,2*halfRoom+.04)
   const cheeks=[]
   for(const s of [-1,1]){
-    const z=cz+s*6.25
+    const z=cz+s*half
     box(granite,x,(ceiling+head)/2,z-s*.78,2*room,ceiling-head,1.56)
     box(granite,x,0,z,2*mouth,.046,.52)
     for(const k of [-1,1]){
       const cheek=new T.Shape()
-      cheek.moveTo(k*room,s*6.25)
-      cheek.lineTo(k*mouth,s*6.25)
-      cheek.lineTo(k*mouth,s*5.77)
+      cheek.moveTo(k*room,s*half)
+      cheek.lineTo(k*mouth,s*half)
+      cheek.lineTo(k*mouth,s*(half-.48))
       cheek.lineTo(k*1.17,s*halfRoom)
       cheek.lineTo(k*room,s*halfRoom)
       cheek.closePath()
@@ -83,7 +84,7 @@ export function palaceWalk(geometry,facades,block,frame){
     }
   }
   obj(new T.ExtrudeGeometry(cheeks,{depth:head,bevelEnabled:false}),granite,x,0,cz,1,1,1,0,-Math.PI/2)
-  const pitch=11.98/16
+  const pitch=(depth-.52)/16
   for(let i=0;i<16;i++){
     const z=cz+(i-7.5)*pitch
     for(const k of [-1,1])box(stones[8+i%4],x+k*.775,0,z,1.54,.038,pitch-.013)

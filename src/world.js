@@ -1,3 +1,4 @@
+import {outerE,outerW,innerW,foyerAxis} from './exterior/palace-plan.js'
 import {buildStables} from './ridebanen/stables.js'
 import {stableStop} from './ridebanen/stable-plan.js'
 import {gateOpen,gateSill} from './navigation/gate-route.js'
@@ -484,10 +485,10 @@ function followTangent(p,dx,dz,probe){
  return false
 }
 function atFoyerThreshold(x,z){
- return x<=54.5&&x>=53.9&&Math.abs(z+18.5)<1.14
+ return x<=outerE&&x>=outerE-.6&&Math.abs(z-foyerAxis(x))<1.09
 }
 function outsideRoyalWing(x,z){
- return x< -54.5||x> -31&&z> -28||x> -5.61
+ return x<outerW||x>innerW&&Math.abs(z+23.84)<.164||x> -5.61
 }
 function royalLanding({x,z}){
  if(!upper&&outsideRoyalWing(x,z)){mode='outside';return}
@@ -539,7 +540,7 @@ function enterPalace(x,z){
  else if(atFoyerThreshold(x,z)||gateOpen(x,z))mode='inside'
 }
 function leaveFoyer(x,z){
- if(x>54.5||gateSill(x,z)&&x<16.18){mode='outside';return true}
+ if(x>outerE||gateSill(x,z)&&x<16.18){mode='outside';return true}
  if(Math.abs(x-48)<.93&&z<=-25.5&&z> -26){
   mode='visitor'
   visitorLayer='lower'
@@ -579,18 +580,18 @@ const stops=[
 ['Ridebanen',0,119,0,.32],['Tårnporten',0,9,0,.21],['Vandrehallen',41,-18.5,0,.16],
 ['Galleriet',43.81,-36,-.86,.13],['Læsepulten',44.65,-1,-P/2,.17],
 ['Folketingssalen',41,-64.1,0,.008],['Slotspladsen',0,-94,P,.23],['Marmorbroen',0,219,0,.18],
-['Rigsdagsgården',80,-18.5,P/2,.154],['Forhallen',51,-18.5,P/2,.025],
+['Rigsdagsgården',80,-17.36,P/2,.154],['Forhallen',51,-18.5,P/2,.025],
 ['Hovedtrappen',41,-21.45,0,.16],['Landstingssalen',41,25.5,P,-.016],
 ['Fællessalen',41,-62.23,0,.11],['Paternoster',20.1,-63.87,P,.025],
 ['Grundloven',lawCase.x-1.28,lawCase.z+.10,-P/2,-.595],['Den Røde Gang',redX,redZ-29.5,redYaw,.041],
 ['Kongeporten',0,-52,0,.18],['Rytterstatuen',-7,55,-2.279,.37],
-['Rideskolen',0,104,-.54,-.055],['Gårdporten',73,-66,0,.09],
+['Rideskolen',0,104,-.54,-.055],['Gårdporten',78.78,-66.335,0,.09],
 ['Tilhørerlogen',41.52,-62.59,.012,-.29],['Trappe til tilhørerpladserne',48,-26.765,-P/2,.17],
 ['Logens foyer',41,-38.5,0,-.11],['Statsministerportrætter',...pmStop],
 ['Samtaleværelset',49.65,-14.55,-.48,.06],
 ['Læseværelserne',23.75,-67,.36,.04],
 ['Landstingets Læsesal',30,19.75,P/2,.035,'nu mødelokale, formentlig 1-133'],
-['Prins Jørgens Gård',-77.65,-24.5,-P/2,.169],...royalStops,
+['Prins Jørgens Gård',-77.65,-22.39,-P/2,.169],...royalStops,
 ['Snapstinget',39.65,24.28,P,-.045],stableStop]
 // Links describe the last chosen starting point, not every step.
 const stopIds=stops.map(([name])=>name.toLowerCase().replaceAll('æ','ae').replaceAll('ø','oe').replaceAll('å','aa').replaceAll(' ','-'))

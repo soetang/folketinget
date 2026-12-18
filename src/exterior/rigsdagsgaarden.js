@@ -1,3 +1,5 @@
+import {crossFront,crossBack} from './gallery-plan.js'
+import {eastLink,proviant,archiveWalk,archivePassages,archiveWidth} from './palace-links.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {buildCourtFootways} from './court-footways.js'
@@ -20,10 +22,15 @@ export function buildRigsdagsgaarden(geometry,facades,{out,block}){
 }
 
 // Rigsdagsgården: Rigsarkivet, rig17/23 and the short return in rig24.
-const north=-78.5,start=-67.75,arcade=38.78,finish=41
+const north=-78.5,start=eastLink.rear,arcade=27.53,finish=41
+// 417635091: register the whole archive at the gate return, including
+// the courtyard reveals, gable, roof, opposite garden face and blocker.
+const archive=eastLink.right,ridge=archive+archiveWidth/2,garden=archive+archiveWidth
 const length=finish-north,center=(north+finish)/2,sash=0xeee9dd
-const bays=23,step=(arcade-start)/(bays+3),wing=3*step,first=start+wing
-const span=step*bays,mid=first+span/2,gableCenter=start+wing/2
+// Keep the pedestrian passage under the fourteenth bay of the brick front.
+const bays=23,walkBay=13,step=(arcade-archiveWalk.z)/(bays-walkBay-.5)
+const span=step*bays,first=arcade-span,mid=first+span/2
+const wing=first-start,gableCenter=start+wing/2
 const levels=[[5.05,8.64,1.58,7],[10.49,13.43,1.58,5]]
 const fullLevels=[[2.03,3.01,1.63,2],...levels]
 const ash=0x62574f,lip=0x88796b,soot=0x352e2c,lead=0x525654
@@ -36,23 +43,56 @@ function buildArchive(geometry,facades,block){
   const {box,obj,paint}=geometry
   const noise=archiveRandom(711)
   const brick=backingBrick(paint,noise)
-  block(99,center,14,length)
-  obj(masonry(13.55,15.4,length),brick,99.225,7.7,center,1,1,1)
+  archiveCore(geometry,facades,brick,block)
   for(const [a,b] of [[north,start],[arcade,finish]])
-    obj(masonry(.45,15.4,b-a),brick,92.225,7.7,(a+b)/2,1,1,1)
-  // The five-bay arcade's outer piers widen below the spring. Close the
-  // narrow strips above them, from each end of the vault to the adjoining wall.
-  for(const [x,w] of [[54.75,.5],[91.5,1]]){
-    box(0xd6ccba,x,10.11,39.93,w,6.22,1.86)
-    for(let i=0;i<11;i++)box(0x9b9080,x,7.5+i*.54,39.93,w,.018,1.883)
+    obj(masonry(.45,15.4,b-a),brick,archive+.225,7.7,(a+b)/2,1,1,1)
+  // Continue the spandrels over the wider end piers to the two returns.
+  for(const [x,w] of [[57.85,.5],[96.655,1.11]]){
+    box(0xd6ccba,x,10.11,32.15,w,6.22,8.8)
+    for(let i=0;i<11;i++)box(0x9b9080,x,7.5+i*.54,32.15,w,.018,8.823)
   }
 
-  const B=(m,u,y,v,w,h,d,r=0)=>box(m,92-v,y,u,w,h,d,-P/2,0,r)
+  const B=(m,u,y,v,w,h,d,r=0)=>box(m,archive-v,y,u,w,h,d,-P/2,0,r)
   buildArchiveFront(geometry,facades,B,noise)
   buildCrossGable(geometry,facades,block,B,noise,brick)
   buildArchiveRoof(geometry,facades,brick)
   buildGardenFront(geometry,facades)
   buildArchiveReturns(geometry,facades)
+}
+
+// Cut the full depth, including the garden side. The same profile
+// defines both reveals and the clear interval between obstacle boxes.
+function archiveCore({obj,box,cyl,face,shadow,surface,iron},{stones},brick,block){
+  const profile=new T.Shape()
+  profile.moveTo(north,0)
+  let from=north
+  for(const {z,r,spring} of archivePassages){
+    profile.lineTo(z-r,0)
+    profile.lineTo(z-r,spring)
+    profile.absarc(z,spring,r,P,0,true)
+    profile.lineTo(z+r,0)
+    block(ridge,(from+z-r)/2,archiveWidth,z-r-from)
+    from=z+r
+    const light=spring+r
+    for(const s of [-1,1]){
+      const x=ridge+s*archiveWidth/4
+      cyl(iron,x,light-.065,z,.13,.15)
+      cyl(0xffefd2,x,light-.16,z,.11,.06)
+    }
+    shadow(ridge,z,archiveWidth+5,r*4)
+  }
+  block(ridge,(from+finish)/2,archiveWidth,finish-from)
+  profile.lineTo(finish,0)
+  profile.lineTo(finish,15.4)
+  profile.lineTo(north,15.4)
+  profile.closePath()
+  obj(panel(profile,archiveWidth-.45),brick,garden,0,0,1,1,1,-P/2)
+  face(surface('cobblestone_floor_01',4,1,0xaaa49c),ridge-.5,.016,proviant.z,
+    archiveWidth+1,2*proviant.r,0,-P/2)
+  const pitch=archiveWidth/18
+  for(let i=0;i<18;i++)for(const s of [-1,1])
+    box(stones[8+i%4],archive+(i+.5)*pitch,0,archiveWalk.z+s*archiveWalk.r/2,
+      pitch-.012,.036,archiveWalk.r-.012)
 }
 
 function backingBrick(paint,noise){
@@ -234,7 +274,7 @@ function buildArchiveFront(geometry,{ashMaps},B,noise){
   // F-rig24: keep the last arch opposite the lamp. The final white
   // axis crowds towards it, leaving a half light behind the downpipe.
   const shift=.68,light=arcade-.69
-  const wall=[false,true,false].map((round,index)=>{
+  const wall=[false,true,false,true].map((round,index)=>{
     const a=new T.Shape(),r=step/2
     a.moveTo(-r,0);a.lineTo(r,0);a.lineTo(r,15.4);a.lineTo(-r,15.4);a.closePath()
     const offset=index===2?-shift:0
@@ -243,7 +283,7 @@ function buildArchiveFront(geometry,{ashMaps},B,noise){
       opening(a,.86,2.03,3.01,false,r-.69)
       opening(a,.91,5.05,7.36,true,r-.69)
     }
-    if(round)opening(a,1.97,.25,2.25,true)
+    if(round)opening(a,2*archiveWalk.r,index===3?.001:.25,archiveWalk.spring,true)
     else opening(a,1.63,2.03,3.01,false,offset)
     return panel(a,.45)
   })
@@ -264,12 +304,12 @@ function buildArchiveFront(geometry,{ashMaps},B,noise){
     B(m,mid,y,p/2,span,h,p)
   returnLights()
   for(const u of [first+2*step,first+8*step,first+14*step,first+20*step,light-.82]){
-    cyl(0x425749,91.69,7.65,u,.079,15.3)
+    cyl(0x425749,archive-.31,7.65,u,.079,15.3)
     for(const y of [.45,3.8,5.2,9.6,14.7]){
-      cyl(iron,91.69,y,u,.099,.085)
+      cyl(iron,archive-.31,y,u,.099,.085)
       B(iron,u,y,.137,.066,.061,.302)
     }
-    cyl(lead,91.69,15.07,u,.095,.42,.197)
+    cyl(lead,archive-.31,15.07,u,.095,.42,.197)
   }
 
   function returnLights(){
@@ -302,14 +342,14 @@ function buildArchiveFront(geometry,{ashMaps},B,noise){
   function buildBay(i){
     const axis=first+(i+.5)*step,white=i%2===0,round=!white||i===10
     const last=i===bays-1,u=axis-shift*Number(last)
-    obj(leaf(i,last?2:+round),archiveBrick,92.45,0,axis,1,1,1,-P/2)
+    obj(leaf(i,i===walkBay?3:last?2:+round),archiveBrick,archive+.45,0,axis,1,1,1,-P/2)
     for(const [b,h,w,rows] of levels){
       casement(u,b,h,w,rows,white)
       if(white)surround(u,b,h,w,b>10)
       else lintel(u,h,w+.26)
     }
     if(round){
-      arch(u,i>=9&&i<=11)
+      arch(u,i>=9&&i<=11,i===walkBay)
       if(i===1)tablet(u)
     }else basementWindow(u)
     plinth(axis,round,last)
@@ -344,13 +384,13 @@ function buildArchiveFront(geometry,{ashMaps},B,noise){
   }
 
   function glass(u,b,h,w,rows,v,tone){
-    if(rows===2)return barred(92-v,(b+h)/2,u,w,h-b)
+    if(rows===2)return barred(archive-v,(b+h)/2,u,w,h-b)
     if(!grids[rows]){
       const g=new T.PlaneGeometry(),uv=g.attributes.uv
       for(let j=0;j<uv.count;j++)uv.setY(j,uv.getY(j)*rows/7)
       grids[rows]=g
     }
-    obj(grids[rows],glazing[tone],92-v,(b+h)/2,u,w,h-b,1,-P/2)
+    obj(grids[rows],glazing[tone],archive-v,(b+h)/2,u,w,h-b,1,-P/2)
   }
 
   function casement(u,b,h,w,rows,white){
@@ -391,18 +431,19 @@ function buildArchiveFront(geometry,{ashMaps},B,noise){
     B(dressed,u,h+.067,.071,1.98,.134,.192)
     B(soot,u,h+.166,.12,2.19,.074,.34)
     B(lip,u,h+.227,.16,2.32,.052,.42)
-    for(const [geometry,m] of hoods[+upper])obj(geometry,m,92.005,h+.25,u,1,1,1,-P/2)
+    for(const [geometry,m] of hoods[+upper])obj(geometry,m,archive+.005,h+.25,u,1,1,1,-P/2)
   }
 
   function lintel(u,h,w){
     for(let k=-5;k<=5;k++)B(fired[Math.floor(noise()*4)],u+k*w/11,h+.147,.012,w/11-.012,.293,.051,-k*.026)
   }
 
-  function arch(u,portal){
+  function arch(u,portal,open){
     for(let j=0;j<21;j++){
       const a=P*(j+.5)/21
-      obj(voussoir,fired[Math.floor(noise()*4)],92.009,2.25+1.129*Math.sin(a),u+1.129*Math.cos(a),1,1,1,-P/2,0,a-P/2)
+      obj(voussoir,fired[Math.floor(noise()*4)],archive+.009,2.25+1.129*Math.sin(a),u+1.129*Math.cos(a),1,1,1,-P/2,0,a-P/2)
     }
+    if(open)return
     if(portal)portalDoors(u)
     else archedWindow(u)
   }
@@ -440,10 +481,10 @@ function buildArchiveFront(geometry,{ashMaps},B,noise){
     B(lip,u,3.628,.138,.846,.053,.29)
     for(const s of [-1,1]){
       B(lip,u+s*.35,3.91,.176,.059,.51,.077)
-      orb(lip,91.793,4.102,u+s*.288,.071,.087,.084)
+      orb(lip,archive-.207,4.102,u+s*.288,.071,.087,.084)
     }
-    orb(lip,91.792,3.904,u,.087,.25,.233)
-    orb(ash,91.749,3.904,u,.062,.197,.18)
+    orb(lip,archive-.208,3.904,u,.087,.25,.233)
+    orb(ash,archive-.251,3.904,u,.062,.197,.18)
     B(lip,u,4.21,.11,.894,.08,.28)
   }
 
@@ -456,33 +497,27 @@ function buildArchiveFront(geometry,{ashMaps},B,noise){
 }
 
 // F-rig17, F-rig23: a red cross-gable just inside the gate.
-function buildCrossGable({obj,iron},{panes},block,B,noise,brick){
+function buildCrossGable({obj},{panes},block,B,noise,brick){
   const end=new T.Shape()
   end.moveTo(-wing/2,0);end.lineTo(wing/2,0);end.lineTo(wing/2,15.4)
   end.lineTo(0,20.44);end.lineTo(-wing/2,15.4);end.closePath()
   const casements=gableOpenings(end)
   // Extrude the brickwork into the roof valley. The long masonry core backs
   // the pierced front below the eaves; the solid attic closes it above.
-  const door=new T.Path()
-  door.moveTo(step-1.08,.16);door.lineTo(step-1.08,2.4)
-  door.absarc(step,2.4,1.08,P,0,true);door.lineTo(step+1.08,.16);door.closePath()
-  end.holes.push(door)
-  obj(panel(end,1.1),brick,92.45,0,gableCenter,1,1,1,-P/2)
+  const {z,r,spring}=proviant
+  opening(end,2*r,.001,spring,true,z-gableCenter)
+  obj(panel(end,1.1),brick,archive+.45,0,gableCenter,1,1,1,-P/2)
   const valley=new T.Shape()
   valley.moveTo(-wing/2,0);valley.lineTo(wing/2,0);valley.lineTo(0,5.04);valley.closePath()
-  obj(panel(valley,13.55),brick,106,15.4,gableCenter,1,1,1,-P/2)
-  block(99,gableCenter,15.3,wing)
+  obj(panel(valley,archiveWidth-.45),brick,garden,15.4,gableCenter,1,1,1,-P/2)
+  for(const [a,b] of [[start,z-r],[z+r,first]]){
+    block(archive-.325,(a+b)/2,.65,b-a)
+    B(ash,(a+b)/2,.385,.66,b-a-.024,.77,.24)
+  }
   for(const [u,b,h,w,n] of casements){
     lights(gableCenter+u,b,h,w,n,.53)
     B(ash,gableCenter+u,b-.059,.66,w+.25,.142,.28)
   }
-  B(iron,gableCenter+step,1.85,.32,2.2,3.4,.09)
-  for(const a of [-1,1]){
-    B(soot,gableCenter+step+a*.51,1.3,.39,.98,2.3,.09)
-    for(const y of [.75,1.83])B(0x463733,gableCenter+step+a*.51,y,.45,.8,.93,.055)
-  }
-  for(const [u,w] of [[-step/4-.54,2.5*step-1.08],[1.25*step+.54,step/2-1.08]])
-    B(ash,gableCenter+u,.385,.66,w-.024,.77,.24)
 
   function lights(u,b,h,w,rows,v){
     const y=(b+h)/2
@@ -497,8 +532,8 @@ function gableOpenings(end){
   const casements=[]
   for(const i of [-1,0,1]){
     for(const b of [1.32,5.08,9.02,12.88]){
-      if(i===1&&b<2)continue
-      casements.push([i*step,b,b+1.98,1.56,4])
+      if(i===0&&b<2)continue
+      casements.push([i*wing/3,b,b+1.98,1.56,4])
     }
   }
   casements.push([0,16.3,17.62,1.35,3])
@@ -515,27 +550,27 @@ function gableOpenings(end){
 function buildArchiveRoof({obj,box,iron},{seamBox,panes},brick){
   const sheet=new T.MeshStandardMaterial({color:0x77938b,roughness:.58,metalness:.28})
   const attic=new T.Shape()
-  attic.moveTo(-7,0);attic.lineTo(7,0);attic.lineTo(0,6.6);attic.closePath()
-  obj(panel(attic,length),brick,99,15.4,north,1,1,1)
-  const angle=Math.atan2(6.6,7),run=7.44/Math.cos(angle),y=22-3.72*Math.tan(angle)
+  attic.moveTo(-7.2,0);attic.lineTo(7.2,0);attic.lineTo(0,6.6);attic.closePath()
+  obj(panel(attic,length),brick,ridge,15.4,north,1,1,1)
+  const angle=Math.atan2(6.6,7.2),run=7.64/Math.cos(angle),y=22-3.82*Math.tan(angle)
   const seams=Math.round(span/.59)
   for(const s of [-1,1]){
     for(const [a,b,m] of [[north-.28,first,lead],[first,finish+.28,sheet]])
-      box(m,99+s*3.72,y,(a+b)/2,run,.16,b-a,0,0,-s*angle)
+      box(m,ridge+s*3.82,y,(a+b)/2,run,.16,b-a,0,0,-s*angle)
     for(let i=0;i<=seams;i++)
-      obj(seamBox,lead,99+s*3.78,y+.08,first+(finish-first)*i/seams,run,.071,.044,0,0,-s*angle)
+      obj(seamBox,lead,ridge+s*3.88,y+.08,first+(finish-first)*i/seams,run,.071,.044,0,0,-s*angle)
     const a=Math.atan2(5.04,wing/2),half=wing/4+.11
-    box(lead,99,20.44-half*Math.tan(a),gableCenter+s*half,15.74,.16,2*half/Math.cos(a),0,s*a)
-    box(0xa6a7a5,91.14,20.44-half*Math.tan(a),gableCenter+s*half,.18,.27,2*half/Math.cos(a),0,s*a)
+    box(lead,ridge,20.44-half*Math.tan(a),gableCenter+s*half,16.14,.16,2*half/Math.cos(a),0,s*a)
+    box(0xa6a7a5,archive-.86,20.44-half*Math.tan(a),gableCenter+s*half,.18,.27,2*half/Math.cos(a),0,s*a)
     // Narrow rooflights set into the slate, clear of the cross-gable.
     for(let i=0;i<5;i++){
       const u=north+1.63+i*2.08
-      box(iron,99+s*3.79,y+.08,u,1.6,.105,.69,0,0,-s*angle)
-      box(panes[1],99+s*3.835,y+.13,u,1.43,.05,.54,0,0,-s*angle)
+      box(iron,ridge+s*3.89,y+.08,u,1.6,.105,.69,0,0,-s*angle)
+      box(panes[1],ridge+s*3.935,y+.13,u,1.43,.05,.54,0,0,-s*angle)
     }
   }
-  box(lead,99,22,center,.29,.2,length+.62)
-  box(lead,99,20.44,gableCenter,15.78,.18,.23)
+  box(lead,ridge,22,center,.29,.2,length+.62)
+  box(lead,ridge,20.44,gableCenter,16.18,.18,.23)
 }
 
 function archiveRailThickness(j,rows){
@@ -544,15 +579,17 @@ function archiveRailThickness(j,rows){
 
 // The garden elevation in F-view26 repeats the light and dark axes.
 function buildGardenFront({box,iron},{panes}){
-  for(const [y,h,p,m] of [[.36,.72,.16,ash],[4.57,.26,.23,lip],[15.1,.42,.4,lead]])
-    box(m,106+p/2,y,mid,p,h,span)
+  for(const [a,b] of [[first,archiveWalk.z-archiveWalk.r],[archiveWalk.z+archiveWalk.r,arcade]])
+    box(ash,garden+.08,.36,(a+b)/2,.16,.72,b-a)
+  for(const [y,h,p,m] of [[4.57,.26,.23,lip],[15.1,.42,.4,lead]])
+    box(m,garden+p/2,y,mid,p,h,span)
   for(let i=0;i<bays;i++){
     const u=first+(i+.5)*step,m=i%2?iron:sash
-    for(const [b,h,w,n] of fullLevels){
-      box(panes[2],106.04,(b+h)/2,u,.1,h-b,w)
-      for(let j=-1;j<=1;j++)box(m,106.12,(b+h)/2,u+j*w/2,.075,h-b,.071)
-      for(let j=0;j<=n;j++)box(m,106.13,b+j*(h-b)/n,u,.077,archiveRailThickness(j,n),w)
-      box(ash,106.1,b-.085,u,.34,.17,w+.36)
+    for(const [b,h,w,n] of i===walkBay?levels:fullLevels){
+      box(panes[2],garden+.04,(b+h)/2,u,.1,h-b,w)
+      for(let j=-1;j<=1;j++)box(m,garden+.12,(b+h)/2,u+j*w/2,.075,h-b,.071)
+      for(let j=0;j<=n;j++)box(m,garden+.13,b+j*(h-b)/n,u,.077,archiveRailThickness(j,n),w)
+      box(ash,garden+.1,b-.085,u,.34,.17,w+.36)
     }
   }
 }
@@ -561,14 +598,14 @@ function buildGardenFront({box,iron},{panes}){
 function buildArchiveReturns({box,iron},{panes}){
   for(const s of [-1,1]){
     const z=s<0?north:finish
-    for(const [y,h] of [[.35,.7],[4.49,.24],[15.14,.29]])box(ash,99,y,z,14.4,h,.39)
+    for(const [y,h] of [[.35,.7],[4.49,.24],[15.14,.29]])box(ash,ridge,y,z,14.8,h,.39)
     for(let i=0;i<4;i++){
-      const x=99+(i-1.5)*3.5,m=i%2?sash:iron
+      const x=ridge+(i-1.5)*3.5,m=i%2?sash:iron
       for(const level of fullLevels)returnWindow(x,z,s,m,level)
     }
   }
   for(const z of [north,finish]){
-    for(const x of [95.5,102.5])box(ash,x,16.58,z,1.05,1.44,.27)
+    for(const x of [ridge-3.5,ridge+3.5])box(ash,x,16.58,z,1.05,1.44,.27)
   }
 
   function returnWindow(x,z,s,m,[b,h,w,n]){
@@ -592,12 +629,12 @@ function footwayCheeks(shapes,head,run,rise){
 }
 
 // Rigsdagsgården 05 (rig23, rig30). Both elevations share a through vault.
-// The square face is set 1.25 m behind the palace front at z = -78.5.
+// The square face is set 5.63 m behind the palace front at z = -78.5.
 function buildGate(geometry,facades,block){
   const {rand,tex,obj,box,orb,cyl,shadow,iron}=geometry
   const {dressedBox,linkBed,linkBand,linkMasonry,stones,granite,mould,chalk,panes,footway}=facades
   const {x:door,z:cz,end,mouth,room,neck,pier}=footway
-  const left=54.5,right=92,cx=73,depth=end*2,r=2.6,spring=5.44
+  const {left,right,axis:cx,depth,radius:r}=eastLink,spring=5.44
   const cream=0xe0dcd2,joint=0x877e71,cut=0xcabda6
   const width=right-left,offset=(right+left)/2-cx
   const {bed,backing:linkBacking,vault,innerRib}=linkMasonry(depth,r)
@@ -611,13 +648,13 @@ function buildGate(geometry,facades,block){
   hood.lineTo(1.06,.17);hood.quadraticCurveTo(0,.52,-1.06,.17);hood.closePath()
   const cap=new T.ExtrudeGeometry(hood,{depth:.23,bevelEnabled:false,curveSegments:12})
   for(const side of [-1,1])buildElevation(side)
-  box(iron,cx+offset,13.2,cz,width,.12,depth)
+  box(iron,cx+offset,13.35,cz,width,.3,depth)
   for(let x of [-14,-5,4,13]){
-    box(granite,cx+x,13.57,cz,1.21,.85,1.16)
-    box(iron,cx+x,14,cz,1.36,.1,1.3)
+    box(granite,cx+x,13.77,cz,1.21,.85,1.16)
+    box(iron,cx+x,14.2,cz,1.36,.1,1.3)
   }
-  box(granite,cx,13.54,cz+3,6.13,.65,1.38)
-  box(iron,cx,13.89,cz+3,6.27,.09,1.49)
+  box(granite,cx,13.74,cz+3,6.13,.65,1.38)
+  box(iron,cx,14.09,cz+3,6.27,.09,1.49)
   shadow(cx,cz,10,16)
 
   // Leave the rectangular way open under the first sash. Splayed stone
@@ -675,7 +712,7 @@ function buildGate(geometry,facades,block){
 
   function buildGateVault(){
     // The projecting palace plinth also flanks the approaches.
-    block(left+.29,-70.25,.58,16.5)
+    block(left+.29,(north+eastLink.rear)/2,.58,eastLink.rear-north)
     {
       const span=right-cx-r,x=cx+r+span/2
       linkBacking(cream,-1,x,6.6,cz,span,13.2,depth)
@@ -743,8 +780,13 @@ function buildGate(geometry,facades,block){
     const pitch=width/19
     for(let i=-9;i<=9;i++)B(stones[8+Math.abs(i)%4],offset+i*pitch,12.67,.24,pitch-.011,.71,.07)
 
+    function bayAxis(s,i){
+      const last=s<0?cx-door:right-cx-1.96
+      return s*(4.52+i*(last-4.52)/4)
+    }
+
     function upperWindow(i){
-      const x=i===0?0:Math.sign(i)*(4.52+(Math.abs(i)-1)*3.13)
+      const x=i===0?0:bayAxis(Math.sign(i),Math.abs(i)-1)
       B(cut,x,10.69,.019,2.12,1.45,.123)
       sash(x,10.67,1.65,1.15,3,chalk)
       for(let a of [-1,1]){
@@ -774,7 +816,7 @@ function buildGate(geometry,facades,block){
     }
 
     function buildBay(s,i){
-      const x=s*(4.52+i*3.13)
+      const x=bayAxis(s,i)
       if(i===4&&s<0){
         for(const a of [-1,1])B(granite,x+a*(mouth+.09),head/2,.14,.18,head,.28)
         B(granite,x,head+.09,.2,2.25,.18,.4)
@@ -862,8 +904,8 @@ function fanJoint(index,angle){
   const n=Math.min(index,15-index),s=index<8?1:-1
   if(n>5)return [[3.48/Math.tan(angle),3.48]]
   const y=n*.6+(angle-index*P/15)*s*2.7
-  if(!n)return [[s*3.58,y]]
-  return [[y/Math.tan(angle),y],[s*3.58,y]]
+  if(!n)return [[s*3.78,y]]
+  return [[y/Math.tan(angle),y],[s*3.78,y]]
 }
 
 // F-rig24: irregular dark runoff below the metal cap, strongest at
@@ -886,12 +928,12 @@ function arcadeParapet({paint,obj}){
   })
   map.anisotropy=8
   const blocks=Array.from({length:19},(_,j)=>{
-    const g=new T.BoxGeometry(1.956,.61,2.2).translate(2*j-18,0,0)
+    const g=new T.BoxGeometry(2.036,.61,9.14).translate(2.08*(j-9),0,0)
     const {position:p,uv}=g.attributes
-    for(let i=0;i<p.count;i++)uv.setXY(i,.5+p.getX(i)/38,.5+p.getY(i)/.61)
+    for(let i=0;i<p.count;i++)uv.setXY(i,.5+p.getX(i)/39.52,.5+p.getY(i)/.61)
     return g
   })
-  obj(mergeGeometries(blocks),new T.MeshStandardMaterial({map,roughness:.96}),73,13.97,39.93,1,1,1)
+  obj(mergeGeometries(blocks),new T.MeshStandardMaterial({map,roughness:.96}),77.405,13.97,32.15,1,1,1)
 }
 
 // Shaded arrises make the horizontal beds legible beyond the distance
@@ -909,7 +951,9 @@ function dressedCourse(){
 function buildArcade(geometry,facades,block){
   const {tex,obj,box,shadow,iron,stone,green}=geometry
   const {limewash,mould,panes,chalk,granite}=facades
-  const r=2.24, spring=7, pitch=7.2, depth=1.86
+  // OSM 381626322: court to street, between the mapped outer walks.
+  // Keep the five existing openings full size; take up the pitch in the piers.
+  const r=2.24, spring=7, pitch=7.6, depth=8.8, midZ=32.15
   const lime=0xeae6dc, joint=0x999588, pale=0xf5f2e9, base=0x5e443b
   const ash=[0xd6ccba,0xd1c6b5,0xd9cfbf,0xccc2b1].map((c,i)=>
     new T.MeshStandardMaterial({color:c,map:tex('ash'+i)}))
@@ -917,11 +961,11 @@ function buildArcade(geometry,facades,block){
   // F-rig24: short jointed returns frame a smoother, shaded barrel.
   const shoe=.34,belt=2.19,half=.055,jambHeight=spring-belt-half
   const returnDepth=.3,projection=.012
-  const vault=slab([[-3.6,0],...arc(P,0,40,r),[3.6,0],[3.6,3.5],[-3.6,3.5]],4)
+  const vault=slab([[-3.8,0],...arc(P,0,40,r),[3.8,0],[3.8,3.5],[-3.8,3.5]],4)
   const jamb=new T.BoxGeometry(1,1,1,1,8,4)
   // F-rig24 and Christiansborg Slot Copenhagen 2014 01: pale dressed
   // courses turn a short way into each mouth above the red plinth.
-  const dressedDepth=(2.025-depth)/2+returnDepth
+  const dressedDepth=.0825+returnDepth
   // Smooth, very pale horizontal courses, including the returns. Reserve
   // the darker, granular ashlar for the west gallery.
   const dressings=[0xf2efe6,0xeeeae1]
@@ -936,7 +980,7 @@ function buildArcade(geometry,facades,block){
   const voussoirs=Array.from({length:15},(_,j)=>{
     const a=j*P/15+.007,b=(j+1)*P/15-.007
     const pts=[...arc(a,b,4,r-projection),...fanJoint(j+1,b)]
-    if(j===5||j===9)pts.push([j===5?3.58:-3.58,3.48])
+    if(j===5||j===9)pts.push([j===5?3.78:-3.78,3.48])
     pts.push(...fanJoint(j,a).reverse())
     const block=slab(pts),{position:p,normal:n,uv}=block.attributes
     for(let i=0;i<p.count;i++){
@@ -956,16 +1000,16 @@ function buildArcade(geometry,facades,block){
 
   buildWestGallery(geometry,facades,ash,pale,hood)
   for(let i=0;i<5;i++){
-    const x=58.6+i*pitch
-    obj(vault,i===4?streetVault:lining,x,spring,39,1,1,depth)
-    box(joint,x,11.86,39.93,pitch,2.72,depth)
+    const x=61.9+i*pitch
+    obj(vault,i===4?streetVault:lining,x,spring,27.75,1,1,depth)
+    box(joint,x,11.86,midZ,pitch,2.72,depth)
     for(const s of [-1,1])buildJamb(x,i,s)
     for(const s of [-1,1])buildBayFace(x,i,s)
   }
   buildCourtGallery(geometry,facades,block,red)
   for(const [y,h,d,m] of [[13.25,.16,2.22,granite],[13.41,.2,2.43,pale],
     [13.56,.12,2.61,mould],[13.95,.68,2.14,stone],[14.34,.13,2.42,green],
-    [14.44,.09,2.49,iron]])box(m,73,y,39.93,38,h,d)
+    [14.44,.09,2.49,iron]])box(m,77.405,y,midZ,39.61,h,d+6.94)
   arcadeParapet(geometry)
 
   function bed(k,x,y,z,w,h,d){
@@ -998,33 +1042,43 @@ function buildArcade(geometry,facades,block){
   }
 
   function endWidth(i,s){
-    // The two outer piers extend an extra metre beyond the bay.
-    return i===(s<0?0:4)?1:0
+    if(i===0&&s<0)return .5
+    return i===4&&s>0?1.11:0
   }
 
   function buildJamb(x,i,s){
-    const w=3.6-r+endWidth(i,s),u=x+s*(r+w/2)
-    // Stop the pier cores at the solid shoe and string course. Both
-    // stones wrap the full depth of the passage, including the returns.
-    obj(jamb,lining,u,spring-jambHeight/2,39.93,w,jambHeight,depth)
-    box(base,u,(shoe+belt-half)/2,39.93,w,belt-half-shoe,2.13)
+    const w=3.8-r+endWidth(i,s),u=x+s*(r+w/2)
     const center=u-s*projection/2
-    // Stagger the red plinth joints across the full passage depth.
-    for(let k=0;k<4;k++){
-      const count=k%2?3:2,run=2.16/count
-      for(let j=0;j<count;j++){
-        const z=39.93+(j-(count-1)/2)*run
-        box(red[(k*3+i+s+j+4)%4],center,(k+.5)*.55,z,w+projection,.529,run-.012)
+    // Leave the common walk beneath the spring. Keep dressed projections
+    // on the two exterior faces only, flush on the inside of each return.
+    const pier=i+(s>0?1:0)
+    if(pier>=2&&pier<=4){
+      core(27.75,crossFront,-1)
+      core(crossBack,36.55,1)
+    }else core(27.75,36.55,0)
+
+    function core(a,b,face){
+      const length=b-a,z=(a+b)/2
+      const courseZ=d=>z+face*d/2
+      const runDepth=d=>length+(face?d:2*d)
+      obj(jamb,lining,u,spring-jambHeight/2,z,w,jambHeight,length)
+      box(base,u,(shoe+belt-half)/2,courseZ(.135),w,belt-half-shoe,runDepth(.135))
+      for(let k=0;k<4;k++){
+        const count=length<1?1:Math.ceil(length/.95)+k%2,run=runDepth(.15)/count
+        for(let j=0;j<count;j++){
+          const v=courseZ(.15)+(j-(count-1)/2)*run
+          box(red[(k*3+i+s+j+4)%4],center,(k+.5)*.55,v,w+projection,.529,run-.012)
+        }
       }
+      box(mould,u-s*projection,belt,courseZ(.205),w+2*projection,2*half,runDepth(.205))
+      box(red[2],u-s*projection,shoe/2,courseZ(.22),w+2*projection,shoe,runDepth(.22))
+      shadow(u,z,w+2,length+2.64)
     }
     for(let k=0;k<8;k++)for(const face of [-1,1]){
       if(face>0&&(i===2||i===3))continue // recess and solid wicket wall
-      const z=39.93+face*(2.025-dressedDepth)/2
+      const z=midZ+face*(depth+.165-dressedDepth)/2
       bed(k,center,2.5+k*.6,z,w+projection,.562,dressedDepth)
     }
-    box(mould,u-s*projection,belt,39.93,w+2*projection,2*half,2.27)
-    box(red[2],u-s*projection,shoe/2,39.93,w+2*projection,shoe,2.3)
-    shadow(u,39.55,w+2,4.5)
   }
 
   function buildBayArch(B,i,x,z,s){
@@ -1042,13 +1096,13 @@ function buildArcade(geometry,facades,block){
 
   function buildBayFace(x,i,s){
     if(i===3&&s>0)return wicketWall()
-    const z=39.93+s*.93
+    const z=midZ+s*depth/2
     const B=(m,u,y,v,w,h,d)=>box(m,x+u,y,z+s*v,w,h,d)
     buildBayArch(B,i,x,z,s)
     for(let k=0;k<5;k++){
       const y=10.77+k*.54
-      if(k===0||k===4)bed(k,x,y,z+s*.045,7.2,.522,.11)
-      else for(const a of [-1,1])bed(k,x+2.23*a,y,z+s*.045,2.74,.522,.11)
+      if(k===0||k===4)bed(k,x,y,z+s*.045,pitch,.522,.11)
+      else for(const a of [-1,1])bed(k,x+2.33*a,y,z+s*.045,2.94,.522,.11)
     }
     buildCasement(B,i,x,z,s)
   }
@@ -1057,18 +1111,18 @@ function buildArcade(geometry,facades,block){
   // Continue the beds out from its fan to the stable and archive corners.
   function wicketWall(){
     // The front of this backing is also the shadowed end of the vault.
-    box(0x75695c,80.2,6.9,40.405,4.48,7.2,.91)
+    box(0x75695c,84.7,6.9,36.095,4.48,7.2,.91)
     for(let k=1;k<13;k++)
-      bed(k,80.2,2.5+k*.6,40.905,7.2,.579,.11)
-    bed(1,80.2,10.24,40.905,7.2,.459,.11)
-    for(const [x,w,u] of [[80.2,7.2,80.85],[91.5,1,91.46]]){
+      bed(k,84.7,2.5+k*.6,36.595,pitch,.579,.11)
+    bed(1,84.7,10.24,36.595,pitch,.459,.11)
+    for(const [x,w,u] of [[84.7,pitch,85.35],[96.655,1.11,96.635]]){
       for(let k=0;k<5;k++)
-        bed(k,x,10.77+k*.54,40.905,w,.522,.11)
-      box(joint,u,11.8,40.972,.79,1.26,.07)
-      box(panes[2],u,11.8,41.012,.62,1.12,.04)
-      for(const a of [-1,1])box(lime,u+a*.342,11.8,41.029,.065,1.19,.085)
-      for(let j=-1;j<=1;j++)box(chalk,u,11.8+j*.537,41.035,.66,.05,.063)
-      box(mould,u,11.205,41.045,.84,.081,.19)
+        bed(k,x,10.77+k*.54,36.595,w,.522,.11)
+      box(joint,u,11.8,36.662,.79,1.26,.07)
+      box(panes[2],u,11.8,36.702,.62,1.12,.04)
+      for(const a of [-1,1])box(lime,u+a*.342,11.8,36.719,.065,1.19,.085)
+      for(let j=-1;j<=1;j++)box(chalk,u,11.8+j*.537,36.725,.66,.05,.063)
+      box(mould,u,11.205,36.735,.84,.081,.19)
     }
   }
 

@@ -7,7 +7,7 @@ export function checkWaterfront(test,app,near){
     // Independent stations along Vindebrogade, the square and Børsgraven.
     // The last two coordinates point one metre from the bank into the water.
     for(const [x,z,dx,dz] of [
-      [-155.114,12,-1,0],[-178.5,1.5,1,0],
+      [-154.747,12,-1,0],[-179.657,1.5,1,0],
       [-22.5,-154,0,-1],[-55.5,-165.5,0,1],
       [244.5,-300.5,0,-1],[211,-329.5,0,1]
     ]){
@@ -19,6 +19,13 @@ export function checkWaterfront(test,app,near){
     }
     for(const x of [296,298])near(floor(x,-374.5),-1.9,.02,'closed canal mouth')
     assert(!app.linkHit([296,-1,-373],[2,0,-3],3.7),'wall across the mouth')
+  })
+  test('Stormbroen / west pavement supports both ends of the crossing',()=>{
+    app.visit(0)
+    for(const z of [211,233]){
+      const hit=app.linkHit([-101,.3,z],[0,-1,0],3)
+      near(hit?.[1],.046,.003,'Stormbroen west pavement')
+    }
   })
   test('Knippelsbro / both quay rails return to the parapets',()=>{
     app.visit(0)

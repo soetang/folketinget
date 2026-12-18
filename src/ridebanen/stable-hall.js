@@ -442,12 +442,12 @@ export function crossing(g,gate){
   })
   map.anisotropy=8
   const surface=stableDaylight(new T.MeshStandardMaterial({map,roughness:.89}))
-  box(slate,68.8,.076,gate,19.6,.2,2.36)
+  box(slate,67.145,.076,gate,22.91,.2,2.36)
   box(slate,71.8,.076,gate-1.86,13.6,.2,1.36)
   box(slate,71.8,.076,gate+1.86,13.6,.2,1.36)
   // A millimetre of exposed bed separates the margins and hall setts.
   const floor=g.texturedTriangles(
-    [59.35,0,-1.179,65,0,-1.179,65,0,1.179,59.35,0,1.179,65,0,-2.539,78.6,0,-2.539,78.6,0,2.54,65,0,2.54],
+    [56.04,0,-1.179,65,0,-1.179,65,0,1.179,56.04,0,1.179,65,0,-2.539,78.6,0,-2.539,78.6,0,2.54,65,0,2.54],
     [0,.732,.2935,.732,.2935,.268,0,.268,.2935,1,1,1,1,0,.2935,0],
     [0,3,1,1,3,2,4,7,5,5,7,6])
   g.obj(floor,surface,0,.18,gate,1,1,1)

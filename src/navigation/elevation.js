@@ -1,3 +1,8 @@
+import {stormHeight} from '../city/museum-square.js'
+import {pavilionHeight} from '../ridebanen/pavilion-plan.js'
+import {flagHeight} from '../city/marble-plan.js'
+import {onRideWalk} from '../ridebanen/ride-plan.js'
+import {outerE,outerW,innerW,innerE,entryZ,towerZ} from '../exterior/palace-plan.js'
 import {onStableWalk} from '../ridebanen/stable-plan.js'
 import {landstingFlights} from './landsting-flight.js'
 import {eastWalkHeight} from '../exterior/east-entry.js'
@@ -38,22 +43,9 @@ export function stairHeight(z){
  return 2.43+climb(run,approaches,apronRise)+climb(run,landstingFlights,stairRise)
 }
 
-// Raised pedestrian flags on Marmorbroen follow the curved returns.
-function bridgeFootway(ax,z){
- const bend=Math.max(0,Math.abs(z-211)-11)
- if(ax>=7.74&&ax<=14&&bend>=2&&bend<=4)return true
- if(ax>=9.11&&ax<=12.89&&z>=182&&z<=196)return true
- return cornerFlag(ax,bend)
-}
-
-function cornerFlag(ax,bend){
- if(bend>=4.02||ax>7.74)return false
- const radius=Math.hypot(ax-7.74,bend)
- return radius>=2.1&&radius<=4.02
-}
-
 function entranceSteps(x,z){
- const offset=Math.abs(z+18.5)
+ x-=outerE-54.5
+ const offset=Math.abs(z-entryZ)
  if(x<53.9||x>=63.5||x<60.875&&offset>3.36)return 0
  // Beyond the handrails the last six treads wrap around quarter circles.
  const toe=x<60.875?x:60.875+Math.hypot(x-60.875,Math.max(0,offset-3.36))
@@ -61,28 +53,39 @@ function entranceSteps(x,z){
 }
 
 function westGateHeight(x,z){
- if(x< -54.5)return westHeight(x,z)
+ if(x<=outerW)return stormHeight(x,z)??westHeight(x,z)
  if(Math.abs(z-westAxis-.66)<.48)
-  return .108*MathUtils.clamp((-29.8-x)/.3,0,1)
+  return .108*MathUtils.clamp((innerW+1.2-x)/.3,0,1)
  return 0
 }
 
 function inGateAisle(ax,z){
- return z>=-75.5&&z<=-44.5&&ax>=2.23&&ax<17
+ return z>=-75.5&&z<=towerZ-2.5&&ax>=2.23&&ax<17
 }
 function gateHeight(x,z,ax){
  if(Math.abs(z+59)>1.2)return .145
  if(x>=5.61)return tingStairHeight(x)
  return .145+1.115*MathUtils.clamp((ax-3.1)/2.24,0,1)
 }
+function inGalleryCourt(x,z){
+ return x>57.6&&z>24.75&&z<38.7
+}
 export function outdoorHeight({x,z}){
  const ax=Math.abs(x)
  // The kerbs lift the side aisles above the carriageway.
  if(inGateAisle(ax,z))return gateHeight(x,z,ax)
- if(z>36&&z<43)return Math.max(galleryHeight(x,z),courtFootwayHeight(x,z))
- if(onStableWalk(x,z))return .18*MathUtils.clamp((ax-54.42)/.46,0,1)
- if(x< -29.8)return westGateHeight(x,z)
- if(bridgeFootway(ax,z))return .077
- if(x<=31)return eastWalkHeight(x,z)
+ if(inGalleryCourt(x,z))return Math.max(galleryHeight(x,z),courtFootwayHeight(x,z))
+ const pavilion=pavilionHeight(x,z)
+ if(pavilion!==undefined)return pavilion
+ const ride=rideHeight(x,z,ax)
+ if(ride!==undefined)return ride
+ if(x<innerW+1.2)return westGateHeight(x,z)
+ if(z>=177.745&&ax<=14)return flagHeight(x,z)
+ if(x<=innerE)return eastWalkHeight(x,z)
  return Math.max(entranceSteps(x,z),courtFootwayHeight(x,z))
+}
+
+function rideHeight(x,z,ax){
+ if(onRideWalk(x,z))return .18*MathUtils.clamp((z-46.98)/.46,0,1)
+ if(onStableWalk(x,z))return .18*MathUtils.clamp((ax-56.32)/.46,0,1)
 }

@@ -1,3 +1,4 @@
+import {pavilions,gateRadius} from './pavilion-plan.js'
 import * as T from 'three'
 import {finishSurface,passageLight} from '../exterior/vaults.js'
 
@@ -12,9 +13,9 @@ function arch(w,r,h,top){
 }
 
 function pavilionSculpture(ashMaps){
-  // B-6,9,43: one summit, offset towards the canal on the long vault.
+  // B-6,9,43: one summit, centred over the surveyed gate footprint.
   // B-44..48: carved stone cipher and figures, gold only on the regalia.
-  const crestOffset=2.11, bench=2.94
+  const crestOffset=0, bench=2.94
   const carved=new T.MeshStandardMaterial({map:ashMaps[2],color:0xaba595,vertexColors:true,roughness:.94})
   const gilding=new T.MeshStandardMaterial({color:0xffbc38,metalness:.49,roughness:.29,vertexColors:true})
   // Bake the small reliefs together once, retaining normals and undercut tones.
@@ -246,7 +247,7 @@ function voussoir(radius,w,h){
   return g
 }
 
-export function buildPavilions(geometry,facades,{block,turnX,turnZ}){
+export function buildPavilions(geometry,facades,{block}){
   const {cube,obj,box,orb,shadow,trim}=geometry
   const {ashMaps,dressedSheet,dressedBox}=facades
   // The bridge pavilions have weathered grey limestone and darker plinths.
@@ -254,8 +255,7 @@ export function buildPavilions(geometry,facades,{block,turnX,turnZ}){
   const flank=dressedBox(dressedSheet(12,6,2/3,'flank'),0xbeb9ac)
   const lime=(color,i)=>new T.MeshStandardMaterial({color,map:ashMaps[i],roughness:.93})
   const ash=lime(0xa6a39a,0), chalk=lime(0xbdb9ac,1), buff=lime(0x918e85,2), joint=lime(0x65645f,3)
-  const slate=0x48484d, seam=0x36383c, bronze=0x42413b,pitch=(turnX-16)/5
-  const vault=arch(pitch,1.62,4.2,7.26),portal=arch(10,1.86,4.36,8.13)
+  const seam=0x36383c, bronze=0x42413b
   const {crestOffset,carved,gilding,plinth,crest,groups,standard,regalia}=pavilionSculpture(ashMaps)
   const ivory=0xf9f6ec,glass=0x30404c
   function sash(x,z){
@@ -268,25 +268,28 @@ export function buildPavilions(geometry,facades,{block,turnX,turnZ}){
     box(joint,x,.49,z+.13,.53,.42,.04)
   }
   // Daylight falls away behind the five open bays on either side.
-  const paving=new T.BoxGeometry(1,1,1,1,1,6),tints=[]
-  const floorTint=new T.MeshStandardMaterial({color:trim,vertexColors:true,roughness:.96})
-  const points=paving.attributes.position
-  for(let i=0;i<points.count;i++){
-    const v=points.getZ(i)+.5
-    const light=.21+.79*Math.exp(-4.8*v)
-    tints.push(light,light,light)
-  }
-  paving.setAttribute('color',new T.Float32BufferAttribute(tints,3))
-  const sideStone=voussoir(2.1,.37,.388)
+  const floorTint=geometry.surface('cobblestone_floor_01',1/3.25,1/3.25,0xb7ada0)
+  floorTint.vertexColors=true
   const profiles=[1.62,1.86].map(r=>[voussoir(r+.215,.46,.382),voussoir(r+.5,.105,.46)])
   // Local u follows the frontage, v points into the passage.
-  function frontage(x,z,a,n,pav=false){
-    const c=Math.cos(a),s=Math.sin(a),w=pav?10:pitch*n,d=pav?14:11
+  function section(p,pav){
+    if(pav){
+      const w=2*(p.axis-p.road)
+      return {x:p.side*p.axis-w/2,z:p.gate,a:0,w,n:1,d:p.rear-p.gate}
+    }
+    const w=Math.hypot(p.corner-p.inner,p.end-p.front)
+    const a=p.side*Math.atan2(p.end-p.front,p.corner-p.inner)
+    return {x:p.side>0?p.inner:-p.corner,z:p.side>0?p.end:p.front,a,w,n:5,d:4.7}
+  }
+  function frontage(p,pav){
+    const {x,z,a,w,n,d}=section(p,pav)
+    const pitch=w/n,c=Math.cos(a),s=Math.sin(a)
     const X=(u,v)=>x+c*u+s*v,Z=(u,v)=>z-s*u+c*v
     const [stone,rim]=profiles[pav?1:0]
     const B=(m,u,y,v,b,h,l,t=0,g=cube)=>obj(g,m,X(u,v),y,Z(u,v),b,h,l,a,0,t)
     const O=(m,u,y,v,b,h,l,t=0)=>orb(m,X(u,v),y,Z(u,v),b,h,l,a,0,t)
-    const r=pav?1.86:1.62,H=pav?4.36:4.2,depth=pav?d:1.22
+    const r=pav?gateRadius:1.62,H=pav?4.36:4.2,depth=pav?d:.94
+    const vault=arch(pitch,r,H,pav?7.22:6.6)
     openings()
     piers()
     const top=parapet()
@@ -297,8 +300,8 @@ export function buildPavilions(geometry,facades,{block,turnX,turnZ}){
     function openings(){
       for(let i=0;i<n;i++){
         const u=(i+.5)*w/n
-        obj(pav?portal:vault,ash,X(u,0),0,Z(u,0),1,1,depth,a)
-        shadow(X(u,d/2),Z(u,d/2),a?16:w/n*1.6,a?w/n*1.6:16)
+        obj(vault,ash,X(u,0),0,Z(u,0),1,1,depth,a)
+        shadow(X(u,d/2),Z(u,d/2),pitch*1.6,d+2)
         for(let f of (pav?[-1,1]:[-1]))archFace(u,f)
       }
     }
@@ -322,7 +325,7 @@ export function buildPavilions(geometry,facades,{block,turnX,turnZ}){
       }
     }
     function piers(){
-      const pier=pav?5-r:pitch-2*r
+      const pier=pav?w/2-r:pitch-2*r
       for(let i=0;i<=n;i++){
         const end=i===0||i===n,b=end&&!pav?pier/2:pier
         const u=i*w/n+(end?(i===0?1:-1)*b/2:0)
@@ -330,8 +333,9 @@ export function buildPavilions(geometry,facades,{block,turnX,turnZ}){
       }
     }
     function buildPier(i,u,b){
+      // Recess the end shaft to clear the return of 610202876.
       B(joint,u,H/2,depth/2,b,H,depth)
-      block(X(u,depth/2),Z(u,depth/2),a?depth:b,a?b:depth)
+      block(X(u,depth/2),Z(u,depth/2),b+.3,depth+Math.abs(s)*b+.3)
       for(let j=0;j<8;j++)B(j%3?ash:buff,u,(j+.5)*H/8,depth/2,b+.028,H/8-.024,depth+.12)
       pierMouldings(u,i,b)
     }
@@ -341,106 +345,92 @@ export function buildPavilions(geometry,facades,{block,turnX,turnZ}){
         // full-height lining clear between the dressed mouths.
         if(pav)B(m,u+(i?1:-1)*e/4,y,depth/2,b+e/2,h,depth+e)
         // The pavilion owns the shared corner; stop the loggia at its nosing.
-        else if((x>0&&i===0)||(x<0&&i===n))B(m,u+Math.sign(x)*e/2,y,depth/2,b,h,depth+e)
+        else if((x>0&&i===0)||(x<0&&i===n))B(m,u+Math.sign(x)*e/2,y,(depth-e)/2,b,h,depth+e)
         else B(m,u,y,depth/2,b+e,h,depth+e)
       }
     }
     function parapet(){
-      if(!pav)B(ash,w/2,6.97,d/2,w,.58,d)
-      const cap=pav?8.13:7.26
-      for(let [y,h,e,m] of [[-.65,.12,.29,chalk],[-.32,.46,.19,buff],[-.07,.15,.41,joint],[.08,.16,.68,chalk],[.24,.17,.9,ash],[.36,.09,.96,seam]])
-        B(m,w/2,cap+y,d/2,w+e,h,d+e)
-      // Low parapet hides the roof behind the projecting cornice.
-      B(slate,w/2,cap+.51,d/2,w,.23,d)
-      for(const v of [0,d]){
-        for(let [m,y,h,b] of [[buff,.89,1.06,.54],[chalk,1.38,.13,.68],[joint,1.48,.09,.75],[ash,1.55,.09,.8]])
-          B(m,w/2,cap+y,v,w+.36,h,b)
-        for(let j=0;j<=n;j++)B(ash,j*w/n,cap+.88,v,.25,1.03,.62)
+      const cap=pav?7.22:6.6
+      const length=pav?d:.5
+      for(const [y,h,e,m] of [[-.31,.13,.16,buff],[-.12,.24,.25,joint],[.06,.12,.43,chalk],[.17,.1,.54,ash]])
+        B(m,w/2,cap+y,length/2,w+e,h,length+e)
+      for(const v of pav?[0,d]:[.25]){
+        B(buff,w/2,(cap+7.7)/2,v,w,7.7-cap,.5)
+        B(chalk,w/2,7.64,v,w+.15,.12,.67)
+        for(let j=0;j<=n;j++)B(ash,j*pitch,7.25,v,.24,.72,.56)
       }
-      if(pav)for(let u of [0,w])B(buff,u,cap+.95,d/2,.36,1.18,d)
-      return cap+1.57
+      return 7.7
     }
     function canalFront(){
-      // Five open bays face the court. The seven canal windows continue
-      // past the last arch, across the solid return of the stable wing.
-      const left=x<0?-46:16,span=30,step=span/7
-      box(ash,left+15,3.6,z+d-.19,span,7.2,.93)
-      block(left+15,z+d-.19,span,.93)
+      // Seven windows continue across the quay return.
+      const left=p.side>0?p.axis*2-p.road:-p.outer
+      const span=p.outer-(p.axis*2-p.road),step=span/7
       canalWindows(left,step)
       for(let j=0;j<n;j++){
         const u=(j+.5)*pitch
-        for(let k=-3;k<=3;k++)B(chalk,u+k*.59,7.19,-.18,.29,.19,.3)
-        B(joint,u,6.91,-.11,3.54,.18,.06)
+        for(let k=-3;k<=3;k++)B(chalk,u+k*.59,6.53,-.18,.29,.19,.3)
+        B(joint,u,6.28,-.11,3.54,.18,.06)
       }
       canalPiers(left,span,step)
     }
     function canalWindows(left,step){
       for(let j=0;j<7;j++){
         const X=left+(j+.5)*step
-        sash(X,z+d+.275)
-        if(Math.abs(X)>42)continue
-        // Inner reveals seen through the arcade.
-        box(joint,X,3.53,z+d-.67,step,6.82,.05)
-        box(joint,X,4,z+d-.69,2.88,4.87,.15)
-        box(glass,X,4,z+d-.79,2.45,4.41,.09)
-        for(let k=-2;k<=2;k++)box(ash,X+k*.47,4,z+d-.86,k?.049:.14,4.52,.07)
-        for(let k=-3;k<=3;k++)box(ash,X,4+k*.55,z+d-.86,2.51,k?.049:.14,.07)
-        box(chalk,X,1.63,z+d-.8,2.99,.18,.44)
+        sash(X,p.rear)
       }
     }
     function canalPiers(left,span,step){
-      box(buff,left+15,.54,z+d+.31,span,1.08,.14)
-      box(chalk,left+15,1.08,z+d+.33,span,.105,.23)
+      box(buff,left+span/2,.54,p.rear+.01,span,1.08,.14)
+      box(chalk,left+span/2,1.08,p.rear+.03,span,.105,.23)
       for(let j=0;j<=7;j++){
         const X=left+j*step
-        box(joint,X,3.9,z+d+.31,1.15,5.57,.14)
-        for(let k=0;k<8;k++)box(ash,X,1.46+k*.693,z+d+.36,1.1,.653,.17)
+        box(joint,X,3.9,p.rear+.01,1.15,5.57,.14)
+        for(let k=0;k<8;k++)box(ash,X,1.46+k*.693,p.rear+.06,1.1,.653,.17)
         if(j===1||j===6){
-          box(bronze,X,3.3,z+d+.55,.117,6.6,.12)
-          box(bronze,X,6.47,z+d+.56,.61,.36,.33)
-          for(let y of [1.22,3.6,5.7])box(seam,X,y,z+d+.56,.2,.08,.2)
+          box(bronze,X,3.3,p.rear+.25,.117,6.6,.12)
+          box(bronze,X,6.47,p.rear+.26,.61,.36,.33)
+          for(let y of [1.22,3.6,5.7])box(seam,X,y,p.rear+.26,.2,.08,.2)
         }
       }
     }
     function crown(){
-      B(chalk,5,top-.06,d/2,10.74,.19,d+.65)
-      const summit=z+d/2+crestOffset
-      obj(plinth,carved,x+5,top,summit,1,1,1)
-      obj(crest,carved,x+5,top,summit,1,1,1)
-      obj(regalia,gilding,x+5,top,summit,.88,1,.88)
-      if(x>0)obj(standard,gilding,x+5,top,summit,1,1,1,P)
+      B(chalk,w/2,top-.06,d/2,w+.42,.12,d+.42)
+      const summit=z+d/2+crestOffset,cx=x+w/2
+      // Fit the existing assembled carving to this gate's coping.
+      const place=(g,m,a=0)=>obj(g,m,cx,top,summit,w/10,4.9/7.72,d/14,a)
+      place(plinth,carved)
+      place(crest,carved)
+      place(regalia,gilding)
+      if(x>0)place(standard,gilding,P)
       for(let f of [-1,1]){
         const v=f<0?0:d
         const panel=x<0?(f>0?0:1):(f>0?1:2)
-        obj(groups[panel],carved,x+5,top,summit,1,1,1,f<0?P:0)
+        place(groups[panel],carved,f<0?P:0)
         flankPortal(v,f)
-        O(ash,5,7.12,v+f*.38,.24,.31,.22)
+        O(ash,w/2,7.12,v+f*.38,.24,.31,.22)
       }
     }
     function flankPortal(v,f){
       for(let q of [-1,1]){
-        const u=5+q*3.73
-        // At hip height the moulding extends 78 cm beyond the pier.
-        block(X(u,v+f*.39),Z(u,v+f*.39),2.22,.78)
-        B(buff,u,4,v+f*.23,1.94,7.97,.64)
-        B(chalk,u,4.01,v+f*.54,1.51,5.93,.105)
-        B(ash,u,4.01,v+f*.6,1.34,5.74,.06)
-        for(let [y,b,h,l] of [[.62,2.14,1.24,.71],[1.32,2.22,.16,.78],[7.54,2.13,.37,.75],[7.93,2.36,.41,.83],[8.29,2.49,.22,.93],[8.95,2.17,1.11,.61],[9.56,2.38,.13,.81]])
-          B(y<1||y===7.54?joint:ash,u,y,v+f*l/2,b,h,l)
-        B(buff,u,8.96,v+f*.63,1.65,.73,.11)
-        B(ash,u,8.96,v+f*.7,1.49,.59,.08)
-        for(let k=0;k<4;k++)O(chalk,5+q*(.28+.28*k),6.95-.079*k,v+f*.31,.148,.34,.19,-q*(.32+k*.26))
+        const width=w/2-r,u=w/2+q*(r+width/2)
+        block(X(u,v+f*.39),Z(u,v+f*.39),width,.78)
+        B(buff,u,3.59,v+f*.23,width*.92,7.18,.64)
+        B(chalk,u,3.98,v+f*.54,width*.74,5.23,.105)
+        B(ash,u,3.98,v+f*.6,width*.66,5.04,.06)
+        for(const [y,h,l] of [[.62,1.24,.71],[1.32,.16,.78],[6.88,.37,.75],[7.24,.35,.83],[7.57,.26,.93]])
+          B(y<1?joint:ash,u,y,v+f*l/2,width,h,l)
+        for(let k=0;k<4;k++)O(chalk,w/2+q*(.28+.28*k),6.95-.079*k,v+f*.31,.148,.34,.19,-q*(.32+k*.26))
       }
     }
     function pedestrianVault(){
       // Bake the loss of daylight into the two pedestrian vaults. Light falls
       // off from both open ends, beyond the range of the palace shadow map.
-      const radius=1.838,lining=new T.PlaneGeometry(14,4.36,28,8)
+      const radius=1.838,lining=new T.PlaneGeometry(d,4.36,28,8)
       const tunnel=new T.MeshStandardMaterial({map:ashMaps[3],vertexColors:true,roughness:.96,side:T.DoubleSide})
       function shadePassage(g){
         finishSurface(g,(x,y,z,n,uv,i)=>{
-          const v=7+(g===lining?-x:z)
-          const sky=passageLight(v,14,radius)
+          const v=d/2+(g===lining?-x:z)
+          const sky=passageLight(v,d,radius)
           const crown=g===lining?0:Math.max(0,y/radius)
           const a=sky*(.29+.48*sky)*(1-.34*crown)
           // Five repeats along the semicircle meet the same bed on both walls.
@@ -449,77 +439,145 @@ export function buildPavilions(geometry,facades,{block,turnX,turnZ}){
           return new T.Color(a,a*.98,a*.93)
         })
       }
-      const soffit=new T.CylinderGeometry(radius,radius,14,32,28,true,0,P)
+      const soffit=new T.CylinderGeometry(radius,radius,d,32,28,true,0,P)
       soffit.rotateZ(P/2)
       soffit.rotateY(P/2)
       shadePassage(lining)
       shadePassage(soffit)
-      obj(soffit,tunnel,x+5,4.36,z+7,1,1,1)
-      for(let q of [-1,1])obj(lining,tunnel,x+5+q*radius,2.18,z+7,1,1,1,P/2)
+      obj(soffit,tunnel,x+w/2,4.36,z+d/2,1,1,1)
+      for(let q of [-1,1])obj(lining,tunnel,x+w/2+q*radius,2.18,z+d/2,1,1,1,P/2)
     }
     function pavilionSides(){
       pedestrianVault()
       // Side parapets and uninterrupted barrel-vaulted pedestrian passage.
       for(let q of [-1,1]){
-        B(ash,5+q*5,8.98,7,.54,1.17,14)
-        B(chalk,5+q*5,9.58,7,.78,.14,14)
-        B(q*x<0?flank:buff,5+q*4.99,4,7,.12,7.97,13.8)
+        B(ash,w/2+q*w/2,7.42,d/2,.34,.45,d)
+        B(chalk,w/2+q*w/2,7.64,d/2,.45,.12,d)
+        B(q*x<0?flank:buff,w/2+q*(w/2-.03),3.6,d/2,.12,7.2,d)
       }
+      B(trim,w/2,.09,d/2,2*r,.18,d)
     }
-  }
-  const start=turnZ+55-turnX,step=(182-start)/2
-  // Carry the stone face past the end of the curved vault and up to
-  // the top of its plaster band. Keep the 1.22 m inner reveal line.
-  const facing=.06,sideArch=arch(step,1.92,4.2,7.145)
-  for(let side of [-1,1]){
-    frontage(side<0?-16:6,182,0,1,true)
-    frontage(side<0?-turnX:16,182,0,5)
-    shortLoggia(side)
-    quayCorner(side)
   }
 
-  function shortLoggia(side){
-    // The short loggia shares the tangent pier with the swept wing.
-    const X=side*turnX
-    for(let i=0;i<2;i++){
-      const z=start+(i+.5)*step
-      obj(sideArch,ash,X-side*facing,0,z,1,1,1.22+facing,side*P/2)
-      sideArchStones(side,X,z)
-      const p=z+step/2
-      box(ash,X+side*.61,2.1,p,1.22,4.2,1.69)
-      block(X+side*.61,p,1.22,1.69)
-      for(const [y,h,w] of [[.32,.64,1.99],[.71,.15,2.11],[3.94,.17,1.91],[4.12,.21,2.16]])
-        box(chalk,X+side*.61,y,p,w-.4,h,w)
+  // Local plan coordinates run out from the road on both sides.
+  function slab(p,outline,lo,hi,material){
+    const path=new T.Shape(outline.map(([x,z])=>new T.Vector2(p.side*x,-z)))
+    const g=new T.ExtrudeGeometry(path,{depth:hi-lo,bevelEnabled:false})
+    g.rotateX(-P/2)
+    if(material===floorTint){
+      finishSurface(g,(x,y,z)=>{
+        const light=.21+.79*Math.exp(-Math.max(0,z-p.front))
+        return new T.Color(light,light,light)
+      })
     }
-    // Make up the difference between the two spring lines (3.76 to 4.20).
-    box(ash,X+side*(.61-facing/2),3.98,start,1.22+facing,.44,1.69)
-    box(trim,X+side*2,.09,start+step,4,.18,2*step)
+    obj(g,material,0,lo,0,1,1,1)
   }
-  function sideArchStones(side,X,z){
+
+  function run(p,[u,z],[v,t],width,y,h,m,solid=false){
+    const dx=p.side*(v-u),dz=t-z,length=Math.hypot(dx,dz)
+    const x=p.side*(u+v)/2,mid=(z+t)/2
+    obj(cube,m,x,y,mid,length+.012,h,width,Math.atan2(-dz,dx))
+    if(solid)block(x,mid,Math.abs(dx)+width*Math.abs(dz)/length,Math.abs(dz)+width*Math.abs(dx)/length)
+  }
+
+  function dressReturn(p,X,z,r,stone){
     for(let j=0;j<17;j++){
-      const t=(j+.5)*P/17,r=j===8?2.19:2.1
-      obj(j===8?cube:sideStone,j===8?chalk:j%3?ash:buff,X-side*.07,4.2+r*Math.sin(t),z-r*Math.cos(t),
+      const t=(j+.5)*P/17,b=r+(j===8?.27:.18)
+      obj(j===8?cube:stone,j===8?chalk:j%3?ash:buff,X-p.side*.07,4.2+b*Math.sin(t),z-b*Math.cos(t),
         j===8?.7:.37,.388,j===8?.49:.29,P/2,0,t)
     }
   }
-  function quayCorner(side){
-    // Close the elbow behind the arches without extending a pier through
-    // either passage. The cornice wraps round to the quay.
-    const cx=side*42.25
-    box(ash,side*44.22,3.59,187.63,3.56,7.18,9.74)
-    block(side*44.22,187.63,3.56,9.74)
-    box(trim,side*40.5,.09,187.25,4,.18,10.5)
-    obj(paving,floorTint,side*27.25,.09,187.25,22.5,.18,10.5)
-    box(ash,side*40.5,6.91,183.2,4,.46,1.6)
-    for(const [y,h,e,m] of [[6.61,.12,.29,chalk],[6.94,.46,.19,buff],[7.19,.15,.41,joint],
-        [7.34,.16,.68,chalk],[7.5,.17,.9,ash],[7.62,.09,.96,seam],[7.77,.23,0,slate]])
-      // Butt the return against the projecting end of each straight course.
-      box(m,cx+side*e/2,y,187.8,7.5,h,10.4+e)
-    for(const [m,y,h,b] of [[buff,8.15,1.06,.54],[chalk,8.64,.13,.68],[joint,8.74,.09,.75],[ash,8.81,.09,.8]]){
-      box(m,cx,y,193,7.5,h,b)
-      box(m,46*side,y,187.8,b,h,10.4)
+
+  function returnBays(p){
+    const pitch=(p.front-p.start)/2,r=(pitch-1.6)/2
+    const vault=arch(pitch,r,4.2,7.145),stone=voussoir(r+.18,.37,.388)
+    // A shallow reveal leaves the west shoulder of 610202876 clear.
+    const X=p.side*p.turn
+    for(let i=0;i<2;i++){
+      const z=p.start+(i+.5)*pitch
+      obj(vault,ash,X-p.side*.06,0,z,1,1,.86,p.side*P/2)
+      dressReturn(p,X,z,r,stone)
+      const pier=X+p.side*.4,end=z+pitch/2
+      box(ash,pier,2.1,end,.8,4.2,1.6)
+      block(pier,end,1.08,2)
+      for(const [y,h,w] of [[.32,.64,1.91],[.71,.15,2],[3.94,.17,1.81],[4.12,.21,2.06]])
+        box(chalk,pier,y,end,w-.93,h,w)
     }
-    box(joint,side*46,.55,188.3,.28,1.1,9.7)
-    box(chalk,side*46,1.09,188.3,.4,.12,9.7)
+    // Ride owns the tangent pier. Continue its spring and band only.
+    box(ash,X+p.side*.58,3.98,p.start,1.28,.44,1.69)
+    for(const [y,h,w,m] of [[6.82,.65,1.33,ash],[7.24,.2,.77,joint],[7.54,.4,.5,buff],[7.875,.27,.68,chalk]])
+      box(m,X+p.side*.25,y,(p.start+p.front)/2,w,h,p.front-p.start)
+  }
+
+  function loggia(p){
+    const {corner,front,inner,end,back,landing,hip}=p
+    const lip=Math.abs(p.exit[0])-.5
+    const edge=[[p.turn,landing],[back,landing],[p.wall,hip[1][1]],hip[1],hip[0]]
+    slab(p,[...edge,[lip,hip[0][1]],[lip,end],[inner,end],[corner,front]],0,.18,floorTint)
+    slab(p,[...edge,[inner,hip[0][1]],[inner,end],[corner,front]],6.29,6.6,buff)
+    const a=hip[0],b=hip[1]
+    block(p.side*(a[0]+p.wall)/2,Math.min(a[1],b[1])+.24,p.wall-a[0],.48)
+    for(let j=0;j<5;j++){
+      const t=(j+.5)/5
+      const x=p.side*(a[0]+t*(b[0]-a[0])),z=a[1]+t*(b[1]-a[1])
+      box(joint,x,3.4,z-.04,2.88,4.87,.15)
+      box(glass,x,3.4,z-.14,2.45,4.41,.09)
+      for(let k=-2;k<=2;k++)box(ash,x+k*.47,3.4,z-.21,k?.049:.14,4.52,.07)
+      for(let k=-3;k<=3;k++)box(ash,x,3.4+k*.55,z-.21,2.51,k?.049:.14,.07)
+      box(chalk,x,1.03,z-.27,2.99,.18,.44)
+      block(x,z-.16,2.99,.65)
+    }
+  }
+
+  function quay(p){
+    const {axis,road,rear,outer,arris,join,neck,hip}=p
+    const start=axis*2-road
+    const [a,b]=hip
+    const boundary=[...neck,[start,rear],[outer,rear],[arris,join],[p.wallEnd,p.wallZ],[p.wall,b[1]],b,a]
+    slab(p,boundary,-.04,6.6,ash)
+    slab(p,[[p.inner,a[1]],neck[0],a],6.3,6.59,ash)
+    block(p.side*(start+outer)/2,rear-.5,outer-start,1)
+    block(p.side*(a[0]+p.back)/2,(rear+a[1])/2,p.back-a[0],rear-a[1])
+    block(p.side*(p.back+outer)/2,(join+rear)/2,outer-p.back,rear-join)
+    block(p.side*(start+a[0])/2,(rear+p.gate)/2,a[0]-start,rear-p.gate)
+    for(let i=1;i<neck.length;i++){
+      const u=neck[i-1],v=neck[i]
+      run(p,u,v,.24,3.3,6.6,buff,true)
+      run(p,u,v,.5,7.1,1.2,chalk)
+      run(p,u,v,.38,.45,.9,joint)
+    }
+    // Open side mouth under the parapet at the footway endpoint.
+    const tip=[p.inner,p.end]
+    run(p,tip,neck[0],.5,6.97,1.46,ash)
+    run(p,neck[0],a,.48,3.3,6.6,ash,true)
+    run(p,[arris,join],[outer,rear],.43,6.56,.29,chalk)
+    run(p,[start,rear],[outer,rear],.52,6.61,.26,chalk)
+  }
+
+  function copper(p){
+    // Four hipped planes over the measured 381447998/999 eave polygon.
+    slab(p,p.hip,6.56,7,buff)
+    const [a,b,c,d]=p.hip
+    const ridge=([x,z],[u,v],k)=>[(x+u)/2+k*Math.hypot(x-u,z-v)/2,8,(z+v)/2]
+    const l=ridge(a,d,1),r=ridge(b,c,-1)
+    const [A,B,C,D]=p.hip.map(([x,z])=>[x,7,z])
+    const vertices=[]
+    for(const tri of [[A,B,r],[A,r,l],[B,C,r],[C,D,l],[C,l,r],[D,A,l]]){
+      for(const [x,y,z] of p.side>0?tri.reverse():tri)vertices.push(p.side*x,y,z)
+    }
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+    g.computeVertexNormals()
+    obj(g,0x829e92,0,0,0,1,1,1)
+    run(p,[l[0],l[2]],[r[0],r[2]],.14,8,.08,seam)
+  }
+
+  for(const p of pavilions){
+    frontage(p,true)
+    frontage(p,false)
+    returnBays(p)
+    loggia(p)
+    quay(p)
+    copper(p)
   }
 }

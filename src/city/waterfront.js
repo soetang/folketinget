@@ -1,4 +1,5 @@
 import {islandBank,cityBank,borsgade} from './waterfront-plan.js'
+import {outerIsland,outerCity} from './south-bank.js'
 import {squareKerb} from './square-plan.js'
 import {harbour,knippelsbroHalfWidth} from './harbour-plan.js'
 
@@ -26,14 +27,13 @@ export function layWaterfront({lay,course,water,ash,surface,buildBankRail}){
   // buildSkirt supplies the walls and paving alongside these reaches.
   lay(water,[[...islandBank,...reverse(cityBank)],harbour,
     [[276,-500],[376,-500],harbour[18],harbour[17]],
-    [harbour[0],harbour.at(-1),[335,96],[335,224],[180,224],
-      [180,198],[267,198],[267,96]]
+    [harbour[0],harbour.at(-1),[335,96],...reverse(outerCity),
+      ...outerIsland,[267,96]]
   ],-1.9)
   const setts=surface('cobblestone_floor_01',1/4.5,1/4.5,0xe9e5e2)
   lay(setts,[
     [...islandBank,...reverse(west.slice(0,-1)),[175,55],[175,-78.5],
-      [94,-78.5],...reverse(squareKerb),[-94,-78.5],[-121,-78.5],
-      [-121,-39],[-129,-16],[-129,55]],
+      [94,-78.5],...reverse(squareKerb),[-94,-78.5],[-129,-78.5],[-129,55]],
     [...cityBank,...north.slice(1),[-210,-450],[-210,55]],
     [...east,[460,55],[460,-450]]
   ])

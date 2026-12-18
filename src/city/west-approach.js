@@ -1,13 +1,14 @@
+import {outerW,royalZ} from '../exterior/palace-plan.js'
 import * as T from 'three'
 import {texturedTriangles} from '../render/mesh-surface.js'
 import {rodBuilder} from '../render/rod.js'
 
 // u along the frontage, v west from the wall. Both returns meet the
 // inner corners of the statue plinths, 1.12 m apart front to back.
-// The palace plan gives an offset doorway between eight and ten equal bays.
+// Keep the fitted inner wicket on westAxis. royalZ locates the street doorway.
 export const westAxis=-24.5
 export const threshold=.65
-const wall=-54.5,span=6.19,bend=3.45
+const wall=outerW,span=6.19,bend=3.45
 const inner=7.16-bend,outer=inner-1.12,neck=span-inner,back=4.24
 const toe=10.52,sag=toe-7.16,radius=(span**2+sag**2)/(2*sag)
 const centre=toe-radius
@@ -19,14 +20,14 @@ function grade(u,v){
 }
 
 export function westHeight(x,z){
-  const u=Math.abs(z-westAxis),v=wall-x
+  const u=Math.abs(z-royalZ),v=wall-x
   if(v<0||v>toe||u>span)return 0
   if(Math.hypot(span-u,Math.max(0,v-bend))<inner)return 0
   return grade(u,v)
 }
 
 export function westKerbOpen(x,z){
-  const u=Math.abs(z-westAxis),v=wall-x
+  const u=Math.abs(z-royalZ),v=wall-x
   if(v<bend||v>bend+inner+.3||u>span)return true
   // Offset the circular inside edge by a shoulder. The outside ellipse
   // uses its shorter semi-westAxis to keep at least the same clearance.
@@ -44,7 +45,7 @@ export function buildWestApproach(geometry,facades,block){
   for(const s of [-1,1]){
     kerb(obj,facades,s)
     lampSeat(geometry,facades,block,s)
-    const point=(u,y,v)=>[wall-3.4-v,y,westAxis+s*3.32+u]
+    const point=(u,y,v)=>[wall-3.4-v,y,royalZ+s*3.32+u]
     lattice(rod,iron,point)
     lantern(geometry,glass,ring,point)
   }
@@ -53,7 +54,7 @@ export function buildWestApproach(geometry,facades,block){
 // The cap projects over the falling kerb; run the foot back to the
 // wall so there is no blind slot behind the lamp.
 function lampSeat({box},{stones},block,s){
-  const z=westAxis+s*(neck+back)/2,width=back-neck
+  const z=royalZ+s*(neck+back)/2,width=back-neck
   const x=wall-(bend+.4)/2
   box(stones[0],x,.3,z,bend-.4,.6,width)
   block(x,z,bend-.4,width)
@@ -73,7 +74,7 @@ function sheet(obj,material,rows,cols,point,reverse=false){
     if(reverse)indices.push(a0,b0,c,b0,d,c)
     else indices.push(a0,c,b0,b0,c,d)
   }
-  obj(texturedTriangles(pos,uv,indices),material,wall,0,westAxis,1,1,1)
+  obj(texturedTriangles(pos,uv,indices),material,wall,0,royalZ,1,1,1)
 }
 
 function apron({obj,surface},{stones}){

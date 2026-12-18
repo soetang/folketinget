@@ -1,3 +1,4 @@
+import {westLink,eastLink} from '../exterior/palace-links.js'
 import {borsgade,vindebrogade} from './waterfront-plan.js'
 import {layWaterfront} from './waterfront.js'
 import {buildCanalBridges} from './canal-bridges.js'
@@ -409,12 +410,17 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
       }
     }
 
+    function atApproach(x){
+      const link=x<0?westLink:eastLink
+      return Math.abs(x-link.axis)<4||Math.abs(x-link.walk)<1.9
+    }
+
     function placeGraniteBalls(ball,granite,contact){
       for(let i=1;i<edge.length;i++){
         let [a,b]=edge[i-1],[c,d]=edge[i],n=Math.round(Math.hypot(c-a,d-b)/2.35)
         for(let j=0;j<n;j++){
           let x=a+(c-a)*j/n,z=b+(d-b)*j/n,u=Math.abs(x)
-          if(u<3.6||u>7.4&&u<16.8||Math.abs(u-73)<4)continue
+          if(u<3.6||u>7.4&&u<16.8||atApproach(x))continue
           // Centre the innermost pair between the gate tracks and crossings.
           if(u<7.4){
             x=Math.sign(x)*6.5
@@ -443,8 +449,9 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
     batch.seed=saved
     // Limes flank the two arch approaches; keep their axes open.
     // Match the ball shadows: sun at (-70,92,25) relative to its target.
-    for(let mapX of [-83.5,-78.5,-63,-56,70,80,92,99]){
-      const x=(mapX-8)/1.07,z=(-76-14)/1.07
+    // OSM 10126899722–25 and 10123404418–21, west to east.
+    for(const [x,z] of [[-91.03,-79.35],[-82.2,-79.29],[-73.05,-79.22],[-64.42,-79.15],
+      [64.45,-77.9],[71.64,-78.03],[81.58,-78],[87.81,-78.1]]){
       lime(x,z,true)
       shadow(x+3.15,z-1.13,5.6,4.7,.027)
     }
@@ -501,7 +508,7 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
   }
 
   function buildCanalRoad(){
-    // The museum street ends on the line z=55, between x=-139 and -131.
+    // Match the museum street at z=55, four metres either side of the axis.
     // Widen into Højbro and keep the same section through Knippelsbro.
     const approach=vindebrogade
     const path=[...approach,...borsgade]
@@ -937,11 +944,11 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
     // Nybrogade seen from Vindebrogade: narrow fronts beside broader
     // runs. Widths sum to the original lengths on each side of the gap.
     // Width, eave, atlas front, roof tile, rise.
-    frontage(-164,121,P/2+.24,[
+    frontage(-171.5,121,P/2+.27,[
       [14,17,8,11,5.1],[12,16,5,10,4.4],[15,19,6,10,5.2],
       [13,15,7,11,4.1],[18,18,9,11,4.8],[17,17,5,11,4],[23,14,8,11,4.6]
     ])
-    frontage(-143,217,P/2+.24,[
+    frontage(-144,216,P/2+.27,[
       [16,16,9,10,4.6],[20,18,8,10,5.3],[18,17,5,10,5],
       [12,15,4,11,4.2],[14,19,6,11,5.4]
     ])

@@ -1,3 +1,4 @@
+import {innerW,outerW,courtZ,royalZ,towerZ,range} from './palace-plan.js'
 import {pedestalLamp} from './pedestal-lamp.js'
 import {eastEntry} from './east-entry.js'
 import {buildTingStair} from './ting-stair.js'
@@ -11,8 +12,8 @@ const sides=[-1,1]
 
 // Kongeporten — from Slotspladsen towards the court.
 // The broad memorial bay narrows to a short throat at the court portal.
-const front=-78.5,rear=-42,stations=[-75.5,-69,-62.35,-55.65,-47.35,-44.5]
-const stairZ=-59,memorialZ=-51.5,stairHalf=1.6
+const front=-78.5,rear=towerZ,stations=[-75.5,-69,-62.35,-55.65,-49.45,rear-2.5]
+const stairZ=-59,memorialZ=(stations[3]+stations[4])/2,stairHalf=1.6
 const start=stations[0],end=stations.at(-1),mid=(start+end)/2,len=end-start
 const row=2.88,wall=5.35,pair=.53,spring=5.84,rise=1.98
 const lime=0xe6ded0,soot=0x42382e,bronze=0x392c22,brass=0xb08a4d
@@ -39,7 +40,7 @@ export function buildKongeporten(geometry,facades,{out}){
   for(const base of facades.footprints)block(...base)
   block(-5.003,memorialZ,.60,4)
   for(const side of sides){
-    block(side*3.13,-41.61,1.45,.78)
+    block(side*3.13,rear+.39,1.45,.78)
     block(side*3.12,-78.86,1.32,.72)
   }
   addSentryPosts(geometry,pedestalLamp(geometry,facades,block),block)
@@ -1151,7 +1152,7 @@ function addPassageLanterns({paint,box,orb,obj,cyl}){
 
 // R-court4-02: open red box, paired scallops, shelf, white bands and crowned M.
 // R-court4-03/04/05, P-02: the two lanterns stand forward of the sentries.
-// Estimated from the 15 m tower face; the passage lights in R-court4-01 are separate.
+// Retain the fitted sentry spacing on the widened tower face; the passage lights in R-court4-01 are separate.
 function addSentryPosts({paint,shadow,cyl,box,orb,obj,face,sky},lampPost,block){
   const red=0x9c342d,inside=0x471914,white=0xf5eee1
   const enamel=new T.MeshStandardMaterial({color:red,roughness:.57,envMap:sky,envMapIntensity:.35})
@@ -1177,21 +1178,21 @@ function addSentryPosts({paint,shadow,cyl,box,orb,obj,face,sky},lampPost,block){
     c.beginPath();c.moveTo(118,49);c.lineTo(138,49);c.stroke()
   })})
   for(const s of sides){
-    sentryBox(s*5.2,-41.26,0)
-    lampPost(s*6.65,-36.2)
-    sentryBox(-28.32,westAxis-s*3.93,P/2)
+    sentryBox(s*5.2,rear+.74,0)
+    lampPost(s*6.65,rear+5.8)
+    sentryBox(innerW+2.68,westAxis-s*3.93,P/2)
     // The pair by the bronzes outside the west range face Prins Jørgens Gård.
-    sentryBox(-57.7,westAxis+s*5.85,-P/2)
+    sentryBox(outerW-3.2,royalZ+s*5.85,-P/2)
     lampPost(eastEntry.edge+1.38,eastEntry.axis+s*eastEntry.lampOffset,eastEntry.rise)
-    lampPost(-25.18,westAxis-s*5.19)
-    block(-28.88,westAxis-s*2.07,2.25,.95)
+    lampPost(innerW+5.82,westAxis-s*5.19)
+    block(innerW+2.12,westAxis-s*2.07,2.25,.95)
   }
   // F-rig18/24: the same pedestal lamps stand on the bicycle side
   // of the clear walk at the foot of the gallery steps.
-  for(const x of [56.1,66.55,75.2,90.65])lampPost(x,33.44)
+  for(const x of [59.2,70.6,81.1,95.1])lampPost(x,23.44,(x<60.6||x>94.81)?.115:0)
   // The small door occupies just the southern leaf of the court gate.
-  for(const [a,b] of [[-50,westAxis+.19],[westAxis+1.13,9]])
-    block(-30.65,(a+b)/2,.75,b-a)
+  for(const [a,b] of [[courtZ,westAxis+.19],[westAxis+1.13,range(-1).start]])
+    block(innerW+.35,(a+b)/2,.75,b-a)
 
   function sentryBox(x,z,t){
     const dx=Math.sin(t),dz=Math.cos(t)

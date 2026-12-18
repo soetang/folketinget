@@ -4,13 +4,14 @@ import * as T from 'three'
 // Commons: Tøjhusgade 01–05, Tøjhusgade from Christiansborg, F-detail3s.
 // Keep the z=44 crossing under the stable return; the walk ends at the
 // chequered speed table well before the quay.
-const P=Math.PI,west=79.46,east=92,turn=47.21,table=112
+const P=Math.PI,west=84.67,east=97.21,turn=47.21,table=112
 const coping=0xb4a592,shade=0x5c534b,slate=0x383c41
 
+const start=36.55,roadAxis=92.1,roadWidth=7.56
 const wicket=68,opening=1.38,crossStart=42.82,crossEnd=46.34
 
 export function onToejhusgade(x,z){
-  return z>41.55&&z<=table&&x>west+.58&&x<east-.78
+  return z>37.24&&z<=table&&x>west+.58&&x<east-.78
 }
 
 export function buildToejhusgade(g,f,block){
@@ -81,17 +82,18 @@ function finishes(g,{dressedBox,linkBed}){
 
 // S0, S6 and S10: broken patches at the bed and longer streaks by pipes.
 // One world-space strip covers both stable ranges without a repeating comb.
-const plinthRuns=[[41.39,crossStart,0,.014],[crossEnd,wicket-opening,.014,0],[wicket+opening,148.2,0,0]]
+const strip=149-start
+const plinthRuns=[[37.55,crossStart,0,.014],[crossEnd,wicket-opening,.014,0],[wicket+opening,148.2,0,0]]
 function plinthCourses(c,w){
   // Keep block-to-block variation at the masonry joints, independent
   // of the weathering seed used by the rest of the street.
   let seed=746
   for(const [a,b] of plinthRuns){
     for(const row of [0,1]){
-      const n=Math.round((b-a)/(row?1.32:1.04)),pitch=(b-a)*w/(108*n)
+      const n=Math.round((b-a)/(row?1.32:1.04)),pitch=(b-a)*w/(strip*n)
       for(let i=0;i<n;i++){
         seed=seed*16807%2147483647
-        const x=(a-41)*w/108+i*pitch,y=row?0:56
+        const x=(a-start)*w/strip+i*pitch,y=row?0:56
         c.fillStyle=seed%2?'#76604713':'#fff9e414'
         c.fillRect(x,y,pitch,row?36:72)
         c.fillStyle='#fffae434';c.fillRect(x+1,y,1,row?36:72)
@@ -106,7 +108,7 @@ function plinthWear(paint,rnd){
     c.fillStyle='#b4ada1';c.fillRect(0,0,w,h)
     plinthCourses(c,w)
     function patch(z,height){
-      const x=(z-41)*w/108
+      const x=(z-start)*w/strip
       for(let j=0;j<52;j++){
         // Break up the tide line without changing the roof tile seed.
         const u=x+44*(rnd()-.5),rise=height*(.18+.65*rnd()**2)
@@ -121,7 +123,7 @@ function plinthWear(paint,rnd){
         c.fill()
       }
     }
-    for(let i=0;i<148;i++)patch(41+108*rnd(),9+85*rnd()**3)
+    for(let i=0;i<148;i++)patch(start+strip*rnd(),9+85*rnd()**3)
     for(const [a,b] of [[41,95],[95,148.2]])for(const bay of [3,7,11])
       patch(a+(b-a)*bay/13-.53,118)
     for(let i=0;i<35000;i++){
@@ -129,8 +131,8 @@ function plinthWear(paint,rnd){
       c.fillRect(w*rnd(),h*rnd(),1,1+rnd()*3)
     }
   })
-  map.repeat.set(1/108,1/1.53)
-  map.offset.set(-41/108,-.75/1.53)
+  map.repeat.set(1/strip,1/1.53)
+  map.offset.set(-start/strip,-.75/1.53)
   map.anisotropy=8
   return map
 }
@@ -215,20 +217,20 @@ function arch({box,obj},x,z,b,y,r,color,frame){
 
 function stableFront(g,m,block){
   const {box}=g
-  // Build out from the low riding range at x=74.26, then the hall at 68.
-  box(m.wash,76.86,9.12,44.105,5.2,5.22,6.21)
+  // The upper return meets the loggia, then the theatre. Below it
+  // keep the stable lights clear to the back of their reveals at 84.32.
+  const joint=77.96,elbow=79.38,hall=69.84
+  const run=(a,b,y,h,near,far)=>box(m.wash,(a+b)/2,y,(near+far)/2,b-a,h,far-near)
+  run(joint,west,9.12,5.22,start,turn)
   crossingReturn(g,m,block)
-  // Keep the street skin, hollowing the range behind the marble stalls.
-  box(m.wash,76.86,5.865,(turn+67.6)/2,5.2,11.73,67.6-turn)
-  box(m.wash,76.86,9.115,81.3,5.2,5.23,27.4)
-  // Leave the street face at 79.46; allow for the deep stable lights
-  // behind it, stopping at the transverse entrance.
-  box(m.wash,79.29,3.25,101.34,.34,6.5,67.48)
-  box(m.wash,78.86,3.25,132.54,.52,6.5,5.08)
-  box(m.wash,71.15,9.05,80.9,6.32,5.1,28.2)
-  box(m.wash,73.7,10.44,121.6,11.52,7.88,53.2)
-  box(m.wash,73.7,3.25,141.64,11.52,6.5,13.12)
-  block(72.36,(turn+67.6)/2,14.2,67.6-turn)
+  run(joint,west,5.865,11.73,turn,67.6)
+  run(joint,west,9.115,5.23,67.6,elbow)
+  run(hall,west,9.115,5.23,elbow,95)
+  run(84.33,west,3.25,6.5,67.6,135.08)
+  run(83.81,84.33,3.25,6.5,130,135.08)
+  run(hall,west,10.44,7.88,95,148.2)
+  run(hall,west,3.25,6.5,135.08,148.2)
+  block((69.5+west)/2,(turn+67.6)/2,west-69.5,67.6-turn)
   stableBays(g,m,block)
   // Return the dressed stone past the wash at each crossing jamb.
   // Keep the stained panels on their original spacing.
@@ -244,40 +246,53 @@ function stableFront(g,m,block){
         .045,row?.421:.851,pitch-.015)
     }
   }
-  box(g.green,74.55,12.58,68,10.58,.26,54,0,0,-.16)
-  box(slate,78.4,16.35,121.6,4.76,.22,53.2,0,0,-1.07)
-  box(g.green,72.05,19.74,121.6,11.35,.29,53.2,0,0,-.24)
-  box(slate,72.5,16.46,121.6,9.45,4.24,53.14)
+  // Carry the copper back to each joint at the same ridge height.
+  function copper(x,a,b){
+    const span=west+.31-x
+    box(g.green,(x+west+.31)/2,12.58,(a+b)/2,Math.hypot(span,1.68),.26,b-a,0,0,-Math.atan2(1.68,span))
+  }
+  copper(joint,start,elbow)
+  copper(hall,elbow,95)
+  box(slate,83.61,16.35,121.6,4.76,.22,53.2,0,0,-1.07)
+  box(g.green,76.16,19.74,121.6,12.99,.29,53.2,0,0,-.21)
+  box(slate,76.14,16.46,121.6,12.6,4.24,53.14)
 }
 
 // S0/S6: carry the stable base right up to the stair jamb. Keep the
 // transverse route to Ridebanen under a lower, narrower return.
 function crossingReturn({box},m,block){
   const head=2.63,mid=(crossStart+crossEnd)/2
-  for(const [a,b] of [[41,crossStart],[crossEnd,turn]]){
-    box(m.wash,78.72,head/2,(a+b)/2,1.48,head,b-a)
-    block(78.845,(a+b)/2,1.77,b-a)
+  for(const [a,b] of [[37.08,crossStart],[crossEnd,turn]]){
+    box(m.wash,west-.74,head/2,(a+b)/2,1.48,head,b-a)
+    block(west-.615,(a+b)/2,1.77,b-a)
   }
-  box(m.wash,78.72,(head+6.51)/2,44.105,1.48,6.51-head,6.21)
+  box(m.wash,west-.74,(head+6.51)/2,(start+turn)/2,1.48,6.51-head,turn-start)
   box(shade,west-.63,head,mid,1.45,.085,crossEnd-crossStart)
+}
+
+// Keep the gate and long run aligned with the stable interior.
+function stableBayCentre(a,j,pitch){
+  if(a!==start)return a+(j+.5)*pitch
+  if(j<2)return start+(j+.5)*(turn-start)/2
+  return 41+(j+.5)*54/13
 }
 
 function stableBays(g,m,block){
   const {box}=g
   const glass=windows(g,m,west,1)
   // The stringcourse continues across the change in roof height.
-  box(coping,west,6.62,(41+148.2)/2,.45,.21,148.2-41+.06)
-  for(const [a,b,n,h,lower,upper] of [[41,95,13,11.73,[5.11,1.28],[9.06,2.86]],
+  box(coping,west,6.62,(start+148.2)/2,.45,.21,148.2-start+.06)
+  for(const [a,b,n,h,lower,upper] of [[start,95,13,11.73,[5.11,1.28],[9.06,2.86]],
       [95,148.2,13,14.38,[4.23,3.26],[10.3,4.03]]]){
     const pitch=(b-a)/n
     for(let j=0;j<n;j++){
-      const z=a+(j+.5)*pitch
+      const z=stableBayCentre(a,j,pitch)
       glass(z,upper[0],1.79,upper[1])
       if(z<turn+1.15)continue
       if(Math.abs(z-wicket)<.01)stablePortal(g,z,block)
       else if(j===6)stableGate(g,z,block)
       else glass(z,lower[0],1.62,lower[1])
-      stablePier(g,m,z+pitch/2,h,j)
+      stablePier(g,m,z+(a===start?54/13:pitch)/2,h,j)
     }
     for(const [y,t,d,mat] of [[h-.14,.26,.63,coping],[h,.12,.83,slate]])
       box(mat,west,y,(a+b)/2,d,t,b-a+.06)
@@ -385,7 +400,7 @@ function museumFront(g,m){
     }
     box(m.base,east,.205,51+z*1.03,.095,.41,3.9)
   }
-  box(m.white,99+depth/2,6.1,51,14-depth,12.2,11)
+  box(m.white,east+7+depth/2,6.1,51,14-depth,12.2,11)
   obj(plasterShell(wall,depth),m.white,east+depth,0,51,1,1,1)
   museumDoors(g,east+depth,51,r,head)
   archiveReturn(g,m)
@@ -425,7 +440,7 @@ function museumDoors({box,cyl,orb,iron},back,z,r,head){
 // with an overlight below two tall, iron-divided windows and a copper pipe.
 function archiveReturn({box,cyl,iron,green},m){
   const x=east+.26,z=43.27
-  box(m.wash,99.5,7.45,z,13,14.9,4.54)
+  box(m.wash,east+7.5,7.45,z,13,14.9,4.54)
   for(const s of [-1,1])box(m.base,x+.38,7.45,z+s*1.58,.76,14.9,1.36)
   box(iron,x+.189,1.23,z,.12,2.46,1.82)
   for(let i=-3;i<=3;i++)box(0x3f3c38,x+.11,1.24,z+i*.24,.046,2.35,.227)
@@ -460,10 +475,10 @@ function museumWall({box,obj},m){
   wall.lineTo(76,10.98);wall.lineTo(56.5,10.98);wall.closePath()
   for(const z of lights)wall.holes.push(roundLight(new T.Path(),z,sill-.08,3.64,1.54))
   obj(plasterShell(wall,depth),m.grey,east+depth,0,0,1,1,1)
-  box(m.grey,106+depth/2,5.49,66.25,28-depth,10.98,19.5)
+  box(m.grey,east+14+depth/2,5.49,66.25,28-depth,10.98,19.5)
   // Bed the projecting stone sills above the base and rough openings.
   const baseHeight=sill-.06
-  box(m.base,91.98,baseHeight/2,66.25,.28,baseHeight,19.5)
+  box(m.base,east-.02,baseHeight/2,66.25,.28,baseHeight,19.5)
 }
 
 function museum(g,m){
@@ -472,20 +487,20 @@ function museum(g,m){
   museumWall(g,m)
   // The stringcourse on the museum side stops at the paired arches (03).
   for(const [a,b] of [[56.5,59.61],[63.01,69.49],[72.89,76]])
-    box(coping,91.88,3.64,(a+b)/2,.39,.17,b-a)
+    box(coping,east-.12,3.64,(a+b)/2,.39,.17,b-a)
   for(const z of lights){
     // Carry the sill beneath both stone jambs.
-    box(coping,92.24,sill-.05,z,.88,.1,3.4)
+    box(coping,east+.24,sill-.05,z,.88,.1,3.4)
     pairedHead(g,z)
     arch(g,east,z,7.49,9.05,.53,slate,shade)
   }
-  box(coping,91.93,11,66.25,.5,.27,20)
-  roof(g,m.tile,99,51,14,11,12.2,7.6)
-  gable(g,m.white,99,56.51,14,12.2,7.6,0)
+  box(coping,east-.07,11,66.25,.5,.27,20)
+  roof(g,m.tile,east+7,51,14,11,12.2,7.6)
+  gable(g,m.white,east+7,56.51,14,12.2,7.6,0)
   // The Tøjhuset ridge is perpendicular to the street.
-  roof(g,m.tile,106,66.25,19.5,28,11,6.6,P/2)
-  gable(g,m.grey,91.99,66.25,19.5,11,6.6,-P/2)
-  box(g.green,92.56,5.47,78.9,1.32,.19,5.8)
+  roof(g,m.tile,east+14,66.25,19.5,28,11,6.6,P/2)
+  gable(g,m.grey,east-.01,66.25,19.5,11,6.6,-P/2)
+  box(g.green,east+.56,5.47,78.9,1.32,.19,5.8)
   connectingGate(g,m)
 }
 
@@ -500,17 +515,17 @@ function pairedHead({box,obj,orb},z){
     const mesh=new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:18})
     obj(mesh,coping,x,0,z,1,1,1,-P/2)
   }
-  stone(screen,92.55,.24)
-  box(slate,92.62,2.95,z,.05,4.4,3.12)
+  stone(screen,east+.55,.24)
+  box(slate,east+.62,2.95,z,.05,4.4,3.12)
   const rim=new T.Shape()
   rim.absarc(0,3.64,1.7,0,P)
   rim.absarc(0,3.64,1.54,P,0,true)
-  stone(rim,92,.15)
-  for(const s of [-1,1])box(coping,91.925,2.21,z+s*1.62,.15,2.86,.16)
-  obj(new T.TorusGeometry(.45,.066,6,24),coping,92.3,4.15,z,1,1,1,P/2)
-  box(coping,91.77,5.48,z,.48,.56,.27)
-  for(const s of [-1,1])orb(shade,91.49,5.29,z+s*.082,.116,.107,.079)
-  orb(coping,91.43,5.19,z,.135,.118,.098)
+  stone(rim,east,.15)
+  for(const s of [-1,1])box(coping,east-.075,2.21,z+s*1.62,.15,2.86,.16)
+  obj(new T.TorusGeometry(.45,.066,6,24),coping,east+.3,4.15,z,1,1,1,P/2)
+  box(coping,east-.23,5.48,z,.48,.56,.27)
+  for(const s of [-1,1])orb(shade,east-.51,5.29,z+s*.082,.116,.107,.079)
+  orb(coping,east-.57,5.19,z,.135,.118,.098)
 }
 
 // Tøjhusgade 02: black chevron boarding beneath the copper coping.
@@ -592,8 +607,8 @@ function brickEntrance({box,face,iron},m,z){
 // solid masonry. The back of the recess is 44 cm behind the building line.
 function brickRange({box},m,start,end,door){
   const mid=(start+end)/2,d=end-start
-  box(m.brick,99.5,7.71,mid,15,6.38,d)
-  box(m.foot,99.72,2.26,mid,14.56,4.52,d)
+  box(m.brick,east+7.5,7.71,mid,15,6.38,d)
+  box(m.foot,east+7.72,2.26,mid,14.56,4.52,d)
   for(const [a,b] of [[start,door-.95],[door+.95,end]]){
     const z=(a+b)/2
     box(m.foot,east+.22,1.48,z,.44,.52,b-a)
@@ -625,9 +640,9 @@ function staldmester(g,m){
     }
     if(j%5===1)box(shade,east-.21,5.45,z+1.6,.109,10.9,.108)
     if(j%3===1){
-      box(m.brick,99.5,15.3,z,1.17,3.68,1.24)
-      box(shade,99.5,16.22,z,1.24,.083,1.32)
-      box(shade,99.5,17.1,z,1.35,.19,1.42)
+      box(m.brick,east+7.5,15.3,z,1.17,3.68,1.24)
+      box(shade,east+7.5,16.22,z,1.24,.083,1.32)
+      box(shade,east+7.5,17.1,z,1.35,.19,1.42)
     }
   }
   // S4: the end nearest the low copper-capped wall slopes back
@@ -639,7 +654,7 @@ function staldmester(g,m){
     [a,c,b,a,e,c,e,h,c,b,c,f,f,c,h,e,f,h].flat(),3))
   hip.computeVertexNormals()
   tiledSlopes(hip)
-  g.obj(hip,m.tile,99.5,10.9,start,1,1,1)
+  g.obj(hip,m.tile,east+7.5,10.9,start,1,1,1)
 }
 
 function cellar({box,iron},m,z,pitch){
@@ -677,44 +692,45 @@ function paving({paint,box,face,tex},f){
     }
   })
   asphalt.wrapT=T.RepeatWrapping;asphalt.repeat.y=10
-  const road=roadSurface(asphalt,7.56,152)
-  face(road,86.21,.012,116,7.56,152,0,-P/2)
-  // S0/S5: two muted runs of flags, narrow joints of small setts and
-  // a broader brown stone margin against the stable plinth.
+  const road=roadSurface(asphalt,roadWidth,192-start)
+  face(road,roadAxis,.012,(192+start)/2,roadWidth,192-start,0,-P/2)
   const flag=f.dressedBox(tex('limewash',.61,.61),0xa19788)
   const setts=f.dressedBox(tex('granite_tilediff',2.2,1.65),0xffead5)
   setts.color.multiplyScalar(2.35)
-  box(setts,80.9,.004,94.82,2.88,.028,106.36)
-  box(setts,91,.004,116.5,2,.028,151)
-  for(const [x,a,b] of [[81.43,41.64,148],[91.02,41,192]]){
-    const n=Math.ceil((b-a)/1.15),d=(b-a)/n
+  const left=roadAxis-roadWidth/2,right=roadAxis+roadWidth/2
+  for(const [a,b,kerb,end] of [[west,left,left-.09,148],[right,east,right+.09,192]]){
+    box(setts,(a+b)/2,.004,(start+end)/2,b-a,.028,end-start)
+    const n=Math.ceil((end-start)/1.15),d=(end-start)/n
+    const pitch=a===west?.74:(b-a-.18)/2
     for(let j=0;j<n;j++){
-      const z=a+d*(j+.5)
-      for(const s of [-1,1])box(flag,x+s*.37,.016,z,.65,.038,d-.021)
-      box(flag,x<85?82.34:90.08,.02,z,.18,.04,d-.011)
+      const z=start+d*(j+.5)
+      for(const s of [-1,1])box(flag,kerb+(a===west?-1:1)*(.09+pitch*(1+s*.5)),.016,z,pitch-.09,.038,d-.021)
+      box(flag,kerb,.02,z,.18,.04,d-.011)
     }
   }
-  for(let i=0;i<14;i++)box(0xdacfc1,82.8+i*.51,.02,table+.3+i%2*.47,.49,.01,.46)
-  for(const x of [85.68,89.16])for(let i=0;i<5;i++)
+  for(let i=0;i<14;i++)box(0xdacfc1,roadAxis-3.41+i*.51,.02,table+.3+i%2*.47,.49,.01,.46)
+  for(const x of [roadAxis-.53,roadAxis+2.95])for(let i=0;i<5;i++)
     box(0xe4ded1,x,.019,42.4+i*1.84,.12,.009,.87)
 }
 
 function fittings({box,cyl,shadow,iron},block){
-  for(const x of [84.46,86.02,88.18,89.7]){
+  // Keep the centre pair outside both shoulders of the road opening.
+  for(const offset of [-3.49,-2.61,2.61,3.49]){
+    const x=roadAxis+offset
     block(x,46.6,.37,.37)
     cyl(iron,x,.47,46.6,.188,.93)
     cyl(coping,x,.89,46.6,.192,.045)
     shadow(x,46.6,1.22,1.22)
   }
   for(const z of [49,71,93,115,137]){
-    box(iron,85.73,8.26,z,12.62,.023,.023)
-    cyl(iron,85.73,7.95,z,.021,.62)
-    cyl(0x653d35,85.73,7.53,z,.29,.26,.124)
-    cyl(0xe5ded1,85.73,7.39,z,.259,.041)
+    box(iron,(west+east)/2,8.26,z,12.62,.023,.023)
+    cyl(iron,(west+east)/2,7.95,z,.021,.62)
+    cyl(0x653d35,(west+east)/2,7.53,z,.29,.26,.124)
+    cyl(0xe5ded1,(west+east)/2,7.39,z,.259,.041)
   }
   for(const z of [52,81,104]){
-    cyl(shade,87,.016,z,.33,.012)
-    cyl(iron,87,.024,z,.292,.008)
-    for(let i=-3;i<=3;i++)box(shade,87+.065*i,.03,z,.026,.008,.38)
+    cyl(shade,roadAxis+.79,.016,z,.33,.012)
+    cyl(iron,roadAxis+.79,.024,z,.292,.008)
+    for(let i=-3;i<=3;i++)box(shade,roadAxis+.79+.065*i,.03,z,.026,.008,.38)
   }
 }

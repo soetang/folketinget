@@ -1,3 +1,4 @@
+import {towerZ,towerHalf,courtZ} from './palace-plan.js'
 import * as T from 'three'
 
 const P=Math.PI
@@ -7,15 +8,19 @@ export function buildTower(geometry,facades,{out}){
   const {stones,granite,mould}=facades
   courtyardFacade(geometry,facades)
   // Complete the back of the tower above the main roof, up to the lantern cornice.
-  box(stones[9],0,30.5,-52.7,14.94,11,5.42)
+  box(stones[9],0,30.5,-56.9,18,11,10.94)
   for(const [y,h,m] of [[31,.5,mould],[32.96,.26,granite],[33.5,.75,mould],[34.8,.26,dark],[35.8,.42,stones[7]]])
-    box(m,0,y,-52.77,15.45,h,5.6)
+    box(m,0,y,-56.9,18.42,h,10.94)
 
+  // The copper base starts at 27.78 in tower space. Seat it on the
+  // widened shaft, including the newly exposed roof-side return.
+  box(dark,0,36.29,-53.2,18.16,.82,18.14)
+  box(mould,0,35.94,-53.2,18.5,.16,18.5)
   flush()
   batch.tower=true
   copperTower(geometry)
   flush()
-  for(let o of out.children)if(o.isInstancedMesh&&o.userData.tower){o.scale.y=104/80.5;o.position.z=-48}
+  for(let o of out.children)if(o.isInstancedMesh&&o.userData.tower){o.scale.y=106/80.5;o.position.set(-.34,0,-53.2)}
   batch.tower=false
 }
 
@@ -23,7 +28,7 @@ function courtyardFacade(geometry,facades){
   const {mat,cube,obj,box,orb,face,cyl,texturedTriangles,paint,green}=geometry
   const {ashMaps,courses,returns,chalk,panes,scroll,archRing,maskStone,masks,maskKey,splitStone}=facades
   // Indre Slotsgård, in metres. v is the projection from the courtyard wall.
-  const Z=-42,signs=[-1,1]
+  const Z=towerZ,depth=Z-courtZ,signs=[-1,1]
   const rock=[0x675e56,0x77716b,0x827b72,0x93887c,0xa79786,0x948e86,0x807b78,0x605e5a,0x56514e,0x413d3b,0xb7aea1,0xcac5bb]
     .map((color,i)=>new T.MeshStandardMaterial({color,map:ashMaps[i%4],roughness:.92}))
   const [umber,grey,ash,buff,cut,pearl,,lead,stain,soot,pale,bond]=rock
@@ -48,12 +53,12 @@ function courtyardFacade(geometry,facades){
   attic()
 
   function belt(m,y,h,v){
-    ledge(m,y,h,15+2*v,v)
-    for(const s of signs)trim(m,s*(7.5+v/2-.1),y,Z-4.09,7.82,h,v+.2,s*P/2)
+    ledge(m,y,h,2*(towerHalf+v),v)
+    for(const s of signs)trim(m,s*(towerHalf+v/2-.1),y,Z-(depth+.18)/2,depth-.18,h,v+.2,s*P/2)
   }
 
   function bondwork(a,b,lo,hi,n,side=0,v=0){
-    const along=u=>side?side*(7.5+u):u
+    const along=u=>side?side*(towerHalf+u):u
     const h=(hi-lo)/n
     const {shape,pitch,relief,material}=hi<=7.6
       ?{shape:splitStone,pitch:.78,relief:.069,material:courses.split}
@@ -66,32 +71,37 @@ function courtyardFacade(geometry,facades){
         const u=(l+r)/2,y=lo+(j+.5)*h
         const m=material(along(u),y,pick())
         const out=v-.14+relief*pick()
-        obj(shape,m,side?side*(7.5+out):u,y,side?Z-u:Z+out,r-l-.013,h-.013,.28,side*P/2)
+        obj(shape,m,side?side*(towerHalf+out):u,y,side?Z-u:Z+out,r-l-.013,h-.013,.28,side*P/2)
         l=r
       }
     }
   }
 
   function flankWalls(){
-    // The flank walls close against the recessed range eight metres back.
+    // The flank walls close against the recessed range at the tower seam.
     for(const s of signs){
       B(stain,s*5.36,3.8,-.4,4.28,7.6,.57)
-      B(stain,s*7.26,15.45,-4,.32,30.9,8)
-      const [left,right]=s<0?[-7.5,-3.21]:[3.21,7.5]
+      // Wider shoulders, retaining the original carved opening and panel.
+      B(stain,s*8.15,17.92,-depth/2,1.62,35.84,depth)
+      const bounds=[s*7.5,s*towerHalf].sort((a,b)=>a-b)
+      bondwork(...bounds,7.5,35.8,46)
+      bondwork(0,depth,30.6,35.8,9,s)
+      B(stain,s*(towerHalf-.24),15.45,-depth/2,.32,30.9,depth)
+      const [left,right]=s<0?[-towerHalf,-3.21]:[3.21,towerHalf]
       bondwork(left,right,0,7.5,18)
-      bondwork(.04,8,0,7.5,18,s)
-      bondwork(0,8,7.5,30.6,42,s)
-      for(const z of [-.87,-7.12]){
+      bondwork(.04,depth,0,7.5,18,s)
+      bondwork(0,depth,7.5,30.6,42,s)
+      for(const z of [-.87,.88-depth]){
         for(let j=0;j<39;j++){
           const y=9.15+.55*j
-          B(j===2||j===21||j===34?bond:courses.shaft(s*(7.5-z),y,((j*3+2)%7+.5)/7),7.56*s,y,z,.27,.54,1.56)
+          B(j===2||j===21||j===34?bond:courses.shaft(s*(7.5-z),y,((j*3+2)%7+.5)/7),(towerHalf+.06)*s,y,z,.27,.54,1.56)
         }
       }
       // Light string course turning the corner behind the sentry boxes.
       for(const [y,h,v,m] of [[.105,.21,.115,lead],[1.73,.074,.112,grey],
         [1.894,.256,.139,bond],[2.043,.042,.154,pale],[2.08,.032,.092,lead]]){
         ledge(m,y,h,4.34+v,v,s*(5.33+v*.5))
-        B(m,s*(7.49+v*.5),y,-4.09,.02+v,h,7.82)
+        B(m,s*(towerHalf-.01+v*.5),y,-(depth+.18)/2,.02+v,h,depth-.18)
       }
     }
     B(stain,0,19.29,-4.14,14.61,22.42,7.72)
@@ -539,8 +549,8 @@ function courtyardFacade(geometry,facades){
         const u=(i+.5)/count
         for(const [y,h,w,v,m] of [[32.13,.17,.54,.67,ash],[32.44,.46,.44,.77,grey],
           [32.75,.19,.62,.9,buff],[32.9,.12,.76,1,lead]]){
-          if(s)B(m,s*(7.5+v/2),y,-8*u,v,h,w)
-          else ledge(m,y,h,w,v,(u-.5)*15.8)
+          if(s)B(m,s*(towerHalf+v/2),y,-depth*u,v,h,w)
+          else ledge(m,y,h,w,v,(u-.5)*(2*towerHalf+.8))
         }
       }
     }
@@ -560,7 +570,7 @@ function courtyardFacade(geometry,facades){
 
 function copperTower(geometry){
   const {mat,obj,box,texturedTriangles,green,iron}=geometry
-  // Keep all heights in tower space; the common transform puts the cross at 104 m.
+  // Keep all heights in tower space; the common transform puts the cross at 106 m.
   const copper=0x6a5246,ridge=0x95745d,oxide=0x513f38,soot=0x281e21,dark=0x3e3531
   const verdigris=0x52947f,mint=0x93c6a0,bronze=0x254942
   const gilt=new T.MeshStandardMaterial({color:0xffc457,metalness:.29,roughness:.32})

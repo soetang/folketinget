@@ -1,12 +1,14 @@
+import {galleryStart} from './west-return.js'
+import {westLink} from './palace-links.js'
+import {outerW,royalZ} from './palace-plan.js'
 import {sillWash} from './vaults.js'
 import * as T from 'three'
 import {rodBuilder} from '../render/rod.js'
-import {westAxis} from '../city/west-approach.js'
 
-const sideAxis=13,landing=1.65
+const sideAxis=royalZ+3.5+8.5*(galleryStart-royalZ-3.5)/10,landing=1.65
 
 // Prins Jørgens Gård, looking east. The eight and ten regular bays
-// flank a double bay. Its masonry is centred at -25, the portal is not.
+// flank a double bay. Its portal stays .5 m off the centre of the masonry.
 export function prinsWall(geometry,{ashMaps,granite,mould,sandstone,glazing,bayGlass,panes}){
   const {rand,iron}=geometry,wash=sillWash(geometry)
   const blocks=[0xd2c4ac,0xeee2cd,0xe6d7bd].map((color,i)=>
@@ -16,17 +18,17 @@ export function prinsWall(geometry,{ashMaps,granite,mould,sandstone,glazing,bayG
   weathered.color.setHex(0xb4a995)
   const joint=.011,corner=57/14
   const bays=[{z:-78.5+corner/2,width:corner}]
-  add(-78.5+corner,-61,3)
-  add(-61,-29,8,-8)
-  add(-29,-21,1,0)
-  add(-21,19,10,1)
+  add(-78.5+corner,westLink.rear,3)
+  add(westLink.rear,royalZ-4.5,8,-8)
+  add(royalZ-4.5,royalZ+3.5,1,0)
+  add(royalZ+3.5,galleryStart,10,1)
   return bays
 
   function add(a,b,n,first){
     const width=(b-a)/n
     for(let i=0;i<n;i++){
       const centre=a+(i+.5)*width,axis=first===undefined?null:first+i
-      const portal=axis===0,z=portal?westAxis:centre,mid=centre-z
+      const portal=axis===0,z=portal?royalZ:centre,mid=centre-z
       const build=(B,course)=>storey(B,course,axis,mid,width,z)
       const lower=axis===null?null:{mid,portal,build}
       bays.push({z,width,lower})
@@ -44,7 +46,7 @@ export function prinsWall(geometry,{ashMaps,granite,mould,sandstone,glazing,bayG
       masonry(B,width,door,raised)
       sash(B,z,4.4,7.37,1.7,6)
       sill(B)
-      wash(-54.724,4.21,z,2.91,1.19,-Math.PI/2)
+      wash(outerW-.224,4.21,z,2.91,1.19,-Math.PI/2)
       lintel(B)
       if(axis===8)liftDoor(B)
       else if(door)cellarDoor(B)
@@ -148,7 +150,7 @@ export function prinsWall(geometry,{ashMaps,granite,mould,sandstone,glazing,bayG
     const chalk=glazing.paint
     const h=top-base,y=(base+top)/2,r=width/2
     B(mould,0,y,.025,width+.24,h+.03,.07)
-    glazing.glaze(bayGlass[Math.floor(rand()*3)],-54.5,z,-Math.PI/2,base+.045,top-.045,width,rows,{depth:.106})
+    glazing.glaze(bayGlass[Math.floor(rand()*3)],outerW,z,-Math.PI/2,base+.045,top-.045,width,rows,{depth:.106})
     for(const s of [-1,1]){
       if(rows===6)B(sandstone,s*(r+.056),y,.113,.112,h,.266)
       B(chalk,s*(r-.034),y,.136,.076,h,.064)
@@ -235,7 +237,7 @@ export function prinsWall(geometry,{ashMaps,granite,mould,sandstone,glazing,bayG
 export function buildPrinsFixtures(geometry,facades,block){
   const {box,iron,obj}=geometry,{granite,stones}=facades
   const rod=rodBuilder(obj,8)
-  const x=-55.52,head=sideAxis+1,run=.33,rise=landing/10
+  const x=outerW-1.02,head=sideAxis+1,run=.33,rise=landing/10
   const toe=head+9*run
   block(x,(sideAxis-1+toe)/2,1.8,toe-sideAxis+1)
   const course=(landing-.13)/4
@@ -261,7 +263,7 @@ export function buildPrinsFixtures(geometry,facades,block){
 // Narrow pairs on separate feet, with a heavier end post by the apron.
 // The gaps between stands are narrower than a walker's shoulders.
 function ironStands({obj,cyl,iron},block){
-  const x=-64.05,start=-13.4,first=-12.05,pitch=.78,count=13
+  const x=outerW-9.55,start=-13.4,first=-12.05,pitch=.78,count=13
   const bend=new T.TorusGeometry(.14,.021,6,8,Math.PI)
   for(let i=0;i<count;i++){
     const z=first+i*pitch

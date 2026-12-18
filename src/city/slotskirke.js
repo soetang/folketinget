@@ -1,10 +1,13 @@
 import * as T from 'three'
+import {chapel} from './slotskirke-plan.js'
 
 const P=Math.PI
 
 // Christiansborg Slotskirke (view1, view9, view26). The longitudinal axis
 // is parallel to the palace side wing, and only the portico crosses z=-78.5.
-const X=-106,Z=-48.5,cut=0xd6cfc2,joint=0x8e877d
+const {east,west,front,rear,portico}=chapel
+const X=(west+east)/2,Z=(front+rear)/2,width=east-west,length=rear-front
+const cut=0xd6cfc2,joint=0x8e877d
 const lead=0x534e4b,seam=0x393735,patina=0x647972
 
 export function buildSlotskirke(geometry,facades,{block,render}){
@@ -64,19 +67,20 @@ function limestone(paint,shaft){
 }
 
 function buildWalls({box,cyl,paint},{stones,sandstone,chalk},block){
-  box(limestone(paint,false),X,10,Z,27,20,60)
-  block(X,Z,27.2,60.2)
-  for(const s of [-1,1])for(const k of [-1,1])cyl(cut,X+s*13.53,6.53,Z+k*29.97,.077,11.38)
+  box(limestone(paint,false),X,10,Z,width,20,length)
+  block(X,Z,width+.2,length+.2)
+  for(const s of [-1,1])for(const k of [-1,1])
+    cyl(cut,X+s*(width/2+.03),6.53,Z+k*(length/2-.03),.077,11.38)
   for(const [y,h,e,m] of [[.38,.76,.14,sandstone],[.82,.1,.19,cut],[12.25,.13,.23,joint],
     [12.51,.42,.29,cut],[12.76,.11,.44,chalk],[18.27,.13,.27,chalk],[18.5,.23,.45,cut],
     [19.42,.15,.58,joint],[19.63,.29,1.08,chalk],[19.86,.19,1.32,cut],[20,.12,1.44,lead]]){
-    box(m,X,y,Z,27+e,h,60+e)
+    box(m,X,y,Z,width+e,h,length+e)
   }
 
   // Jointed stone footing; set blocks slightly proud of the bedding.
   for(const k of [-1,1]){
-    for(let i=0;i<30;i++)box(stones[8+i%3],X+k*13.56,.38,Z-29+2*i,.09,.69,1.987)
-    for(let i=0;i<14;i++)box(stones[8+i%3],X+(i-6.5)*27/14,.38,Z+k*30.06,1.916,.69,.09)
+    for(let i=0;i<30;i++)box(stones[8+i%3],X+k*(width/2+.06),.38,Z+(i-14.5)*length/30,.09,.69,length/30-.013)
+    for(let i=0;i<14;i++)box(stones[8+i%3],X+(i-6.5)*width/14,.38,Z+k*(length/2+.06),width/14-.013,.69,.09)
   }
 }
 
@@ -97,19 +101,19 @@ function buildElevations(geometry,facades,block){
   })
   const granite=stones[0]
   const half=new T.CircleGeometry(1,48,0,P)
-  elevation(-92.5,Z,P/2,'side')
-  elevation(-119.5,Z,-P/2,'side')
-  elevation(X,-18.5,0,'rear')
-  elevation(X,-78.5,P,'front')
+  elevation(east,Z,P/2,'side')
+  elevation(west,Z,-P/2,'side')
+  elevation(X,rear,0,'rear')
+  elevation(X,front,P,'front')
 
   function elevation(x,z,t,wall){
     const c=Math.cos(t),s=Math.sin(t)
     function B(m,u,y,v,w,h,d,a=0){box(m,x+c*u+s*v,y,z-s*u+c*v,w,h,d,t,0,a)}
-    const span=wall==='side'?60:27
-    for(let i=0;i<span*2;i++)B(cut,i*.5-span/2+.25,19.24,.19,.24,.31,.36)
+    const span=wall==='side'?length:width,bays=Math.round(span)
+    for(let i=0;i<bays*2;i++)B(cut,(i+.5-bays)*span/(2*bays),19.24,.19,.24,.31,.36)
     // F-view1: a narrow dark bead and inset squares run below the fan.
     B(joint,0,12.68,.17,span,.055,.1)
-    for(let i=0;i<span;i++)B(0xb1a99c,i-span/2+.5,12.5,.15,.28,.23,.05)
+    for(let i=0;i<bays;i++)B(0xb1a99c,(i+.5-bays/2)*span/bays,12.5,.15,.28,.23,.05)
 
     function sash(u,b,h,w,lower=false){
       glazing(B,u,b,h,w)
@@ -177,15 +181,15 @@ function buildElevations(geometry,facades,block){
 
   function sideWindows(sash,fan,t){
     // Paired upper and lower axes, with three lower bays under the fan.
-    for(const k of [-1,1])for(const u of [9.5,14.25,19,23,26.65]){
+    const end=length/2-3.35
+    for(const k of [-1,1])for(const u of [9.5,14.25,19,23,end]){
+      // The copper hip over the court passage meets both storeys here.
+      if(t>0&&k>0&&u>9.5&&u<end)continue
       sash(k*u,12.86,4.14,1.91)
-      if(t<0||k<0||u===9.5)sash(k*u,3.27,4.09,1.94,true)
+      sash(k*u,3.27,4.09,1.94,true)
     }
     // Q-picx-06-link: the last bay stands clear of the link on the square.
-    if(t>0){
-      sash(26.65,3.27,4.09,1.94,true)
-      sash(26.65,9.25,1.25,1.59)
-    }
+    if(t>0)sash(end,9.25,1.25,1.59)
     fan(12.88,4.19)
     for(const u of [-4.75,0,4.75])sash(u,3.27,4.09,1.94,true)
   }
@@ -272,12 +276,15 @@ function buildElevations(geometry,facades,block){
     g.moveTo(-2.3,0);g.lineTo(2.3,0);g.lineTo(0,.86);g.closePath()
     obj(new T.ExtrudeGeometry(g,{depth:.47,bevelEnabled:false}),sandstone,x,7.31,z,1,1,1)
     B(cut,0,7.18,.26,4.76,.29,.68)
-    shadow(x,z+.89,7,3.3)
+    // Use the portico going so the padded toe clears footway 23790354.
+    const toe=1.18
+    shadow(x,z+.78,7,3.08)
     for(let i=0;i<4;i++){
-      B(granite,0,.085+i*.17,.7-i*.145,4.3,.17,1.46-i*.29)
-      B(sandstone,0,.145+i*.17,1.4-i*.29,4.306,.061,.101)
+      const end=toe-i*.264
+      B(granite,0,.085+i*.17,(end-.03)/2,4.3,.17,end+.03)
+      B(sandstone,0,.145+i*.17,end-.03,4.306,.061,.101)
     }
-    block(x,z+.69,4.3,1.42)
+    block(x,z+toe/2,4.31,toe+.05)
   }
 }
 
@@ -285,16 +292,16 @@ function buildElevations(geometry,facades,block){
 // the outer plinths; the upper landing supports the inner pair.
 function buildPorticoSteps({shadow,box},{stones,sandstone},block){
   const granite=stones[0]
-  block(X,-80.75,15.6,4.5)
+  block(X,-80.75,portico,4.5)
   shadow(X,-81.4,22,6.6)
   for(let i=0;i<4;i++){
     const d=4.5-i*.264
-    box(granite,X,.085+i*.17,-78.5-d/2,10.36,.17,d)
-    box(sandstone,X,.142+i*.17,-78.5-d+.04,10.37,.067,.14)
+    box(granite,X,.085+i*.17,front-d/2,10.36,.17,d)
+    box(sandstone,X,.142+i*.17,front-d+.04,10.37,.067,.14)
   }
   for(const k of [-1,1]){
-    for(let i=0;i<3;i++)box(stones[8+i],X+k*6.486,.306,-79.25-i*1.5,2.61,.612,1.493)
-    box(granite,X+k*6.486,.645,-80.75,2.618,.07,4.5)
+    for(let i=0;i<3;i++)box(stones[8+i],X+k*6.205,.306,-79.25-i*1.5,2.042,.612,1.493)
+    box(granite,X+k*6.205,.645,-80.75,2.05,.07,4.5)
   }
 }
 
@@ -316,7 +323,7 @@ function buildIonicColumns({paint,box,obj,cyl,orb,shadow},{chalk}){
   const spiral=new T.TubeGeometry(new T.CatmullRomCurve3(path),28,.035,4,false)
   const roll=new T.CylinderGeometry(.278,.278,1.57,16)
   const egg=new T.SphereGeometry(1,7,4)
-  for(const u of [-6.36,-2.12,2.12,6.36]){
+  for(const u of [-6.205,-2.12,2.12,6.205]){
     const x=X+u,z=-81.19
     shadow(x,z,3.5,3.5,.689)
     box(joint,x,.735,z,1.965,.11,1.965)
@@ -376,7 +383,7 @@ function buildPediment({obj,box},{chalk}){
 
 function buildRoof({obj,cyl,box,orb},render){
   // Low hipped roof and shallow ribbed lead cap on a plain drum.
-  const hip=new T.BoxGeometry(28,2.4,61),pos=hip.attributes.position
+  const hip=new T.BoxGeometry(width+1,2.4,length+1),pos=hip.attributes.position
   for(let i=0;i<pos.count;i++)if(pos.getY(i)>0){
     pos.setX(i,pos.getX(i)*.07);pos.setZ(i,pos.getZ(i)*.55)
   }

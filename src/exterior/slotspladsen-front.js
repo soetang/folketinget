@@ -1,3 +1,4 @@
+import {outerW,outerE,innerW,innerE,courtZ,towerHalf,towerZ} from './palace-plan.js'
 import {streetFanlight} from './transoms.js'
 import * as T from 'three'
 
@@ -431,15 +432,14 @@ export function buildSlotspladsenFront(geometry,facades,{out}){
 
   function mansard(){
     // Fold one continuous U-shaped mansard. The six eaves project beyond the cornices.
-    const over=.86,F=-78.5-over,R=-50+over,W=54.5+over,I=31-over
-    const Z=(F+R)/2,M=(W+I)/2,D=Z-F,L=W-M,end=8.24
+    const over=.86,F=-78.5-over,R=courtZ+over,W=(outerE-outerW)/2+over,I=(innerE-innerW)/2-over
+    const Z=(F+R)/2,M=(W+I)/2,D=Z-F,L=W-M,end=7.1
     const fold=0x423e3e,lip=0x81796f,oxide=0x645d59,bronze=0x45473c,edge=0x716b56
     const sheet=palace.sheet
-    const towerHalf=7.5
     const pos=[],uv=[],pitch=.73
     // At each height the three runs meet on the same pair of hips and valleys.
     // The short return at z=22 dies inside the taller palace() pavilion.
-    const profile=[[0,25.22],[.42,25.52],[.79,26.01],[1.08,26.68],[1.78,29.42],[1.78,29.79],[D,35]]
+    const profile=[[0,25.22],[.42,25.52],[.79,26.01],[1.08,26.68],[1.78,29.42],[1.78,29.79],[D,38.6]]
     const sideRun=r=>r<=1.78?r:1.78+(r-1.78)*(L-1.78)/(D-1.78)
     const returnRun=r=>r<=1.78?-2.5*r:-4.45-9.31*(r-1.78)/(D-1.78)
     const bands=[[0,25.23,.14,.21,fold],[.08,25.34,.08,.23,lip],
@@ -454,7 +454,7 @@ export function buildSlotspladsenFront(geometry,facades,{out}){
       for(const k of [-1,1])box(fold,k*M,25.105,(R+end)/2,2*L,.23,end-R)
       slope(0,F,0,r=>r,r=>[-W+sideRun(r),W-sideRun(r)],true)
       // Tuck the sheet into the 15 m tower where the portal meets the court wall.
-      const towerZ=-48,cheek=towerHalf-.05,towerCut=R-(towerZ-2)-.05
+      const cheek=towerHalf-.05,towerCut=R-(towerZ-8)-.05
       slope(0,R,P,r=>r,()=>[-cheek,cheek],false,towerCut)
       for(const k of [-1,1]){
         const ordered=(u,v)=>k>0?[u,v]:[-v,-u]
@@ -473,7 +473,7 @@ export function buildSlotspladsenFront(geometry,facades,{out}){
       }
       const shell=texturedTriangles(pos,uv)
       obj(shell,sheet,0,0,0,1,1,1)
-      for(const [m,y,h,d] of [[fold,35,.16,.28],[oxide,35.09,.09,.19]]){
+      for(const [m,y,h,d] of [[fold,38.6,.16,.28],[oxide,38.69,.09,.19]]){
         box(m,0,y,Z,2*M+d,h,d)
         for(const k of [-1,1])box(m,k*M,y,(Z+22)/2,d,h,22-Z)
       }
@@ -502,7 +502,7 @@ export function buildSlotspladsenFront(geometry,facades,{out}){
       for(const k of (right-left<.001?[0,2,1]:[0,2,1,0,3,2])){
         const [u,Y,f]=corners[k]
         pos.push(...point(u,Y,f))
-        uv.push(u/(pitch*8),(Y-25.22)/9.78)
+        uv.push(u/(pitch*8),(Y-25.22)/13.38)
       }
       standingSeams()
       if(cap)for(const [u,w] of [[l,left],[h,right]]){
@@ -577,9 +577,9 @@ export function buildSlotspladsenFront(geometry,facades,{out}){
         orb(edge,...at(0,.596,-.057),.086,.102,.056)
       }
 
-      for(let i=-10;i<=10;i++)dormer(i*108/21,F+.59,0,i)
+      for(let i=-10;i<=10;i++)dormer(i*(outerE-outerW)/21,F+.59,0,i)
       for(const k of [-1,1]){
-        for(let i=0;i<5;i++)dormer(k*(towerHalf+(i+.5)*4.7),R-.59,P,i)
+        for(let i=0;i<5;i++)dormer(k*(towerHalf+(i+.5)*(I+over-towerHalf)/5),R-.59,P,i)
         for(const z of courtAxes(k))dormer(k*(I+.59),z,k*P/2,Math.round(z))
       }
       for(const z of westAxes)dormer(-W+.59,z,P/2,Math.round(z))
@@ -592,8 +592,8 @@ export function buildSlotspladsenFront(geometry,facades,{out}){
 
       function stack(x,z,a){
         const c=Math.cos(a),s=Math.sin(a)
-        const B=(m,u,y,q,w,h,d)=>box(m,x+u*c+s*q,y,z-u*s+c*q,w,h,d,a)
-        B(oxide,0,34.87,0,2.05,2.2,1.72)
+        const B=(m,u,y,q,w,h,d)=>box(m,x+u*c+s*q,y+2.82,z-u*s+c*q,w,h,d,a)
+        B(oxide,0,33.47,0,2.05,5,1.72)
         B(lip,0,34.66,0,2.31,.16,2.01)
         for(const k of [-1,1]){
           for(const u of [-.94,0,.94])B(fold,u,35.34,k*.86,.048,1.21,.062)
@@ -607,7 +607,7 @@ export function buildSlotspladsenFront(geometry,facades,{out}){
       }
 
       function louvre(x,z,a){
-        const y=31.01,c=Math.cos(a),s=Math.sin(a)
+        const y=31.92,c=Math.cos(a),s=Math.sin(a)
         const at=(v,q)=>[x+s*q,y+v,z+c*q]
         obj(vent,oxide,x,y,z,1,1,1,a)
         obj(throat,iron,...at(0,-.073),1,1,1,a)

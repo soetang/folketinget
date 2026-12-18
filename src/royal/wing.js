@@ -1,3 +1,4 @@
+import {outerW,innerW,guardAxis} from '../exterior/palace-plan.js'
 import * as T from 'three'
 import {staticObstacles} from '../navigation/walkable.js'
 import {westAxis} from '../city/west-approach.js'
@@ -25,8 +26,8 @@ export const royalStops=[
 // of Kongetrappen. Only a narrow strip at the gate admits outdoor steps.
 export function atRoyalGate(x,z){
  if(x>=-5.95&&x<=-5.27)return Math.abs(z+59)<=1.02
- if(x>=-54.9&&x<=-54.29)return Math.abs(z-westAxis)<1.02
- return x>=-31.32&&x<=-30.62&&Math.abs(z-westAxis-.66)<.164
+ if(x>=outerW-.4&&x<=outerW+.21)return Math.abs(z-guardAxis(x))<.96
+ return x>=innerW-.32&&x<=innerW+.38&&Math.abs(z-westAxis-.66)<.164
 }
 const passages=royalDoors.map(([x,z,width])=>{
  const vertical=doorAlongZ(x,z)

@@ -48,13 +48,36 @@ function bridgeRegistration(lines){
   }
 }
 
+function portalRegistration(svg){
+  const place=map.walkPlans.grounds.placeAt
+  for(const [x,z,id] of [
+    [-78.31,-66,19],[78.78,-66.335,19],[-59.61,-66,27],[61.4,-66,8],
+    [-78.31,-74,6],[78.78,-74,6],[-77.65,-22.39,27],[80,-17.36,8],
+    [-112.7,-82,'Christiansborg Slotskirke'],[-34.7,-23.84,'Dronningeporten'],
+    [57.6,-17.36,9],[100,-53.36,'Proviantpassagen'],[100,-3.765,'Rigsarkivet'],
+    [61.9,32,8],[92.3,36.5,8],[92.1,38,'Tøjhusgade'],[77.16,132.54,34]
+  ])assert.equal(place(x,z),id,`grounds alias at ${x},${z}`)
+  const body=svg.match(/<polygon fill="#b77870"[^>]+points="([^"]+)"/)[1]
+    .split(' ').map(pair=>pair.split(',').map(Number))
+  // Independent controls from OSM 381945167: both bows, wall ends and inner court.
+  for(const [x,z] of [[-43.23,-80.76],[43.86,-80.46],[-57.94,42.85],[57.68,42.6],
+    [-34.54,-51.46],[34.11,-51.36]])
+    check(body.some(([a,b])=>Math.hypot(x-a,z-b)<.25),'palace '+x+','+z)
+  // The mapped axes must also span both wall faces in the actual drawing.
+  const paths=[...svg.matchAll(/M(-?[\d.]+) (-?[\d.]+)V(-?[\d.]+)/g)]
+  for(const [x,front,rear] of [[-78.31,-72.83,-59.64],[-59.61,-72.83,-59.64],
+    [78.78,-72.87,-59.8],[61.4,-72.87,-59.8],[61.9,27.75,36.55]])
+    check(paths.some(([,u,a,b])=>+u===x&&a<=front&&b>=rear),'portal '+x)
+}
+
 function exterior(){
   const svg=drawing('grounds')
   const world=coordinate(svg)
   const [lines,markers]=svg.split('<g fill="#665649">')
-  const anchors=[[-106,-48],[-15,-100],[0,-60],[-73,-18.5],[0,25],[0,119],[0,211],[73,-18.5],[54.5,-18.5]]
+  const anchors=[[-112.7,-47.45],[-15,-100],[0,-60],[-77.65,-22.39],[0,25],[0,119],[0,211],[80,-17.36],[57.6,-17.36]]
   const pins=[...markers.matchAll(/<circle cx="([^"]+)" cy="([^"]+)"/g)]
   assert.equal(pins.length,anchors.length)
+  portalRegistration(lines)
   squareRegistration(lines,pins[1],world)
   bridgeRegistration(lines)
   pins.forEach(([,u,v],i)=>{
@@ -112,7 +135,8 @@ function trace(path,valid){
   check(!blocked,start+' blocked')
 }
 exterior()
-inside('ground',10)
+const ground=inside('ground',10)
+check(Math.hypot(ground.Indgang[0]-57.6,ground.Indgang[1]+17.36)<.01,'foyer entry')
 inside('upper',13)
 inside('red',3)
 const visitor=inside('visitor',5)

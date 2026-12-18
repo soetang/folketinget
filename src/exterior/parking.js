@@ -1,3 +1,5 @@
+import {entryZ as courtEntry} from './palace-plan.js'
+import {parkingRow} from './palace-links.js'
 import {tintedSurface} from '../render/mesh-surface.js'
 import * as T from 'three'
 
@@ -889,7 +891,7 @@ function parkFleet(geometry,block){
   [0,0x191d26,'DEMO 001'],[1,0x606770,'DEMO 002'],[2,0xa12a30,'DEMO 003'],[0,0xc3c6c7,'DEMO 004'],
   [2,0x225683,'DEMO 005'],[0,0x373d42,'DEMO 006'],[1,0xdeddd8,'DEMO 007'],[1,0x172636,'DEMO 008']
  ]
- const bays=[1,3,4,8,11,12,19,21,24,29,30,34]
+ const bays=[0,1,3,4,5,7,8,10,11,12,14,15]
  for(const j of bays.keys()){
   const [type,color]=fleet[(j*5+2)%8]
   fleet.push([type,color,`DEMO ${100+j}`])
@@ -898,7 +900,7 @@ function parkFleet(geometry,block){
  fleet.forEach((car,i)=>{
   if(i<8&&i%4!==3)return
   const b=i<8?(i<4?1:-1):(i%3?-1:1)
-  const x=i<8?-10.8*b:87.1,z=i<8?28:-59+(bays[i-8]+.5)*2.5
+  const x=i<8?-10.8*b:parkingRow.x,z=i<8?28:parkingRow.start+(bays[i-8]+.5)*2.5
   block(x,z,4.4,1.8)
   park(car,i,x,z,b,0)
  })
@@ -972,8 +974,8 @@ function courtPlanters({obj,orb,cyl,shadow},block){
   }
  }
 
- for(let z of [-25.5,-11.5]){
-  const x=64.1
+ for(const s of [-1,1]){
+  const x=67.2,z=courtEntry+s*7
   block(x,z,1.9,1.9)
   shadow(x,z,2.85,2.85)
   shadow(x,z,1.45,1.45)

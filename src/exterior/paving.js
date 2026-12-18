@@ -1,13 +1,15 @@
+import {westFlags} from './west-return.js'
+import {eastLink,westLink,parkingRow} from './palace-links.js'
+import {entryZ as courtEntry,innerW,innerE,range,courtZ,towerZ,towerHalf} from './palace-plan.js'
 import {roadSurface} from './asphalt.js'
 import {eastEntry} from './east-entry.js'
 import * as T from 'three'
 import {westAxis} from '../city/west-approach.js'
 
 const P=Math.PI
-const west=54.5,east=92,north=-67.75,south=40,portal=-18.5,arch=73
+const {left:west,right:east,front:north,axis:arch}=eastLink
+const south=28,portal=courtEntry
 const width=east-west,depth=south-north
-// The court diamonds stop at the gallery; the museum lane continues in setts.
-export const westCourtEnd=19
 
 // The two paving atlases need over eight million successive Park–Miller
 // samples. Split the product at bit 31: 2^31 ≡ 1 (mod 2^31−1), so folding
@@ -44,9 +46,10 @@ function wicketPaving(course,grey,blue,rose){
 // edge to edge at y=0, recessed around the Kongeporten passage.
 function paveInnerCourt(field,obj,paint){
  const outline=new T.Path()
- outline.moveTo(-18,-25)
- for(const [x,z] of [[18,25],[18,9],[31,9],[31,-50],[8,-50],
-                     [8,-42],[-8,-42],[-8,-50],[-31,-50],[-31,9],[-18,9]])
+ const w=range(-1),e=range(1)
+ outline.moveTo(w.waist,-25)
+ for(const [x,z] of [[e.waist,25],[e.waist,e.start],[innerE,e.start],[innerE,courtZ],[towerHalf,courtZ],
+                     [towerHalf,towerZ],[-towerHalf,towerZ],[-towerHalf,courtZ],[innerW,courtZ],[innerW,w.start],[w.waist,w.start]])
   outline.lineTo(x,-z)
  outline.closePath()
  field.holes.push(outline)
@@ -138,37 +141,39 @@ function paveInnerCourt(field,obj,paint){
   obj(g,m,x,height,z,1,1,1,0,-P/2)
  }
  const sill=finish('sill')
- strip(axis,-2.6,2.6,-42,25,-2.6,5.2)
+ strip(axis,-2.6,2.6,towerZ,25,-2.6,5.2)
  for(const side of [-1,1]){
   function run(m,a,b,from,to,origin=a){
    strip(m,side<0?-b:a,side<0?-a:b,from,to,side*origin,side*(m===walk?7.2:5.3))
   }
-  run(panels,2.6,8,-42,25)
-  run(panels,8,13.2,-50,25,2.6)
-  run(panels,13.2,23.8,-50,-1)
+  const {start:turn,waist,inner}=range(side)
+  const wall=Math.abs(inner),border=wall-7.2,lip=wall-4.05
+  run(panels,2.6,towerHalf,towerZ,25)
+  run(panels,towerHalf,13.2,courtZ,25,2.6)
+  run(panels,13.2,border,courtZ,-1)
   if(side<0){
-   const edge=31-4.05,start=westAxis-2.5,end=westAxis+2.5
-   run(walk,23.8,31,-50,start)
-   run(walk,23.8,edge,start,end)
-   run(walk,23.8,31,end,-1)
-   strip(sill,-31,-edge,start,end,-31,4.05,end)
+   const edge=wall-4.05,start=westAxis-2.5,end=westAxis+2.5
+   run(walk,border,wall,courtZ,start)
+   run(walk,border,edge,start,end)
+   run(walk,border,wall,end,-1)
+   strip(sill,-wall,-edge,start,end,-wall,4.05,end)
   }else{
    const {edge,start,end,rise,axis:door}=eastEntry
-   run(walk,edge,31,-50,start)
+   run(walk,edge,wall,courtZ,start)
    // Continue the flags and diamond field around a bordered inset on
    // the stair axis. The kerb exposes a stone face at the tower end.
-   const band=(a,b,to=31)=>strip(walk,edge,to,a,b,edge,7.2,24,rise)
+   const band=(a,b,to=wall)=>strip(walk,edge,to,a,b,edge,7.2,24,rise)
    band(start,door-3)
-   band(door-3,door+3,26.95)
+   band(door-3,door+3,lip)
    band(door+3,end)
-   strip(sill,26.95,31,door-3,door+3,26.95,4.05,door+3,rise,6)
+   strip(sill,lip,wall,door-3,door+3,lip,4.05,door+3,rise,6)
    const face=new T.PlaneGeometry()
    obj(face,0x92877a,edge,rise/2,(start+end)/2,end-start,rise,1,-P/2)
    for(const z of [start,end])
-    obj(face,0x92877a,(edge+31)/2,rise/2,z,31-edge,rise,1,z===start?P:0)
+    obj(face,0x92877a,(edge+wall)/2,rise/2,z,wall-edge,rise,1,z===start?P:0)
   }
-  run(walk,13.2,18,-1,25)
-  run(walk,18,31,-1,9,13.2)
+  run(walk,13.2,Math.abs(waist),-1,25)
+  run(walk,Math.abs(waist),wall,-1,turn,13.2)
  }
 }
 
@@ -176,18 +181,17 @@ function cobblestoneField(obj,paint,surface){
  const field=new T.Shape()
  // The waterfront mesh follows the west wing and the front elevation.
  // Cut back the courtyard paving to those shared boundaries.
- field.moveTo(-175,-60)
- for(const [x,z] of [[-175,55],[-174,55],[-174,60],[-75,60],[-75,55],
-                     [-129,55],[-129,-16],[-121,-39],[-121,-78.5],[175,-78.5],[175,60]])
+ field.moveTo(-75,-60)
+ for(const [x,z] of [[-75,55],
+                     [-129,55],[-129,-78.5],[175,-78.5],[175,60]])
   field.lineTo(x,-z)
  field.closePath()
  const court=new T.Path()
  court.moveTo(west,-south);court.lineTo(east,-south)
  court.lineTo(east,-north);court.lineTo(west,-north);court.closePath()
  field.holes.push(court)
- const flags=new T.Path()
- flags.moveTo(-92.5,-westCourtEnd);flags.lineTo(-54.5,-westCourtEnd)
- flags.lineTo(-54.5,61);flags.lineTo(-92.5,61);flags.closePath()
+ const flags=new T.Path(westFlags(westLink).map(([x,z])=>new T.Vector2(x,-z)))
+ flags.closePath()
  field.holes.push(flags)
  paveInnerCourt(field,obj,paint)
  // ShapeGeometry uses metre UVs. Both the diffuse and normal maps repeat every 4.5 m.
@@ -217,21 +221,21 @@ function paintAsphalt(c,random){
  c.fillStyle='#77777a'
  c.fillRect(west,north,width,depth)
  // Slightly different runs of asphalt, patches and worn wheel paths.
- for(let x=57.5;x<90;x+=3.6){
+ for(let x=west+3;x<east-2.4;x+=3.6){
   c.fillStyle=random()<.5?'#23212311':'#eee7dd0d'
   c.fillRect(x,north,3.6,depth)
   c.fillStyle='#302c2b12'
   c.fillRect(x,north,.044,depth)
  }
  for(let i=0;i<48;i++){
-  patch(c,57.5+random()*30,north+random()*(depth-4),.45+random()*2,.4+random()*4,i)
+  patch(c,west+3+random()*(width-9),north+random()*(depth-4),.45+random()*2,.4+random()*4,i)
  }
  // Wheel tracks converge into the 5.2 m gate.
  for(let side of [-1,1])for(let wheel of [-.8,.8]){
   const x=arch+wheel
   c.beginPath()
   c.moveTo(x,north)
-  c.bezierCurveTo(x,north+11,x+side*5,-55,x+side*5,-44)
+  c.bezierCurveTo(x,eastLink.rear,x+side*5,-52,x+side*5,-44)
   c.lineTo(x+side*5,31)
   c.lineCap='round'
   for(let i=1;i<=6;i++){
@@ -246,20 +250,20 @@ function markParkingBays(c,random){
  // The 5 × 2.5 m bays run from the end of the projecting gable to the arcade approach.
  // The lighter lane ends at the transverse parking row. Accumulated
  // rubber and dirt follow the wheel pairs, even across vacant bays.
- const bays=37
- const wear=c.createLinearGradient(84.6,0,89.6,0)
+ const {count:bays,x,start}=parkingRow,edge=x-2.5
+ const wear=c.createLinearGradient(edge,0,x+2.5,0)
  for(const [t,a] of [[0,'00'],[.22,'34'],[.52,'14'],[.81,'34'],[1,'62']])
   wear.addColorStop(t,'#312b28'+a)
  c.fillStyle=wear
- c.fillRect(84.6,-59,5,bays*2.5)
+ c.fillRect(edge,start,5,bays*2.5)
  for(let j=0;j<=bays;j++){
-  const z=-59+j*2.5
+  const z=start+j*2.5
   for(let k=0;k<14;k++){
    c.fillStyle=random()<.3?'#bbb9ae':'#dfdccf'
-   c.fillRect(84.6+k*.36,z-.045,.16,.09)
+   c.fillRect(edge+k*.36,z-.045,.16,.09)
   }
   c.fillStyle='#d2cfc3'
-  c.fillRect(84.6,z-(j?.26:0),.09,j===0||j===bays?.26:.52)
+  c.fillRect(edge,z-(j?.26:0),.09,j===0||j===bays?.26:.52)
  }
 }
 
@@ -268,24 +272,24 @@ function markParkingBays(c,random){
 function traceKerb(c){
  c.beginPath()
  c.moveTo(arch-2.6,north-1)
- c.lineTo(arch-2.6,north)
- c.quadraticCurveTo(arch-2.6,north+2.6,arch-5.2,north+2.6)
- c.lineTo(59.5,north+2.6)
- c.quadraticCurveTo(57.5,north+2.6,57.5,north+4.6)
- c.lineTo(57.5,portal-11.6)
- c.bezierCurveTo(57.5,portal-9.95,59.4,portal-9.8,61.7,portal-9.28)
- c.bezierCurveTo(64.6,portal-8.63,65.65,portal-8.78,65.65,portal-6.5)
- c.lineTo(65.65,portal+6.5)
- c.bezierCurveTo(65.65,portal+8.78,64.6,portal+8.63,61.7,portal+9.28)
- c.bezierCurveTo(59.4,portal+9.8,57.5,portal+9.95,57.5,portal+11.6)
- c.lineTo(57.5,34.4)
- c.quadraticCurveTo(57.5,36.4,59.5,36.4)
- c.lineTo(87.6,36.4)
- c.quadraticCurveTo(89.6,36.4,89.6,34.4)
- c.lineTo(89.6,north+4.6)
- c.quadraticCurveTo(89.6,north+2.6,87.6,north+2.6)
- c.lineTo(arch+5.2,north+2.6)
- c.quadraticCurveTo(arch+2.6,north+2.6,arch+2.6,north)
+ c.lineTo(arch-2.6,eastLink.rear)
+ c.quadraticCurveTo(arch-2.6,eastLink.rear+2.6,arch-5.2,eastLink.rear+2.6)
+ c.lineTo(62.6,eastLink.rear+2.6)
+ c.quadraticCurveTo(60.6,eastLink.rear+2.6,60.6,eastLink.rear+4.6)
+ c.lineTo(60.6,portal-11.6)
+ c.bezierCurveTo(60.6,portal-9.95,62.5,portal-9.8,64.8,portal-9.28)
+ c.bezierCurveTo(67.7,portal-8.63,68.75,portal-8.78,68.75,portal-6.5)
+ c.lineTo(68.75,portal+6.5)
+ c.bezierCurveTo(68.75,portal+8.78,67.7,portal+8.63,64.8,portal+9.28)
+ c.bezierCurveTo(62.5,portal+9.8,60.6,portal+9.95,60.6,portal+11.6)
+ c.lineTo(60.6,23.4)
+ c.quadraticCurveTo(60.6,25.4,62.6,25.4)
+ c.lineTo(92.81,25.4)
+ c.quadraticCurveTo(94.81,25.4,94.81,23.4)
+ c.lineTo(94.81,eastLink.rear+4.6)
+ c.quadraticCurveTo(94.81,eastLink.rear+2.6,92.81,eastLink.rear+2.6)
+ c.lineTo(arch+5.2,eastLink.rear+2.6)
+ c.quadraticCurveTo(arch+2.6,eastLink.rear+2.6,arch+2.6,eastLink.rear)
  c.lineTo(arch+2.6,north-1)
  c.lineTo(east+1,north-1)
  c.lineTo(east+1,south+1)
@@ -326,9 +330,9 @@ function paintGraniteWalk(c,random){
 function paveRigsdagsgaarden(paint,face){
  let state=3721
  const random=()=> (state=state*16807%2147483647)/2147483647
- const scale=36,w=width*scale,h=depth*scale
+ const scale=36,w=Math.ceil(width*scale),h=Math.ceil(depth*scale)
  const ground=paint(w,h,c=>{
-  c.scale(scale,scale)
+  c.scale(w/width,h/depth)
   c.translate(-west,-north)
   paintAsphalt(c,random)
   markParkingBays(c,random)
@@ -357,7 +361,6 @@ export function buildPaving(geometry,{out}){
  paving(50,181.5,250,33)
  paving(106.5,112.5,137,105)
  paving(-56.5,112.5,37,105)
- paving(-174.5,129,1,138)
 
  // Rigsdagsgården. Replace the two cobble rectangles from Slotspladsen to the
  // riding ground with one continuous field, leaving the court flush at y=0.

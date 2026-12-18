@@ -69,9 +69,9 @@ export function checkGateWing({out}){
  const boxes=solids(out,0,25)
  // The courses meet at y=8.08, rounded separately to float32. Any ray
  // clearing the first section climbs at least 5 mm before the second:
- // (.039 / (85 - 54.499)) * (8.079 - 3) > .006.
- cover(boxes,'x',54.499,'z',-78.4,-25.6,'y',.1,8.079)
- cover(boxes,'x',54.46,'z',-78.4,-25.6,'y',8.081,24.9)
+ // (.039 / (85 - 57.599)) * (8.079 - 3) > .006.
+ cover(boxes,'x',57.599,'z',-78.4,-24.46,'y',.1,8.079)
+ cover(boxes,'x',57.56,'z',-78.4,-24.46,'y',8.081,24.9)
 }
 
 export function checkUpperFloors({interior}){

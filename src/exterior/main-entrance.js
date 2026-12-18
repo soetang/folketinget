@@ -1,3 +1,4 @@
+import {outerE,entryZ} from './palace-plan.js'
 import * as T from 'three'
 
 const P=Math.PI
@@ -10,10 +11,10 @@ export function buildMainEntrance(geometry,facades,{out,block}){
   bicycleRacks()
 
   // Rigsdagsgården: u runs to the viewer's right, v out into the court.
-  const B=(m,u,y,v,w,h,d,a=0)=>box(m,54.5+v,y,-18.5-u,w,h,d,P/2,0,a)
-  const O=(m,u,y,v,w,h,d,a=0)=>orb(m,54.5+v,y,-18.5-u,w,h,d,P/2,0,a)
-  const column=(m,u,y,v,r,h,t=r,n=12)=>cyl(m,54.5+v,y,-18.5-u,r,h,t,n)
-  const ring=(m,u,y,v,w,h=w)=>obj(scroll,m,54.5+v,y,-18.5-u,w,h,1.3,P/2)
+  const B=(m,u,y,v,w,h,d,a=0)=>box(m,outerE+v,y,entryZ-u,w,h,d,P/2,0,a)
+  const O=(m,u,y,v,w,h,d,a=0)=>orb(m,outerE+v,y,entryZ-u,w,h,d,P/2,0,a)
+  const column=(m,u,y,v,r,h,t=r,n=12)=>cyl(m,outerE+v,y,entryZ-u,r,h,t,n)
+  const ring=(m,u,y,v,w,h=w)=>obj(scroll,m,outerE+v,y,entryZ-u,w,h,1.3,P/2)
   const ash=stones[9],pale=stones[8],grey=stones[10],soot=0x514b47,bronze=0x735136
   const sides=[-1,1]
 
@@ -47,9 +48,11 @@ export function buildMainEntrance(geometry,facades,{out,block}){
     const colors=[iron,0x26394b,rubber,wire,iron,0x487068,steel,iron,red,rubber,0x26394b]
     // Rig24/30: the transverse rails reach past the middle door, stopping
     // short of the wicket. Keep a break between banks and the gallery lamps.
-    const racks=[[60,-37.5,0,18],[60,.5,0,18]]
+    // OSM 783969832 and 783969831: inside the two parking polygons,
+    // beyond the footways and clear of the rear gallery and cycle lane.
+    const racks=[[65,-43,0,18],[65.8,5.7,0,18]]
     // The break between groups in rig30 keeps the central door axis clear.
-    for(const z of [24,30.5])racks.push([66,z,P/2,18],[77,z,P/2,9])
+    for(const z of [14,20])racks.push([70,z,P/2,18],[81.6,z,P/2,9])
 
     function wireBasket(bar){
       bar(iron,.54,.827,0,.35,.018,.34)
@@ -229,8 +232,8 @@ export function buildMainEntrance(geometry,facades,{out,block}){
     shield.bezierCurveTo(-.42,-.34,-.47,-.15,-.5,.5)
     const escutcheon=new T.ExtrudeGeometry(shield,{depth:.07,bevelSize:.034,bevelThickness:.03,bevelSegments:1,curveSegments:5})
     function arms(u,y,v,k){
-      obj(escutcheon,mould,54.5+v,y,-18.5-u,.79*k,.84*k,1,P/2)
-      obj(escutcheon,ash,54.6+v,y,-18.5-u,.65*k,.7*k,1,P/2)
+      obj(escutcheon,mould,outerE+v,y,entryZ-u,.79*k,.84*k,1,P/2)
+      obj(escutcheon,ash,outerE+0.1+v,y,entryZ-u,.65*k,.7*k,1,P/2)
       for(let s of sides)ring(grey,u+s*.41*k,y+.23*k,v+.09,1.02*k,1.4*k)
     }
 
@@ -248,14 +251,14 @@ export function buildMainEntrance(geometry,facades,{out,block}){
       for(let u of [3.02,6.39]){
         const x=s*u,a=u>4?s:-s
         for(let i=0;i<6;i++)B(stones[2+i%6],x,2.77+i*.59,.66,.91,.58,.88)
-        for(let i=0;i<3;i++)obj(splitStone,mould,55.58,3.24+i*.955,-18.5-x,1.07,.39,.39,P/2)
+        for(let i=0;i<3;i++)obj(splitStone,mould,outerE+1.08,3.24+i*.955,entryZ-x,1.07,.39,.39,P/2)
         for(let y of [2.57,5.89,6.15,7.77])B(ash,x,y,.67,1.13,.185,1.21)
         B(grey,x,6.97,.85,.98,1.46,.65)
         arms(x,6.54,1.18,.88)
         O(mould,x,7.25,1.24,.57,.45,.36,a*.25)
         O(grey,x+a*.39,7.27,1.48,.152,.39,.162,-a*.22)
         O(ash,x-a*.28,7.1,1.49,.33,.13,.148,a*.39)
-        obj(masks[u>4?1:0],maskStone,56.09,7.43,-18.5-x-a*.22,.68,.72,.72,P/2+a*.45,.45)
+        obj(masks[u>4?1:0],maskStone,outerE+1.59,7.43,entryZ-x-a*.22,.68,.72,.72,P/2+a*.45,.45)
       }
     }
 
@@ -269,7 +272,7 @@ export function buildMainEntrance(geometry,facades,{out,block}){
           B(ash,u,y+a*.722*k,.65,1.39,.14*k,.21)
           // The lower curl passes behind the upper one where the tips cross.
           for(let b of sides)
-            obj(frond,ash,b<0?55.158:55.17,y,-18.5-u,1,1.25*k,1,a*P/2,b<0?P:0)
+            obj(frond,ash,b<0?outerE+0.658:outerE+0.67,y,entryZ-u,1,1.25*k,1,a*P/2,b<0?P:0)
         }
         O(ash,u,y-.22*k,.71,.18,.205*k,.095)
         // Fit each stem between its foot and cap.
@@ -290,8 +293,8 @@ export function buildMainEntrance(geometry,facades,{out,block}){
       }
       B(mould,0,7.51,.717,4.91,.73,.85)
       for(let s of sides)for(let u of [.696,1.57])
-        obj(maskKey,granite,55.63,7.423,-18.5-s*u,.458,.943,.382,P/2,0,-s*.18)
-      obj(maskKey,mould,55.81,7.53,-18.5,1.095,1.186,.47,P/2)
+        obj(maskKey,granite,outerE+1.13,7.423,entryZ-s*u,.458,.943,.382,P/2,0,-s*.18)
+      obj(maskKey,mould,outerE+1.31,7.53,entryZ,1.095,1.186,.47,P/2)
       arms(0,7.48,1.55,1.12)
       for(let i=-1;i<=1;i++){
         B(mould,0,7.47+i*.147,1.766,.39+i*.054,.048,.052)
@@ -324,7 +327,7 @@ export function buildMainEntrance(geometry,facades,{out,block}){
     for(let j=0;j<n;j++){
       const t=(j+.5)/n,x=along?a:a+(b-a)*t,d=along?v+(b-v)*t:v
       B(ash,x,y+.149,d,.294,.059,.294)
-      obj(spindle,turned,54.5+d,y,-18.5-x,1,1,1)
+      obj(spindle,turned,outerE+d,y,entryZ-x,1,1,1)
       B(grey,x,y+.822,d,.287,.064,.287)
     }
   }
@@ -372,7 +375,7 @@ export function buildMainEntrance(geometry,facades,{out,block}){
     for(let row=0;row<6;row++){
       const n=7+row%2
       for(let j=0;j<n;j++)
-        obj(scallop,walnut,54.967,5.405+row*.211,-18.5-(j-(n-1)/2)*pitch,1,1,1.24,P/2)
+        obj(scallop,walnut,outerE+0.467,5.405+row*.211,entryZ-(j-(n-1)/2)*pitch,1,1,1.24,P/2)
     }
     for(let s of sides){
       B(oak,s*1.467,4.59,.31,.208,4.4,.396)
@@ -395,7 +398,7 @@ export function buildMainEntrance(geometry,facades,{out,block}){
     // Open leaves: one tall field between block stiles, kick plate and brass furniture.
     // x runs from hinge to free edge; d is measured out from the leaf centreline.
     for(let s of sides){
-      const leaf=(m,x,y,d,w,h,t)=>box(m,54.97+x,y,-18.5-s*(1.448+d),w,h,t)
+      const leaf=(m,x,y,d,w,h,t)=>box(m,outerE+0.47+x,y,entryZ-s*(1.448+d),w,h,t)
       // Full-depth end stiles frame the panel, including the exposed end grain.
       leaf(oak,.707,3.803,0,.762,2.77,.126)
       for(let x of [.163,1.251])leaf(walnut,x,3.803,0,.326,2.77,.18)
@@ -468,7 +471,7 @@ export function buildMainEntrance(geometry,facades,{out,block}){
       })
       letters.anisotropy=4
       const inscription=new T.MeshStandardMaterial({map:letters,alphaTest:.4,roughness:.47})
-      face(inscription,56.516,2.189,-18.5-s*(edge+.371),1.68,.208,s>0?P:0)
+      face(inscription,outerE+2.016,2.189,entryZ-s*(edge+.371),1.68,.208,s>0?P:0)
       for(let a of sides)column(brass,s*(edge+.167),1.055,2.016+a*.104,.018,.55)
       if(s>0){
         const notice=paint(192,256,c=>{
@@ -479,7 +482,7 @@ export function buildMainEntrance(geometry,facades,{out,block}){
           c.fillRect(64,202,64,5)
           c.beginPath();c.moveTo(124,193);c.lineTo(140,204);c.lineTo(124,216);c.fill()
         })
-        face(new T.MeshStandardMaterial({map:notice}),57.731,1.535,-18.5-edge-.208,.498,.664,P)
+        face(new T.MeshStandardMaterial({map:notice}),outerE+3.231,1.535,entryZ-edge-.208,.498,.664,P)
       }
     }
 
@@ -508,7 +511,7 @@ export function buildMainEntrance(geometry,facades,{out,block}){
     courtyardFlags()
 
     function stairFlight(){
-      // The walking surface falls 2.4 m over x=56.5..63.5. Sweep the same eased nosing
+      // The walking surface falls 2.4 m over x=59.6..66.6. Sweep the same eased nosing
       // across each step and around the two quarter-circle returns of the bottom six.
       const positions=[],uv=[],colors=[],indices=[]
       function quad(a,b,c,d,light,grain){
@@ -592,7 +595,7 @@ export function buildMainEntrance(geometry,facades,{out,block}){
         flight.setAttribute(name,new T.Float32BufferAttribute(data,size))
       flight.setIndex(indices)
       flight.computeVertexNormals()
-      obj(flight,turned,54.5,0,-18.5,1,1,1,P/2)
+      obj(flight,turned,outerE,0,entryZ,1,1,1,P/2)
     }
 
     function cheekWalls(){
@@ -612,9 +615,9 @@ export function buildMainEntrance(geometry,facades,{out,block}){
       ].map(([v,y])=>new T.Vector3(v,y,0))),40,.034,8,false)
       for(let s of sides){
         const u=s*(span+.335)
-        obj(wall,ash,54.5,0,-18.5-u-.335,1,1,1)
+        obj(wall,ash,outerE,0,entryZ-u-.335,1,1,1)
         for(let [dy,h,w,m] of [[-.08,.095,.705,mould],[.009,.12,.756,grey],[.084,.055,.806,pale]])
-          box(m,54.5+(front+bend)/2,1.945+dy,-18.5-u,Math.hypot(bend-front,1.15),h,w,0,0,-Math.atan2(1.15,bend-front))
+          box(m,outerE+(front+bend)/2,1.945+dy,entryZ-u,Math.hypot(bend-front,1.15),h,w,0,0,-Math.atan2(1.15,bend-front))
         B(grey,u,.769,bend-.28,.776,1.538,.56)
         B(ash,u,1.554,bend-.28,.835,.138,.65)
         for(let v of [2,3.37,4.76,6.33]){
@@ -625,7 +628,7 @@ export function buildMainEntrance(geometry,facades,{out,block}){
           const cap=y+.169
           column(iron,s*2.88,(bed+cap)/2,v,.057,cap-bed,.038)
         }
-        obj(handrail,iron,54.5,0,-18.5-s*2.88,1,1,1)
+        obj(handrail,iron,outerE,0,entryZ-s*2.88,1,1,1)
       }
     }
 
@@ -711,7 +714,7 @@ export function buildMainEntrance(geometry,facades,{out,block}){
         }
         for(let y of [head,head-hoist])O(brass,u+halyard,y,front,.025,.042,.024)
         const cloth=new T.Mesh(flag,flagMat)
-        cloth.position.set(54.5+front,head-hoist/2,-18.5-u-halyard)
+        cloth.position.set(outerE+front,head-hoist/2,entryZ-u-halyard)
         cloth.rotation.y=P/2
         cloth.userData.windOffset=s<0?.08:.39
         setBreeze(cloth,0)

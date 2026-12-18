@@ -1,3 +1,5 @@
+import {stableShift} from './stable-plan.js'
+
 // Window centres at 127.92, 123.76, ...; the twelfth interval is a
 // solid carriage gate. Project the same soft opening onto wood and setts.
 export function stableDaylight(material,polished=false){
@@ -6,6 +8,7 @@ export function stableDaylight(material,polished=false){
     shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`
       #include <lights_fragment_end>
       vec3 hallPoint=cameraPosition-vViewPosition*mat3(viewMatrix);
+      hallPoint.x-=${stableShift};
       vec3 hallNormal=normal*mat3(viewMatrix);
       float depthInBay=max(0.,78.5-hallPoint.x);
       float sourceZ=hallPoint.z-.50*depthInBay;

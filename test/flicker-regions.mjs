@@ -4,7 +4,7 @@ import {Box3,Vector3} from 'three'
 import {scan} from './coplanar.mjs'
 
 const regions={
-  stables:[['out'],49,0,129.8,79,6,135.3],
+  stables:[['out'],49,0,129.8,84.21,6,135.3],
   northFlight:[['ground'],38.96,3.55,-41,43.04,8.48,-26.95],
   southFlight:[['ground'],38.96,3.55,-10.05,43.04,8.48,4],
   jamb:[['arrival'],-41.001,2.8,6.001,-40.999,7.9,6.079],

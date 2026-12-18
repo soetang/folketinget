@@ -1,3 +1,4 @@
+import {outerW} from '../../exterior/palace-plan.js'
 import {bronzeStudy} from './bronze-study.js'
 import {hercules} from './hercules.js'
 import {minerva} from './minerva.js'
@@ -20,7 +21,7 @@ export function buildCourtBronzes(geometry,facades,{block,bronze,entryZ}){
  stone.offset.y=-.51*stone.repeat.y
  const granite=dressedBox(stone,0xd4c9bd)
  for(const [model,offset,scale,tone] of bronzes){
-  const x=-61.1,z=entryZ+offset
+  const x=outerW-6.6,z=entryZ+offset
   block(x,z,1.12,1.74)
   shadow(x,z,3.54,4.27,.048)
   pedestal(geometry,facades,granite,x,z)

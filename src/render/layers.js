@@ -1,3 +1,5 @@
+import {galleryStart} from '../exterior/west-return.js'
+import {innerW,innerE,outerW,outerE,courtZ} from '../exterior/palace-plan.js'
 import {palaceCover} from './palace-cover.js'
 import {bakeExterior} from './bake-exterior.js'
 import {behindRearWall,chamberFloorView} from '../chamber/sightlines.js'
@@ -169,7 +171,7 @@ function openCourtGate(p){
 
 function updateDepthRange(){
  // At 300 m, near=.095 gives ~56 mm per 24-bit depth step. Above the
- // 104 m spire, fit even the near-plane corners inside the free headroom.
+ // 106 m spire, fit even the near-plane corners inside the free headroom.
  let near=walkNear
  if(C.position.y>110){
   const e=C.projectionMatrix.elements
@@ -234,7 +236,7 @@ function drawPalace(x,z){
  if(walkState.mode==='outside'&&seesRoyalPassage(x,z)){
   drawLayer(out,false)
   if(seesGateStair(x,z))drawLayer(ground,false,returnClip)
-  drawLayer(royal.arrival,true)
+  drawLayer(royal.arrival,true,seesGateStair(x,z)?undefined:royalClip)
   return
  }
  if(walkState.mode!=='outside')return drawMainFloors(x,z,false)
@@ -416,7 +418,8 @@ function atEastVestibule(walkState,x,z){
 }
 
 // The outdoor shell and the visitor route share space with the main rooms.
-const courtyardClip=[new T.Plane(new T.Vector3(1,0,0),-54.5)]
+const royalClip=[new T.Plane(new T.Vector3(-1,0,0),innerW)]
+const courtyardClip=[new T.Plane(new T.Vector3(1,0,0),-outerE)]
 const lowerClip=[new T.Plane(new T.Vector3(0,-1,0),8.4)]
 const westClip=[new T.Plane(new T.Vector3(-1,0,0),44.11)]
 // Only the first turn can be seen up the long gate stair. Keep the
@@ -439,7 +442,7 @@ function atRoyalStair(x,z){
  return x> -35&&x< -17.7&&z< -48&&z> -61.7
 }
 function seesRoyalPassage(x,z){
- if(z< -50)return x> -6&&x<19&&z> -76
- if(x<=-54.5)return z<19
- return x>=-31&&x<31&&z>=-50&&z<9
+ if(z<courtZ)return x> -6&&x<19&&z> -76
+ if(x<=outerW)return z<galleryStart
+ return x>=innerW&&x<innerE&&z>=courtZ&&z<9
 }

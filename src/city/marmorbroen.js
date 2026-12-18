@@ -1,4 +1,6 @@
+import {island,city,mid,run,bay,edge,crown,landing,railX,footprint,barriers,rampEnd,roadEdge} from './marble-plan.js'
 import {museumEdges,nybroLimes} from './museum-square.js'
+import {canalSections,shoreZ,strip,buildCourses,outerIsland,outerCity as outerShore} from './south-bank.js'
 import {roadSurface} from '../exterior/asphalt.js'
 import {citySheet,reflectedGlass,streetRelief,washes} from './skyline.js'
 import {texturedTriangles,tintedSurface} from '../render/mesh-surface.js'
@@ -6,6 +8,10 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import * as T from 'three'
 
 const P=Math.PI
+const street=240.086,frontage=street+5.8
+// Frederiksholms Kanal 237193333 / 27413633, cut at the approaches.
+const crossStreet=[[-80,241.44],[-14,street],[14,street],[85.08,239.95]]
+const pileZ=x=>shoreZ(x,1)-1.28
 
 export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
   const {batch,surface,outdoorRoundLevels,obj,box,orb,face,cyl,paint,sky,sun,trim,light,iron,
@@ -20,7 +26,7 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
   // Frederiksholms Kanal. Reflect the skyline in a rippled surface without a second scene pass.
   let state=1744
   const random=()=>((state=state*16807%2147483647)/2147483647)
-  const groups=boatGroups(green,copper)
+  const courses=buildCourses(obj),groups=boatGroups(green,copper)
   buildCanal()
   const {bankFace,bankCurve}=buildBanks()
 
@@ -109,6 +115,7 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
     uniform vec4 edges[QUAY_COUNT];
     uniform float limeZ[LIME_COUNT];
     #else
+    varying vec2 banks;
     uniform vec4 axes[BOATS],hulls[BOATS];
 
     // Taper from the square transom to the raked forefoot. Distances are
@@ -189,14 +196,19 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
       // Intersect the quay and the recessed street fronts. The pale palace
       // stone faces darker plaster and slate across the channel.
       float dz=max(.001,abs(r.z));
-      float bank=(13.-p.y*sign(r.z))/dz;
+      #ifdef MUSEUM_BEND
+      vec2 limits=vec2(208.335,233.515);
+      #else
+      vec2 limits=banks;
+      #endif
+      float bank=(r.z>0.?limits.y-world.z:world.z-limits.x)/dz;
       float hit=bank+(r.z>0.?14.:10.)/dz;
       vec4 light=frontageLight(bank,hit,p.x+min(125.,hit)*r.x,r,skyCol,false,false);
       vec3 refl=light.rgb;
       float openSky=light.a;
       // Timber landing projects 1.47 m past the masonry on both runs.
       float apron=smoothstep(15.,17.,abs(p.x))*(1.-smoothstep(79.,81.,abs(p.x)));
-      float timber=(11.53-p.y)/dz;
+      float timber=(limits.y-1.47-world.z)/dz;
       float tx=abs(p.x+timber*r.x);
       float fascia=step(16.,tx)*step(tx,80.)*step(0.,r.z)*step(0.,timber)
         *(1.-smoothstep(.48,.72,timber*r.y));
@@ -205,12 +217,12 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
 
       // B-31/36: the three reflected arches interrupt the silver sky streaks.
       // Test the near face only, using the vault profile above the waterline.
-      float edge=abs(p.x)-6.;
-      float toward=-sign(p.x)*r.x;
+      float edge=abs(p.x+.484)-7.95;
+      float toward=-sign(p.x+.484)*r.x;
       float span=max(edge,0.)/max(.001,toward);
       if(toward>0. && span<bank){
-        float z=p.y+span*r.z;
-        float u=(z-8.66*floor(z/8.66+.5))/3.91;
+        float z=world.z-218.395+span*r.z;
+        float u=(z-8.34333*floor(z/8.34333+.5))/3.75;
         float arch=1.43-1.57*u*u;
         float y=span*r.y;
         vec3 face=mix(vec3(.021,.026,.026),vec3(.21,.19,.16),smoothstep(arch-.04,arch+.14,y));
@@ -243,8 +255,8 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
       }
       float border=sqrt(nearest2);
       float along=world.z+min(125.,westHit)*r.z;
-      // Match the straight shader at x=-112 across the full 26 m mouth.
-      float bend=smoothstep(0.,3.,length(vec2(-112.-world.x,max(0.,198.-world.z))));
+      // Match the transverse cut immediately west of Stormbroen.
+      float bend=smoothstep(0.,3.,length(vec2(-109.057-world.x,max(0.,limits.x-world.z))));
       vec4 west=frontageLight(westBank,westHit,along,r,skyCol,true,side>0.);
       // The lime row sits in front of Nybrogade, not on the façade.
       if(side>0.){
@@ -257,15 +269,15 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
       }
       refl=mix(refl,west.rgb,bend);
       openSky=mix(openSky,west.a,bend);
-      float margin=mix(13.-abs(p.y),border-.275,bend);
+      float margin=mix(min(world.z-limits.x,limits.y-world.z),border-.275,bend);
       float shade=.34+.66*smoothstep(-.2,2.4,margin);
-      // The three shallow Stormbroen openings face west at x=-112.
-      float toDeck=(-112.-world.x)/max(.001,r.x);
-      float deckZ=world.z+toDeck*r.z-211.;
-      float u=(deckZ-8.667*floor(deckZ/8.667+.5))/3.61;
+      // The three shallow Stormbroen openings follow the skew west face.
+      float toDeck=(-107.353+.02607*(world.z-207.919)-world.x)/max(.001,r.x-.02607*r.z);
+      float deckZ=world.z+toDeck*r.z-220.925;
+      float u=(deckZ-8.3933*floor(deckZ/8.3933+.5))/3.61;
       float arch=1.5-1.08*u*u;
       float deckY=toDeck*r.y;
-      float bridge=step(.001,r.x)*step(abs(deckZ),13.)*step(toDeck,westBank)*bend;
+      float bridge=step(.001,r.x)*step(abs(deckZ),12.59)*step(toDeck,westBank)*bend;
       float cover=bridge*(1.-smoothstep(2.,2.2,deckY));
       vec3 stoneFace=mix(vec3(.021,.026,.026),vec3(.19,.168,.135),smoothstep(arch-.05,arch+.12,deckY));
       refl=mix(refl,stoneFace,cover);
@@ -274,7 +286,7 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
       #else
       float daylight=smoothstep(-1.5,.4,edge);
       refl=mix(vec3(.021,.026,.026),refl,daylight);
-      float margin=13.-abs(p.y)-1.47*apron*step(0.,p.y);
+      float margin=min(world.z-limits.x,limits.y-world.z-1.47*apron);
       float shade=(.27+.73*smoothstep(-1.,3.,edge))*(.34+.66*smoothstep(-.2,2.4,margin));
       boatLight(r,refl,shade,openSky);
       #endif
@@ -289,8 +301,11 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
       uniforms:{ripples:{value:noise},skyMap:{value:sky},time:{value:0},
         axes:{value:boats.map(b=>b.axis)},hulls:{value:boats.map(b=>b.hull)},
         sunDir:{value:sun.position.clone().sub(sun.target.position).normalize()}},
-      vertexShader:`varying vec3 world;
+      vertexShader:`attribute vec2 shores;
+    varying vec2 banks;
+    varying vec3 world;
     void main(){
+      banks=shores;
       world=(modelMatrix*vec4(position,1.)).xyz;
       gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
     }`,
@@ -301,8 +316,8 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
       #include <colorspace_fragment>
     }`
     })
-    const canal=new T.Mesh(new T.PlaneGeometry(292,26),water)
-    canal.rotation.x=-P/2;canal.position.set(34,-1.9,211)
+    const canal=new T.Mesh(strip(canalSections),water)
+    canal.position.y=-1.9
     // Both meshes use the same phase even if only one is in the frustum.
     let frame=-1
     water.onBeforeRender=museumWater.onBeforeRender=renderer=>{
@@ -345,20 +360,14 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
   }
 
   function buildBanks(){
+    // Existing island setts stop at z=198; extend them only where the
+    // canal recedes. Both approaches carry raised finishes over y=0.
+    const apron=canalSections.map(([x,z])=>[x,198,z])
+    const land=[[-175,canalSections[0][2],359],...canalSections.map(([x,,z])=>[x,z,359])]
+    const setts=surface('cobblestone_floor_01',1/4.5,1/4.5,0xe9e5e2)
+    obj(strip(apron),setts,0,0,0,1,1,1)
     const paving=surface('cobblestone_floor_01',70,27,0xd2c4b8)
-    // B-3: grey setts continue to the street, without a painted centre stripe.
-    // Cut the opening out of the bank rather than laying a second skin on it.
-    const inset=7.72
-    function patch(x,z,w,h){
-      const g=new T.PlaneGeometry(w,h),{position,uv}=g.attributes
-      for(let i=0;i<uv.count;i++)
-        uv.setXY(i,.5+(x+position.getX(i))/350,.5+(291.5-z+position.getY(i))/135)
-      obj(g,paving,x,0,z,1,1,1,0,-P/2)
-    }
-    for(const s of [-1,1])patch(s*(175+inset)/2,291.5,175-inset,135)
-    patch(0,294,2*inset,130)
-    const apron=surface('cobblestone_floor_01',8,2.5,0xadc2d6)
-    face(apron,0,0,226.5,2*inset,5,0,-P/2)
+    obj(strip(land,(x,z)=>[.5+x/350,(359-z)/135]),paving,0,0,0,1,1,1)
     const quay=surface('granite_wall',64,1,0x928982)
     // B-43: coursed stone continues around the swept end and down to the
     // damp band. Unroll the bend from the tangent on the straight section.
@@ -370,60 +379,93 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
   }
 
   function buildBank(s,quay){
-    const z=211+s*13
-    box(quay,34,-1.22,z+s*.24,292,2.4,.48)
-    box(0x48433a,34,-1.82,z,292,.45,.12)
-    box(trim,34,-.12,z+s*.17,292,.23,.55)
-    for(let i=-22;i<=43;i++){
-      const x=i*4
-      if(Math.abs(x)<16)continue
-      if(s===1 && x>=-80 && x<80)continue
-      mooringPost(x,z+s*.35,i)
+    for(let i=1;i<canalSections.length;i++){
+      const [x]=canalSections[i-1],[u]=canalSections[i]
+      const a=shoreZ(x,s),b=shoreZ(u,s)
+      courses.beam(quay,x,u,a+s*.24,b+s*.24,-1.22,2.4,.48,292)
+      courses.beam(0x48433a,x,u,a,b,-1.82,.45,.12)
+      courses.beam(trim,x,u,a+s*.17,b+s*.17,-.12,.23,.55)
     }
+    // Stop at the abutments. Neither the posts nor the hanging
+    // chains may continue across a deck or the timber landing.
+    if(s<0)chainRun(-83.4,-16,s)
+    chainRun(s<0?16:80,s<0?84.66:84.97,s)
+    chainRun(s<0?97.32:97.63,176,s)
   }
 
-  function mooringPost(x,z,i){
-    cyl(iron,x,.37,z,.084,.74,.06,8)
-    cyl(iron,x,.74,z,.092,.07,.092,8)
-    if(i!==-4&&i!==43)for(const d of [-1,1])
-      box(iron,x+2+d,.57,z,2.04,.031,.031,0,0,d*.14)
+  function chainRun(start,end,s){
+    const edge=x=>shoreZ(x,s)+s*.35
+    const n=Math.ceil((end-start)/4),step=(end-start)/n
+    for(let i=0;i<=n;i++){
+      const x=start+i*step
+      cyl(iron,x,.37,edge(x),.084,.74,.06,8)
+      cyl(iron,x,.74,edge(x),.092,.07,.092,8)
+      if(i===n)continue
+      for(const d of [-1,1]){
+        const u=x+(2+d)*step/4,a=edge(u-step/4),b=edge(u+step/4)
+        box(iron,u,.57,(a+b)/2,Math.hypot(step/2,b-a)+.04,.031,.031,-Math.atan2(b-a,step/2),0,d*.14)
+      }
+    }
   }
 
   function buildVaults(){
-    // Three shallow segmental vaults, with individual radial voussoirs.
-    const arch=new T.Shape()
-    arch.moveTo(-4.33,-.14);arch.lineTo(4.33,-.14);arch.lineTo(4.33,-2.36)
-    arch.lineTo(3.91,-2.36)
+    // The skew deck bears on the land. The three equal arch bays span
+    // only the channel; neither the springing nor the soffit follows the road.
+    const plan=new T.Shape(footprint.map(([x,z])=>new T.Vector2(x,-z)))
+    obj(new T.ExtrudeGeometry(plan,{depth:.221,bevelEnabled:false}),soot,0,-.224,0,1,1,1,0,-P/2)
+    const arch=new T.Shape(),r=bay/2,opening=r-.42
+    arch.moveTo(-r,-.14);arch.lineTo(r,-.14);arch.lineTo(r,-2.36)
+    arch.lineTo(opening,-2.36)
     for(let i=0;i<=32;i++){
       const u=1-i/16
-      arch.lineTo(3.91*u,-.47-1.57*u*u)
+      arch.lineTo(opening*u,-.47-1.57*u*u)
     }
-    arch.lineTo(-3.91,-2.36);arch.lineTo(-4.33,-2.36);arch.closePath()
-    const vault=new T.ExtrudeGeometry(arch,{depth:11.86,bevelEnabled:false})
-    for(const z of [202.34,211,219.66]){
-      obj(vault,trim,-5.93,0,z,1,1,1,P/2)
+    arch.lineTo(-opening,-2.36);arch.lineTo(-r,-2.36);arch.closePath()
+    for(const z of [mid-bay,mid,mid+bay]){
+      const vault=new T.ExtrudeGeometry(arch,{depth:1,bevelEnabled:false})
+      const p=vault.attributes.position
+      for(let j=0;j<p.count;j++){
+        const s=p.getZ(j)>0?1:-1
+        p.setZ(j,edge(s,z-p.getX(j))-s*.26)
+      }
+      vault.computeVertexNormals()
+      obj(vault,trim,0,0,z,1,1,1,P/2)
       for(let i=-10;i<=10;i++){
-        const u=i/10.5,theta=Math.atan(.803*u)
-        box(i===0?pale:i%2?sand:light,0,-.32-1.57*u*u,z+3.91*u,12.05,i===0?.48:.35,.359/Math.cos(theta),0,theta)
+        const u=i/10.5,theta=Math.atan(3.14*u/opening),v=z+opening*u
+        const a=edge(-1,v),b=edge(1,v)
+        box(i===0?pale:i%2?sand:light,(a+b)/2,-.32-1.57*u*u,v,b-a-.25,i===0?.48:.35,
+          (opening/10.5-.013)/Math.cos(theta),0,theta)
       }
     }
-    box(soot,0,-.113,211,12,.222,26.06)
   }
 
   function paveBridge(){
-    // Continue the setts under the flared curbs at both landings.
-    const roadway=new T.PlaneGeometry(7.6,26,1,104)
-    const road=roadway.attributes.position
-    for(let i=0;i<road.count;i++){
-      const dz=Math.max(0,Math.abs(road.getY(i))-11)
-      const edge=7.8-Math.sqrt(16-dz*dz)
-      road.setX(i,Math.sign(road.getX(i))*edge)
+    // World sections keep the crown on the surveyed way, even where the
+    // two independent kerbs flare out by different amounts at a landing.
+    const stations=[177.745,186.236,194.25,200.5,200.67,204.623,233.12,236.886]
+    for(let i=0;i<=24;i++){
+      const dz=4*Math.sin(i*P/48)
+      stations.push(island+2-dz,city-2+dz)
     }
-    obj(roadway,surface('cobblestone_floor_01',4,13,0xadc2d6),0,0,211,1,1,1,0,-P/2)
-    // Narrow longitudinal setts along the crown of the road.
-    box(soot,0,.001,211,.32,.004,26)
-    for(let i=0;i<100;i++)for(const s of [-1,1])
-      box(i%3?0x524f4c:0x484747,s*.079,.003,198.13+i*.26,.147,.009,.247)
+    stations.sort((a,b)=>a-b)
+    const roadway=new T.PlaneGeometry(1,1,2,stations.length-1)
+    const {position,uv}=roadway.attributes
+    for(const [i,z] of stations.entries()){
+      const x=crown(z)
+      for(const s of [-1,0,1]){
+        const j=i*3+1+s
+        const u=s===0?x:roadEdge(s,z)
+        position.setXY(j,u,-z)
+        uv.setXY(j,(u-x)/8,(z-island)/2)
+      }
+    }
+    obj(roadway,surface('cobblestone_floor_01',4,1,0xadc2d6),0,.012,0,1,1,1,0,-P/2)
+    const pitch=(233.12-204.623)/110
+    for(let i=0;i<110;i++){
+      const z=204.623+(i+.5)*pitch
+      for(const s of [-1,1])
+        box(i%3?0x524f4c:0x484747,crown(z)+s*.079,.015,z,.147,.009,pitch-.013)
+    }
   }
 
   // Marmorbroen. The light, veined stone is continuous across the open
@@ -458,44 +500,59 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
     const cutStone=slab.clone()
     cutStone.color.setHex(0xffffff)
     cutStone.vertexColors=true
-    const longRail=railCourses(22,14),endRail=railCourses(6.26,4,false,true),turnRail=railCourses(P,3,true)
+    const longRail=railCourses(run,14),turnRail=railCourses(P,3,true)
     for(const s of [-1,1])buildSide(s)
 
     function buildSide(s){
-      const x=s*5.74
-      block(x,211,.57,22)
-      box(sand,s*4.9,.012,211,2.2,.044,22)
-      paveWalk(s)
-      box(pale,s*3.79,.04,211,.15,.082,22)
-      box(soot,s*3.63,.002,211,.15,.013,22)
-      obj(longRail,railStone,x,0,211,1,1,1,P/2)
-      const halfBay=26/6
-      ovals(x,211,0,2*halfBay-1.6)
+      const x=railX(s,mid),slope=(railX(s,city-2)-railX(s,island+2))/run
+      const yaw=Math.atan(slope),scale=Math.hypot(1,slope)
+      box(sand,x-s*.84,.012,mid,2.2,.044,run*scale,yaw)
+      paveWalk(s,yaw)
+      box(pale,x-s*1.95,.04,mid,.15,.082,run*scale,yaw)
+      box(soot,x-s*2.11,.014,mid,.15,.013,run*scale,yaw)
+      obj(longRail,railStone,x,0,mid,scale,1,1,P/2+yaw)
+      ovals(x,mid,yaw,(bay-1.6)*scale)
       for(const end of [-1,1]){
-        buildPier(s,x,end,halfBay)
-        buildLanding(s,end,211+end*13)
+        buildPier(s,end,yaw,scale)
+        buildLanding(s,end)
       }
-      for(let j=0;j<10;j++)box(slab,s*11,.035,182.7+j*1.4,3.78,.083,1.397)
+      gateRamp(s)
     }
 
-    function paveWalk(s){
+    function gateRamp(s){
+      // Drop from the pavilion flags to the fan at the outer kerb.
+      // Cut the last course along the same circular arris as the fan.
+      const rear=s<0?200.67:200.5,axis=s<0?-7.8:7.43
+      for(let i=0;i<4;i++){
+        const g=new T.BoxGeometry(1,1,1,12,1,1),p=g.attributes.position
+        for(let j=0;j<p.count;j++){
+          const x=axis+(i-1.5+p.getX(j))*.93
+          const t=.5+p.getZ(j),z=rear+(rampEnd(s,x)-rear)*t
+          p.setXYZ(j,x,p.getY(j)>0?.18-.1035*t:-.01,z)
+        }
+        g.computeVertexNormals()
+        obj(g,flags[i],0,0,0,1,1,1)
+      }
+    }
+
+    function paveWalk(s,yaw){
       // Five-course patches keep the original 55 courses and 129 stones.
       // Break the transverse joint inside each patch without sliver infills.
       let seed=s<0?237:641
       const draw=()=>((seed=seed*16807%2147483647)/2147483647)
-      let z=200
+      let z=island+2
       for(const [patch,count] of [5,5,5,5,5,5,5,5,5,4,6].entries()){
         const cuts=patch%3?[0,.56+.62*draw(),1.74]:[0,.38+.2*draw(),1.03+.25*draw(),1.74]
         for(let i=1;i<cuts.length;i++){
           const a=cuts[i-1],b=cuts[i]
           let start=z
           for(let row=1;row<=count;row++){
-            const stop=z+row*.4+(row===count?0:(draw()-.5)*.19)
-            box(flags[Math.floor(draw()*4)],s*(3.82+(a+b)/2),.035,(start+stop)/2,b-a-.008,.083,stop-start-.008)
+            const stop=z+row*run/55+(row===count?0:(draw()-.5)*.19)
+            box(flags[Math.floor(draw()*4)],railX(s,(start+stop)/2)+s*((a+b)/2-1.92),.035,(start+stop)/2,b-a-.008,.083,stop-start-.008,yaw)
             start=stop
           }
         }
-        z+=count*.4
+        z+=count*run/55
       }
     }
 
@@ -520,13 +577,13 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
           pieces.push(g)
         }
       }
-      obj(mergeGeometries(pieces),cutStone,s*7.74,.035,211+end*11,1,1,1)
+      obj(mergeGeometries(pieces),cutStone,landing(s,end).centre,.035,landing(s,end).turn,1,1,1)
     }
 
     // B-30: the upper step backs onto the landing, with a narrow joint
     // instead of a recessed strip of paving. Keep the two shallow
     // courses and landing lip at their measured model levels, rooted at grade.
-    function apron(s){
+    function apron(s,centre,width){
       const parts=[]
       for(const [back,front,top,radius,cuts] of [
         [225.89,226,.0815,.07,[7.74,9.12,10.36,11.55,12.88,14]],
@@ -534,7 +591,7 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
         [226.496,226.8,.038,.145,[7.77,9.36,10.82,12.08,13.17,13.99]]
       ]){
         for(let i=1;i<cuts.length;i++){
-          const a=s*(cuts[i-1]+.007),b=s*(cuts[i]-.007)
+          const a=centre+s*((cuts[i-1]-7.74)*width/6.26+.007),b=centre+s*((cuts[i]-7.74)*width/6.26-.007)
           const r=i===1?radius:0
           const outline=new T.Shape()
           outline.moveTo(a,-back-.004)
@@ -556,53 +613,52 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
           parts.push(g)
         }
       }
-      obj(mergeGeometries(parts),cutStone,0,0,0,1,1,1,0,-P/2)
+      obj(mergeGeometries(parts),cutStone,0,0,city-224,1,1,1,0,-P/2)
     }
-    function buildPier(s,x,end,halfBay){
-      const z=211+end*halfBay
-      // Masonry and portrait panels sit directly above the two river piers.
-      // Keep the backing below the flags (top .0765).
-      box(light,x,-.95,z,.98,2.01,1.18)
-      box(trim,s*6.12,-1.01,z,.34,2,1.3)
-      box(sand,s*6.12,-.05,z,.47,.21,1.41)
-      box(light,s*6.12,-1.65,z,.59,.16,1.57)
+    function buildPier(s,end,yaw,scale){
+      const z=mid+end*bay/2,x=railX(s,z)
+      box(light,x,-.95,z,.98,2.01,1.18,yaw)
+      box(trim,x+s*.38,-1.01,z,.34,2,1.3,yaw)
+      box(sand,x+s*.38,-.05,z,.47,.21,1.41,yaw)
+      box(light,x+s*.38,-1.65,z,.59,.16,1.57,yaw)
       portrait(s,z)
-      panel(x,z,0,1.6)
-      const gap=11-halfBay-.8
-      ovals(x,211+end*(11-gap/2),0,gap)
+      panel(x,z,yaw,1.6)
+      const gap=(run-bay)/2-.8,v=mid+end*(run-gap)/2
+      ovals(railX(s,v),v,yaw,gap*scale)
     }
 
-    function buildLanding(s,end,bank){
-      // Swept abutments join the arch spandrels to the quay at both ends.
+    function buildLanding(s,end){
+      const {bank,turn,centre,outer,width}=landing(s,end),x=(centre+outer)/2
       bend(bankCurve,s,end,2.04,.75,-1.04,2.14)
       bend(trim,s,end,2.57,.79,-.116,.21)
       bend(bankCurve,s,end,2.04,.92,-1.65,.16)
       bend(sand,s,end,2.97,2.14,.012,.044)
       fanFlags(s,end)
       bend(pale,s,end,3.95,.15,.04,.082)
-      bend(soot,s,end,4.11,.15,.002,.013)
-      box(bankFace,s*10.87,-1.04,bank,6.26,2.14,.75)
-      box(bankFace,s*10.87,-1.65,bank,6.26,.16,.92)
-      obj(endRail,railStone,s*10.87,0,bank,1,1,1,s<0?P:0)
-      const turn=(g,t,y)=>obj(g,railStone,s*(7.74-2*Math.cos(t)),y,211+end*(11+2*Math.sin(t)),1,1,1,s*(P/2+end*t))
-      turn(turnRail,P/4,0)
-      for(let i=0;i<7;i++)turn(nextLight(true),(i+.5)*P/14,.625)
-      ovals(s*10.37,bank,P/2,5.26)
-      panel(s*13.5,bank,P/2,1)
-      block(s*10.87,bank,6.26,.57)
-      box(sand,s*10.87,.012,bank+end*.97,6.26,.044,2.14)
-      for(let i=0;i<5;i++)box(slab,s*(7.74+(i+.5)*6.26/5),.035,bank+end*1.05,6.26/5-.008,.083,1.68)
-      if(end<0)box(slab,s*10.87,.04,bank-1.945,6.26,.083,.11)
-      else apron(s)
+      bend(soot,s,end,4.11,.15,.014,.013)
+      box(bankFace,x,-1.04,bank,width,2.14,.75)
+      box(bankFace,x,-1.65,bank,width,.16,.92)
+      const endRail=railCourses(width,Math.ceil(width/1.6),false,true)
+      obj(endRail,railStone,x,0,bank,1,1,1,s<0?P:0)
+      const turnStone=(g,t,y)=>obj(g,railStone,centre-s*2*Math.cos(t),y,turn+end*2*Math.sin(t),1,1,1,s*(P/2+end*t))
+      turnStone(turnRail,P/4,0)
+      for(let i=0;i<7;i++)turnStone(nextLight(true),(i+.5)*P/14,.625)
+      ovals(x-s*.5,bank,P/2,width-1)
+      panel(outer-s*.5,bank,P/2,1)
+      box(sand,x,.012,bank+end*.97,width,.044,2.14)
+      const n=Math.ceil(width/1.26)
+      for(let i=0;i<n;i++)box(slab,centre+s*(i+.5)*width/n,.035,bank+end*1.05,width/n-.008,.083,1.68)
+      if(end<0)box(slab,x,.04,bank-1.945,width,.083,.11)
+      else apron(s,centre,width)
     }
 
     function portrait(s,z){
-      const x=s*6.32
+      const x=railX(s,z)+s*.58
       obj(disk,soot,x,-.89,z,1,1,1,0,0,P/2)
       obj(rim,light,x+s*.06,-.89,z,.56,.56,.56,P/2)
       obj(rim,sand,x+s*.07,-.89,z,.46,.46,.46,P/2)
       // Head, neck, drapery and a projecting profile facing the centre span.
-      const dir=Math.sign(211-z)
+      const dir=Math.sign(mid-z)
       orb(sand,x+s*.075,-.88,z,.079,.43,.43)
       orb(light,x+s*.15,-1.13,z,.096,.11,.29)
       orb(light,x+s*.16,-.98,z,.085,.16,.11)
@@ -622,7 +678,7 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
         p.setZ(i,end*d*Math.sin(t))
       }
       g.computeVertexNormals()
-      obj(g,m,s*7.74,y,211+end*11,1,1,1)
+      obj(g,m,landing(s,end).centre,y,landing(s,end).turn,1,1,1)
     }
 
     function panel(x,z,a,d){
@@ -649,14 +705,23 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
   }
 
   function placeBollards(){
-    // Retractable bollards just inside the courtyard, leaving the axis walkable.
-    for(let i=0;i<8;i++){
-      const x=(i-3.5)*1.48,z=180
+    // Rising centre post retracted, flanking posts leave both shoulders clear.
+    const axis=crown(186.236)
+    cyl(iron,axis,.013,186.236,.235,.026)
+    cyl(0xa6a198,axis,.027,186.236,.165,.006)
+    for(const s of [-1,1])for(let i=0;i<4;i++){
+      const x=axis+s*(1.22+i*1.48),z=186.236
       cyl(iron,x,.018,z,.235,.036)
       cyl(0x696963,x,.49,z,.165,.93)
       cyl(0x973b32,x,.908,z,.168,.055)
       cyl(0xa6a198,x,.969,z,.167,.065,.143)
-      block(x,z,.33,.33)
+      block(x,z,.47,.47)
+    }
+    for(const [[a,b],[x,z]] of barriers){
+      const d=Math.hypot(x-a,z-b),yaw=Math.atan2(x-a,z-b)
+      box(bankFace,(a+x)/2,.54,(b+z)/2,.41,1.12,d,yaw)
+      box(trim,(a+x)/2,1.13,(b+z)/2,.5,.12,d,yaw)
+      block((a+x)/2,(b+z)/2,.5+Math.abs(x-a),d)
     }
   }
 
@@ -746,7 +811,7 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
     const hood=new T.ExtrudeGeometry(profile,{depth:1,curveSegments:5,bevelEnabled:false})
     return function house(x,z,w,h,m,n,corner=false){
       const type=walls.indexOf(m),wall=plaster[type],tile=random()<.36
-      const near=z===238&&Math.abs(x)<80
+      const near=z===frontage&&Math.abs(x)<80
       const floors=Math.round(h/3.65),step=h/floors,pitch=w/n
       const entry=[0,2,n-1,Math.floor(n/2),1,Math.floor(n/2),0][type]
       const opening=[1.43,1.56,1.54,1.61,1.45,1.63,1.51][type]
@@ -894,12 +959,14 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
       c.font='18px serif';c.fillText('Christiansborg Slot',128,88)
     })})
     moorBoats(obj,groups)
-    const start=14,len=80-start,mid=start+len/2
+    const start=14
     for(const s of [-1,1]){
       buildApproach(s)
       buildTimberQuay(s)
       layPavements(s)
     }
+
+    courses.finish()
 
     // Copenhagen double rows of concrete flags, separated by a narrow sett.
     function walk(x,z,length,a){
@@ -912,16 +979,17 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
     }
 
     function buildApproach(s){
+      const {centre}=landing(s,1)
       // B-4 and B-30: shallow nosings and round guard stones flanking the setts.
-      cyl(trim,s*7.72,.079,226.09,.32,.158,.32,16)
-      cyl(light,s*7.72,.462,226.09,.248,.646,.206,16)
-      orb(light,s*7.72,.782,226.09,.206,.109,.206)
-      block(s*7.72,226.09,.49,.49)
-      for(const d of [-.39,.39])cyl(iron,s*6.51+d,.52,226.48,.022,1.04)
-      box(iron,s*6.51,.79,226.5,.87,.45,.039)
-      face(notice,s*6.51,.79,226.522,.86,.44)
-      block(s*6.51,226.5,.84,.06)
-      const x=s*5.45,z=226.82,a=-s*.19
+      cyl(trim,centre,.079,city+2.09,.32,.158,.32,16)
+      cyl(light,centre,.462,city+2.09,.248,.646,.206,16)
+      orb(light,centre,.782,city+2.09,.206,.109,.206)
+      block(centre,city+2.09,.64,.64)
+      for(const d of [-.39,.39])cyl(iron,centre-s*1.21+d,.52,city+2.48,.022,1.04)
+      box(iron,centre-s*1.21,.79,city+2.5,.87,.45,.039)
+      face(notice,centre-s*1.21,.79,city+2.522,.86,.44)
+      block(centre-s*1.21,city+2.5,.84,.06)
+      const x=centre-s*2.27,z=city+2.82,a=-s*.19
       cyl(soot,x,1.67,z,.043,3.34)
       for(const i of [0,1]){
         const y=3.24-.67*i
@@ -932,33 +1000,63 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
     }
 
     function buildTimberQuay(s){
-      // B-17: a continuous iron tube on curved brackets above a timber quay.
-      box(trim,s*mid,-.021,224.26,len,.31,.52)
-      obj(rail,iron,s*mid,.91,224.55,.048,len,.048,0,0,P/2)
-      // B-17: each curved support ends in a collar around the handrail.
-      for(let u=start;u<=80;u+=2){
-        obj(bracket,iron,s*u,0,224.13,1,1,1)
-        obj(rail,iron,s*u,.91,224.55,.078,.115,.078,0,0,P/2)
+      // Split the timber and cap on the same station as the quay.
+      const runs=s<0?[start,16.099,74.341,80]:[start,80]
+      for(let i=1;i<runs.length;i++){
+        const a=s*runs[i-1],b=s*runs[i],x=(a+b)/2
+        const z=shoreZ(x,1),dz=shoreZ(b,1)-shoreZ(a,1)
+        const angle=-Math.atan(dz/(b-a)),len=Math.hypot(b-a,dz)
+        const beam=(mat,u,y,h,d,t)=>{
+          const lo=Math.min(u,b),hi=Math.max(u,b)
+          courses.beam(mat,lo,hi,shoreZ(lo,1)+t,shoreZ(hi,1)+t,y,h,d)
+        }
+        beam(trim,a,-.021,.31,.52,.26)
+        obj(rail,iron,x,.91,z+.55,.048,len,.048,angle,0,P/2)
+        crossWalk(Math.min(a,b),Math.max(a,b),u=>shoreZ(u,1)+1.71)
+        const u=i===1?s*16:a
+        beam(soot,u,-1.47,.28,1.39,-.69)
+        beam(dark,u,-1.40,.28,.14,-1.4)
       }
-      box(soot,s*48,-1.47,223.31,64,.28,1.39)
-      box(dark,s*48,-1.40,222.6,64,.28,.14)
-      for(let i=0;i<=16;i++){
-        const u=s*(16+i*4)
-        cyl(soot,u,-1.43,222.72,.118,1.37)
-        cyl(trim,u,-.74,222.72,.14,.08)
+      for(let u=start;u<=80;u+=2){
+        const x=s*u,z=shoreZ(x,1)
+        obj(bracket,iron,x,0,z+.13,1,1,1)
+        obj(rail,iron,x,.91,z+.55,.078,.115,.078,0,0,P/2)
+        if(u%4===0){
+          cyl(soot,x,-1.43,pileZ(x),.118,1.37)
+          cyl(trim,x,-.74,pileZ(x),.14,.08)
+        }
+      }
+    }
+
+    // Keep the flag ends on the transverse cuts even through the
+    // oblique return to Stormgade. The first flag meets the bridge at 14.
+    function crossWalk(a,b,axis,west=false){
+      const n=Math.ceil(Math.hypot(b-a,axis(b)-axis(a))/1.26),step=(b-a)/n
+      courses.beam(sett,a,b,axis(a),axis(b),.044,.08,.113)
+      for(let i=0;i<n;i++)for(const r of [-.42,.42]){
+        const x=a+i*step+.006,u=x+step-.012
+        if(west&&r>0&&axis(x)+r+.364>frontage-.32)continue
+        courses.beam(flag,x,u,axis(x)+r,axis(u)+r,.045,.084,.727)
       }
     }
 
     function layPavements(s){
-      walk(s*mid,225.71,len,0)
-      box(curb,s*43.86,.047,228.905,72.28,.094,.19)
-      box(grit,s*43.86,.012,229.095,72.28,.016,.19)
+      const road=s<0?crossStreet.slice(0,2):crossStreet.slice(2)
+      for(let i=1;i<road.length;i++){
+        const [x,a]=road[i-1],[u,b]=road[i]
+        courses.beam(curb,x,u,a-3.295,b-3.295,.047,.094,.19)
+        courses.beam(grit,x,u,a-3.105,b-3.105,.012,.016,.19)
+      }
       // Ny Vestergade is slightly offset from the axial cobble band.
-      const edge=1.8+s*3.3,span=80-s*edge
-      walk(edge+s*span/2,236.62,span,0)
-      box(curb,edge+s*span/2,.055,235.5,span,.11,.2)
-      walk(edge+s*1.12,276.2,77.6,P/2)
-      box(curb,edge+s*.10,.055,275.3,.20,.11,79.4)
+      const edge=1.8+s*3.3,span=14-s*edge
+      const [[a,z],[b,v]]=road
+      courses.beam(curb,a,b,z+3.3,v+3.3,.055,.11,.2)
+      // Taper the outer flag band against the fixed museum frontage.
+      crossWalk(a,b,x=>z+4.42+(x-a)*(v-z)/(b-a),s<0)
+      walk(edge+s*span/2,street+4.42,span,0)
+      box(curb,edge+s*span/2,.055,street+3.3,span,.11,.2)
+      walk(edge+s*1.12,(315+street+5.2)/2,315-street-5.2,P/2)
+      box(curb,edge+s*.10,.055,(315+street+3.4)/2,.20,.11,315-street-3.4)
     }
   }
 
@@ -975,8 +1073,10 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
     state=saved
     map.wrapS=map.wrapT=T.RepeatWrapping
     map.repeat.set(34,1.4)
-    face(roadSurface(map,160,6.4,.96),0,.008,232.2,160,6.4,0,-P/2)
-    face(roadSurface(map,79.6,6.6,.96),1.8,.008,275.2,79.6,6.6,P/2,-P/2)
+    const g=strip(crossStreet.map(([x,z])=>[x,z-3.2,z+3.2]),(x,z,near)=>[(x+80)/165.08,near?1:0])
+    obj(g,roadSurface(map,165.08,6.4,.96),0,.008,0,1,1,1)
+    const length=315-street-3.2
+    face(roadSurface(map,length,6.6,.96),1.8,.008,315-length/2,length,6.6,P/2,-P/2)
   }
 
   // Register the map locally at the quay. Ny Vestergade fits between x=-5 and +8;
@@ -989,7 +1089,7 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
       for(let x=22;x<124;x+=20)c.fillRect(x,4,4,32)
     })})
     const brick=0xb29672,stonework=0x897562,slates=0x484548,cream=0xe0d4c1
-    const front=238
+    const front=frontage
     // A shared hipped roof, ridge along local X. Split vertices for crisp hips.
     const hip=new T.BufferGeometry()
     const a=[-.5,0,-.5],b=[.5,0,-.5],c=[.5,0,.5],d=[-.5,0,.5]
@@ -1031,24 +1131,24 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
 
     function buildPrinsensPalae(){
       // Prinsens Palæ: three-bay corner, low gallery and a recessed corps de logis.
-      wing(-10,256.5,10,37)
-      wing(-65.5,243.5,29,11)
-      wing(-56,262,10,26)
-      wing(-33,270.5,36,11)
+      wing(-10,front+18.5,10,37)
+      wing(-65.5,front+5.5,29,11)
+      wing(-56,front+24,10,26)
+      wing(-33,front+32.5,36,11)
       bays(-10,front,3,2.83)
-      bays(-5,256.5,13,2.78,-P/2)
-      bays(-15,255,7,2.78,P/2)
-      bays(-51,257,5,2.8,-P/2)
+      bays(-5,front+18.5,13,2.78,-P/2)
+      bays(-15,front+17,7,2.78,P/2)
+      bays(-51,front+19,5,2.8,-P/2)
       bays(-65.5,front,9,3.06)
-      bays(-33,265,13,2.67)
-      for(const x of [-10,-56])for(const z of [248,263]){
+      bays(-33,front+27,13,2.67)
+      for(const x of [-10,-56])for(const z of [front+10,front+25]){
         box(brick,x,17.65,z,.96,2.99,.9)
         box(soot,x,19.1,z,1.2,.22,1.16)
       }
       const pediment=new T.Shape()
       pediment.moveTo(-5,0);pediment.lineTo(0,2.45);pediment.lineTo(5,0);pediment.closePath()
       const tympanum=new T.ExtrudeGeometry(pediment,{depth:3.1,bevelEnabled:false})
-      for(const [x,z] of [[-33,265],[-65.5,front]]){
+      for(const [x,z] of [[-33,front+27],[-65.5,front]]){
         obj(tympanum,brick,x,13.28,z-.48,1,1,1)
         box(cream,x,13.28,z-.34,10.36,.34,.57)
         for(const s of [-1,1])box(pale,x+s*2.52,14.51,z-.47,5.74,.22,.32,0,0,-s*.456)
@@ -1057,8 +1157,8 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
     }
 
     function buildGallery(){
-      box(stonework,-33,2.26,241.5,36,4.52,7)
-      box(green,-33,4.61,241.5,36,.19,7.3)
+      box(stonework,-33,2.26,front+3.5,36,4.52,7)
+      box(green,-33,4.61,front+3.5,36,.19,7.3)
       for(const [y,h,w,m] of [[.42,.84,.24,trim],[4.4,.28,.46,light],[5.01,.94,.33,soot],[5.52,.16,.53,light]])
         box(m,-33,y,front-.05,36,h,w)
       const archTop=new T.TorusGeometry(1,.079,6,16,P)
@@ -1111,7 +1211,7 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
     // Recessed doors, belt courses and pitched roofs carry the side streets to
     // the existing cross row at z=315, with no sealed-off end at the first return.
     function buildSideStreet(side){
-      const edge=side<0?-5:8,count=side<0?3:5,start=side<0?275:250
+      const edge=side<0?-5:8,count=side<0?3:5,start=front+(side<0?37:12)
       const width=(315-start)/count
       for(let j=0;j<count;j++){
         const z=start+width*(j+.5),x=edge+side*6
@@ -1143,31 +1243,27 @@ export function buildMarmorbroen(geometry,facades,{C,out,block,museumWater}){
   }
 
   function buildDistantStreets(){
-    // End the foreground at the mapped cross streets; keep the distant bridge spans.
-    house(33,238,18,14.4,walls[2],6)
-    house(52.5,238,21,15.2,walls[3],7)
-    house(71.5,238,17,13.7,walls[4],6)
+    // End the foreground at the mapped cross streets.
+    house(33,frontage,18,14.4,walls[2],6)
+    house(52.5,frontage,21,15.2,walls[3],7)
+    house(71.5,frontage,17,13.7,walls[4],6)
     // The west bridge continues directly into Stormgade.
     const saved=state
-    house(-84.5,238,9,15,walls[4],3)
+    house(-83,248,6,15,walls[4],2)
     state=saved
-    for(const s of [-1,1]){
+    for(const [s,rowZ] of [[-1,248],[1,frontage]]){
       let edge=90
       for(let i=0;edge<163;i++){
         const n=5+Math.floor(random()*3),w=n*3
         const h=12+random()*5
         // Keep the remaining east lots on their original roof seed.
         if(s<0&&edge<131)random()
-        else house(s*(edge+w/2),238,w,h,walls[(i+2)%7],n)
+        else {
+          // Trim the east corner after subdivision to preserve roof seeds.
+          const cut=Math.max(0,98-edge)
+          house(s*(edge+(w+cut)/2),rowZ,w-cut,h,walls[(i+2)%7],n-Math.round(cut/3))
+        }
         edge+=w
-      }
-      if(s<0)continue
-      // Prinsens Bro in the distance
-      box(trim,s*108,-.45,211,14,.91,26)
-      for(const a of [-1,1]){
-        box(iron,s*108+a*7,.86,211,.13,.16,26)
-        for(let i=0;i<=26;i++)box(iron,s*108+a*7,.43,198+i,.09,.86,.09)
-        box(soot,s*108,-1.17,211+a*5,14,1.85,1.7)
       }
     }
     for(let i=-8;i<=8;i++)house(i*19,315,19,12+random()*9,walls[(i+8)%7],6)
@@ -1243,16 +1339,29 @@ function buildOuterCity(paint,out){
     buildQuay(276,-500,376,-500,bank)
     flat(-1500,-210,-450,55,paving)
     flat(460,1500,-450,55,paving)
-    flat(-1500,-175,55,359,paving)
+    flat(-1500,-195,55,198,paving)
+    flat(-1500,-175,198,359,paving)
     reach(55,367,456,96,267,335,175)
     flat(175,267,96,198,paving)
-    flat(335,1500,96,224,paving)
-    flat(175,1500,224,359,paving)
+    flat(335,1500,96,359,paving)
     flat(-1500,1500,359,1500,paving)
-    buildQuay(267,198,267,96,bank)
-    buildQuay(335,96,335,224,bank)
-    buildQuay(335,224,180,224,bank)
-    buildQuay(180,198,267,198,bank)
+    buildQuay(267,outerIsland.at(-1)[1],267,96,bank)
+    buildQuay(335,96,335,outerShore.at(-1)[1],bank)
+    extend(outerIsland,198)
+    extend(outerShore,359)
+
+    function extend(path,back){
+      for(let i=1;i<path.length;i++){
+        const [x,z]=path[i-1],[u,v]=path[i]
+        if(back<z){
+          panel([x,0,back],[x,0,z],[u,0,v],[u,0,back],paving)
+          buildQuay(x,z,u,v,bank)
+        }else{
+          panel([x,0,z],[x,0,back],[u,0,back],[u,0,v],paving)
+          buildQuay(u,v,x,z,bank)
+        }
+      }
+    }
 
     // layWaterfront fills the recessed channel between these edges.
     function reach(z,a,b,v,c,d,west){
@@ -1402,11 +1511,11 @@ function buildOuterCity(paint,out){
       }
       block(a,b,371,453)
     }
-    // Back of Magstræde. Leave the gap to the oblique waterfront row
-    // and append after the seeded districts so their lots stay fixed.
-    block(-211,-182,114,186)
-    const edge=(x,s)=>[x,.012,232.2+bend(x)+s*3.2]
-    for(const [a,b] of [[-487,-176],[-176,-138]])
+    // Keep the rear corner clear of the relocated Nybrogade houses.
+    // Fit after subdivision to preserve the seeded lots.
+    block(-211,-182,114,186,0,{width:17.5})
+    const edge=(x,s)=>[x,.012,232.2+bend(x)+Math.max(0,x+176)*10.971/37+s*3.2]
+    for(const [a,b] of [[-487,-176],[-176,-139]])
       panel(edge(a,-1),edge(a,1),edge(b,1),edge(b,-1),0x696566)
 
     function quayBlocks(a,b){
@@ -1561,7 +1670,7 @@ function railCourses(length,blocks,curved=false,terminal=false){
 function boatGroups(green,copper){
   function berth(x,bow,degrees,length,canvas,style){
     const a=degrees*P/180,sin=Math.sin(a),cos=Math.cos(a)
-    const axis=new T.Vector4(x-length*sin,bow-length*cos,sin,cos)
+    const axis=new T.Vector4(x-length*sin,bow+shoreZ(x,1)-224-length*cos,sin,cos)
     const paint=new T.Color(style==='launch'?canvas:0xe6e1d4)
     return {axis,length,canvas,style,hull:new T.Vector4(length,paint.r,paint.g,paint.b)}
   }
@@ -1794,12 +1903,12 @@ function moorBoats(obj,groups){
       }
 
       function tieToPile(s){
-        // Twin horn cleats to the actual 4 m pile grid (z=222.72).
+        // Twin horn cleats to the actual 4 m pile grid.
         const u=s*.246,v=.908*length,rope=0x275487
         for(const d of [-.052,.052])bar(steel,[u,-.886,v+d],[u,-.774,v+d],.022)
         bar(steel,[u,-.77,v-.133],[u,-.77,v+.133],.023)
         const pile=4*(Math.floor((x+length*sin)/4)+(s===1?1:0))
-        const post=(pile-x)*cos-(222.72-z)*sin,reach=(pile-x)*sin+(222.72-z)*cos
+        const post=(pile-x)*cos-(pileZ(pile)-z)*sin,reach=(pile-x)*sin+(pileZ(pile)-z)*cos
         // Shared posts: start each wrap on the approaching side of the pile.
         const angle=-s*P*.3,height=s===1?-.87:-1.035
         const endX=post+.125*Math.sin(angle),endZ=reach-.125*Math.cos(angle)

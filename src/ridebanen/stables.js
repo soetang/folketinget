@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {stable} from './stable-plan.js'
+import {stable,stableShift} from './stable-plan.js'
 import {rodBuilder} from '../render/rod.js'
 import {buildStableHall,crossing} from './stable-hall.js'
 import {buildStableBoxes,stallPositions} from './stable-boxes.js'
@@ -72,11 +72,11 @@ function visitorSign({paint,box,face}){
     c.font='66px serif';c.fillText('←',256,342)
   })
   const z=gate+2.18
-  box(oak,58.25,1.06,z,.09,.75,.98)
-  face(new T.MeshStandardMaterial({map}),58.198,1.06,z,.935,.704,-Math.PI/2)
+  box(oak,54.94,1.06,z,.09,.75,.98)
+  face(new T.MeshStandardMaterial({map}),54.888,1.06,z,.935,.704,-Math.PI/2)
   for(const k of [-1,1]){
-    box(iron,58.25,.78,z+k*.48,.065,1.18,.065)
-    box(iron,58.25,.23,z+k*.48,.57,.07,.07)
+    box(iron,54.94,.78,z+k*.48,.065,1.18,.065)
+    box(iron,54.94,.23,z+k*.48,.57,.07,.07)
   }
 }
 
@@ -115,24 +115,31 @@ function entrance(g,facades){
   for(const k of [-1,1]){
     // Continue the header face down to the marble caps beside each jamb.
     box(white,64.91,2.94,gate+k*2.12,.22,1.32,.84)
-    box(white,62,1.9,gate+k*1.56,6,3.44,.08)
-    box(frame,62,.32,gate+k*1.49,6.04,.28,.09)
-    box(frame,59.65,1.89,gate+k*1.42,1.61,3.39,.088)
-    for(let i=0;i<11;i++)box(0xb4b6b0,58.94+.143*i,1.89,gate+k*1.37,.136,3.34,.023)
-    for(const y of [.42,1.18,3.36])box(frame,59.65,y,gate+k*1.33,1.59,.094,.069)
-    // Butt both margins against the arcade paving at x=59.35.
-    box(stone[10],62.175,.08,gate+k*1.39,5.65,.2,.42)
+    box(white,60.345,1.9,gate+k*1.56,9.31,3.44,.08)
+    box(frame,60.345,.32,gate+k*1.49,9.35,.28,.09)
+    box(frame,56.34,1.89,gate+k*1.42,1.61,3.39,.088)
+    for(let i=0;i<11;i++)box(0xb4b6b0,55.63+.143*i,1.89,gate+k*1.37,.136,3.34,.023)
+    for(const y of [.42,1.18,3.36])box(frame,56.34,y,gate+k*1.33,1.59,.094,.069)
+    // Butt both margins against the arcade paving at x=56.04.
+    box(stone[10],60.52,.08,gate+k*1.39,8.96,.2,.42)
     panelDoor(g,62.76,gate+k*1.49,k)
   }
-  box(white,62,3.54,gate,6,.14,3.2)
+  box(white,60.345,3.54,gate,9.31,.14,3.2)
   oppositeGate(g)
   visitorSign(g)
 }
 
 export function buildStables(g,facades,options){
+  g.flush()
+  const hall=new T.Group()
+  hall.position.x=stableShift
+  options.out.add(hall)
+  g.batch.scene=hall
   entrance(g,facades)
+  // The freestanding visitor sign lies inside the covered walk.
+  options.block(54.94+stableShift,gate+2.18,.57,1.03)
   const detail=new T.Group()
-  options.out.add(detail)
+  hall.add(detail)
   buildStableHall(g,stable,detail)
   buildStableBoxes(g,facades,options)
   buildStableCoaches(g,facades,options)
@@ -149,7 +156,7 @@ export function buildStables(g,facades,options){
   }
   // The return hides the long aisle behind a solid wall from Ridebanen.
   function show({x,z}){
-    detail.visible=x>49&&x<79.5&&z>65&&z<141
+    detail.visible=x>50.9&&x<79.5+stableShift&&z>65&&z<141
   }
   return {populate,show}
 }

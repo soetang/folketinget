@@ -3,11 +3,11 @@ import {texturedRelief} from '../render/mesh-surface.js'
 
 // F-detail3s: seven exposed risers, inset behind a short flagged sill.
 // Fit their pitch between the existing court level and the pavement.
-const count=7,foot=41.22,sill=.035
+const count=7,foot=36.91,sill=.035
 export function wicketHeight(z,turn,landing){
  const pitch=(foot-turn)/count
  const run=T.MathUtils.clamp((foot-z)/pitch+.5,0,count)
- return (landing-sill)*run/count+sill*(1-T.MathUtils.smoothstep(z,foot,41.64))
+ return (landing-sill)*run/count+sill*(1-T.MathUtils.smoothstep(z,foot,37.33))
 }
 
 function granite(paint){
@@ -65,5 +65,5 @@ export function wicketFlight(course,x,turn,landing){
   const shade=.56+.41*Math.abs(i-3)/3
   course(x,sill+(i+1)*h,foot-(i+.5)*d,1.52,h,d,shade)
  }
- for(let i=-1;i<=1;i++)course(x+i*.506,sill,41.43,.506,sill,.42,.98)
+ for(let i=-1;i<=1;i++)course(x+i*.506,sill,37.12,.506,sill,.42,.98)
 }
