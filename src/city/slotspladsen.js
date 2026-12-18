@@ -955,7 +955,10 @@ export function buildSlotspladsen(geometry,{block,lime,casting}){
     frontage(-115,294,P/2,[
       [15,15,6,11,4.7],[17,17,9,10,5],[14,16,8,11,4],[18,17,5,10,4.8]
     ])
-    frontage(-89,258,-P/2,[
+    // Stormgade: follow the west wall of 25452046. The lot origin is
+    // eight metres along the wall and the atlas face projects 8 cm.
+    const turn=Math.atan2(5.264,179.491)
+    frontage(-86.308,257.971,turn-P/2,[
       [16,15,7,10,4.1],[14,17,5,11,5],[19,16,6,10,4.7],[15,17,9,11,4]
     ])
     quay.finish()
