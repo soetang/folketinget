@@ -1,3 +1,6 @@
+import {URL} from 'node:url'
+import console from 'node:console'
+import process from 'node:process'
 import {readFileSync, writeFileSync, mkdirSync, copyFileSync} from 'node:fs'
 import {join} from 'node:path'
 
@@ -13,6 +16,8 @@ const scene = read(file)
 const camera = scene.entities.find(e=>e.components.Camera)?.components
 if (!camera || game.rules !== 'game') throw Error('Expected blank template camera and game rules')
 const origin = [41,10.1,-64.1].map((n,i)=>n+delta[i])
+game.name = 'Folketingssalen'
+game.description = 'WASD to walk · Arrows to look · R to reset · B for a guided return walk'
 game.play.state = {origin,x:0,z:0,yaw:0,pitch:0,route:0}
 game.play.controls = {
   move:true, look:true, cursor:'captured',
