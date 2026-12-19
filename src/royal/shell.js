@@ -165,8 +165,7 @@ function portal(run,l,r){
  returns(run,l-trim,true)
  returns(run,r+trim,false)
  course(run,l-trim,r+trim,crown)
- // Only the velvet room owns these pairs, including the hall threshold.
- if(run.id==='velvet')openDoors(run,l,r,head)
+ openDoors(run,l,r,head)
 }
 
 // Cut the floor to the mouldings rather than placing a second sill over it.
