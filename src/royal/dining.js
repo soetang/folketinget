@@ -1,3 +1,4 @@
+import {reader,fan} from '../assets/portraits/dining.js'
 import {squareParquet,polished} from './floor-finishes.js'
 import {archedSurrounds} from './abildgaard.js'
 import {oval} from './decoration.js'
@@ -513,6 +514,13 @@ function windowPanels(windows){
  for(const u of [-19.66,3.86])windows.image(14,u,.58,.264,.75,.86)
  for(let j=0;j<5;j++)relief(windows,-15.9+j*4,3.6,.97,4.54)
 }
+function portrait(g,draw){
+ const map=g.paint(384,660,c=>{c.scale(2,2);draw(c)})
+ map.anisotropy=4
+ const plane=new T.PlaneGeometry(),paint=new T.MeshStandardMaterial({map,roughness:.65})
+ return (x,y,z,w,h,r)=>g.obj(plane,paint,x,y,z,w,h,1,r)
+}
+
 function diningWalls(k){
  const windows=wall(k,-53.8,half),inside=wall(k,-44.5,-half)
  windowPanels(windows)
@@ -525,8 +533,10 @@ function diningWalls(k){
   for(const s of sides)inside.box(inside.wood,u+1.336*s,1.78,.289,.24,3.56,.082)
   inside.box(inside.wood,u,3.61,.281,2.97,.24,.1)
  }
- for(const u of [-18.25,-10.9,-3.69]){
-  inside.frame(2,u,3.54,2.44,4.19,chalk)
+ const dark=k.art.push(portrait(k.g,reader))-1
+ const pale=k.art.push(portrait(k.g,fan))-1
+ for(const [u,id] of [[-18.25,2],[-10.9,dark],[-3.69,pale]]){
+  inside.frame(id,u,3.54,2.44,4.19,chalk)
   for(const s of sides)inside.frame(8,u+s*1.52,3.53,.39,4.54,chalk)
  }
  relief(inside,-7.3,3.58,3.19,4.54)

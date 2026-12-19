@@ -18,6 +18,7 @@ a physical placement and an artwork need not correspond one to one.
 
 ## [Portraits](portraits/)
 
+- [Taffelsalen](portraits/dining.js): `reader` and `fan` on the inner wall; [room](../royal/dining.js): `diningWalls`, `court` and `rider`.
 - [Prime ministers](../vandrehallen/portrait-bay.js): `hangPrimeMinisterPortraits`; check [viewer](../viewer.js) as well as the wall.
 - [Folketing reading room](../vandrehallen/folketing-reading-room.js): `portraits`; [Landsting reading room](../vandrehallen/landsting-reading-room.js): `buildLandstingReadingRoom`; [office](../vandrehallen/office-interior.js): `portrait`.
 - [Guard room](../royal/arrival.js): `guardRoom`; [tower](../royal/tower.js): `studies` and `pianoStudies`; [hall doors](../royal/hall-doors.js): `portrait`.
