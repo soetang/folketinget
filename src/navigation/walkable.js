@@ -143,11 +143,20 @@ export function walkableAreas({
   }
   return true
  }
+ function beyondPalaceReturns(x,z){
+  // The short returns to the links have a .755 m west sill and a
+  // .58 m east plinth. Stop the extra clearance at the passage mouths.
+  const west=z<westLink.front?1.06:.3,east=z<eastLink.front?.88:.3
+  return x<=outerW-west||x>=outerE+east
+ }
  function palaceOpen(x,z,u,offset){
   // Inside the granite feet, only the entrance, court and passage are open.
-  if(x<=outerW-.3||x>=outerE+.3)return true
+  if(beyondPalaceReturns(x,z))return true
   const side=range(x)
-  if(z<frontAt(x)-.3||z>side.rear+.9)return true
+  // Keep a .30 m shoulder beyond the .935 m gate sills and the .755 m
+  // wing sills, allowing for the steepest bow chord (1.77 over 5.13).
+  const setback=u<7.5+.3?1.24:1.12
+  if(z<frontAt(x)-setback||z>side.rear+.9)return true
   if(x>=outerE-.6&&offset<1.09)return true
   return courtOpen(x,z,side)||throughGate(x,z,u)
  }

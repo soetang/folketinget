@@ -784,8 +784,10 @@ export function buildArcades(geometry,facades,{block}){
         bay.opening(i===5?basketArch(parts):parts,i===5?.18:0,step/pitch)
         if(i>=2)bay.window(4,3.13,2.04,3.36)
         bay.window(4,9.86,2.18,2.72)
-        const lane=station(x(offset+13),Z+dz/12,rot+P)
-        if(i)lane.window(0,3.13,2.04,3.36)
+        const centre=Z+dz/12,lane=station(x(offset+13),centre,rot+P)
+        // The lower lane wall ends at the stable lining. Only the upper
+        // storey continues over the coach aisle.
+        if(i&&centre<stable.near)lane.window(0,3.13,2.04,3.36)
         lane.window(0,9.86,2.18,2.72)
       }
     }
@@ -940,9 +942,9 @@ export function buildArcades(geometry,facades,{block}){
       const end=walkEnd+pitch
       // The hall's north end starts behind the last two short bays.
       // Keep the 70.21 lining intact; step the backing at that joint.
-      shortRun(recess,offset+8.5,3.62,9,7.24,end,67.6)
-      shortRun(recess,offset+4.625,3.62,1.25,7.24,67.6,stop)
-      shortRun(recess,offset+8.5,6.87,9,.74,67.6,stop)
+      shortRun(recess,offset+8.5,3.62,9,7.24,end,stable.near)
+      shortRun(recess,offset+4.625,3.62,1.25,7.24,stable.near,stop)
+      shortRun(recess,offset+8.5,6.87,9,.74,stable.near,stop)
       run(recess,offset+10.75,3.62,4.5,7.24,walkEnd,end)
       run(plaster,offset+6.25,6.86,4.5,.7,walkEnd,end)
       run(trim,offset+6.695,.09,3.61,.18,walkEnd,end)

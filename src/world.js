@@ -145,24 +145,23 @@ function pmFacing(){
  return selected
 }
 
-// The atlas is a single draw. Start a little before either entrance and
-// paint one study per tick, prioritising the current view on a direct link.
+// The long sightline from the chamber catches the far window row,
+// the adjacent study and the ends of the bay. Include them in the
+// initial material, even for direct arrivals. The remaining studies
+// are painted one per tick on approach, in the same single draw.
 // Full-size studies are only retained in the three-entry inspection cache.
-const pmPrints=new T.MeshBasicMaterial({color:0x544235})
-let pmQueue,pmAtlas,pmStart
-function preparePortraitAtlas(x,z){
+const visibleFromHall=i=>i<3||i>=11
+let pmQueue,pmStart
+function queuePortraits(x,z){
  const ray=C.getWorldDirection(pmDirection)
  const score=f=>((f.x-x)*ray.x+(f.z-z)*ray.z)/Math.hypot(f.x-x,f.z-z)
- pmQueue=pmFrames.slice().sort((a,b)=>score(b)-score(a))
- // Keep the first view first. When looking down the bay, include both
- // end walls in the first four studies so a turn need not wait for the rows.
- if(Math.abs(ray.x)>Math.abs(ray.z)){
-  pmStart={ray:ray.clone(),walk}
-  const first=pmQueue.shift()
-  pmQueue.sort((a,b)=>Math.abs(b.nx)-Math.abs(a.nx))
-  pmQueue.unshift(first)
- }
- pmAtlas=paint(1024,1536,c=>{
+ pmQueue=pmFrames.filter(f=>!visibleFromHall(f.i)).sort((a,b)=>score(b)-score(a))
+ // The end walls are already painted if the visitor turns in place.
+ if(Math.abs(ray.x)>Math.abs(ray.z))pmStart={ray:ray.clone(),walk}
+}
+
+function portraitAtlas(paint){
+ const atlas=paint(1024,1536,c=>{
   c.fillStyle='#594435';c.fillRect(0,0,1024,1536)
   c.textAlign='center'
   for(const [i,p] of pmItems.entries()){
@@ -179,33 +178,38 @@ function preparePortraitAtlas(x,z){
    }
    c.restore()
   }
+  for(let i=0;i<pmItems.length;i++)if(visibleFromHall(i))paintStudy(c,i)
  })
- pmAtlas.anisotropy=4
- pmPrints.map=pmAtlas;pmPrints.color.set(0xffffff);pmPrints.needsUpdate=true
+ atlas.anisotropy=4
+ return atlas
 }
 function pmPreview(){
  if(pmQueue?.length===0||mode!=='inside'||!upper)return
  const {x,z}=C.position
  if(z<4||z>32)return
- if(!pmQueue)preparePortraitAtlas(x,z)
+ const first=!pmQueue
+ if(first)queuePortraits(x,z)
  // On a turn in place, favour the row entering the view once the ends
  // are covered. Keep the original spread on a moving approach.
  // The change in direction points across the turn, ahead of the eye.
  prioritiseTurn(x,z)
- paintNextPortrait()
+ paintNextPortrait(first)
 }
 function prioritiseTurn(x,z){
- if(!pmStart||walk!==pmStart.walk||Math.abs(pmQueue[0].nx)>.5)return
+ if(!pmStart||walk!==pmStart.walk)return
  const turn=C.getWorldDirection(pmDirection).sub(pmStart.ray)
  if(Math.hypot(turn.x,turn.z)<.15)return
  const score=f=>((f.x-x)*turn.x+(f.z-z)*turn.z)/Math.hypot(f.x-x,f.z-z)
  pmQueue.sort((a,b)=>score(b)-score(a))
 }
-function paintNextPortrait(){
+function paintNextPortrait(first){
  const {i}=pmQueue.shift()
+ paintStudy(pmAtlas.image.getContext('2d'),i)
+ if(first||pmQueue.length%4===0)pmAtlas.needsUpdate=true
+}
+function paintStudy(c,i){
  const person=pmItems[i],study=pmCache.get(i)??pmPortrait(person)
- pmAtlas.image.getContext('2d').drawImage(study,i%4*256+8,(i>>2)*384+6,240,300)
- if(pmQueue.length===15||pmQueue.length%4===0)pmAtlas.needsUpdate=true
+ c.drawImage(study,i%4*256+8,(i>>2)*384+6,240,300)
 }
 
 const $=id=>document.getElementById(id)
@@ -264,6 +268,8 @@ buildVisitors(geometry,timber,{publicGallery})
 const rooms=createInterior(geometry,timber)
 const {guardPier,hearthPier,portalZ}=rooms
 const basket=createBasketLights(geometry)
+const pmAtlas=portraitAtlas(paint)
+const pmPrints=new T.MeshBasicMaterial({map:pmAtlas})
 const {windowPlaces,windowResponds,revealFront,arcadeFront}=buildNave(geometry,timber,rooms,{pmFrames,pmPrints,basket})
 const {windowFloor,wellPlaster,windowReturn}=buildLandsting(geometry,timber,rooms)
 const updateGrundlov=buildConstitution(geometry,timber,rooms,walkState,{C,$,focusView,clearControls})

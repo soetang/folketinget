@@ -1,6 +1,6 @@
 import {checkWaterfront} from './waterfront.mjs'
 import {checkDrinkingNormals} from './drinking-normals.mjs'
-import {checkPalaceCover} from './palace-cover.mjs'
+import {checkPalaceCover,checkPalaceClearance} from './palace-cover.mjs'
 import {bakeExterior} from '../src/render/bake-exterior.js'
 // Exercise the actual simulation and controls in a minimal DOM without WebGL.
 import {checkSightlines,checkGateWing,checkUpperFloors} from './speaker-sightlines.mjs'
@@ -1810,16 +1810,7 @@ test('Ridebanen / slide around diagonal fence corners on both sides without cros
     }finally{up('KeyW')}
   }
 })
-test('Kongeporten and courtyard / solid columns and projecting sill bars',()=>{
-  app.visit(0)
-  for(const side of [-1,1]){
-    for(const x of [3.05,3.98])assert(!app.valid(side*x,-80.12))
-    assert(!app.valid(side*7.04,-79.06))
-    assert(!app.valid(side*16.7,-50.83))
-  }
-  assert(!app.valid(33.63,-33.67))
-  assert(app.valid(0,-80.12))
-})
+checkPalaceClearance(test,app)
 
 test('Marmorbroen / climb and descend both city-bank returns without a recessed strip',()=>{
   const {T,out}=app.doors

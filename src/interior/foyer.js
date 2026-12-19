@@ -197,7 +197,8 @@ const stoneFloor=(()=>{
 })()
 const border=surface('marble_01',2,.18,0x514b44)
 crossing(geometry)
-thresholdLink(geometry,foyerTie,outerE,entryZ,.03,2.79,1.56,stoneFloor,cream)
+// Carry the lining up to the gate backing above the lower exterior transom.
+thresholdLink(geometry,foyerTie,outerE,entryZ,.03,2.79,1.56,stoneFloor,cream,3.49)
 face(stoneFloor,49.575,.03,-18.5,9.85,14,0,-P/2)
 stone(31,34,-25.5,-21.5)
 stone(31,38.72,-31.5,-25.5)

@@ -52,3 +52,30 @@ export function checkPalaceCover(scene){
  cover.update(p.set(40,2,70))
  assert(hidden(40,1,0)&&!hidden(40,1,45),'Court range from the south')
 }
+
+export function checkPalaceClearance(test,app){
+ test('Slotspladsen / shoulders clear the stonework around both corners',()=>{
+   app.visit(6)
+   // Probe the brackets at eye height, then the low sills on the bows and gate.
+   for(const [x,y] of [[-55.99,1.67],[54.18,1.67],[-36.47,2.04],[36.985,2.04],[-5.42,2.04],[5.42,2.04]]){
+     const hit=app.linkHit([x,y,-83],[0,0,1],5)
+     assert(hit,`missing front stone at ${x}`)
+     assert(!app.valid(x,hit[2]-.29),`walked against front stone at ${x}`)
+     assert(app.valid(x,hit[2]-.6),`lost square approach at ${x}`)
+   }
+   for(const [side,y] of [[-1,2.04],[1,.61]]){
+     const hit=app.linkHit([side*60,y,-76.5],[-side,0,0],3)
+     assert(hit && !app.valid(hit[0]+side*.29,-76.5),`open return at ${side}`)
+   }
+ })
+ test('Kongeporten and courtyard / solid columns and projecting sill bars',()=>{
+   app.visit(0)
+   for(const side of [-1,1]){
+     for(const x of [3.05,3.98])assert(!app.valid(side*x,-80.12))
+     assert(!app.valid(side*7.04,-79.06))
+     assert(!app.valid(side*16.7,-50.83))
+   }
+   assert(!app.valid(33.63,-33.67))
+   assert(app.valid(0,-80.12))
+ })
+}
