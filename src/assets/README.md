@@ -7,7 +7,8 @@ a physical placement and an artwork need not correspond one to one.
 
 ## [Paintings](paintings/)
 
-- [Assembly hall](../interior/assembly.js): `endWalls` and `paintFrieze` on opposite walls.
+- [Folketingssalen](../chamber/rear-gallery.js): `buildRearGallery` calls [`buildSkejten`](paintings/skejten.js) for the press and royal landscapes beside the rear door.
+- [Fællessalen](../interior/assembly.js): `endWalls` mounts the entrance band (`paintFrieze`, −X) and the assembly scene (+X).
 - [Landsting](../interior/landsting.js): `wallStudy` ink panels and `wallHangings`.
 - [Red room](../interior/red-hall.js): `seascapes`; [green room](../interior/snap-green.js): `decoration`.
 - [Royal salons](../royal/salons.js): `pictures` and `scene` combine local studies with the Christian IX murals.

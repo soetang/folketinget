@@ -1267,3 +1267,18 @@ families['palace-portals']={
  chapel:[6,-89,-95,63,16],chapelLink:[6,-89,-78,62,15],
  chapelReturn:[27,-94,-54,38,19],rearSteps:[27,-94,-17.05,90,-4]
 }
+
+// Rear gallery landscapes from the outer aisles and the door side;
+// the entrance frieze across the seats, with the opposite wall as a control.
+families.wallArt={
+  press:[5,47.85,-65.65,180,10],
+  royal:[5,33.85,-65.85,180,10],
+  pressOuter:[5,50.4,-65.8,137,10],
+  royalOuter:[5,31.6,-65.8,-137,10],
+  pressInner:[5,43.55,-67.8,-135,10],
+  royalInner:[5,38.45,-67.8,135,10],
+  entrance:[12,41,-69,90,-4],
+  windows:[12,37,-75.3,124,-6],
+  doors:[12,41,-64.7,68,-4],
+  opposite:[12,41,-69,-90,1]
+}

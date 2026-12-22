@@ -505,79 +505,94 @@ function endWalls({paint,box,face},{sawn,shadeOak,white,cream}){
  }
 }
 
-// Crossed bands behind tumbling vermilion figures,
-// dark formal groups below, then a bright, radial window-end scene.
+// Original coastal mural: hauling in the cutter.
 function paintFrieze(c){
  c.scale(2,2)
- const g=c.createLinearGradient(0,0,1024,0)
- g.addColorStop(0,'#ae934c');g.addColorStop(.64,'#efda80');g.addColorStop(1,'#fff3cd')
- c.fillStyle=g;c.fillRect(0,0,1024,256)
- c.lineJoin=c.lineCap='round'
- function line(color,w,...points){
-  c.strokeStyle=color;c.lineWidth=w;c.beginPath()
-  for(let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1])
-  c.stroke()
+ const ink='#323541',chalk='#fff0c8',brick='#bd5035',gold='#e2a247',sea='#417882'
+ let seed=7267
+ const r=()=>((seed=seed*16807%2147483647)/2147483647)
+ function shape(color,...p){
+  c.fillStyle=color;c.beginPath()
+  for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1])
+  c.fill()
  }
- function oval(color,x,y,w,h){
-  c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,0,0,2*P);c.fill()
+ function dab(color,x,y,w,h,a=0){
+  c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,a,0,2*P);c.fill()
  }
- function rays(){
-  for(const a of [-1,1])for(let i=0;i<6;i++){
-   const x=52+i*103
-   for(const [w,col] of [[17,'#a16a40'],[10,'#f3debd'],[3,'#b78356']])
-    line(col,w,x,0,x+a*208,246)
-  }
-  c.save();c.translate(940,64)
-  for(let j=0;j<24;j++){
-   c.rotate(P/12)
-   line('#f6da6e',10,57,0,158,0)
-  }
-  for(const [r,col] of [[85,'#ef8738'],[65,'#faf0df'],[44,'#e5523c'],[23,'#fff4ea'],[7,'#4661a2']])
-   oval(col,0,0,r,r)
-  c.restore()
- }
- function tumble(x,y,i){
-  const red=i%3?'#c73d17':'#d95219',bend=12*Math.sin(i*7)
-  c.save();c.translate(x,y);c.rotate(.66*Math.sin(i*2)+.18)
-  oval(red,1,-12,6,6);oval(red,0,0,9,12)
-  line(red,5,-4,6,-8,14,-10+bend,20)
-  line(red,6,3,7,9,12,10-bend,18)
-  line(red,5,-3,-6,-12,-4,-15,bend)
-  line(red,5,4,-7,11,-4,16,-7-bend)
-  c.restore()
- }
- function delegate(x,y,k,i,coat){
-  const skin='#cd956d',trim='#e7d7bb',lean=5*Math.sin(i*4)
+ function profile(x,y,k,cap){
   c.save();c.translate(x,y);c.scale(k,k)
-  for(const a of [-1,1]){
-   line(coat,11,a*7,61,a*8,94,a*9+lean,119)
-   line('#342e30',5,a*9+lean,120,a*12+lean,120)
-  }
-  oval(coat,0,39,19,35)
-  line(trim,13,-1,12,0,17)
-  line('#402e31',3,0,15,2,34)
-  for(const a of [-1,1]){
-   line('#ffffff38',2,a*12,12,a*8,24,0,38)
-   const hand=i%3===0?a*18:a*5
-   line(coat,9,a*13,15,a*19,42,hand,51+lean*a)
-   oval(skin,hand,52+lean*a,4,3)
-  }
-  oval(skin,lean,0,8,11)
-  oval(i%2?'#675145':'#ac9984',lean,-7,8,5)
-  line('#734736',1.5,lean-4,-1,lean-1,-1)
-  line('#f0b985',2,lean,0,lean-2,4)
+  shape('#a85739',-18,23,-12,-6,9,5,4,30)
+  shape('#efad73',-13,-15,12,-13,15,-1,21,6,15,7,12,19,1,18,-9,7)
+  shape('#ffda93',6,-11,12,-10,14,1,19,5,10,5)
+  shape(ink,-19,-12,8,-14,-6,-2,-10,12,-19,7)
+  dab('#db8553',-6,3,4,6,-.3)
+  shape(ink,3,-4,13,-5,9,-1)
+  shape('#773e32',6,10,15,9,11,12)
+  dab(cap,-5,-16,23,11,-.23)
+  shape(cap,-17,-8,4,-21,26,-18,13,-12)
+  shape('#ffdb8d88',-22,-18,0,-26,13,-22)
   c.restore()
  }
- rays()
- for(let i=0;i<22;i++)tumble(108+i*31,24+9*Math.sin(i*5),i)
- for(const [i,x] of [109,160,209,248,316,348,642,680,717,766].entries())tumble(x,74+9*Math.sin(i),i+7)
- const suits=['#343338','#494c51','#242533','#60606a','#27262b']
- for(const [i,x] of [53,96,137,176,213,268,307,365,635,668,708,751,800].entries()){
-  const k=.86+.19*Math.sin(i*3.6)
-  delegate(x,226-121*k-13*Math.sin(i),k,i,suits[i%5])
+ const sky=c.createLinearGradient(0,0,0,175)
+ sky.addColorStop(0,'#dfa453');sky.addColorStop(1,'#f9e6ac')
+ c.fillStyle=sky;c.fillRect(0,0,1024,256)
+ for(let i=0;i<34;i++)dab('#fff2c94d',r()*1024,r()*109,15+r()*117,1+r()*6,-.07)
+ function cutter(x,y,k){
+  c.save();c.translate(x,y);c.scale(k,k)
+  shape(ink,-3,-95,0,-95,4,1,-1,3)
+  shape(brick,0,-92,-42,-86,0,-83)
+  shape(chalk,-7,-82,-11,-16,-98,-10,-75,-51)
+  shape('#d58c45',-7,-82,-11,-16,-26,-16)
+  shape('#edc884',-75,-51,-98,-10,-86,-14,-64,-57)
+  shape('#cc5131',3,-80,73,-15,9,-20)
+  shape('#f18549',13,-61,64,-17,21,-24)
+  shape(ink,-115,-9,-35,-5,100,-13,72,5,-91,8)
+  shape(brick,-97,1,77,-3,58,8,-85,8)
+  c.restore()
  }
- for(const [i,x] of [240,334,390,651,837,873,923,964,997].entries())
-  delegate(x,154+20*Math.sin(i*2),.73,i,[...suits,'#cf863f','#718dad','#3c4250','#bb8d42'][i])
+ function harbour(){
+  for(let i=0;i<12;i++){
+   const x=585+i*40,y=70+r()*53
+   shape(i%3?brick:chalk,x,y,x+19,y-27,x+40,y,x+40,143,x,143)
+   shape('#6d4136',x-3,y,x+19,y-31,x+44,y,x+38,y,x+19,y-22,x+2,y)
+   for(let j=0;j<3;j++)for(let v=y+5;v<130;v+=17)
+    dab(ink,x+8+j*11,v,3,5)
+  }
+  shape('#829997',0,109,395,76,603,80,745,129,1024,134,1024,256,0,256)
+  shape(sea,0,155,594,111,1024,159,1024,256,0,256)
+  for(let i=0;i<290;i++){
+   const x=r()*1024,y=96+Math.max(0,x-585)*.11+r()*130
+   dab([chalk,gold,ink,'#86b3ac'][i%4],x,y,4+r()*32,1+r()*2,-.04)
+  }
+  cutter(510,83,.85);cutter(860,203,1.52)
+ }
+ function hauler(x,y,k,shirt,cap){
+  c.save();c.translate(x,y);c.scale(k,k)
+  shape(ink,-60,99,-8,106,32,144,74,201,45,204,-12,151,-86,210,-113,208,-68,142)
+  shape('#516075',-56,121,-22,134,-97,203)
+  shape(shirt,-66,109,-50,60,-26,23,-6,15,13,35,-7,84,-1,114)
+  shape('#40293466',-65,108,-34,51,-11,75,-14,99,-6,111)
+  profile(0,0,1,cap)
+  shape(chalk,-26,23,-11,17,7,29,1,40)
+  shape(shirt,-26,34,-8,32,16,67,69,55,72,71,10,93,-27,62)
+  shape('#fff2bb80',-26,34,-12,33,13,71,56,60,8,79)
+  shape(chalk,56,57,67,55,71,74,60,77)
+  dab('#dd8951',77,64,12,8,-.25)
+  c.restore()
+ }
+ harbour()
+ shape('#734436',0,211,213,181,454,224,596,256,0,256)
+ shape('#cd8047',0,229,169,208,418,231,140,228,0,243)
+ hauler(328,94,.63,sea,brick)
+ hauler(111,55,1,brick,ink)
+ hauler(242,76,.87,gold,ink)
+ c.beginPath();c.moveTo(0,96);c.bezierCurveTo(348,156,520,122,703,192)
+ c.strokeStyle=ink;c.lineWidth=5;c.stroke()
+ c.strokeStyle='#edc684';c.lineWidth=2;c.stroke()
+ for(let i=0;i<18000;i++){
+  c.fillStyle=i%2?'#fff5cd23':'#5434241c'
+  c.fillRect(r()*1024,r()*256,1+r()*3,1+r()*2)
+ }
 }
 
 function stage({box,cyl},{sawn,shadeOak,raisedOak,honey,brass,pearl}){
