@@ -1,3 +1,4 @@
+import {checkSightlineMap,checkLayerDepth} from './check-map.mjs'
 import {checkIndoorOrder,checkExteriorOrder,checkCasterFrame} from './instance-order.mjs'
 import {checkWaterfront} from './waterfront.mjs'
 import {checkDrinkingNormals} from './drinking-normals.mjs'
@@ -150,6 +151,7 @@ function push(angle, axis, limit) {
 
 // Exercise both real page initializers, not just visit(5) after startup.
 app = boot('#folketingssalen')
+test('gate and foyer layers keep opaque depth ownership',()=>checkLayerDepth(app.doors))
 test('Exterior / wall coverage and unobstructed tower passage',()=>checkPalaceCover(app.doors.out))
 test('Rigsdagsgården / continuous gate-side backing',()=>checkGateWing(app.doors))
 test('Upper rooms / opaque floors and open wells',()=>checkUpperFloors(app.doors))
@@ -290,6 +292,7 @@ test('a sudden turn finishes a partially measured room before culling or a shado
   assert(!batch.visible,'shadow bake left the cached view invalid')
 })
 
+test('sightlines respect vertical extent, openings, floors and camera clearance',checkSightlineMap)
 test('retain shadow caster streams until the renderer advances',checkCasterFrame)
 test('turning keeps the original indoor instance order and restores all casters',checkIndoorOrder)
 test('outdoor cells retain ordered transforms across a turn and a full shadow bake',checkExteriorOrder)

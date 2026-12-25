@@ -1,3 +1,4 @@
+import {mapLayers} from './sightlines.js'
 import {clearOfWall,stone,reverseView,fromFoyer,bothWalls} from './entrance-cover.js'
 import {exteriorPages} from './exterior-pages.js'
 import {galleryStart} from '../exterior/west-return.js'
@@ -25,6 +26,8 @@ R.autoClear=false
 const contactPass=contactLighting(R,C)
 const cabins=prepareRooms()
 function prepareRooms(){
+ // Share the exterior Standard shader across full and clipped views.
+ out.shareExteriorClip=true
  // Fog is blended in linear light when rendering to the HDR target.
  if(contactPass)out.fog.density=.00155
  interior.position.set(41,8.4,-18.5)
@@ -75,12 +78,13 @@ function needsRoomCulling(scene){
  return scene!==out&&(scene!==hall||!keepCasters(R,daylight.shadow))
 }
 
-const litRooms=new Set([ground,interior,hall,royal.suite])
+const litRooms=new Set([ground,interior,hall,royal.suite]),
+ maps=mapLayers(geometry.cube,[out,ground,interior,hall,visitor,royal.arrival,royal.suite],contactPass)
 function roomOcclusion(scene,override,planes){
  if(override)return override
  if(walkState.mode==='outside')return entranceCover(C,scene,planes,{ground,visitor,interior,hall})
- if(scene!==ground&&scene!==interior)return
- if(walkState.upper&&!walkState.visitorLayer&&chamberFloorView(C))return behindRearWall
+ if((scene===ground||scene===interior)&&canUseRearWall(walkState,C))return behindRearWall
+ if(!planes)return maps.get(scene)?.update(C)
 }
 function drawLayer(scene,final,planes,occluded){
  if(scene===hall)prepareHallShadows()
@@ -143,7 +147,7 @@ const maskBatches=out.children.filter(o=>o.material===maskStone).map(mesh=>{
  mesh.computeBoundingBox()
  return {mesh,full,far}
 })
-installExteriorCulling(out,sun)
+installExteriorCulling(out,sun,maps.get(ground),maps.get(out))
 const {seesRedDoor,eastRooms}=createOpenings(C)
 function drawStairAndCorridor(showHall){
  // Looking back from the four gallery steps clears the bridge rail.
@@ -195,9 +199,12 @@ function updateRoofSeams(p){
 }
 
 function drawMainFloors(x,z,outside){
+ // Only these passes guarantee an uncut ground layer with no reciprocal
+ // occlusion. gateClip is private to drawGateView on this same path.
+ const upperCover=lowerSightlines(outside,walkState,maps,C,R,ground,interior,out)
  const foyer=nearFoyer(walkState,z)
  if(!outside&&foyer)drawLayer(out,false,courtyardClip)
- if(!outside&&nearGateLobby(walkState,x,z))drawGateView(x,z)
+ if(!outside&&nearGateLobby(walkState,x,z))drawGateView(x,z,upperCover)
  drawLayer(ground,false,undefined,groundCover(walkState,C,x,z))
  // A narrow view through both stair wells reaches the chamber on the first step.
  const showHall=hallInReach(walkState,x,z)
@@ -205,18 +212,18 @@ function drawMainFloors(x,z,outside){
  // flights overlap Vandrehallen; keep the main stair view west of the shaft.
  if(z<4&&atEastVestibule(walkState,x,z)){
   drawLayer(visitor,false)
-  drawLayer(interior,!showHall,westClip)
+  drawLayer(interior,!showHall,westClip,upperCover)
  }else{
   if(foyer)drawLayer(visitor,false,lowerClip)
-  drawLayer(interior,!showHall)
+  drawLayer(interior,!showHall,undefined,upperCover)
  }
  if(showHall)drawLayer(hall,true)
 }
 
 // Both ends of the vaulted passage look outside. The fitted openings
 // in the west range allow a single exterior draw from either threshold.
-function drawGateView(x,z){
- drawLayer(out,false,gateClip)
+function drawGateView(x,z,upperCover){
+ drawLayer(out,false,upperCover?gateClip:plainGateClip)
  if(x<17.5&&z> -60)drawLayer(royal.arrival,false)
 }
 function drawRoyal(x,z){
@@ -311,6 +318,23 @@ function render(p){
 return {contactPass,render,prepareNearby:approachRooms(walkState,{ground,visitor,interior,hall,royal,redHall})}
 }
 
+function canUseRearWall(state,camera){
+ return state.upper&&!state.visitorLayer&&chamberFloorView(camera)
+}
+
+function lowerSightlines(outside,state,maps,camera,renderer,ground,interior,out){
+ if(outside||state.upper||!ordinaryView(camera)||!clearLayers(renderer,ground,interior,out))return
+ return maps.get(ground)?.update(camera)
+}
+
+function ordinaryView(camera){
+ return !camera.parent&&camera.isPerspectiveCamera&&!camera.view?.enabled&&!camera.filmOffset&&camera.layers.mask===1
+}
+
+function clearLayers(renderer,ground,interior,out){
+ return ground.visible&&!ground.overrideMaterial&&!interior.overrideMaterial&&!out.overrideMaterial&&!renderer.clippingPlanes?.length
+}
+
 function entranceCover(C,scene,planes,{ground,visitor,interior,hall}){
  if(scene!==ground&&scene!==visitor&&scene!==interior&&scene!==hall)return
  if(!clearOfWall(C,C.position.x-outerE))return
@@ -322,7 +346,7 @@ function largeRoundBatch(mesh,full,level){
  return level&&mesh.isInstancedMesh&&!mesh.material.transparent&&mesh.count*full.index.count/3>=3000
 }
 
-function installExteriorCulling(out,sun){
+function installExteriorCulling(out,sun,solids,outdoor){
  // Only direct flush() batches are fixed outdoors. The moving court leaf
  // has its own group; walkers and loaded models are independent as well.
  const exteriorBatches=out.children
@@ -331,14 +355,15 @@ function installExteriorCulling(out,sun){
    // Only the relief geometry changes. Materials stay fixed after flush.
    const m=mesh.material
    const occludable=m.depthTest&&!m.isShaderMaterial&&!m.polygonOffset&&!m.displacementMap
-   return {mesh,occludable,geometry:null,bounds:new WeakMap(),position:0,hidden:false,visible:false}
+   const solidTarget=occludable&&!!solids&&solids.hides.accepts(m)&&!mesh.morphTexture
+   return {mesh,occludable,solidTarget,geometry:null,bounds:new WeakMap(),position:0,hidden:false,visible:false}
   })
  const cover=palaceCover()
  const exteriorFrustum=new T.Frustum(),exteriorProjection=new T.Matrix4()
  let reverse=false
  const compacted=[],hiddenExterior=[],lastProjection=new T.Matrix4()
  const eye=new T.Vector3()
- let lastPlane,ready=false,position=0,near
+ let lastPlane,ready=false,position=0,near,lensX,lensY
  // The clipping planes are fixed. A stationary camera can reuse the
  // whole test; a turn keeps only the wall cones, which depend on the eye.
  function reuse(plane){
@@ -365,19 +390,30 @@ function installExteriorCulling(out,sun){
   batch.geometry=geometry
   batch.position=0
  }
- // Three has updated world matrices here, for both full and sliced views.
- // Off-camera casters must participate on the initial bake and any rebake.
+ function behindGround(batch,plane){
+  return plane===gateClip[0]&&batch.solidTarget&&solids.hides(batch.box)
+ }
  function inView(batch,plane){
   return exteriorFrustum.intersectsBox(batch.box)&&
     (batch.mesh.material.isShaderMaterial||!clipped(batch.box,plane))&&
+    !behindGround(batch,plane)&&
     (reverse?(!batch.occludable||!fromFoyer(batch.box,eye)):(!!plane||!hidden(batch)))
  }
  function hidden(batch){
   if(batch.position!==position){
-   batch.hidden=batch.occludable&&cover.hides(batch.box)
+   batch.hidden=batch.occludable&&(cover.hides(batch.box)||batch.solidTarget&&outdoor.hides(batch.box))
    batch.position=position
   }
   return batch.hidden
+ }
+ // A resize can move a near-plane corner through an occluder even when
+ // the eye and near distance stay fixed. Invalidate cached batch results.
+ function changedLens(camera){
+  const e=camera.projectionMatrix.elements
+  if(lensX===e[0]&&lensY===e[5])return false
+  lensX=e[0]
+  lensY=e[5]
+  return true
  }
  function prepare(camera,plane){
   exteriorProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
@@ -388,21 +424,29 @@ function installExteriorCulling(out,sun){
    eye.copy(camera.position)
    near=undefined
   }
-  if(!plane&&(near!==camera.near||!eye.equals(camera.position))){
+  if(!plane)prepareFullView(camera)
+  return true
+ }
+ function prepareFullView(camera){
+  outdoor?.update(camera)
+  if(changedLens(camera)||near!==camera.near||!eye.equals(camera.position)){
    position++
    near=camera.near
    eye.copy(camera.position)
    cover.update(eye,near)
   }
-  return true
  }
  // Test every fixed batch, including temporarily hidden roof seams.
  // Their cached results must be current when they become visible again.
  function pageInView(page,plane){
   return exteriorFrustum.intersectsBox(page.box)&&!clipped(page.box,plane)&&(!!plane||!hidden(page))
  }
+ function gatePage(page,plane){
+  return pageInView(page,plane)&&!solids.hides(page.box)
+ }
  function updateVisibility(batch,plane){
-  batch.visible=inView(batch,plane)&&(!batch.pages||batch.pages.select(pageInView,plane))
+  const keep=plane===gateClip[0]&&batch.solidTarget?gatePage:pageInView
+  batch.visible=inView(batch,plane)&&(!batch.pages||batch.pages.select(keep,plane))
  }
  function filterVisible({mesh,pages,visible}){
   if(!mesh.visible||!mesh.frustumCulled)return
@@ -464,6 +508,8 @@ const westClip=[new T.Plane(new T.Vector3(-1,0,0),44.11)]
 // Only the first turn can be seen up the long gate stair. Keep the
 // exterior shell behind that turn out of the occupied lift lobby.
 const gateClip=[new T.Plane(new T.Vector3(-1,0,0),16.5)]
+// Separate plane identity also invalidates stationary exterior selections.
+const plainGateClip=[gateClip[0].clone()]
 const returnClip=[new T.Plane(new T.Vector3(-1,0,0),18)]
 function seesGateStair(x,z){
  return Math.abs(x)<18&&Math.abs(z+59)<5

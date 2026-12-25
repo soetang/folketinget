@@ -132,9 +132,14 @@ function finishRoom(state){
  while(state.next<state.batches.length)measure(state,Infinity)
 }
 
+function unsupported(mesh,occluded){
+ return occluded?.accepts&&(!occluded.accepts(mesh.material)||mesh.morphTexture)
+}
+
 function outsideView(batch,plane,occluded,eye){
  const {mesh,box}=batch
  if(!frustum.intersectsBox(box)||(!mesh.material.isShaderMaterial&&clipped(box,plane)))return true
+ if(unsupported(mesh,occluded))occluded=undefined
  if(occluded?.(box,eye))return true
  return !!batch.runs&&trim(batch,plane,occluded,eye)
 }
