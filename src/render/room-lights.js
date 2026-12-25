@@ -1,4 +1,4 @@
-import {ShaderChunk} from 'three'
+import {PointLight,ShaderChunk} from 'three'
 
 // Three expands the entire BRDF once per bulb. Keep a single loop for
 // unshadowed room lights, in the same order and with the same attenuation.
@@ -16,8 +16,22 @@ ${original}
 #else
  for (int i=0; i<NUM_POINT_LIGHTS; ++i) {
   pointLight=pointLights[i];
+  // Unused entries follow the last real lamp in these fixed room layers.
+  if(pointLight.decay<0.)break;
   getPointLightInfo(pointLight,geometryPosition,directLight);
   RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
  }
 #endif
 `+source.slice(stop)
+
+// The foyer, upper floor and visitor stair share the same light types.
+// Give the shader one array length while retaining every real lamp in order.
+export function matchRoomLights(rooms){
+ const counts=rooms.map(room=>room.getObjectsByProperty('isPointLight',true).length)
+ const capacity=Math.max(...counts)
+ rooms.forEach((room,i)=>{
+  // Three r174 keeps unshadowed bulbs in traversal order. Append only
+  // after construction; negative decay marks the first unused slot.
+  for(let n=counts[i];n<capacity;n++)room.add(new PointLight(0,0,0,-1))
+ })
+}

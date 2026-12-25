@@ -1,4 +1,4 @@
-import './room-lights.js'
+import {matchRoomLights} from './room-lights.js'
 import {mapLayers} from './sightlines.js'
 import {clearOfWall,stone,reverseView,fromFoyer,bothWalls} from './entrance-cover.js'
 import {exteriorPages} from './exterior-pages.js'
@@ -29,6 +29,7 @@ const cabins=prepareRooms()
 function prepareRooms(){
  // Share the exterior Standard shader across full and clipped views.
  out.shareExteriorClip=true
+ matchRoomLights([ground,interior,visitor])
  // Fog is blended in linear light when rendering to the HDR target.
  if(contactPass)out.fog.density=.00155
  interior.position.set(41,8.4,-18.5)

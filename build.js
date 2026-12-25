@@ -61,11 +61,30 @@ const layeredTarget = {
             return 1;
         }
 
+        // Share stock RGB and plain programs. White is the multiplicative
+        // identity; an uncoloured draw must ignore any geometry colours.
+        function shareStandardVariant( material, parameters ) {
+            if ( material.type !== 'MeshStandardMaterial' ||
+                 material.onBeforeCompile !== BaseMaterial.prototype.onBeforeCompile ||
+                 material.customProgramCacheKey !== BaseMaterial.prototype.customProgramCacheKey ||
+                 material.defines?.STANDARD !== '' ) return;
+            for ( const name in material.defines ) if ( name !== 'STANDARD' ) return;
+            // Keep alpha, morph and instance-colour composition on the native path.
+            if ( parameters.vertexAlphas || parameters.instancingColor ||
+                 parameters.batching || parameters.morphColors ) return;
+            parameters.vertexColors = true;
+            parameters.customProgramCacheKey += ':sharedRGB';
+            parameters.vertexShader = 'uniform bool applyVertexRGB;\\n' +
+                parameters.vertexShader.replace( '#include <color_vertex>',
+                    'vColor = applyVertexRGB ? color : vec3( 1.0 );' );
+        }
+
         ${entry}`)
       // Mirror the effective count in the fast path (including materials
       // shared between scenes) and before both keying and GLSL generation.
       const key='const programCacheKey = programCache.getProgramCacheKey( parameters );'
       shared=replaceOnce(shared,key,`parameters.numClippingPlanes = programPlaneCount( scene, material );
+            shareStandardVariant( material, parameters );
             ${key}`)
       shared=replaceOnce(shared,'materialProperties.numClippingPlanes !== clipping.numPlanes',
         'materialProperties.numClippingPlanes !== programPlaneCount( scene, material )')
@@ -78,6 +97,11 @@ const layeredTarget = {
             } else if ( m_uniforms.clippingPlanes === noExteriorClip ) {
                 m_uniforms.clippingPlanes = clipping.uniform;
             }`)
+      // Set on material switches, including hits after a material was recompiled.
+      const exposure="p_uniforms.setValue( _gl, 'toneMappingExposure', _this.toneMappingExposure );"
+      shared=replaceOnce(shared,exposure,`${exposure}
+                if ( material.type === 'MeshStandardMaterial' )
+                    p_uniforms.setValue( _gl, 'applyVertexRGB', material.vertexColors );`)
       const contents=`import { Material as BaseMaterial } from './three.core.js';
 if ( REVISION !== '174' ) throw Error( 'Review Three.js exterior clip hook' );
 `+shared.replace(resolve, 'if ( ! _currentRenderTarget.deferResolve ) ' + resolve)
