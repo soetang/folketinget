@@ -33,14 +33,15 @@ function makeCone(face,eye,clearance){
  const {axis,u,v,x,half,l,r,b,t}=face
  const sign=eye[axis]<x?1:-1
  const depth=sign*(x-eye[axis])-half
- if(!(depth>clearance&&depth<32))return false
+ if(!(depth>clearance&&depth<72))return false
  const a=eye[u],c=eye[v]
  const du=Math.max(0,l-a,a-r),dv=Math.max(0,b-c,c-t)
  const distance=depth*depth+du*du+dv*dv
  if(distance>face.range)return false
  face.score=face.area/distance
  face.sign=sign
- face.depth=depth+.16
+ // Perspective depth precision falls quadratically with distance.
+ face.depth=depth+Math.max(.16,depth*depth*.0001)
  face.left=(l-a)/depth
  face.right=(r-a)/depth
  face.bottom=(b-c)/depth
@@ -75,11 +76,17 @@ function unmodified(m){
 // Index actual opaque faces in world metres. Cells only select nearby
 // candidates; the sightline test retains the entire vertical dimension.
 const cell=x=>Math.floor(x/16)
+// End walls remain useful across the full length of a covered aisle.
+// Restrict the larger neighbourhood to substantial fixed shell surfaces.
+function longWall(face){
+ return face.owner&&face.area>6
+}
+
 function register(grid,face){
  const {axis,u,v,x,half,l,r,b,t}=face
  const low={[axis]:x-half,[u]:l,[v]:b}
  const high={[axis]:x+half,[u]:r,[v]:t}
- const reach=Math.min(32,Math.max(4,Math.sqrt(face.area)*4))
+ const reach=longWall(face)?72:Math.min(32,Math.max(4,Math.sqrt(face.area)*4))
  face.range=reach*reach
  for(let i=cell(low.x-reach);i<=cell(high.x+reach);i++){
   let column=grid.get(i)
@@ -108,24 +115,43 @@ function accepts(m){
  return ordinary(m)&&m.depthFunc===LessEqualDepth&&m.blending===NormalBlending
 }
 
-function indexScene(scene,cube){
- const grid=new Map(),matrix=new Matrix4()
+// Only opt in fixed groups whose visibility depends solely on the eye.
+// Actors, lift cabins and other children never contribute their bounds.
+function indexScene(scene,cube,grid=new Map()){
+ const matrix=new Matrix4()
  for(const mesh of scene.children){
+  if(mesh.userData.fixedShell)indexScene(mesh,cube,grid)
   if(!eligible(mesh,cube))continue
   for(let i=0;i<mesh.count;i++){
    mesh.getMatrixAt(i,matrix)
    const face=panel(matrix.premultiply(mesh.matrixWorld))
-   if(face)register(grid,face)
+   if(!face)continue
+   if(scene.userData.fixedShell)face.owner=scene
+   register(grid,face)
   }
  }
  return grid
+}
+
+function available(group){
+ for(let g=group;g;g=g.parent)if(!g.visible)return false
+ return true
+}
+
+function selectFaces(active){
+ active.sort((a,b)=>b.score-a.score)
+ let n=Math.min(8,active.length)
+ for(let i=n;i<active.length;i++){
+  if(longWall(active[i]))active[n++]=active[i]
+ }
+ active.length=n
 }
 
 // Only uncut source layers may occlude. A target must lie entirely
 // behind a single inset face. Never join panels across a door or stair.
 export function sightlines(scene,cube){
  const grid=indexScene(scene,cube),active=[],eye=new Vector3()
- let clearance
+ let clearance,insideShell=false
  function update(camera){
   const e=camera.projectionMatrix.elements
   const margin=Math.max(.55,camera.near*Math.hypot(1,1/e[0],1/e[5])+.2)
@@ -133,20 +159,28 @@ export function sightlines(scene,cube){
   clearance=margin
   eye.copy(camera.position)
   active.length=0
+  insideShell=false
   const list=grid.get(cell(eye.x))?.get(cell(eye.z))
-  if(list)for(const face of list){
-   if(makeCone(face,eye,margin))active.push(face)
-  }
-  active.sort((a,b)=>b.score-a.score)
-  if(active.length>8)active.length=8
+  if(list)collect(list)
+  selectFaces(active)
   return hides
+ }
+ function collect(list){
+  for(const face of list){
+   if(!available(face.owner)||!makeCone(face,eye,clearance))continue
+   if(longWall(face))insideShell=true
+   active.push(face)
+  }
  }
  function hides({min,max}){
   for(const face of active)if(behindFace(face,min,max,eye))return true
   return false
  }
  hides.accepts=accepts
- return {update,hides}
+ // The extra per-page projections pay for themselves inside enclosed
+ // aisles. On open streets the coarse batch test is enough.
+ function detailed(){return insideShell}
+ return {update,hides,detailed}
 }
 
 export function mapLayers(cube,scenes,contactPass){

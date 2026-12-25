@@ -140,6 +140,8 @@ export function buildStables(g,facades,options){
   options.block(54.94+stableShift,gate+2.18,.57,1.03)
   const detail=new T.Group()
   hall.add(detail)
+  // The lining is fixed. show() selects the aisle from the camera position alone.
+  hall.userData.fixedShell=detail.userData.fixedShell=true
   buildStableHall(g,stable,detail)
   buildStableBoxes(g,facades,options)
   buildStableCoaches(g,facades,options)

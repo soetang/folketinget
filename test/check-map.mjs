@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {Box3,BoxGeometry,InstancedMesh,Matrix4,MeshStandardMaterial,PerspectiveCamera,Scene,Vector3} from 'three'
+import {Box3,BoxGeometry,Group,InstancedMesh,Matrix4,MeshStandardMaterial,PerspectiveCamera,Scene,Vector3} from 'three'
 import {sightlines} from '../src/render/sightlines.js'
 
 export function checkSightlineMap(){
@@ -22,14 +22,30 @@ export function checkSightlineMap(){
  const moving=panel(stone,0,2,1,2,4,.2)
  delete moving.userData.tower
  scene.position.set(-16,3,16)
- scene.updateMatrixWorld()
  const camera=new PerspectiveCamera(60,1,.095,460)
+ const {aisle,lining}=addAisle(scene,panel,stone)
  const map=sightlines(scene,cube)
  function hidden(x,y,z,r=.1){
   const p=new Vector3(x,y,z).add(scene.position)
   const box=new Box3().setFromCenterAndSize(p,new Vector3(2*r,2*r,2*r))
   return map.update(camera)(box)
  }
+ checkWall(camera,hidden)
+ checkAisle(camera,hidden,aisle,lining)
+}
+
+function addAisle(scene,panel,stone){
+ const aisle=new Group(),lining=new Group()
+ aisle.position.x=100
+ aisle.userData.fixedShell=lining.userData.fixedShell=true
+ scene.add(aisle)
+ aisle.add(lining)
+ lining.add(panel(stone,0,2,0,14,5,.2))
+ scene.updateMatrixWorld()
+ return {aisle,lining}
+}
+
+function checkWall(camera,hidden){
  camera.position.set(-16,5,20)
  assert(hidden(6,2,-4),'behind one jamb')
  assert(!hidden(0,2,-4),'through the door')
@@ -53,6 +69,19 @@ export function checkSightlineMap(){
  assert(!hidden(-6,2,4),'inside clearance margin')
  camera.position.set(100,5,100)
  assert(!hidden(-6,2,4),'leave spatial cell')
+}
+
+function checkAisle(camera,hidden,aisle,lining){
+ camera.position.set(84,5,76)
+ assert(hidden(100,2,-30),'translated end wall across a long aisle')
+ assert(!hidden(115,2,-30),'beside the end wall')
+ lining.visible=false
+ camera.position.z++
+ assert(!hidden(100,2,-30),'hidden lining cannot block a view')
+ lining.visible=true
+ aisle.visible=false
+ camera.position.z++
+ assert(!hidden(100,2,-30),'hidden parent cannot block a view')
 }
 
 // These layers share a depth target. A transparent depth writer could

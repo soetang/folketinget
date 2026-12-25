@@ -442,12 +442,20 @@ function installExteriorCulling(out,sun,solids,outdoor){
  function pageInView(page,plane){
   return exteriorFrustum.intersectsBox(page.box)&&!clipped(page.box,plane)&&(!!plane||!hidden(page))
  }
+ function aislePage(page,plane){
+  return pageInView(page,plane)&&!outdoor.hides(page.box)
+ }
  function gatePage(page,plane){
   return pageInView(page,plane)&&!solids.hides(page.box)
  }
+ function pageTest(batch,plane){
+  if(!batch.solidTarget)return pageInView
+  if(plane===gateClip[0])return gatePage
+  if(!plane&&outdoor.detailed())return aislePage
+  return pageInView
+ }
  function updateVisibility(batch,plane){
-  const keep=plane===gateClip[0]&&batch.solidTarget?gatePage:pageInView
-  batch.visible=inView(batch,plane)&&(!batch.pages||batch.pages.select(keep,plane))
+  batch.visible=inView(batch,plane)&&(!batch.pages||batch.pages.select(pageTest(batch,plane),plane))
  }
  function filterVisible({mesh,pages,visible}){
   if(!mesh.visible||!mesh.frustumCulled)return
