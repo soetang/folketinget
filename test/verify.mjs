@@ -1,3 +1,4 @@
+import {checkWalkerShader} from './walker-shader.mjs'
 import {checkSightlineMap,checkLayerDepth} from './check-map.mjs'
 import {checkIndoorOrder,checkExteriorOrder,checkCasterFrame} from './instance-order.mjs'
 import {checkWaterfront} from './waterfront.mjs'
@@ -896,6 +897,7 @@ test('reading desk alias / conversation and reading room links',()=>{
   }
 })
 
+test('covered walker samples use the same interpolation in both shader stages',()=>checkWalkerShader(app.doors))
 test('foyer walkers remain over clear level ground through both turns',()=>{
   app.visit(9)
   assert.equal(app.foyerWalkers(0).length,4)
@@ -906,7 +908,6 @@ test('foyer walkers remain over clear level ground through both turns',()=>{
     }
   }
 })
-
 test('clock passage / outer aisles, open centre and back into Landstingssalen',()=>{
   app.visit(11)
   step()

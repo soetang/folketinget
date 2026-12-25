@@ -1,3 +1,4 @@
+import './room-lights.js'
 import {mapLayers} from './sightlines.js'
 import {clearOfWall,stone,reverseView,fromFoyer,bothWalls} from './entrance-cover.js'
 import {exteriorPages} from './exterior-pages.js'

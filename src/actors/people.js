@@ -20,7 +20,19 @@ function wovenCloth(){
   map.minFilter=T.LinearMipmapLinearFilter
   map.magFilter=T.LinearFilter
   map.needsUpdate=true
-  return new T.MeshStandardMaterial({map,vertexColors:true,roughness:.83})
+  const cloth=new T.MeshStandardMaterial({map,vertexColors:true,roughness:.83})
+  // With MSAA a moving fold can cover a sample but miss the pixel centre.
+  // Interpolate colour and normal inside the triangle even on those edges.
+  cloth.onBeforeCompile=shader=>{
+    for(const stage of ['vertex','fragment']){
+      for(const field of ['color','normal']){
+        const chunk=field+'_pars_'+stage
+        shader[stage+'Shader']=shader[stage+'Shader'].replace('#include <'+chunk+'>',
+          T.ShaderChunk[chunk].replaceAll('varying ','centroid varying '))
+      }
+    }
+  }
+  return cloth
 }
 
 function drawPerson(rand){
