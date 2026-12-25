@@ -1,7 +1,9 @@
+import {clearOfWall,stone,reverseView,fromFoyer,bothWalls} from './entrance-cover.js'
+import {exteriorPages} from './exterior-pages.js'
 import {galleryStart} from '../exterior/west-return.js'
 import {innerW,innerE,outerW,outerE,courtZ} from '../exterior/palace-plan.js'
 import {palaceCover} from './palace-cover.js'
-import {bakeExterior} from './bake-exterior.js'
+import {bakeExterior,keepCasters} from './bake-exterior.js'
 import {behindRearWall,chamberFloorView} from '../chamber/sightlines.js'
 import {includeInstances} from './instance-bounds.js'
 import {approachRooms} from './approach.js'
@@ -70,16 +72,16 @@ function poseActors(scene){
 }
 
 function needsRoomCulling(scene){
- return scene!==out&&(scene!==hall||!daylight.shadow.needsUpdate)
+ return scene!==out&&(scene!==hall||!keepCasters(R,daylight.shadow))
 }
 
 const litRooms=new Set([ground,interior,hall,royal.suite])
-function roomOcclusion(scene,override){
+function roomOcclusion(scene,override,planes){
  if(override)return override
+ if(walkState.mode==='outside')return entranceCover(C,scene,planes,{ground,visitor,interior,hall})
  if(scene!==ground&&scene!==interior)return
  if(walkState.upper&&!walkState.visitorLayer&&chamberFloorView(C))return behindRearWall
 }
-
 function drawLayer(scene,final,planes,occluded){
  if(scene===hall)prepareHallShadows()
  // The street shell overlaps the rooms. Only sample interior lighting
@@ -88,7 +90,7 @@ function drawLayer(scene,final,planes,occluded){
  const previous=R.clippingPlanes
  if(planes)R.clippingPlanes=planes
  if(needsRoomCulling(scene)){
-  cullRoom(C,scene,planes?.[0],roomOcclusion(scene,occluded))
+  cullRoom(C,scene,planes?.[0],roomOcclusion(scene,occluded,planes))
  }
  poseActors(scene)
  if(scene===out&&sun.shadow.needsUpdate)bakeExterior(R,scene,C,[...levels,...maskBatches])
@@ -309,6 +311,13 @@ function render(p){
 return {contactPass,render,prepareNearby:approachRooms(walkState,{ground,visitor,interior,hall,royal,redHall})}
 }
 
+function entranceCover(C,scene,planes,{ground,visitor,interior,hall}){
+ if(scene!==ground&&scene!==visitor&&scene!==interior&&scene!==hall)return
+ if(!clearOfWall(C,C.position.x-outerE))return
+ // Only the west-clipped upper layer is guaranteed to follow the foyer.
+ return scene===interior&&planes!==westClip?stone:bothWalls
+}
+
 function largeRoundBatch(mesh,full,level){
  return level&&mesh.isInstancedMesh&&!mesh.material.transparent&&mesh.count*full.index.count/3>=3000
 }
@@ -322,11 +331,12 @@ function installExteriorCulling(out,sun){
    // Only the relief geometry changes. Materials stay fixed after flush.
    const m=mesh.material
    const occludable=m.depthTest&&!m.isShaderMaterial&&!m.polygonOffset&&!m.displacementMap
-   return {mesh,occludable,geometry:null,box:new T.Box3(),position:0,hidden:false,visible:false}
+   return {mesh,occludable,geometry:null,bounds:new WeakMap(),position:0,hidden:false,visible:false}
   })
  const cover=palaceCover()
  const exteriorFrustum=new T.Frustum(),exteriorProjection=new T.Matrix4()
- const hiddenExterior=[],lastProjection=new T.Matrix4()
+ let reverse=false
+ const compacted=[],hiddenExterior=[],lastProjection=new T.Matrix4()
  const eye=new T.Vector3()
  let lastPlane,ready=false,position=0,near
  // The clipping planes are fixed. A stationary camera can reuse the
@@ -339,11 +349,19 @@ function installExteriorCulling(out,sun){
   return false
  }
  function boundExterior(batch){
-  const {mesh,box}=batch,{geometry}=mesh
-  // Bound the active relief without changing mesh.boundingBox: its original
-  // full-detail bounds control the near/far transition.
-  includeInstances(box.makeEmpty(),mesh,0,mesh.count)
-  box.applyMatrix4(mesh.matrixWorld).expandByScalar(.01)
+  const {mesh}=batch,{geometry}=mesh
+  // Cache each relief independently. Neither the original distance box
+  // nor the instance stream used to measure it changes during culling.
+  let bounds=batch.bounds.get(geometry)
+  if(!bounds){
+   const box=new T.Box3()
+   includeInstances(box,mesh,0,mesh.count)
+   box.applyMatrix4(mesh.matrixWorld).expandByScalar(.01)
+   bounds={box,pages:batch.occludable?exteriorPages(mesh):undefined}
+   batch.bounds.set(geometry,bounds)
+  }
+  batch.box=bounds.box
+  batch.pages=bounds.pages
   batch.geometry=geometry
   batch.position=0
  }
@@ -351,7 +369,8 @@ function installExteriorCulling(out,sun){
  // Off-camera casters must participate on the initial bake and any rebake.
  function inView(batch,plane){
   return exteriorFrustum.intersectsBox(batch.box)&&
-    (batch.mesh.material.isShaderMaterial||!clipped(batch.box,plane))&&(!!plane||!hidden(batch))
+    (batch.mesh.material.isShaderMaterial||!clipped(batch.box,plane))&&
+    (reverse?(!batch.occludable||!fromFoyer(batch.box,eye)):(!!plane||!hidden(batch)))
  }
  function hidden(batch){
   if(batch.position!==position){
@@ -364,6 +383,11 @@ function installExteriorCulling(out,sun){
   exteriorProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
   if(reuse(plane))return false
   exteriorFrustum.setFromProjectionMatrix(exteriorProjection)
+  reverse=plane===courtyardClip[0]&&reverseView(camera)
+  if(reverse){
+   eye.copy(camera.position)
+   near=undefined
+  }
   if(!plane&&(near!==camera.near||!eye.equals(camera.position))){
    position++
    near=camera.near
@@ -374,23 +398,38 @@ function installExteriorCulling(out,sun){
  }
  // Test every fixed batch, including temporarily hidden roof seams.
  // Their cached results must be current when they become visible again.
+ function pageInView(page,plane){
+  return exteriorFrustum.intersectsBox(page.box)&&!clipped(page.box,plane)&&(!!plane||!hidden(page))
+ }
+ function updateVisibility(batch,plane){
+  batch.visible=inView(batch,plane)&&(!batch.pages||batch.pages.select(pageInView,plane))
+ }
+ function filterVisible({mesh,pages,visible}){
+  if(!mesh.visible||!mesh.frustumCulled)return
+  if(visible){
+   if(pages?.apply())compacted.push(pages)
+   return
+  }
+  mesh.visible=false
+  hiddenExterior.push(mesh)
+ }
  function filterBatches(plane,changed){
   for(const batch of exteriorBatches){
    const {mesh}=batch
    const swapped=batch.geometry!==mesh.geometry
    if(swapped)boundExterior(batch)
-   if(changed||swapped)batch.visible=inView(batch,plane)
-   if(batch.visible||!mesh.visible||!mesh.frustumCulled)continue
-   mesh.visible=false
-   hiddenExterior.push(mesh)
+   if(changed||swapped)updateVisibility(batch,plane)
+   filterVisible(batch)
   }
  }
  out.onBeforeRender=(renderer,_scene,camera)=>{
-  if(sun.shadow.needsUpdate||sun.shadow.autoUpdate)return
+  if(keepCasters(renderer,sun.shadow))return
   const plane=renderer.clippingPlanes[0]
   filterBatches(plane,prepare(camera,plane))
  }
  out.onAfterRender=()=>{
+  for(const pages of compacted)pages.restore()
+  compacted.length=0
   for(const mesh of hiddenExterior)mesh.visible=true
   hiddenExterior.length=0
  }

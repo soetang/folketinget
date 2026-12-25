@@ -1,3 +1,4 @@
+import {checkIndoorOrder,checkExteriorOrder,checkCasterFrame} from './instance-order.mjs'
 import {checkWaterfront} from './waterfront.mjs'
 import {checkDrinkingNormals} from './drinking-normals.mjs'
 import {checkPalaceCover,checkPalaceClearance} from './palace-cover.mjs'
@@ -288,6 +289,10 @@ test('a sudden turn finishes a partially measured room before culling or a shado
   cullRoom(eye,room)
   assert(!batch.visible,'shadow bake left the cached view invalid')
 })
+
+test('retain shadow caster streams until the renderer advances',checkCasterFrame)
+test('turning keeps the original indoor instance order and restores all casters',checkIndoorOrder)
+test('outdoor cells retain ordered transforms across a turn and a full shadow bake',checkExteriorOrder)
 
 test('Rigsdagsgården / pass the bicycles, then look back through the east entrance',()=>{
   try {
